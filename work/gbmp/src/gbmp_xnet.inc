@@ -321,6 +321,125 @@ void XnAddrToMachineId(PPCContext& ctx, u8* base) {
   REXLOG_INFO("gbmp-net: XNetXnAddrToMachineId(xuid {:016X}) -> 0 machine {:016X}", xuid, MachineIdOfXuid(xuid));
 }
 
+// ---- LIVE statistics (5.3c): XUserReadStats / XSessionWriteStats / XSessionFlushStats ----
+//
+// Layouts as in xenia-netplay xnet.h: X_USER_STATS_SPEC {view, num_columns, u16 column_ids[64]},
+// X_USER_STATS_READ_RESULTS {num_views, views}, X_USER_STATS_VIEW {view, total_rows, num_rows, rows},
+// X_USER_STATS_ROW (0x30) {u64 xuid, rank, pad, i64 rating, gamertag[16], num_columns, columns},
+// X_USER_STATS_COLUMN (0x18) {u16 id, pad, XUSER_DATA@+8}, XSESSION_VIEW_PROPERTIES {view, count,
+// XUSER_PROPERTY* (0x18: id, pad, XUSER_DATA@+8)}.
+
+u64 Rd64Data(const gbmp::stats::UserData& d) {
+  u64 v = 0;
+  for (int i = 0; i < 8; ++i) v = (v << 8) | d[8 + i];
+  return v;
+}
+
+std::string UserDataText(const gbmp::stats::UserData& d) {
+  u64 v = 0;
+  for (int i = 0; i < 8; ++i) v = (v << 8) | d[8 + i];
+  return std::format("type{}:{:X}", d[0], v);
+}
+
+// XUserReadStats {title, xuids_count, xuids, specs_count, specs, results_size, results}
+void WriteReadStatsResults(u8* base, u32 buf) {
+  const u32 nx = Rd32(base, buf + 4), xuids = Rd32(base, buf + 8);
+  const u32 ns = Rd32(base, buf + 12), specs = Rd32(base, buf + 16);
+  const u32 size = Rd32(base, buf + 20), res = Rd32(base, buf + 24);
+  if (!nx || nx > 101 || !ns || ns > 64 || size < 8 || size > 0x100000 || !Readable(base, res, size) ||
+      !Readable(base, xuids, 8 * nx) || !Readable(base, specs, 136 * ns)) {
+    REXLOG_WARN("gbmp-stats: XUserReadStats arguments not used (xuids {} specs {} size {} results {:08X})", nx, ns,
+                size, res);
+    return;
+  }
+  std::memset(base + res, 0, size);
+  u32 off = 8;  // after X_USER_STATS_READ_RESULTS
+  auto alloc = [&](u32 n) -> u32 {
+    off = (off + 7) & ~7u;
+    if (off + n > size) return 0;
+    const u32 a = res + off;
+    off += n;
+    return a;
+  };
+  const u32 views = alloc(16 * ns);
+  if (!views) return;
+  Wr32(base, res, ns);
+  Wr32(base, res + 4, views);
+  std::string log;
+  u32 stored_total = 0;
+  for (u32 s = 0; s < ns; ++s) {
+    const u32 spec = specs + 136 * s;
+    const u32 view_id = Rd32(base, spec), ncols = std::min<u32>(Rd32(base, spec + 4), 64);
+    const u32 v = views + 16 * s;
+    Wr32(base, v, view_id);
+    Wr32(base, v + 4, nx);  // total rows in the view
+    const u32 rows = alloc(0x30 * nx);
+    if (!rows) break;
+    Wr32(base, v + 8, nx);
+    Wr32(base, v + 12, rows);
+    for (u32 r = 0; r < nx; ++r) {
+      const u64 xuid = Rd64(base, xuids + 8 * r);
+      const u32 row = rows + 0x30 * r;
+      Wr64(base, row, xuid);
+      Wr32(base, row + 8, r + 1);  // rank (non-zero: player is on the leaderboard)
+      gbmp::stats::UserData rating{};
+      Wr64(base, row + 16, gbmp::stats::Get(xuid, view_id, 0xFFFE, rating) ? Rd64Data(rating) : 0);  // i64Rating
+      if (xuid == gbmp::UserXuid()) {
+        const std::string& tag = gbmp::UserGamertag();
+        std::memcpy(base + row + 24, tag.data(), std::min<size_t>(tag.size(), 15));
+      }
+      const u32 cols = alloc(0x18 * ncols);
+      if (!cols) break;
+      Wr32(base, row + 40, ncols);
+      Wr32(base, row + 44, cols);
+      for (u32 c = 0; c < ncols; ++c) {
+        const u16 col = static_cast<u16>(Rd16(base, spec + 8 + 2 * c));
+        const u32 cp = cols + 0x18 * c;
+        Wr16(base, cp, col);
+        gbmp::stats::UserData d{};
+        if (gbmp::stats::Get(xuid, view_id, col, d)) {
+          ++stored_total;
+          log += std::format(" [{:016X} v{} c{:X}={}]", xuid, view_id, col, UserDataText(d));
+        } else {
+          d[0] = 2;  // XUSER_DATA_TYPE_INT64, value 0
+        }
+        std::memcpy(base + cp + 8, d.data(), 16);
+      }
+    }
+  }
+  REXLOG_INFO("gbmp-stats: XUserReadStats (schema views {}) -> {} views x {} rows, {} stored values{}{}",
+              gbmp::stats::SchemaViews(), ns, nx, stored_total,
+              log.empty() ? "" : ":", log);
+}
+
+// XSessionWriteStats: SDK layout (20 bytes, pack 4) {obj, u64 xuid@+4, num_views@+12, views@+16};
+// xenia layout (24 bytes) {obj, pad, u64 xuid@+8, num_views@+16, views@+20}.
+void StoreWriteStats(u8* base, u32 buf, u32 len) {
+  const bool sdk_layout = len == 20;
+  const u64 xuid = Rd64(base, buf + (sdk_layout ? 4 : 8));
+  const u32 nv = Rd32(base, buf + (sdk_layout ? 12 : 16)), views = Rd32(base, buf + (sdk_layout ? 16 : 20));
+  std::string log;
+  for (u32 i = 0; i < nv && i < 32 && Readable(base, views + 12 * i, 12); ++i) {
+    const u32 view_id = Rd32(base, views + 12 * i), np = Rd32(base, views + 12 * i + 4);
+    const u32 props = Rd32(base, views + 12 * i + 8);
+    log += std::format(" view{}:", view_id);
+    for (u32 p = 0; p < np && p < 64 && Readable(base, props + 0x18 * p, 0x18); ++p) {
+      const u32 pid = Rd32(base, props + 0x18 * p);
+      gbmp::stats::UserData d{};
+      std::memcpy(d.data(), base + props + 0x18 * p + 8, 16);
+      u16 attr = 0;
+      if (!gbmp::stats::AttributeOf(view_id, pid, attr)) {
+        log += std::format(" {:08X}=(not in schema, skipped)", pid);
+        continue;
+      }
+      gbmp::stats::Set(xuid, view_id, attr, d);
+      log += std::format(" {:08X}->a{:X}={}", pid, attr, UserDataText(d));
+    }
+  }
+  REXLOG_INFO("gbmp-stats: XSessionWriteStats(len {}, xuid {:016X}, views {}) stored:{} -> {}", len, xuid, nv, log,
+              gbmp::stats::Directory());
+}
+
 /** Returns true when the message was completed here (ctx.r3 set), false to continue to the SDK. */
 bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ovl) {
   if (!buf || !Readable(base, buf, len ? len : 4)) return false;
@@ -411,6 +530,18 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
       if (len < 28) return false;
       WriteRegistrationResults(base, Rd32(base, buf), Rd32(base, buf + 24), Rd32(base, buf + 20));
       return false;  // the SDK handler completes the overlapped with success
+    }
+    case 0x000B0021:  // XUserReadStats: fill results before the SDK completes the request
+      if (len >= 28) WriteReadStatsResults(base, buf);
+      return false;
+    case 0x000B0025:  // XSessionWriteStats
+      if (len >= 20) StoreWriteStats(base, buf, len);
+      return false;
+    case 0x000B0026: {  // XSessionFlushStats
+      gbmp::stats::Flush(gbmp::UserXuid());
+      REXLOG_INFO("gbmp-stats: XSessionFlushStats buf=[{}] ({} values stored for {:016X})",
+                  SafeHex(base, buf, len < 24 ? len : 24), gbmp::stats::Count(gbmp::UserXuid()), gbmp::UserXuid());
+      return false;
     }
     case 0x000B0016:    // XSessionSearch    {proc, user, num_results, nprops:16, nctx:16, props, ctx, size, results}
     case 0x000B001C: {  // XSessionSearchEx  same + num_users

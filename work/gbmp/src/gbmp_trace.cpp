@@ -9,6 +9,7 @@
 #include "generated/default/gbmp_funcs.h"
 #include "gbmp_settings.h"
 #include "gbmp_transport.h"
+#include "gbmp_stats.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>

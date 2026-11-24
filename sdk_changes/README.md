@@ -1,12 +1,12 @@
-# Изменения rexglue-sdk (база: коммит ebac1cf, v0.11.0)
+# Changes to rexglue-sdk (base: commit ebac1cf, v0.11.0)
 
-Каждый патч — отдельная папка: `NNNN.diff` (применяется из корня `rexglue-sdk`: `git apply sdk_changes\NNNN-...\NNNN.diff`) и `README.md`.
-Разрешение пользователя (24.11.2026): минимальные сетевые правки SDK без отдельного согласования, каждая отдельным патчем. Любые другие — только с согласия.
+Each patch has its own folder: `NNNN.diff` (apply from the `rexglue-sdk` root: `git apply sdk_changes\NNNN-...\NNNN.diff`) and a `README.md`.
+Rule agreed with the project owner (2026-11-24): minimal network-related SDK fixes may be made without separate approval, each as its own patch; any other SDK change needs approval.
 
-| Патч | Файлы | Суть |
+| Patch | Files | Summary |
 |---|---|---|
-| 0001-wsawaitformultipleevents-waitall | src/xam/xam_net.cpp | `fWaitAll` передавался как NT WAIT_TYPE (инверсия WaitAll/WaitAny) |
-| 0002-socket-address-hooks | include/rex/xam/socket_hooks.h (новый), src/xam/socket_object.cpp | хуки адреса/порта для bind/send/receive/getsockname (для трансляции VDP-порта и адресов пиров) |
-| 0003-socket-traffic-hook | include/rex/xam/socket_hooks.h, src/xam/socket_object.cpp | счётчик трафика (размер каждой датаграммы send/recv) для статистики; поверх 0002 |
+| 0001-wsawaitformultipleevents-waitall | src/xam/xam_net.cpp | `fWaitAll` was passed as an NT WAIT_TYPE (WaitAll/WaitAny inverted) |
+| 0002-socket-address-hooks | include/rex/xam/socket_hooks.h (new), src/xam/socket_object.cpp | address/port hooks for bind/send/receive/getsockname (VDP port and peer address translation) |
+| 0003-socket-traffic-hook | include/rex/xam/socket_hooks.h, src/xam/socket_object.cpp | traffic counter hook (size of every datagram sent/received) for statistics; on top of 0002 |
 
-Сборка/установка после изменений: `step4_sdk.bat` (Release, `cmake --install` в `rexglue-sdk\out\install\win-amd64`), затем `step4_gbmp.bat build`.
+Build/install after changes: `step4_sdk.bat` (Release, `cmake --install` into `rexglue-sdk\out\install\win-amd64`), then `step4_gbmp.bat build`.

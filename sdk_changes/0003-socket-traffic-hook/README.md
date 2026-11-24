@@ -1,14 +1,14 @@
-# 0003: хук счётчика трафика сокетов
+# 0003: socket traffic counter hook
 
-Применяется поверх 0002 (`0003.diff` — разница с состоянием после 0002).
+Applies on top of 0002 (`0003.diff` is the difference to the state after 0002).
 
-## Что
-- `include/rex/xam/socket_hooks.h`: `using SocketTrafficHook = void (*)(u32 type, u32 protocol, bool outbound, u32 bytes)` и `REX_XAM_API void SetSocketTrafficHook(SocketTrafficHook)`.
-- `src/xam/socket_object.cpp`: `CountTraffic` вызывается после успешных `SendTo` (outbound) и `RecvFrom`/`TryRecvFrom` (inbound, включая overlapped-приём) с размером датаграммы. Без установленного хука — no-op.
+## What
+- `include/rex/xam/socket_hooks.h`: `using SocketTrafficHook = void (*)(u32 type, u32 protocol, bool outbound, u32 bytes)` and `REX_XAM_API void SetSocketTrafficHook(SocketTrafficHook)`.
+- `src/xam/socket_object.cpp`: `CountTraffic` is called after successful `SendTo` (outbound) and `RecvFrom`/`TryRecvFrom` (inbound, including overlapped receives) with the datagram size. No-op without an installed hook.
 
-## Зачем
-Для 5.3 нужна статистика CRPC/DOEntity-трафика (пакеты и байты в секунду в обе стороны, разрывы потока). Хуки 0002 видят только адреса, а размер асинхронно принятой датаграммы известен лишь внутри SDK.
+## Why
+Step 5.3 needs CRPC/DOEntity traffic statistics (packets and bytes per second both ways, gaps in the stream). The 0002 hooks only see addresses, and the size of an asynchronously received datagram is only known inside the SDK.
 
-## Как проверено
-- Экспорт `SetSocketTrafficHook` в rexxam.dll (llvm-objdump).
-- run15 (матч на двух экземплярах): посекундная статистика `gbmp-net: traffic/s ...`; итоговые счётчики сходятся между экземплярами точно (хост out 21180 пакетов / 1664929 Б = клиент in 21180 / 1664929; клиент out 21059 / 1097849 = хост in 21059 / 1097849).
+## How it was verified
+- `SetSocketTrafficHook` is exported by rexxam.dll (llvm-objdump).
+- run15 (match on two instances): per-second `gbmp-net: traffic/s ...`; the totals match exactly between the instances (host out 21180 packets / 1664929 B = client in 21180 / 1664929; client out 21059 / 1097849 = host in 21059 / 1097849).
