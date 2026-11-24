@@ -366,6 +366,13 @@ fps27 is the requested network test: host at render_fps 120, client at 30, a mat
 user: **both in sync, round timers equal**, sim 29.97-30.00 ticks/s on both, 0 packets from
 render-only frames. Render-only frame on the host: 8.3-8.5 ms; GPU 86 % (both instances).
 
+Open (user, repeat of fps27 as fps29, 2026-11-25): "ghosts seem to be caught faster" on the host at
+120 fps. Not confirmed or refuted yet. Possible cause to check: game logic in the render phase that now runs
+per drawn frame - drawing the proton beam (`CProtonBeam_addToDisplayList` `sub_824295A0`) does ray /
+collision queries in the render phase; the memory comparisons were taken without the beam on a ghost.
+Next: profiler capture on the host while the beam holds a ghost (zones that run in render-only frames), a
+memory comparison during the capture, and capture times at render_fps 30 vs 120.
+
 Open: the first run with this code (host 120 + vsync off) did not start the match on the host (the
 client started its session and waited). It did not happen in five later runs (fps23-27, fps27 with the
 same host settings); cause unknown. Render-only frames run only inside `CGame::loop`, not in the lobby.
