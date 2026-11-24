@@ -394,3 +394,65 @@ shown, so `render_fps` should match the display.
 - **Positions interpolated separately**: camera position (view `+4`) between the last two ticks by
   `frame::Alpha()`; first frame of a tick = that tick; jumps over a distance threshold (respawn,
   teleport) not interpolated.
+
+## Rejected variant: 60 Hz simulation (2026-11-25, not committed)
+
+Tried at the user's request: the simulation at 60 Hz (dt = 1093/65536 s) on every player, one frame
+per tick, no interpolation; `gbmp.sim_hz` checked when joining a session (the rate in the GBMP part of
+the XNADDR); per-iteration counters kept at 30 Hz (light probes, texture streaming counter, the AI
+"drawn within 15 frames" window). Pacing was exact (60.0 frames/s, 59.96 ticks/s, no folded
+ticks), the engine's dt globals held 1093 and the game time advanced 1:1 with real time - yet the
+user saw the whole game run faster. Some part of the simulation steps per call rather than by the
+dt; it was not found. The user chose to go back to the original plan (30 Hz simulation,
+interpolated frames in between), so the change was reverted.
+
+## Stage 3 - camera interpolation (2026-11-25)
+
+`src/gbmp_camera.cpp`, setting `gbmp.interp_camera` (default true; needs `gbmp.decouple`).
+
+- **What the renderer gets**: `CBaseView_setupViewSettings` (`sub_8274B520`, in the display list
+  build) passes view `+4` (position, 3 floats) to `sub_826047F8` and view `+16` to `sub_826103C8`,
+  which builds the matrix through `sub_826BD658`: three sin/cos pairs, so `+16` holds **three Euler
+  angles in radians**, not a matrix or a quaternion.
+- **Interpolation**: per view object the values of the last two ticks are kept (taken at the view's
+  first setup in a tick). Every drawn frame, the tick's own and the render-only ones, gets
+  `prev + (last - prev) * Alpha()`; each angle goes the shorter way around (the step per tick is at
+  most 0.15 rad in play, so this equals a slerp to within what is visible). `Alpha()` is now
+  `(now - start of the last tick) / tick`, clamped to 0..1, measured when the view is set up: frames
+  are spread evenly in time and the drawn camera lags the simulation by up to one tick (33 ms).
+- **The simulation never sees it**: the tick's values are written back after the frame is rendered
+  (`sub_823A63B8`; also before the next display list as a fallback), and only where the view still
+  holds the written values (a freed or reused view is not touched).
+- **Not interpolated**: a view's first tick, a view not set up in the previous tick, a move over
+  3 units or a turn over 1 rad between two ticks (respawns, cuts: seen as moves of 140 units and
+  turns of pi rad).
+
+### Check (two instances, loopback; host 60 FPS with interpolation, client 60 FPS without)
+
+| | host log (`gbmp-camera`, 5 s windows) |
+|---|---|
+| view setups in a match | ~300 per 5 s = one per drawn frame, all interpolated; one view object |
+| largest step between ticks in play | 1.09 units, 0.145 rad |
+| jumps not interpolated | 0-3 per window around respawns / cuts |
+| camera changed by drawing between ticks | 0 (the view is only set by the simulation) |
+| view changed before it was put back | 0 |
+
+User: the camera is smooth, but **the player's own character judders against it**: the character
+still moves once per tick while the camera now moves every frame. Expected until stage 4 (character
+and object transforms); the visible result of stage 3 alone is therefore not better than stage 2.
+Net-Z is not touched (only drawing, values put back).
+
+### Not done in stage 3: camera turn from fresh input
+
+The game's camera is third-person: its position orbits the player and depends on the turn. Turning
+the drawn view from newer input than the tick would need the position to orbit with it (the pivot
+and the game's turn rate and look limits from `CGame_processPlayerControls`), or the character would
+slide against the camera even more. Proposed after stage 4, when the character is interpolated
+and the remaining input lag (up to one tick plus the frame) can be judged.
+
+### Next: stage 4
+
+Character and object transforms (then bones) between the last two ticks, the same scheme: keep the
+two ticks' matrices per instance, write the in-between one for the draw, put the tick's back; distance
+threshold for teleports / respawns; CDynamicLightProbe_update kept to tick frames before positions
+move (see `fps_framerate_deps.md`, C2).

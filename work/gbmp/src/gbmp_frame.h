@@ -12,9 +12,17 @@ bool InRenderOnlyPass();
 void NoteOutboundPacket();
 
 /**
- * Where the frame being drawn lies between the last two simulation ticks: 0 = the last tick's
- * state (also every frame drawn right after a tick), towards 1 = the next tick. For stages 3-5.
+ * Interpolation factor of the frame being drawn now: (now - start of the last tick) / tick length,
+ * clamped to 0..1. A frame shows the state between the previous tick (0) and the last tick (1), so
+ * what is drawn lags the simulation by up to one tick and moves evenly between ticks.
+ * 1 outside the decoupled match loop (draw the last tick's state).
  */
 double Alpha();
+
+/** Simulation ticks of the decoupled match loop so far (changes once per tick). */
+rex::u64 TickCount();
+
+/** True on the guest main thread inside the decoupled match loop (CGame::loop with gbmp.decouple). */
+bool InMatchLoop();
 
 }  // namespace gbmp::frame

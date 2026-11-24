@@ -48,6 +48,9 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(rex::i32, render_fps, 60,
               "Frames drawn per second in a match with gbmp.decouple (0 = no limit). Vsync is gpu.vsync",
               rex::Range{0, 1000});
+  REX_SETTING(bool, interp_camera, true,
+              "FPS stage 3: the camera of each drawn frame is interpolated between the last two simulation ticks "
+              "(only what is drawn; the simulation keeps the tick's camera)");
   REX_SETTING(bool, frame_log, true, "Log frame pacing statistics once per second (gbmp-frame lines)");
   REX_SETTING(rex::i32, decouple_check, 0,
               "Diagnostics: number of memory comparisons around render-only frames to log (0 = off)",

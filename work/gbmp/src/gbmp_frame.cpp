@@ -107,13 +107,13 @@ void WaitUntil(double t) {
 // ---- state (guest main thread only, except the atomics) ----
 thread_local bool t_render_only = false;  // inside a render-only frame
 thread_local bool t_loop_mode = false;    // flips belong to the decoupled match loop
+u64 g_tick_count = 0;                     // simulation ticks of the decoupled loop so far
 
 struct Pacer {
   bool started = false;
   double next_tick = 0;      // when the coming simulation tick is due
   double last_tick = 0;      // when the last tick started
   double pass_avg = 0.004;   // render-only frame duration estimate
-  double alpha = 0;
   double other_flip_target = 0;  // 29.98 Hz clock for flips outside the match loop
 };
 Pacer g_pacer;
@@ -137,7 +137,14 @@ void NoteOutboundPacket() {
   if (t_render_only) g_out_packets_render_only.fetch_add(1, std::memory_order_relaxed);
 }
 double Alpha() {
-  return g_pacer.alpha;
+  if (!t_loop_mode || !g_pacer.started) return 1.0;
+  return std::clamp((Now() - g_pacer.last_tick) / kTickSeconds, 0.0, 1.0);
+}
+u64 TickCount() {
+  return g_tick_count;
+}
+bool InMatchLoop() {
+  return t_loop_mode;
 }
 
 bool Decouple() {
@@ -166,7 +173,6 @@ void RenderOnlyPass(PPCContext& ctx, u8* base, u32 game) {
   const PPCContext saved = ctx;
   const u32 rng = Rd32(base, kEngineRngState);
   const double t0 = Now();
-  g_pacer.alpha = std::clamp((t0 - g_pacer.last_tick) / kTickSeconds, 0.0, 1.0);
   t_render_only = true;
   DrawFrame(ctx, base, game);
   t_render_only = false;
@@ -178,7 +184,6 @@ void RenderOnlyPass(PPCContext& ctx, u8* base, u32 game) {
   g_pacer.pass_avg = g_pacer.pass_avg * 0.75 + dt * 0.25;
   ++g_stats.render_only;
   g_stats.pass_sum += dt;
-  g_pacer.alpha = 0;
 }
 
 // ---- memory comparison (gbmp.decouple_check) ----
@@ -387,6 +392,7 @@ void Pace(PPCContext& ctx, u8* base, u32 game) {
     g_stats.tick_late_max = std::max(g_stats.tick_late_max, now - p.next_tick);
     p.last_tick = now;
     ++g_stats.ticks;
+    ++g_tick_count;
     return;
   }
   int k = 1;
@@ -416,6 +422,7 @@ void Pace(PPCContext& ctx, u8* base, u32 game) {
   g_stats.tick_late_max = std::max(g_stats.tick_late_max, now - p.next_tick);
   p.last_tick = now;
   ++g_stats.ticks;
+  ++g_tick_count;
 }
 
 }  // namespace gbmp::frame
