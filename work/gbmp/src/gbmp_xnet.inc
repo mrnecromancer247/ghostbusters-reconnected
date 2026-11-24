@@ -213,27 +213,42 @@ void WriteSearchResults(u8* base, u32 ptr, u32 size, const std::optional<net::Se
 // (from the XUID inside our XNADDR) returns the same IDs.
 
 std::mutex g_members_mutex;
-std::vector<u64> g_members;  // XUIDs in the current session, in join order
+std::vector<std::pair<u32, std::vector<u64>>> g_members;  // session object ptr -> XUIDs (join order)
+
+std::vector<u64>& MembersLocked(u32 session) {
+  for (auto& [s, m] : g_members)
+    if (s == session) return m;
+  g_members.emplace_back(session, std::vector<u64>{});
+  return g_members.back().second;
+}
 
 u64 MachineIdOfXuid(u64 xuid) {
   return 0xFA00000000000000ull | (xuid & 0xFFFFFFFFull);
 }
 
-void ResetMembers() {
+void ResetMembers(u32 session) {
   std::lock_guard lock(g_members_mutex);
-  g_members.clear();
+  MembersLocked(session).clear();
 }
 
-void AddMember(u64 xuid) {
+void AddMember(u32 session, u64 xuid) {
   std::lock_guard lock(g_members_mutex);
-  for (u64 x : g_members)
+  auto& m = MembersLocked(session);
+  for (u64 x : m)
     if (x == xuid) return;
-  g_members.push_back(xuid);
+  m.push_back(xuid);
 }
 
-void RemoveMember(u64 xuid) {
+void RemoveMember(u32 session, u64 xuid) {
   std::lock_guard lock(g_members_mutex);
-  std::erase(g_members, xuid);
+  std::erase(MembersLocked(session), xuid);
+}
+
+std::string MembersText(u32 session) {
+  std::lock_guard lock(g_members_mutex);
+  std::string t;
+  for (u64 x : MembersLocked(session)) t += std::format(" {:016X}", x);
+  return t;
 }
 
 // XSessionJoin / XSessionLeave {session_ptr, count, xuid_array, user_index_array, ...}:
@@ -254,11 +269,11 @@ std::vector<u64> MembersOf(u8* base, u32 buf) {
 // XSESSION_REGISTRATION_RESULTS { count; registrants_ptr } +
 // XSESSION_REGISTRANT { u64 machine_id; trustworthiness; num_users; users_ptr } (0x18) + XUID arrays,
 // all inside the title's results buffer.
-void WriteRegistrationResults(u8* base, u32 ptr, u32 size) {
+void WriteRegistrationResults(u8* base, u32 session, u32 ptr, u32 size) {
   std::vector<u64> members;
   {
     std::lock_guard lock(g_members_mutex);
-    members = g_members;
+    members = MembersLocked(session);
   }
   if (members.empty()) members.push_back(gbmp::UserXuid());
   std::sort(members.begin(), members.end(),
@@ -266,12 +281,9 @@ void WriteRegistrationResults(u8* base, u32 ptr, u32 size) {
   const u32 n = static_cast<u32>(members.size());
   const u32 regs = ptr + 8;
   const u32 users = regs + 0x18 * n;
-  if (!Readable(base, ptr, size) || users + 8 * n > ptr + size) {
-    REXLOG_WARN("gbmp-net: arbitration results buffer too small ({} bytes for {} registrants)", size, n);
-    if (Readable(base, ptr, 8)) {
-      Wr32(base, ptr, 0);
-      Wr32(base, ptr + 4, 0);
-    }
+  if (size > 0x100000 || !Readable(base, ptr, size) || users + 8 * n > ptr + size) {
+    // Never write when the arguments look wrong; the SDK then completes without results as before.
+    REXLOG_WARN("gbmp-net: arbitration results not written: ptr={:08X} size={} for {} registrants", ptr, size, n);
     return;
   }
   Wr32(base, ptr, n);
@@ -287,7 +299,8 @@ void WriteRegistrationResults(u8* base, u32 ptr, u32 size) {
     Wr64(base, users + 8 * i, members[i]);
     list += std::format(" [{:016X} xuid {:016X}]", MachineIdOfXuid(members[i]), members[i]);
   }
-  REXLOG_INFO("gbmp-net: XSessionArbitrationRegister -> {} registrants:{}", n, list);
+  REXLOG_INFO("gbmp-net: XSessionArbitrationRegister(session {:08X}, results {:08X}, size {}) -> {} registrants:{}",
+              session, ptr, size, n, list);
 }
 
 // XNetXnAddrToMachineId(caller, const XNADDR*, ULONGLONG* machine_id). SDK: returns 1 without an ID.
@@ -328,7 +341,7 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
     case 0x000B0010: {  // XSessionCreate {session_ptr, flags, public, private, user, info_ptr, nonce_ptr}
       const u32 flags = Rd32(base, buf + 4), pub = Rd32(base, buf + 8), priv = Rd32(base, buf + 12);
       const u32 info = Rd32(base, buf + 20), nonce = Rd32(base, buf + 24);
-      ResetMembers();
+      ResetMembers(Rd32(base, buf));
       if (flags & 1) {  // XSESSION_CREATE_HOST
         const u64 kid = (u64{0x80} << 56) | (net::Random64() & 0x00FFFFFFFFFFFFFFull);
         if (Readable(base, info, 60)) {
@@ -365,17 +378,25 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
       if (net::IsHost()) net::AddFilled(static_cast<int>(count));
       std::string xl;
       for (u64 x : MembersOf(base, buf)) {
-        AddMember(x);
+        AddMember(Rd32(base, buf), x);
         xl += std::format(" {:016X}", x);
       }
-      REXLOG_INFO("gbmp-net: XSessionJoin{} count={} xuids:{}", Rd32(base, buf + 8) ? "Remote" : "Local", count, xl);
+      REXLOG_INFO("gbmp-net: XSessionJoin{} session={:08X} count={} xuids:{} -> members:{}",
+                  Rd32(base, buf + 8) ? "Remote" : "Local", Rd32(base, buf), count, xl, MembersText(Rd32(base, buf)));
       return false;
     }
     case 0x000B0013: {  // XSessionLeave: no SDK handler -> complete here with success
       const u32 count = len >= 8 ? Rd32(base, buf + 4) : 0;
       if (net::IsHost()) net::AddFilled(-static_cast<int>(count));
+      std::string xl;
       if (len >= 12)
-        for (u64 x : MembersOf(base, buf)) RemoveMember(x);
+        for (u64 x : MembersOf(base, buf)) {
+          RemoveMember(Rd32(base, buf), x);
+          xl += std::format(" {:016X}", x);
+        }
+      REXLOG_INFO("gbmp-net: XSessionLeave{} session={:08X} buf=[{}] xuids:{} -> members:{}",
+                  len >= 12 && Rd32(base, buf + 8) ? "Remote" : "Local", Rd32(base, buf),
+                  SafeHex(base, buf, len < 32 ? len : 32), xl, MembersText(Rd32(base, buf)));
       if (ovl) {
         Call(ctx, base, "__imp__XMsgCompleteIORequest", {ovl, 0, 0, 0});
         ctx.r3.u64 = kIoPending;
@@ -385,9 +406,10 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
       REXLOG_INFO("gbmp-net: XSessionLeave count={} -> success (ovl={:08X})", count, ovl);
       return true;
     }
-    case 0x000B001A: {  // XSessionArbitrationRegister {session, flags, nonce(8), duration, size, results}
-      if (len < 32) return false;
-      WriteRegistrationResults(base, Rd32(base, buf + 28), Rd32(base, buf + 24));
+    case 0x000B001A: {  // XSessionArbitrationRegister {obj(+0), flags(+4), nonce(+8), duration(+16),
+                        //   results_size(+20), results_ptr(+24)}  (SDK xgi_app.cpp / xenia XGI_SESSION_ARBITRATION)
+      if (len < 28) return false;
+      WriteRegistrationResults(base, Rd32(base, buf), Rd32(base, buf + 24), Rd32(base, buf + 20));
       return false;  // the SDK handler completes the overlapped with success
     }
     case 0x000B0016:    // XSessionSearch    {proc, user, num_results, nprops:16, nctx:16, props, ctx, size, results}
