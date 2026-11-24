@@ -1,0 +1,10 @@
+2026-11-24 05:48:34.206 I core       t04732 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:35.175 I core       t04732 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:35.879 I core       t04732 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:36.864 I core       t04732 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:37.492 I core       t04732 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:38.371 I core       t04732 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:39.094 I core       t04732 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:39.094 I core       t04732 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 05:48:39.099 I system     t04732 Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+2026-11-24 05:54:32.564 I rexglue    t04732 Codegen summary: 290 written, 0 unchanged, 0 deleted, 0 module(s) up to date

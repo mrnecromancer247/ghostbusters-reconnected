@@ -1,0 +1,162 @@
+diff --git a/src/xam/socket_object.cpp b/src/xam/socket_object.cpp
+index 43b5efe..112d778 100644
+--- a/src/xam/socket_object.cpp
++++ b/src/xam/socket_object.cpp
+@@ -26,6 +26,7 @@
+ #include <rex/platform/socket.h>
+ #include <rex/platform.h>
+ #include "xam/socket_object.h"
++#include <rex/xam/socket_hooks.h>
+ 
+ #include <rex/kernel/title_runtime.h>
+ #include <rex/kernel/thread_registry.h>
+@@ -48,6 +49,51 @@
+ 
+ namespace rex::xam {
+ 
++namespace {
++
++// Optional host-side address hooks (rex/xam/socket_hooks.h), installed by the program.
++std::atomic<const SocketAddressHooks*> g_address_hooks{nullptr};
++SocketAddressHooks g_address_hooks_storage;
++
++using AddressHook = void (*)(u32, u32, u32&, u16&);
++
++AddressHook HookOf(AddressHook SocketAddressHooks::*member) {
++  const SocketAddressHooks* hooks = g_address_hooks.load(std::memory_order_acquire);
++  return hooks ? hooks->*member : nullptr;
++}
++
++void MapHost(AddressHook SocketAddressHooks::*member, const SocketObject& sock, sockaddr_in& host) {
++  if (AddressHook hook = HookOf(member)) {
++    u32 address = ntohl(host.sin_addr.s_addr);
++    u16 port = ntohs(host.sin_port);
++    hook(static_cast<u32>(sock.type), static_cast<u32>(sock.proto), address, port);
++    host.sin_addr.s_addr = htonl(address);
++    host.sin_port = htons(port);
++  }
++}
++
++void MapGuest(AddressHook SocketAddressHooks::*member, const SocketObject& sock,
++              N_XSOCKADDR_IN& name) {
++  if (AddressHook hook = HookOf(member)) {
++    u32 address = name.sin_addr;
++    u16 port = name.sin_port;
++    hook(static_cast<u32>(sock.type), static_cast<u32>(sock.proto), address, port);
++    name.sin_addr = address;
++    name.sin_port = port;
++  }
++}
++
++}  // namespace
++
++void SetSocketAddressHooks(const SocketAddressHooks* hooks) {
++  if (!hooks) {
++    g_address_hooks.store(nullptr, std::memory_order_release);
++    return;
++  }
++  g_address_hooks_storage = *hooks;
++  g_address_hooks.store(&g_address_hooks_storage, std::memory_order_release);
++}
++
+ /** An overlapped receive and the references it holds until a joiner releases them. */
+ struct PendingReceive {
+   kernel::IObjectTable* table = nullptr;      /**< The table that owns the socket. */
+@@ -498,7 +544,8 @@ kernel::X_STATUS SocketObject::Connect(N_XSOCKADDR* name, u32 name_len) const {
+   if (name_len < sizeof(XSOCKADDR_IN) || name_len > kMaxSocketLength) {
+     return kernel::X_STATUS_UNSUCCESSFUL;
+   }
+-  const sockaddr_in host = ToHost(*name);
++  sockaddr_in host = ToHost(*name);
++  MapHost(&SocketAddressHooks::send, *this, host);
+   int ret = socket.Connect(reinterpret_cast<const sockaddr*>(&host), sizeof(host));
+   if (ret < 0 && (nonblocking || !rex::platform::IsSocketWouldBlock() || !WaitConnected(*this))) {
+     return kernel::X_STATUS_UNSUCCESSFUL;
+@@ -511,7 +558,8 @@ kernel::X_STATUS SocketObject::Bind(N_XSOCKADDR_IN* name, u32 name_len) const {
+   if (name_len < sizeof(XSOCKADDR_IN) || name_len > kMaxSocketLength) {
+     return kernel::X_STATUS_UNSUCCESSFUL;
+   }
+-  const sockaddr_in host = ToHost(*name);
++  sockaddr_in host = ToHost(*name);
++  MapHost(&SocketAddressHooks::bind, *this, host);
+   int ret = socket.Bind(reinterpret_cast<const sockaddr*>(&host), sizeof(host));
+   if (ret < 0) {
+     return kernel::X_STATUS_UNSUCCESSFUL;
+@@ -530,6 +578,7 @@ kernel::X_STATUS SocketObject::GetName(N_XSOCKADDR* name) const {
+     return kernel::X_STATUS_INVALID_PARAMETER_1;
+   }
+   host.sin_addr.s_addr = 0;
++  MapHost(&SocketAddressHooks::local_name, *this, host);
+   FromHost(host, *name);
+   return kernel::X_STATUS_SUCCESS;
+ }
+@@ -616,6 +665,9 @@ int SocketObject::RecvFrom(u8* buf, u32 buf_len, u32 flags, N_XSOCKADDR_IN* from
+     from->sin_addr = ntohl(nfrom.sin_addr.s_addr);
+     from->sin_port = ntohs(nfrom.sin_port);
+     std::memset(from->x_sin_zero, 0, sizeof(from->x_sin_zero));
++    if (ret >= 0) {
++      MapGuest(&SocketAddressHooks::receive, *this, *from);
++    }
+   }
+ 
+   if (from_len) {
+@@ -642,6 +694,7 @@ ReceiveResult SocketObject::TryRecvFrom(u8* buf, u32 buf_len, u32 flags) const {
+   result.from.sin_port = ntohs(nfrom.sin_port);
+   std::memset(result.from.x_sin_zero, 0, sizeof(result.from.x_sin_zero));
+   result.from_len = static_cast<u32>(nfromlen);
++  MapGuest(&SocketAddressHooks::receive, *this, result.from);
+   return result;
+ }
+ 
+@@ -705,7 +758,10 @@ int SocketObject::SendTo(u8* buf, u32 buf_len, u32 flags, N_XSOCKADDR_IN* to, u3
+   if ((to && to_len < sizeof(XSOCKADDR_IN)) || buf_len > kMaxSocketLength) {
+     return -1;
+   }
+-  const sockaddr_in nto = to ? ToHost(*to) : sockaddr_in{};
++  sockaddr_in nto = to ? ToHost(*to) : sockaddr_in{};
++  if (to) {
++    MapHost(&SocketAddressHooks::send, *this, nto);
++  }
+ 
+   int ret;
+   do {
+--- /dev/null
++++ b/include/rex/xam/socket_hooks.h
+@@ -0,0 +1,37 @@
++/**
++ * @file        rex/xam/socket_hooks.h
++ * @brief       Optional host-side address hooks for title sockets.
++ *
++ * A program can map the IPv4 addresses and ports of title sockets between the guest view and the
++ * host network, e.g. to run the title's fixed datagram port on another host port, or to give
++ * peers opaque guest addresses. Without hooks the socket layer behaves as before.
++ *
++ * Addresses and ports are in host byte order. `type` and `protocol` are the guest socket type
++ * (1 stream, 2 datagram) and protocol (6 TCP, 17 UDP, 254 VDP, 0 default) of the socket.
++ */
++
++#pragma once
++
++#include <rex/platform.h>
++#include <rex/types.h>
++
++namespace rex::xam {
++
++struct SocketAddressHooks {
++  /** Before bind: the guest local address and port in, the host ones out. */
++  void (*bind)(u32 type, u32 protocol, u32& address, u16& port) = nullptr;
++  /** Before sendto, WSASendTo and connect: the guest destination in, the host destination out. */
++  void (*send)(u32 type, u32 protocol, u32& address, u16& port) = nullptr;
++  /** After a receive: the host source in, the source the guest sees out. */
++  void (*receive)(u32 type, u32 protocol, u32& address, u16& port) = nullptr;
++  /** After getsockname: the host local address in, the one the guest sees out. */
++  void (*local_name)(u32 type, u32 protocol, u32& address, u16& port) = nullptr;
++};
++
++/**
++ * Installs the hooks (copied), or removes them with nullptr. Install before the title opens
++ * sockets; hooks are called from title threads and from socket receive threads.
++ */
++REX_XAM_API void SetSocketAddressHooks(const SocketAddressHooks* hooks);
++
++}  // namespace rex::xam

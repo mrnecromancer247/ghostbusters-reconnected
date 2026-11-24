@@ -1,0 +1,10 @@
+2026-11-24 15:27:35.863 I core       t20504 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.864 I core       t20504 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.865 I core       t20504 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.866 I core       t20504 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.867 I core       t20504 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.868 I core       t20504 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.869 I core       t20504 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.869 I core       t20504 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:27:35.872 I system     t20504 Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+2026-11-24 15:30:53.591 I rexglue    t20504 Codegen summary: 22 written, 268 unchanged, 0 deleted, 0 module(s) up to date

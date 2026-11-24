@@ -1,0 +1,421 @@
+// gbmp - 5.2 XNet and XSession for direct play (included by gbmp_nettrace.inc, after its helpers).
+// Active only with gbmp.net_mode = host | join; addresses and sessions come from gbmp_transport.
+
+namespace gbmp::xnet {
+
+using namespace gbmp::trace;
+namespace net = gbmp::net;
+
+void Wr32(u8* base, u32 a, u32 v) {
+  v = _byteswap_ulong(v);
+  std::memcpy(base + a, &v, 4);
+}
+void Wr16(u8* base, u32 a, u32 v) {
+  base[a] = static_cast<u8>(v >> 8);
+  base[a + 1] = static_cast<u8>(v);
+}
+net::XnAddr ReadXnAddr(u8* base, u32 a) {
+  net::XnAddr x{};
+  if (Readable(base, a, 36)) std::memcpy(x.data(), base + a, 36);
+  return x;
+}
+void WriteXnAddr(u8* base, u32 a, const net::XnAddr& x) {
+  if (Readable(base, a, 36)) std::memcpy(base + a, x.data(), 36);
+}
+void Call(PPCContext& ctx, u8* base, const char* symbol, std::initializer_list<u64> args) {
+  static std::mutex m;
+  PPCFunc* fn = Original(symbol);
+  if (!fn) return;
+  PPCContext c = ctx;
+  int i = 0;
+  for (u64 v : args) {
+    switch (i++) {
+      case 0: c.r3.u64 = v; break;
+      case 1: c.r4.u64 = v; break;
+      case 2: c.r5.u64 = v; break;
+      case 3: c.r6.u64 = v; break;
+      case 4: c.r7.u64 = v; break;
+      default: break;
+    }
+  }
+  fn(c, base);
+}
+
+std::atomic<u64> g_session_kid{0};
+
+// XNET_GET_XNADDR_STATIC | GATEWAY | DNS | ONLINE
+constexpr u32 kXnAddrStatus = 0x04 | 0x20 | 0x40 | 0x80;
+constexpr u32 kWSAEINVAL = 0x2726;
+
+void GetTitleXnAddr(PPCContext& ctx, u8* base) {
+  static std::atomic<u32> n{0};
+  WriteXnAddr(base, Arg(ctx, base, 1), net::OwnXnAddr());
+  ctx.r3.u64 = kXnAddrStatus;
+  if (Sample(n)) REXLOG_INFO("gbmp-net: XNetGetTitleXnAddr -> {:02X} {}", kXnAddrStatus, XnAddr(base, Arg(ctx, base, 1)));
+}
+
+void CreateKey(PPCContext& ctx, u8* base) {
+  const u32 kid = Arg(ctx, base, 1), key = Arg(ctx, base, 2);
+  const u64 id = (u64{0x80} << 56) | (net::Random64() & 0x00FFFFFFFFFFFFFFull);  // XNKID_ONLINE_PEER
+  if (Readable(base, kid, 8)) Wr64(base, kid, id);
+  if (Readable(base, key, 16)) {
+    Wr64(base, key, net::Random64());
+    Wr64(base, key + 8, net::Random64());
+  }
+  ctx.r3.u64 = 0;
+  REXLOG_INFO("gbmp-net: XNetCreateKey -> 0 kid={:016X}", id);
+}
+
+void RegisterKey(PPCContext& ctx, u8* base) {
+  REXLOG_INFO("gbmp-net: XNetRegisterKey(kid=[{}]) -> 0", SafeHex(base, Arg(ctx, base, 1), 8));
+  ctx.r3.u64 = 0;
+}
+void UnregisterKey(PPCContext& ctx, u8* base) {
+  REXLOG_INFO("gbmp-net: XNetUnregisterKey(kid=[{}]) -> 0", SafeHex(base, Arg(ctx, base, 1), 8));
+  ctx.r3.u64 = 0;
+}
+
+void XnAddrToInAddr(PPCContext& ctx, u8* base) {
+  const u32 xna = Arg(ctx, base, 1), out = Arg(ctx, base, 3);
+  const u32 ina = net::XnAddrToInAddr(ReadXnAddr(base, xna));
+  if (Readable(base, out, 4)) Wr32(base, out, ina);  // IN_ADDR in network (big endian) order
+  ctx.r3.u64 = 0;
+  REXLOG_INFO("gbmp-net: XNetXnAddrToInAddr({}) -> 0 ina={}", XnAddr(base, xna), InAddr(ina));
+}
+
+void InAddrToXnAddr(PPCContext& ctx, u8* base) {
+  const u32 ina = Arg(ctx, base, 1), xna = Arg(ctx, base, 2), kid = Arg(ctx, base, 3);
+  net::XnAddr x{};
+  const bool ok = net::InAddrToXnAddr(ina, x);
+  if (ok) WriteXnAddr(base, xna, x);
+  if (ok && Readable(base, kid, 8)) Wr64(base, kid, g_session_kid.load());
+  ctx.r3.u64 = ok ? 0 : kWSAEINVAL;
+  REXLOG_INFO("gbmp-net: XNetInAddrToXnAddr({}) -> {:X} {}", InAddr(ina), ctx.r3.u32, ok ? XnAddr(base, xna) : "");
+}
+
+void Connect(PPCContext& ctx, u8* base) {
+  REXLOG_INFO("gbmp-net: XNetConnect({}) -> 0 (known={})", InAddr(Arg(ctx, base, 1)), net::KnownInAddr(Arg(ctx, base, 1)));
+  ctx.r3.u64 = 0;
+}
+
+void GetConnectStatus(PPCContext& ctx, u8* base) {
+  static std::atomic<u32> n{0};
+  const u32 ina = Arg(ctx, base, 1);
+  const u32 status = net::KnownInAddr(ina) ? 2 : 0;  // XNET_CONNECT_STATUS_CONNECTED : IDLE
+  ctx.r3.u64 = status;
+  if (Sample(n)) REXLOG_INFO("gbmp-net: XNetGetConnectStatus({}) -> {}", InAddr(ina), status);
+}
+
+void UnregisterInAddr(PPCContext& ctx, u8* base) {
+  const u32 ina = Arg(ctx, base, 1);
+  net::UnregisterInAddr(ina);
+  ctx.r3.u64 = 0;
+  REXLOG_INFO("gbmp-net: XNetUnregisterInAddr({}) -> 0", InAddr(ina));
+}
+
+// XNetQosListen(caller, XNKID*, data, cb, bps, flags); flag 0x04 = XNET_QOS_LISTEN_SET_DATA
+void QosListen(PPCContext& ctx, u8* base) {
+  const u32 data = Arg(ctx, base, 2), cb = Arg(ctx, base, 3), flags = Arg(ctx, base, 5);
+  if ((flags & 0x04) && cb <= 256 && Readable(base, data, cb)) {
+    net::SetQosData(std::vector<u8>(base + data, base + data + cb));
+  }
+  REXLOG_INFO("gbmp-net: XNetQosListen(flags={:08X}, cb={}, data=[{}]) -> 0", flags, cb,
+              SafeHex(base, data, cb < 64 ? cb : 64));
+  ctx.r3.u64 = 0;
+}
+
+// XNQOS { count; count_pending; XNQOSINFO info[1] }, allocated by the SDK body of
+// XNetQosServiceLookup so that the SDK XNetQosRelease frees it. One target is answered.
+void QosLookup(PPCContext& ctx, u8* base) {
+  const u32 caller = Arg(ctx, base, 0), cxna = Arg(ctx, base, 1), ev = Arg(ctx, base, 11);
+  const u32 ppq = Arg(ctx, base, 12);
+  // Host QoS data (from the directory) needs guest memory: a second SDK XNQOS block (32 bytes)
+  // holds it. It is not freed by the title (small leak per lookup).
+  const std::vector<u8> qos = net::LastHostQosData();
+  u32 data_ptr = 0;
+  if (!qos.empty() && qos.size() <= 32) {
+    Call(ctx, base, "__imp__NetDll_XNetQosServiceLookup", {caller, 0, 0, ppq});
+    data_ptr = Readable(base, ppq, 4) ? Rd32(base, ppq) : 0;
+    if (data_ptr && Readable(base, data_ptr, 32)) std::memcpy(base + data_ptr, qos.data(), qos.size());
+  }
+  Call(ctx, base, "__imp__NetDll_XNetQosServiceLookup", {caller, 0, 0, ppq});
+  const u32 q = Readable(base, ppq, 4) ? Rd32(base, ppq) : 0;
+  if (q && Readable(base, q, 32)) {
+    Wr32(base, q, cxna ? 1 : 0);  // count
+    Wr32(base, q + 4, 0);         // count_pending
+    const u32 i = q + 8;
+    base[i] = 0x01 | 0x02 | (data_ptr ? 0x08 : 0);  // COMPLETE | TARGET_CONTACTED | DATA_RECEIVED
+    base[i + 1] = 0;
+    Wr16(base, i + 2, 4);         // probes sent
+    Wr16(base, i + 4, 4);         // probes received
+    Wr16(base, i + 6, data_ptr ? static_cast<u32>(qos.size()) : 0);  // data length
+    Wr32(base, i + 8, data_ptr);  // data pointer
+    Wr16(base, i + 12, 20);       // rtt min (ms)
+    Wr16(base, i + 14, 25);       // rtt median (ms)
+    Wr32(base, i + 16, 10000000); // up bits/s
+    Wr32(base, i + 20, 10000000); // down bits/s
+  }
+  if (ev) Call(ctx, base, "__imp__NetDll_WSASetEvent", {ev});
+  ctx.r3.u64 = 0;
+  REXLOG_INFO("gbmp-net: XNetQosLookup(cxna={}, event={:08X}) -> 0, xnqos={:08X} [{}]", cxna, ev, q, SafeHex(base, q, 32));
+}
+
+// ---- XSession (XMsg app 0xFB) ----
+
+u32 Align8(u32 v) { return (v + 7) & ~7u; }
+
+// XSESSION_SEARCHRESULT_HEADER { count; results_ptr } + XSESSION_SEARCHRESULT (0x5C) + contexts
+// (XUSER_CONTEXT 8 bytes) + properties (XUSER_PROPERTY 24 bytes: id, pad, XUSER_DATA 16).
+void WriteSearchResults(u8* base, u32 ptr, u32 size, const std::optional<net::SessionAd>& ad) {
+  if (!Readable(base, ptr, size) || size < 8) return;
+  Wr32(base, ptr, 0);
+  Wr32(base, ptr + 4, ptr + 8);
+  if (!ad) return;
+  const u32 entry = ptr + 8;
+  u32 ctx_ptr = Align8(entry + 0x5C);
+  u32 nctx = static_cast<u32>(ad->contexts.size());
+  u32 props_ptr = Align8(ctx_ptr + 8 * nctx);
+  u32 nprops = static_cast<u32>(ad->properties.size());
+  if (props_ptr + 24 * nprops > ptr + size) nprops = 0;
+  if (ctx_ptr + 8 * nctx > ptr + size) nctx = 0;
+  if (entry + 0x5C > ptr + size) return;
+  std::memcpy(base + entry, ad->info.data(), 60);
+  const u32 open_pub = ad->public_slots > ad->filled_public ? ad->public_slots - ad->filled_public : 0;
+  const u32 open_priv = ad->private_slots > ad->filled_private ? ad->private_slots - ad->filled_private : 0;
+  Wr32(base, entry + 60, open_pub);
+  Wr32(base, entry + 64, open_priv);
+  Wr32(base, entry + 68, ad->filled_public);
+  Wr32(base, entry + 72, ad->filled_private);
+  Wr32(base, entry + 76, nprops);
+  Wr32(base, entry + 80, nctx);
+  Wr32(base, entry + 84, nprops ? props_ptr : 0);
+  Wr32(base, entry + 88, nctx ? ctx_ptr : 0);
+  for (u32 i = 0; i < nctx; ++i) {
+    Wr32(base, ctx_ptr + 8 * i, ad->contexts[i].first);
+    Wr32(base, ctx_ptr + 8 * i + 4, ad->contexts[i].second);
+  }
+  for (u32 i = 0; i < nprops; ++i) {
+    const u32 p = props_ptr + 24 * i;
+    Wr32(base, p, ad->properties[i].first);
+    Wr32(base, p + 4, 0);
+    std::memcpy(base + p + 8, ad->properties[i].second.data(), 16);
+  }
+  Wr32(base, ptr, 1);
+  REXLOG_INFO("gbmp-net:   search result: open {}/{} filled {} contexts {} properties {} info=[{}]", open_pub,
+              ad->public_slots, ad->filled_public, nctx, nprops, Hex(base, entry, 60));
+}
+
+// ---- session members and arbitration (Ranked: XSessionArbitrationRegister) ----
+//
+// Without a LIVE server the registration result is built locally from the members the title joined
+// into the session (XSessionJoin local/remote). One machine per member XUID; machine IDs are
+// derived from the XUID so that every console computes the same list, and XNetXnAddrToMachineId
+// (from the XUID inside our XNADDR) returns the same IDs.
+
+std::mutex g_members_mutex;
+std::vector<u64> g_members;  // XUIDs in the current session, in join order
+
+u64 MachineIdOfXuid(u64 xuid) {
+  return 0xFA00000000000000ull | (xuid & 0xFFFFFFFFull);
+}
+
+void ResetMembers() {
+  std::lock_guard lock(g_members_mutex);
+  g_members.clear();
+}
+
+void AddMember(u64 xuid) {
+  std::lock_guard lock(g_members_mutex);
+  for (u64 x : g_members)
+    if (x == xuid) return;
+  g_members.push_back(xuid);
+}
+
+void RemoveMember(u64 xuid) {
+  std::lock_guard lock(g_members_mutex);
+  std::erase(g_members, xuid);
+}
+
+// XSessionJoin / XSessionLeave {session_ptr, count, xuid_array, user_index_array, ...}:
+// xuid_array == 0 means local users (this console's user 0).
+std::vector<u64> MembersOf(u8* base, u32 buf) {
+  std::vector<u64> out;
+  const u32 count = Rd32(base, buf + 4), xuids = Rd32(base, buf + 8);
+  for (u32 i = 0; i < count && i < 16; ++i) {
+    if (xuids) {
+      if (Readable(base, xuids + 8 * i, 8)) out.push_back(Rd64(base, xuids + 8 * i));
+    } else {
+      out.push_back(gbmp::UserXuid());
+    }
+  }
+  return out;
+}
+
+// XSESSION_REGISTRATION_RESULTS { count; registrants_ptr } +
+// XSESSION_REGISTRANT { u64 machine_id; trustworthiness; num_users; users_ptr } (0x18) + XUID arrays,
+// all inside the title's results buffer.
+void WriteRegistrationResults(u8* base, u32 ptr, u32 size) {
+  std::vector<u64> members;
+  {
+    std::lock_guard lock(g_members_mutex);
+    members = g_members;
+  }
+  if (members.empty()) members.push_back(gbmp::UserXuid());
+  std::sort(members.begin(), members.end(),
+            [](u64 a, u64 b) { return MachineIdOfXuid(a) < MachineIdOfXuid(b); });
+  const u32 n = static_cast<u32>(members.size());
+  const u32 regs = ptr + 8;
+  const u32 users = regs + 0x18 * n;
+  if (!Readable(base, ptr, size) || users + 8 * n > ptr + size) {
+    REXLOG_WARN("gbmp-net: arbitration results buffer too small ({} bytes for {} registrants)", size, n);
+    if (Readable(base, ptr, 8)) {
+      Wr32(base, ptr, 0);
+      Wr32(base, ptr + 4, 0);
+    }
+    return;
+  }
+  Wr32(base, ptr, n);
+  Wr32(base, ptr + 4, regs);
+  std::string list;
+  for (u32 i = 0; i < n; ++i) {
+    const u32 r = regs + 0x18 * i;
+    Wr64(base, r, MachineIdOfXuid(members[i]));
+    Wr32(base, r + 8, 1);        // trustworthiness
+    Wr32(base, r + 12, 1);       // num_users
+    Wr32(base, r + 16, users + 8 * i);
+    Wr32(base, r + 20, 0);
+    Wr64(base, users + 8 * i, members[i]);
+    list += std::format(" [{:016X} xuid {:016X}]", MachineIdOfXuid(members[i]), members[i]);
+  }
+  REXLOG_INFO("gbmp-net: XSessionArbitrationRegister -> {} registrants:{}", n, list);
+}
+
+// XNetXnAddrToMachineId(caller, const XNADDR*, ULONGLONG* machine_id). SDK: returns 1 without an ID.
+void XnAddrToMachineId(PPCContext& ctx, u8* base) {
+  const u32 xna = Arg(ctx, base, 1), out = Arg(ctx, base, 2);
+  const net::XnAddr x = ReadXnAddr(base, xna);
+  u64 xuid = 0;
+  if (x[16] == 'G' && x[17] == 'B' && x[18] == 'M' && x[19] == 'P') {
+    for (int i = 0; i < 8; ++i) xuid = (xuid << 8) | x[24 + i];  // abOnline+8: XUID
+  }
+  if (!xuid) {
+    ctx.r3.u64 = 1;  // not one of ours: same as SDK
+    REXLOG_INFO("gbmp-net: XNetXnAddrToMachineId({}) -> 1 (unknown XNADDR)", XnAddr(base, xna));
+    return;
+  }
+  if (Readable(base, out, 8)) Wr64(base, out, MachineIdOfXuid(xuid));
+  ctx.r3.u64 = 0;
+  REXLOG_INFO("gbmp-net: XNetXnAddrToMachineId(xuid {:016X}) -> 0 machine {:016X}", xuid, MachineIdOfXuid(xuid));
+}
+
+/** Returns true when the message was completed here (ctx.r3 set), false to continue to the SDK. */
+bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ovl) {
+  if (!buf || !Readable(base, buf, len ? len : 4)) return false;
+  switch (msg) {
+    case 0x000B0006: {  // XGIUserSetContextEx {user_index, pad[12], id, value}
+      if (len >= 24 && Rd32(base, buf) == 0) net::SetUserContext(Rd32(base, buf + 16), Rd32(base, buf + 20));
+      return false;
+    }
+    case 0x000B0007: {  // XGIUserSetPropertyEx {user_index, pad[12], id, size, value_ptr}
+      if (len < 28 || Rd32(base, buf) != 0) return false;
+      const u32 id = Rd32(base, buf + 16), size = Rd32(base, buf + 20), vp = Rd32(base, buf + 24);
+      std::array<u8, 16> data{};
+      data[0] = static_cast<u8>(id >> 28);  // XUSER_DATA type from the property id
+      if (size <= 8 && Readable(base, vp, size)) std::memcpy(data.data() + 8, base + vp, size);
+      net::SetUserProperty(id, data);
+      return false;
+    }
+    case 0x000B0010: {  // XSessionCreate {session_ptr, flags, public, private, user, info_ptr, nonce_ptr}
+      const u32 flags = Rd32(base, buf + 4), pub = Rd32(base, buf + 8), priv = Rd32(base, buf + 12);
+      const u32 info = Rd32(base, buf + 20), nonce = Rd32(base, buf + 24);
+      ResetMembers();
+      if (flags & 1) {  // XSESSION_CREATE_HOST
+        const u64 kid = (u64{0x80} << 56) | (net::Random64() & 0x00FFFFFFFFFFFFFFull);
+        if (Readable(base, info, 60)) {
+          Wr64(base, info, kid);
+          WriteXnAddr(base, info + 8, net::OwnXnAddr());
+          Wr64(base, info + 44, net::Random64());
+          Wr64(base, info + 52, net::Random64());
+        }
+        if (Readable(base, nonce, 8)) Wr64(base, nonce, net::Random64());
+        g_session_kid = kid;
+        net::SessionAd ad;
+        if (Readable(base, info, 60)) std::memcpy(ad.info.data(), base + info, 60);
+        ad.flags = flags;
+        ad.public_slots = pub;
+        ad.private_slots = priv;
+        ad.host_xuid = gbmp::UserXuid();
+        ad.host_gamertag = gbmp::UserGamertag();
+        if (net::IsHost()) net::PublishSession(ad);
+        REXLOG_INFO("gbmp-net: XSessionCreate HOST flags={:08X} slots {}+{} kid={:016X} nonce={:016X}", flags, pub,
+                    priv, kid, Readable(base, nonce, 8) ? Rd64(base, nonce) : 0);
+      } else {
+        if (Readable(base, nonce, 8) && Rd64(base, nonce) == 0) Wr64(base, nonce, net::Random64());
+        if (Readable(base, info, 8)) g_session_kid = Rd64(base, info);
+        REXLOG_INFO("gbmp-net: XSessionCreate CLIENT flags={:08X} info=[{}] nonce={:016X}", flags,
+                    SafeHex(base, info, 60), Readable(base, nonce, 8) ? Rd64(base, nonce) : 0);
+      }
+      return false;
+    }
+    case 0x000B0011:  // XSessionDelete
+      if (net::IsHost()) net::UnpublishSession();
+      return false;
+    case 0x000B0012: {  // XSessionJoin {session_ptr, count, xuids, user_indices, private_slots}
+      const u32 count = Rd32(base, buf + 4);
+      if (net::IsHost()) net::AddFilled(static_cast<int>(count));
+      std::string xl;
+      for (u64 x : MembersOf(base, buf)) {
+        AddMember(x);
+        xl += std::format(" {:016X}", x);
+      }
+      REXLOG_INFO("gbmp-net: XSessionJoin{} count={} xuids:{}", Rd32(base, buf + 8) ? "Remote" : "Local", count, xl);
+      return false;
+    }
+    case 0x000B0013: {  // XSessionLeave: no SDK handler -> complete here with success
+      const u32 count = len >= 8 ? Rd32(base, buf + 4) : 0;
+      if (net::IsHost()) net::AddFilled(-static_cast<int>(count));
+      if (len >= 12)
+        for (u64 x : MembersOf(base, buf)) RemoveMember(x);
+      if (ovl) {
+        Call(ctx, base, "__imp__XMsgCompleteIORequest", {ovl, 0, 0, 0});
+        ctx.r3.u64 = kIoPending;
+      } else {
+        ctx.r3.u64 = 0;
+      }
+      REXLOG_INFO("gbmp-net: XSessionLeave count={} -> success (ovl={:08X})", count, ovl);
+      return true;
+    }
+    case 0x000B001A: {  // XSessionArbitrationRegister {session, flags, nonce(8), duration, size, results}
+      if (len < 32) return false;
+      WriteRegistrationResults(base, Rd32(base, buf + 28), Rd32(base, buf + 24));
+      return false;  // the SDK handler completes the overlapped with success
+    }
+    case 0x000B0016:    // XSessionSearch    {proc, user, num_results, nprops:16, nctx:16, props, ctx, size, results}
+    case 0x000B001C: {  // XSessionSearchEx  same + num_users
+      if (!net::IsJoin() || len < 32) return false;
+      const u32 size = Rd32(base, buf + 24), results = Rd32(base, buf + 28);
+      WriteSearchResults(base, results, size, net::QueryHost(1000));
+      return false;
+    }
+    default:
+      return false;
+  }
+}
+
+}  // namespace gbmp::xnet
+
+#define GBMP_NET_OVERRIDE(impl)          \
+  if (gbmp::net::Active()) {             \
+    gbmp::net::Start();                  \
+    gbmp::xnet::impl(ctx, base);         \
+    return;                              \
+  }
+
+// XNetXnAddrToMachineId: own implementation in net mode, SDK body (returns 1) otherwise.
+REX_HOOK_RAW(__imp__NetDll_XNetXnAddrToMachineId) {
+  GBMP_NET_OVERRIDE(XnAddrToMachineId);
+  GBMP_ORIGINAL(__imp__NetDll_XNetXnAddrToMachineId);
+  call_original();
+  if (gbmp::trace::Enabled())
+    REXLOG_INFO("gbmp-trace: XNetXnAddrToMachineId -> {:08X} (SDK)", ctx.r3.u32);
+}

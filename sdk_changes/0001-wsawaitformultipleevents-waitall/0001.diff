@@ -1,0 +1,18 @@
+diff --git a/src/xam/xam_net.cpp b/src/xam/xam_net.cpp
+index a2cd5f3..b791af1 100644
+--- a/src/xam/xam_net.cpp
++++ b/src/xam/xam_net.cpp
+@@ -547,10 +547,12 @@ u32 NetDll_WSAWaitForMultipleEvents_entry(u32 num_events, MappedU32 events, u32
+   be_u32* guest_handles = events;
+   const std::vector<kernel::X_HANDLE> handles(guest_handles, guest_handles + num_events);
+ 
++  // WaitGuestObjects takes an NT WAIT_TYPE (0 = WaitAll, 1 = WaitAny), the inverse of fWaitAll.
++  const u32 wait_type = wait_all ? 0u : 1u;
+   kernel::X_STATUS result = 0;
+   do {
+     result = CurrentTitle().threads.GetObjectWaiter().WaitGuestObjects(
+-        handles, wait_all, 6, 1, alertable, timeout != ~u32{0} ? &timeout_wait : nullptr);
++        handles, wait_type, 6, 1, alertable, timeout != ~u32{0} ? &timeout_wait : nullptr);
+   } while (result == kernel::X_STATUS_ALERTED);
+ 
+   if (kernel::XFAILED(result)) {

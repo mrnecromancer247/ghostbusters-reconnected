@@ -1,0 +1,15 @@
+ReXGlue v0.11.0.0-dev.unknown Recompilation Toolkit
+
+module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexui.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\install\win-amd64\bin\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+Wrote 50 achievements to D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\metadata\achievements.toml
+Wrote 50 icon(s) to D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\metadata\icons
+Wrote game icon to D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\metadata\icons\title.png
+Done in 9.6s.

@@ -1,0 +1,40 @@
+# ---- Game files: never in the repository (bring your own disc + TU2) ----
+data/
+work/game/
+*.xex
+*.xexp
+*.img
+*.hdr
+*.elf
+*.pod
+*.podlzx
+*.ogv
+# Achievement texts/icons extracted from the XEX (game assets; regenerate with `rexglue init achievements`)
+work/gbmp/metadata/
+
+# ---- Third-party sources (clone separately, see README) ----
+rexglue-sdk/
+refs/
+deps/
+
+# ---- Generated code and build outputs ----
+work/gbmp/generated/
+out/
+build/
+dist/
+__pycache__/
+*.pyc
+
+# ---- Runtime profiles / saves ----
+work/user*/
+**/Release/user/
+
+# ---- Large logs (> 1 MB) and bulk screenshots ----
+reports/codegen_debug.log
+reports/codegen_debug_stdout.log
+reports/codegen_step3.log
+reports/codegen_step3_stdout.log
+reports/run/run15_i0.log
+reports/run/run15_i1.log
+# 130 periodic frames of the 5.3 match (228 MB); key frames are copied to reports/run/*.png
+reports/run/run15_snaps/

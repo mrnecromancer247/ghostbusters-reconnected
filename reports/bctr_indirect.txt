@@ -1,0 +1,617 @@
+indirect tail bctr: 615  {'ptr_load (vtable/fnptr)': 537, 'SUSPECT_JT(indexed+bound)': 13, 'other': 47, 'indexed_load': 18}
+
+SUSPECT_JT(indexed+bound)    82222450 gbmp_recomp.107.cpp  lis r10,1 ; ori r9,r10,13500 ; lbzx r8,r11,r9 ; cmplwi cr6,r8,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,636(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    822297C8 gbmp_recomp.104.cpp  lis r10,1 ; ori r9,r10,13500 ; lbzx r8,r11,r9 ; cmplwi cr6,r8,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,636(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    82233100 gbmp_recomp.124.cpp  ori r8,r10,13500 ; lwzx r7,r3,r9 ; lbzx r6,r7,r8 ; cmplwi cr6,r6,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,636(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    8223B788 gbmp_recomp.54.cpp   lis r10,1 ; ori r9,r10,13500 ; lbzx r8,r11,r9 ; cmplwi cr6,r8,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,636(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    8223C240 gbmp_recomp.1.cpp    lbz r8,0(r9) ; cmplwi cr6,r8,0 ; beqlr cr6 ; lwz r11,0(r3) ; addis r4,r3,1 ; addi r4,r4,-22492 ; lwz r10,316(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    822AC968 gbmp_recomp.56.cpp   lis r10,1 ; ori r9,r10,13500 ; lbzx r8,r11,r9 ; cmplwi cr6,r8,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,636(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    822F0BC0 gbmp_recomp.135.cpp  lbzx r8,r3,r9 ; cmplwi cr6,r8,0 ; beq cr6,0x822f0bfc ; lwz r10,0(r3) ; li r5,0 ; mr r4,r11 ; lwz r9,80(r10) ; mtctr r9
+SUSPECT_JT(indexed+bound)    8231E540 gbmp_recomp.95.cpp   blelr cr6 ; rotlwi r11,r11,0 ; addi r11,r11,14 ; rlwinm r10,r11,2,0,29 ; lwzx r3,r10,r3 ; lwz r9,0(r3) ; lwz r8,12(r9) ; mtctr r8
+SUSPECT_JT(indexed+bound)    8231E570 gbmp_recomp.34.cpp   blelr cr6 ; rotlwi r11,r11,0 ; addi r11,r11,14 ; rlwinm r10,r11,2,0,29 ; lwzx r3,r10,r3 ; lwz r9,0(r3) ; lwz r8,16(r9) ; mtctr r8
+SUSPECT_JT(indexed+bound)    823292C8 gbmp_recomp.114.cpp  cmpwi cr6,r11,0 ; ble cr6,0x82329308 ; addi r11,r11,14 ; rlwinm r10,r11,2,0,29 ; lwzx r3,r10,r3 ; lwz r9,0(r3) ; lwz r8,24(r9) ; mtctr r8
+SUSPECT_JT(indexed+bound)    82408730 gbmp_recomp.123.cpp  addi r12,r12,-30896 ; lwzx r0,r12,r0 ; mtctr r0 ; bctr  ; addi r3,r3,12968 ; lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10
+SUSPECT_JT(indexed+bound)    824AEC90 gbmp_recomp.39.cpp   lwz r10,5744(r3) ; addi r11,r3,-8 ; addi r10,r10,1435 ; rlwinm r9,r10,2,0,29 ; lwzx r3,r9,r11 ; lwz r8,0(r3) ; lwz r7,44(r8) ; mtctr r7
+SUSPECT_JT(indexed+bound)    82774E18 gbmp_recomp.122.cpp  blt cr6,0x82774e40 ; cmpwi cr6,r4,1 ; bge cr6,0x82774e40 ; lis r11,-31617 ; rlwinm r10,r4,2,0,29 ; addi r11,r11,26688 ; lwzx r11,r10,r11 ; mtctr r11
+indexed_load                 821CCD00 gbmp_recomp.99.cpp   lis r10,0 ; lis r9,0 ; ori r10,r10,44080 ; ori r9,r9,44084 ; lwz r8,-8112(r11) ; lwzx r4,r3,r10 ; lwzx r3,r3,r9 ; mtctr r8
+indexed_load                 82324088 gbmp_recomp.37.cpp   lwz r11,8(r3) ; lwz r10,32(r3) ; rlwinm r9,r11,2,0,29 ; lwzx r3,r9,r10 ; lwz r8,0(r3) ; lwz r7,36(r8) ; mtctr r7
+indexed_load                 823240A8 gbmp_recomp.6.cpp    lwz r11,8(r3) ; lwz r10,32(r3) ; rlwinm r9,r11,2,0,29 ; lwzx r3,r9,r10 ; lwz r8,0(r3) ; lwz r7,44(r8) ; mtctr r7
+indexed_load                 8234DC60 gbmp_recomp.90.cpp   mr r11,r3 ; lis r9,1 ; ori r8,r9,14172 ; lwz r3,-32756(r10) ; lwzx r4,r11,r8 ; lwz r7,0(r3) ; lwz r6,8(r7) ; mtctr r6
+indexed_load                 8234DC88 gbmp_recomp.40.cpp   mr r11,r3 ; lis r9,1 ; ori r8,r9,14172 ; lwz r3,-32756(r10) ; lwzx r4,r11,r8 ; lwz r7,0(r3) ; lwz r6,12(r7) ; mtctr r6
+indexed_load                 82363570 gbmp_recomp.75.cpp   lwzx r6,r3,r8 ; mulli r11,r6,340 ; add r5,r11,r3 ; lfsx f0,r5,r7 ; stfs f0,28(r10) ; lwz r4,0(r3) ; lwz r11,1264(r4) ; mtctr r11
+indexed_load                 823DDE40 gbmp_recomp.52.cpp   lwz r11,-19348(r10) ; lfsx f9,r11,r4 ; stfs f9,864(r3) ; lfs f13,7220(r9) ; stfs f13,860(r3) ; lwz r11,-19348(r10) ; lwzx r5,r11,r6 ; stw r5,868(r3)
+indexed_load                 823FE060 gbmp_recomp.30.cpp   stwx r7,r8,r3 ; lwz r11,188(r3) ; addi r6,r11,27 ; rlwinm r5,r6,2,0,29 ; lwzx r3,r5,r3 ; lwz r4,0(r3) ; lwz r11,12(r4) ; mtctr r11
+indexed_load                 82408730 gbmp_recomp.123.cpp  lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10 ; bctr  ; addi r3,r3,12968 ; lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10
+indexed_load                 824AEEC8 gbmp_recomp.117.cpp  lwz r11,5752(r3) ; addi r11,r11,1435 ; rlwinm r10,r11,2,0,29 ; lwzx r3,r10,r3 ; lwz r9,0(r3) ; lwz r8,28(r9) ; mtctr r8
+indexed_load                 824AF220 gbmp_recomp.111.cpp  lwz r11,5752(r3) ; addi r11,r11,1435 ; rlwinm r10,r11,2,0,29 ; lwzx r3,r10,r3 ; lwz r9,0(r3) ; lwz r8,16(r9) ; mtctr r8
+indexed_load                 826EB428 gbmp_recomp.114.cpp  beqlr cr6 ; stwx r4,r10,r11 ; lis r11,-31650 ; lwz r11,-8804(r11) ; add r10,r11,r3 ; mr r3,r11 ; lwz r11,64(r10) ; mtctr r11
+indexed_load                 82795890 gbmp_recomp.104.cpp  lis r8,-31608 ; lwz r11,-25868(r9) ; lwzx r9,r10,r11 ; addi r9,r9,-1 ; stwx r9,r10,r11 ; lwz r11,-25860(r8) ; mtctr r11 ; lwz r3,-8(r3)
+indexed_load                 82795890 gbmp_recomp.104.cpp  stwx r9,r10,r11 ; lwz r11,-25860(r8) ; mtctr r11 ; lwz r3,-8(r3) ; bctr  ; lis r11,-31608 ; lwz r11,-25860(r11) ; mtctr r11
+indexed_load                 8282C038 gbmp_recomp.51.cpp   lis r11,-32239 ; rlwinm r10,r3,2,0,29 ; addi r9,r11,11144 ; lwzx r8,r10,r9 ; mtctr r8
+indexed_load                 8282CAA8 gbmp_recomp.86.cpp   lis r11,-32239 ; rlwinm r10,r3,2,0,29 ; addi r9,r11,11608 ; lwzx r8,r10,r9 ; mtctr r8
+indexed_load                 8282E1C0 gbmp_recomp.117.cpp  addi r11,r3,-7 ; lis r10,-32239 ; rlwinm r9,r11,2,0,29 ; addi r8,r10,11736 ; lwzx r7,r9,r8 ; mtctr r7
+indexed_load                 8282EA18 gbmp_recomp.33.cpp   addi r11,r3,-7 ; lis r10,-32239 ; rlwinm r9,r11,2,0,29 ; addi r8,r10,11840 ; lwzx r7,r9,r8 ; mtctr r7
+other                        822094A0 gbmp_recomp.8.cpp    lwz r11,0(r3) ; cmpwi cr6,r4,0 ; lwz r10,780(r11) ; mtctr r10 ; bne cr6,0x822094bc ; li r4,1 ; bctr  ; li r4,0
+other                        824C0CF0 gbmp_recomp.125.cpp  mr r11,r3 ; mr r3,r4 ; mtctr r11
+other                        824C88B8 gbmp_recomp.78.cpp   lis r11,-31858 ; lwz r10,4188(r11) ; cmplwi cr6,r10,0 ; beq cr6,0x824c88d4 ; rotlwi r11,r10,0 ; mtctr r11
+other                        824C88D8 gbmp_recomp.48.cpp   mr r11,r3 ; mr r3,r4 ; cmplwi cr6,r11,0 ; beq cr6,0x824c88f0 ; mtctr r11
+other                        824CF170 gbmp_recomp.92.cpp   mtctr r4
+other                        824D94D8 gbmp_recomp.25.cpp   lis r11,-31858 ; lwz r10,4956(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        824D9508 gbmp_recomp.113.cpp  lis r11,-31858 ; lwz r10,4960(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        8252D268 gbmp_recomp.39.cpp   lwz r10,0(r3) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; mtctr r10
+other                        82531260 gbmp_recomp.92.cpp   stw r4,28(r3) ; cmpwi cr6,r4,5 ; bnelr cr6 ; lwz r11,16(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; addi r4,r3,20 ; mtctr r11
+other                        825312D8 gbmp_recomp.100.cpp  lwz r11,16(r3) ; li r10,5 ; stw r10,28(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; addi r4,r3,20 ; mtctr r11
+other                        82531300 gbmp_recomp.35.cpp   lwz r11,16(r3) ; li r10,5 ; stw r10,28(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; addi r4,r3,20 ; mtctr r11
+other                        82604530 gbmp_recomp.8.cpp    lis r11,-31670 ; lwz r10,-8128(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82604E38 gbmp_recomp.29.cpp   lis r11,-31670 ; lwz r10,-6976(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82604E58 gbmp_recomp.95.cpp   lis r11,-31670 ; lwz r10,-6940(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605798 gbmp_recomp.138.cpp  lis r11,-31670 ; lis r9,-31849 ; lwz r10,-6904(r11) ; stw r3,15316(r9) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        826057C0 gbmp_recomp.88.cpp   lis r11,-31670 ; lis r9,-31849 ; lwz r10,-6900(r11) ; stw r3,-1184(r9) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605900 gbmp_recomp.56.cpp   lis r11,-31670 ; lwz r10,-6956(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605920 gbmp_recomp.48.cpp   lis r11,-31670 ; lwz r10,-6928(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605940 gbmp_recomp.40.cpp   lis r11,-31670 ; lis r9,-31849 ; lwz r10,-6892(r11) ; stw r3,956(r9) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605AA8 gbmp_recomp.130.cpp  beqlr cr6 ; lis r11,-31670 ; stw r3,24380(r10) ; lwz r10,-8092(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605AE0 gbmp_recomp.44.cpp   lis r11,-31670 ; lis r9,-32084 ; lwz r10,-6880(r11) ; stw r3,24376(r9) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605B08 gbmp_recomp.111.cpp  lis r11,-31670 ; lis r9,-31849 ; lwz r10,-6884(r11) ; stfs f1,30284(r9) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605B30 gbmp_recomp.95.cpp   lis r11,-31670 ; lwz r10,-6972(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82605B50 gbmp_recomp.110.cpp  lis r11,-31670 ; lwz r10,-6772(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82606CA0 gbmp_recomp.37.cpp   lis r11,-31670 ; lwz r10,-6824(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82606CC0 gbmp_recomp.84.cpp   lis r11,-31670 ; lwz r10,-8144(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82606CE0 gbmp_recomp.90.cpp   lis r11,-31670 ; lwz r10,-8120(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82608130 gbmp_recomp.18.cpp   addi r8,r8,3360 ; cmplwi cr6,r10,0 ; stfsx f1,r7,r5 ; stfsx f2,r7,r9 ; stfsx f3,r7,r8 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        826082E0 gbmp_recomp.36.cpp   beqlr cr6 ; lis r11,-31670 ; stw r3,984(r10) ; lwz r10,-6888(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82608318 gbmp_recomp.52.cpp   stfs f0,4(r7) ; lfs f0,8(r3) ; cmplwi cr6,r10,0 ; stfs f0,8(r7) ; stw r9,3336(r8) ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82608428 gbmp_recomp.101.cpp  lis r11,-31670 ; lwz r10,-6924(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82609AB0 gbmp_recomp.77.cpp   lis r11,-31670 ; lwz r10,-6756(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82645770 gbmp_recomp.41.cpp   rlwinm r9,r3,2,0,29 ; li r7,0 ; lwz r10,-6852(r11) ; cmplwi cr6,r10,0 ; stwx r7,r9,r8 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        826457A8 gbmp_recomp.72.cpp   rlwinm r9,r3,2,0,29 ; li r7,0 ; lwz r10,-6808(r11) ; cmplwi cr6,r10,0 ; stwx r7,r9,r8 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82646020 gbmp_recomp.13.cpp   lis r11,-31670 ; lwz r10,-6848(r11) ; cmplwi cr6,r10,0 ; beq cr6,0x8264603c ; rotlwi r11,r10,0 ; mtctr r11
+other                        82646048 gbmp_recomp.124.cpp  lis r11,-31670 ; lwz r10,-6864(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        826460E0 gbmp_recomp.86.cpp   lis r11,-31670 ; lwz r10,-6836(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82646E10 gbmp_recomp.62.cpp   lis r11,-31670 ; lwz r10,-8076(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82646E30 gbmp_recomp.124.cpp  lis r11,-31670 ; lwz r10,-8096(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82646F90 gbmp_recomp.40.cpp   lis r11,-31670 ; lwz r10,-6876(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        82646FB0 gbmp_recomp.17.cpp   lis r11,-31670 ; lwz r10,-6844(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; mtctr r11
+other                        827E77C4 gbmp_recomp.6.cpp    mtctr r4 ; mr r12,r5
+other                        82815620 gbmp_recomp.68.cpp   lwz r11,24(r3) ; lwz r10,0(r11) ; cmplwi cr6,r10,0 ; beq cr6,0x8281563c ; rotlwi r11,r10,0 ; mtctr r11
+other                        82880EE8 gbmp_recomp.73.cpp   stw r11,56(r3) ; blr  ; lwz r11,512(r3) ; li r10,4 ; stw r10,56(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; mtctr r11
+other                        829ADDD0 gbmp_recomp.66.cpp   mr r11,r3 ; mr r3,r4 ; mtctr r11
+other                        829B3E68 gbmp_recomp.51.cpp   lwz r10,11992(r3) ; mr r11,r3 ; cmplwi cr6,r10,0 ; beq cr6,0x829b3e84 ; mr r3,r4 ; mtctr r10
+other                        829B3E98 gbmp_recomp.132.cpp  lwz r11,11996(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; mr r3,r4 ; mtctr r11
+ptr_load (vtable/fnptr)      82197B50 gbmp_recomp.33.cpp   addi r3,r11,12804 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r9,4(r11) ; addic r8,r9,-1 ; lwz r7,568(r10) ; subfe r4,r8,r9 ; mtctr r7
+ptr_load (vtable/fnptr)      82198620 gbmp_recomp.20.cpp   lwz r11,0(r3) ; lwz r10,444(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821A8FD8 gbmp_recomp.63.cpp   lwz r11,0(r3) ; lwz r10,772(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D2FA8 gbmp_recomp.3.cpp    addi r3,r11,-4 ; cmpwi cr6,r10,0 ; beq cr6,0x821d2fdc ; lwz r10,0(r11) ; li r4,3 ; mr r3,r11 ; lwz r9,64(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821D4AD8 gbmp_recomp.46.cpp   lwz r11,4828(r3) ; addi r3,r3,4828 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4AF0 gbmp_recomp.62.cpp   lwz r11,4728(r3) ; addi r3,r3,4728 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4B08 gbmp_recomp.3.cpp    lwz r11,4748(r3) ; addi r3,r3,4748 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4B20 gbmp_recomp.43.cpp   lwz r11,4768(r3) ; addi r3,r3,4768 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4B38 gbmp_recomp.12.cpp   lwz r11,4788(r3) ; addi r3,r3,4788 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4B50 gbmp_recomp.39.cpp   lwz r11,4808(r3) ; addi r3,r3,4808 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4B68 gbmp_recomp.14.cpp   lwz r11,4708(r3) ; addi r3,r3,4708 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D4B80 gbmp_recomp.123.cpp  lwz r11,4848(r3) ; addi r3,r3,4848 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D55E0 gbmp_recomp.119.cpp  lwz r3,952(r3) ; lwz r11,0(r3) ; lwz r10,268(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821D62E8 gbmp_recomp.68.cpp   li r4,-10 ; addi r3,r11,22028 ; b 0x8261f718 ; lwz r9,4708(r11) ; addi r3,r11,4708 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D6320 gbmp_recomp.119.cpp  li r4,-10 ; addi r3,r11,22080 ; b 0x8261f718 ; lwz r9,4728(r11) ; addi r3,r11,4728 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D6358 gbmp_recomp.49.cpp   li r4,-10 ; addi r3,r11,22144 ; b 0x8261f718 ; lwz r9,4748(r11) ; addi r3,r11,4748 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D6390 gbmp_recomp.55.cpp   li r4,-10 ; addi r3,r11,22212 ; b 0x8261f718 ; lwz r9,4768(r11) ; addi r3,r11,4768 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D63C8 gbmp_recomp.138.cpp  li r4,-10 ; addi r3,r11,22268 ; b 0x8261f718 ; lwz r9,4788(r11) ; addi r3,r11,4788 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D6400 gbmp_recomp.36.cpp   li r4,-10 ; addi r3,r11,22332 ; b 0x8261f718 ; lwz r9,4808(r11) ; addi r3,r11,4808 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D6438 gbmp_recomp.21.cpp   li r4,-10 ; addi r3,r11,22396 ; b 0x8261f718 ; lwz r9,4828(r11) ; addi r3,r11,4828 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821D6470 gbmp_recomp.123.cpp  li r4,-10 ; addi r3,r11,22456 ; b 0x8261f718 ; lwz r9,4848(r11) ; addi r3,r11,4848 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      821E1698 gbmp_recomp.65.cpp   addis r3,r3,1 ; addi r3,r3,-28428 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821E1738 gbmp_recomp.44.cpp   addis r3,r3,1 ; addi r3,r3,-26176 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821E17A8 gbmp_recomp.13.cpp   addis r3,r3,1 ; addi r3,r3,-25832 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821E1B38 gbmp_recomp.8.cpp    lis r11,-32254 ; li r4,-10 ; addi r3,r11,-26840 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r4,4(r11) ; lwz r9,748(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821E1B70 gbmp_recomp.12.cpp   bne cr6,0x821e1b8c ; lis r11,-32254 ; li r4,-10 ; addi r3,r11,-26484 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r10,772(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821E42F0 gbmp_recomp.82.cpp   lwz r11,25140(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x821e4310 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,36(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821E4640 gbmp_recomp.88.cpp   addis r3,r3,1 ; addi r3,r3,-25772 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821E5098 gbmp_recomp.51.cpp   cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,812(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821E50B8 gbmp_recomp.29.cpp   cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,816(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821E50E0 gbmp_recomp.121.cpp  cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,820(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821E8178 gbmp_recomp.30.cpp   mulli r11,r11,840 ; add r9,r11,r3 ; lwz r8,10436(r9) ; cmpw cr6,r8,r10 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,764(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821E82B0 gbmp_recomp.107.cpp  lwz r11,0(r3) ; li r5,0 ; li r4,-1 ; lwz r10,1056(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821EA1A0 gbmp_recomp.91.cpp   lwz r11,0(r3) ; lwz r10,944(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821EA2B8 gbmp_recomp.126.cpp  addis r3,r3,1 ; addi r3,r3,-28428 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821EBDD8 gbmp_recomp.89.cpp   addis r3,r3,1 ; addi r3,r3,-26176 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821EC9E8 gbmp_recomp.110.cpp  addi r11,r11,-26156 ; lwz r10,0(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r10,152(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821ECA38 gbmp_recomp.16.cpp   addi r11,r11,-26156 ; lwz r10,0(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r10,156(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821ECA88 gbmp_recomp.20.cpp   addi r11,r11,-26156 ; lwz r10,0(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r10,160(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      821EFC80 gbmp_recomp.88.cpp   b 0x8261f718 ; addis r11,r11,1 ; lwz r4,4(r3) ; addi r11,r11,-25772 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821F0388 gbmp_recomp.21.cpp   b 0x8261f718 ; addis r11,r11,1 ; lwz r4,4(r3) ; addi r11,r11,-28428 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821F0B90 gbmp_recomp.29.cpp   b 0x8261f718 ; addis r11,r11,1 ; lwz r4,4(r3) ; addi r11,r11,-26176 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821F1780 gbmp_recomp.30.cpp   cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; lwz r4,4(r3) ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,152(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821F1810 gbmp_recomp.70.cpp   cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; lwz r4,4(r3) ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,156(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      821F18A0 gbmp_recomp.139.cpp  cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r11,r10,0 ; lwz r4,4(r3) ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,160(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      822094A0 gbmp_recomp.8.cpp    lwz r11,0(r3) ; cmpwi cr6,r4,0 ; lwz r10,780(r11) ; mtctr r10 ; bne cr6,0x822094bc ; li r4,1
+ptr_load (vtable/fnptr)      822099A8 gbmp_recomp.32.cpp   lwz r11,0(r3) ; lwz r10,636(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8220F470 gbmp_recomp.78.cpp   beq cr6,0x8220f49c ; cmpwi cr6,r11,2 ; bnelr cr6 ; b 0x8220ea08 ; lwz r11,0(r3) ; addi r4,r3,22524 ; lwz r10,316(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82222930 gbmp_recomp.111.cpp  lwz r11,0(r3) ; addis r6,r3,1 ; addi r6,r6,-25280 ; lwz r9,1180(r11) ; mtctr r9
+ptr_load (vtable/fnptr)      82222948 gbmp_recomp.106.cpp  lwz r11,0(r3) ; addis r6,r3,1 ; addi r6,r6,-25268 ; lwz r9,1184(r11) ; mtctr r9
+ptr_load (vtable/fnptr)      82229CA8 gbmp_recomp.35.cpp   lwz r11,0(r3) ; addis r6,r3,1 ; addi r6,r6,-25316 ; lwz r9,1180(r11) ; mtctr r9
+ptr_load (vtable/fnptr)      82229CC0 gbmp_recomp.39.cpp   lwz r11,0(r3) ; addis r6,r3,1 ; addi r6,r6,-25304 ; lwz r9,1184(r11) ; mtctr r9
+ptr_load (vtable/fnptr)      82237A88 gbmp_recomp.88.cpp   addis r3,r3,1 ; addi r3,r3,-22512 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82238B28 gbmp_recomp.73.cpp   addis r3,r3,1 ; addi r3,r3,-22532 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      822398F8 gbmp_recomp.98.cpp   clrlwi r10,r4,24 ; ori r9,r11,40216 ; cmplwi cr6,r10,0 ; stbx r4,r3,r9 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,776(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8223C200 gbmp_recomp.28.cpp   addis r3,r3,1 ; addi r3,r3,-22512 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8223CA08 gbmp_recomp.82.cpp   b 0x8261f718 ; addis r11,r11,1 ; lwz r4,4(r3) ; addi r11,r11,-22532 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8223CA48 gbmp_recomp.74.cpp   b 0x8261f718 ; addis r11,r11,1 ; lwz r4,4(r3) ; addi r11,r11,-22512 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8225C2F0 gbmp_recomp.50.cpp   cmplwi cr6,r11,0 ; bne cr6,0x8225c304 ; li r3,0 ; blr  ; lwz r3,720(r3) ; lwz r11,0(r3) ; lwz r10,492(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822AAAB0 gbmp_recomp.45.cpp   bne cr6,0x822aaacc ; lis r11,-32251 ; li r4,-10 ; addi r3,r11,-13884 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r10,116(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822C6F08 gbmp_recomp.52.cpp   addi r11,r11,-24451 ; lbz r9,0(r11) ; cmplw cr6,r9,r10 ; beqlr cr6 ; stb r4,0(r11) ; lwz r11,0(r3) ; lwz r10,752(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822C75F8 gbmp_recomp.24.cpp   clrlwi r6,r9,24 ; cmplw cr6,r7,r6 ; beqlr cr6 ; mr r3,r11 ; lwz r11,0(r11) ; stb r9,0(r10) ; lwz r10,752(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822CEAB0 gbmp_recomp.82.cpp   li r4,-10 ; addi r3,r11,31688 ; b 0x8261f718 ; lwz r10,0(r3) ; lfs f1,16(r11) ; addi r4,r11,4 ; lwz r9,640(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      822CEB08 gbmp_recomp.118.cpp  addi r3,r11,31816 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r9,4(r11) ; addic r8,r9,-1 ; lwz r7,644(r10) ; subfe r4,r8,r9 ; mtctr r7
+ptr_load (vtable/fnptr)      822CEB48 gbmp_recomp.117.cpp  lis r11,-32251 ; li r4,-10 ; addi r3,r11,31872 ; b 0x8261f718 ; lwz r10,0(r3) ; lfs f1,4(r11) ; lwz r9,648(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      822CEBC0 gbmp_recomp.54.cpp   addi r3,r11,32068 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r9,4(r11) ; addic r8,r9,-1 ; lwz r7,652(r10) ; subfe r4,r8,r9 ; mtctr r7
+ptr_load (vtable/fnptr)      822D5238 gbmp_recomp.133.cpp  lwz r11,1640(r3) ; addi r3,r3,1640 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822D5250 gbmp_recomp.37.cpp   lwz r11,1660(r3) ; addi r3,r3,1660 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822D5268 gbmp_recomp.126.cpp  lwz r11,1600(r3) ; addi r3,r3,1600 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822D5330 gbmp_recomp.67.cpp   lwz r11,1620(r3) ; addi r3,r3,1620 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822D6368 gbmp_recomp.71.cpp   li r4,-10 ; addi r3,r11,-28332 ; b 0x8261f718 ; lwz r9,1600(r11) ; addi r3,r11,1600 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      822D63A0 gbmp_recomp.45.cpp   li r4,-10 ; addi r3,r11,-28280 ; b 0x8261f718 ; lwz r9,1620(r11) ; addi r3,r11,1620 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      822D63D8 gbmp_recomp.111.cpp  li r4,-10 ; addi r3,r11,-28228 ; b 0x8261f718 ; lwz r9,1640(r11) ; addi r3,r11,1640 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      822D6410 gbmp_recomp.53.cpp   li r4,-10 ; addi r3,r11,-28168 ; b 0x8261f718 ; lwz r9,1660(r11) ; addi r3,r11,1660 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      822DFE90 gbmp_recomp.85.cpp   stw r4,1872(r3) ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r10,0(r4) ; mr r4,r3 ; mr r3,r11 ; lwz r9,228(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      822E7668 gbmp_recomp.67.cpp   lwz r11,0(r3) ; lwz r10,572(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822F5520 gbmp_recomp.97.cpp   addis r3,r3,1 ; addi r3,r3,-25792 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      822FE018 gbmp_recomp.112.cpp  lwz r11,988(r3) ; addi r3,r3,988 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822FE290 gbmp_recomp.11.cpp   li r4,-10 ; addi r3,r11,28816 ; b 0x8261f718 ; lwz r9,988(r11) ; addi r3,r11,988 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      822FEEA8 gbmp_recomp.82.cpp   lwz r11,952(r3) ; addi r3,r3,952 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822FF080 gbmp_recomp.96.cpp   lwz r11,1012(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x822ff0a0 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,68(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      822FF128 gbmp_recomp.110.cpp  li r4,-10 ; addi r3,r11,30816 ; b 0x8261f718 ; lwz r9,952(r11) ; addi r3,r11,952 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      82300068 gbmp_recomp.137.cpp  lwz r11,1088(r3) ; addi r3,r3,1088 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82300080 gbmp_recomp.0.cpp    lwz r11,1108(r3) ; addi r3,r3,1108 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82300638 gbmp_recomp.87.cpp   li r4,-10 ; addi r3,r11,-30592 ; b 0x8261f718 ; lwz r9,1088(r11) ; addi r3,r11,1088 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      82300670 gbmp_recomp.65.cpp   li r4,-10 ; addi r3,r11,-30520 ; b 0x8261f718 ; lwz r9,1108(r11) ; addi r3,r11,1108 ; lwz r4,4(r10) ; lwz r8,8(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      82305100 gbmp_recomp.35.cpp   addis r3,r3,1 ; addi r3,r3,-25116 ; lwz r10,0(r3) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82307960 gbmp_recomp.139.cpp  b 0x8261f718 ; addis r11,r11,1 ; lwz r4,4(r3) ; addi r11,r11,-25116 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,8(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8231FB58 gbmp_recomp.55.cpp   lwz r3,4(r3) ; lwz r11,0(r3) ; lwz r10,460(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823206A0 gbmp_recomp.10.cpp   cmplwi cr6,r11,0 ; beqlr cr6 ; lwz r3,4(r3) ; li r5,0 ; li r4,24 ; lwz r11,0(r3) ; lwz r10,716(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8237A700 gbmp_recomp.108.cpp  lwz r11,0(r3) ; li r4,0 ; lwz r10,192(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8238BF30 gbmp_recomp.55.cpp   lwz r11,0(r3) ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8238C888 gbmp_recomp.125.cpp  lwz r11,0(r3) ; stw r4,100(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8239E600 gbmp_recomp.5.cpp    lis r11,-32084 ; mr r4,r3 ; lwz r3,-19348(r11) ; lwz r10,0(r3) ; lwz r9,448(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823A0DC8 gbmp_recomp.62.cpp   lis r11,-32084 ; lwz r3,-19348(r11) ; lwz r10,0(r3) ; lwz r9,144(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823A0DE0 gbmp_recomp.91.cpp   lis r11,-32084 ; lwz r3,-19348(r11) ; lwz r10,0(r3) ; lwz r9,156(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823A4E10 gbmp_recomp.103.cpp  lis r11,-32084 ; lwz r4,0(r3) ; lwz r3,-19348(r11) ; lwz r10,0(r3) ; lwz r9,448(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823B5BB8 gbmp_recomp.71.cpp   lis r11,-32084 ; mr r5,r6 ; lwz r3,-18564(r11) ; lwz r10,0(r3) ; lwz r9,44(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823B5C50 gbmp_recomp.91.cpp   lis r11,-32084 ; lwz r3,-18564(r11) ; lwz r10,0(r3) ; lwz r9,84(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823B5C68 gbmp_recomp.9.cpp    lis r11,-32084 ; lwz r3,-18564(r11) ; lwz r10,0(r3) ; lwz r9,88(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823B9AA0 gbmp_recomp.104.cpp  lwz r11,28488(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; li r5,0 ; lwz r11,0(r3) ; lwz r10,132(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823B9B20 gbmp_recomp.26.cpp   cmplwi cr6,r11,0 ; beq cr6,0x823b9b48 ; rotlwi r11,r11,0 ; lwz r4,28508(r3) ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,112(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823BAB18 gbmp_recomp.104.cpp  lwz r11,28488(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x823bab38 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,80(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823BAC28 gbmp_recomp.0.cpp    bnelr cr6 ; lwz r11,28488(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,116(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823BAC58 gbmp_recomp.50.cpp   bnelr cr6 ; lwz r11,28488(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,124(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823BD530 gbmp_recomp.12.cpp   beqlr cr6 ; rotlwi r11,r10,0 ; lwz r4,4(r3) ; li r5,0 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,132(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823D45A8 gbmp_recomp.81.cpp   lis r11,-32084 ; lwz r3,1076(r11) ; lwz r10,0(r3) ; lwz r9,12(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823D55A0 gbmp_recomp.120.cpp  lwz r11,0(r3) ; lwz r10,372(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823D69C8 gbmp_recomp.124.cpp  lwz r11,0(r3) ; lwz r10,452(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823D8F30 gbmp_recomp.111.cpp  lwz r9,4(r10) ; add r10,r11,r3 ; add r11,r9,r3 ; addi r4,r10,-408 ; addi r3,r11,-564 ; lwz r8,-564(r11) ; lwz r7,304(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      823E1F58 gbmp_recomp.29.cpp   lwz r11,0(r3) ; lwz r4,28(r3) ; lwz r10,288(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E1F70 gbmp_recomp.82.cpp   lwz r11,0(r3) ; lwz r4,28(r3) ; lwz r10,284(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E1FB8 gbmp_recomp.120.cpp  lwz r11,0(r3) ; stw r4,48(r3) ; li r4,2 ; lwz r10,448(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E6688 gbmp_recomp.77.cpp   lwz r11,4(r3) ; addi r3,r3,4 ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E8B98 gbmp_recomp.115.cpp  lwz r11,0(r3) ; lwz r4,216(r3) ; lwz r10,668(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E8FE8 gbmp_recomp.49.cpp   lwz r11,0(r3) ; lwz r10,664(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E9A20 gbmp_recomp.54.cpp   lwz r11,0(r3) ; lwz r4,176(r3) ; lwz r10,672(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E9BC0 gbmp_recomp.59.cpp   lwz r11,0(r3) ; lwz r4,176(r3) ; lwz r10,672(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823E9D90 gbmp_recomp.127.cpp  lwz r11,0(r3) ; lwz r4,176(r3) ; lwz r10,672(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823EA068 gbmp_recomp.58.cpp   lwz r11,0(r3) ; lwz r4,176(r3) ; lwz r10,672(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823EA448 gbmp_recomp.116.cpp  lwz r11,328(r3) ; addi r3,r3,328 ; lwz r10,288(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823EA460 gbmp_recomp.5.cpp    lwz r11,0(r3) ; lwz r4,176(r3) ; lwz r10,672(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823EA478 gbmp_recomp.123.cpp  lwz r11,328(r3) ; addi r3,r3,328 ; lwz r10,280(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823EB198 gbmp_recomp.65.cpp   lis r11,-32084 ; lwz r3,-14992(r11) ; lwz r10,0(r3) ; lwz r9,12(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      823F45E0 gbmp_recomp.44.cpp   lwz r11,0(r3) ; lwz r10,536(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823FC818 gbmp_recomp.1.cpp    lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      823FE1B8 gbmp_recomp.121.cpp  lwz r9,4(r10) ; lwz r9,4(r9) ; add r10,r9,r10 ; addi r3,r10,4 ; stw r3,27396(r11) ; lwz r11,0(r3) ; lwz r10,60(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82408730 gbmp_recomp.123.cpp  addi r3,r3,13568 ; lwz r10,16(r11) ; mtctr r10 ; bctr  ; lwz r11,14168(r3) ; addi r3,r3,14168 ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82408730 gbmp_recomp.123.cpp  addi r3,r3,14168 ; lwz r10,16(r11) ; mtctr r10 ; bctr  ; lwz r11,14772(r3) ; addi r3,r3,14772 ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82408730 gbmp_recomp.123.cpp  beq cr6,0x82408808 ; lwz r11,17532(r3) ; cmplw cr6,r6,r11 ; bnelr cr6 ; lwz r11,16932(r3) ; addi r3,r3,16932 ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82408730 gbmp_recomp.123.cpp  lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10 ; bctr  ; lwz r11,13568(r3) ; addi r3,r3,13568 ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824089D8 gbmp_recomp.128.cpp  addi r3,r3,28856 ; stb r8,5(r11) ; lfs f1,7220(r10) ; lwz r10,-18324(r9) ; stfs f1,544(r10) ; lwz r7,28856(r11) ; lwz r6,16(r7) ; mtctr r6
+ptr_load (vtable/fnptr)      82414538 gbmp_recomp.105.cpp  lfs f10,4(r4) ; stfs f10,56(r3) ; lfs f9,8(r4) ; stfs f9,60(r3) ; stw r11,64(r3) ; lwz r10,0(r3) ; lwz r9,28(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824472A8 gbmp_recomp.71.cpp   addi r3,r3,19072 ; cmplwi cr6,r11,0 ; lis r11,-32084 ; lwz r10,0(r3) ; lfs f1,-1608(r11) ; beq cr6,0x824472d0 ; lwz r9,12(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824472A8 gbmp_recomp.71.cpp   lwz r10,0(r3) ; lfs f1,-1608(r11) ; beq cr6,0x824472d0 ; lwz r9,12(r10) ; mtctr r9 ; bctr  ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82450968 gbmp_recomp.105.cpp  lwz r11,20(r4) ; lwz r11,20(r11) ; lis r10,-32084 ; mr r4,r11 ; lwz r3,-18564(r10) ; lwz r9,0(r3) ; lwz r8,96(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      824509A0 gbmp_recomp.18.cpp   lwz r11,20(r4) ; lwz r11,20(r11) ; lis r10,-32084 ; mr r4,r11 ; lwz r3,-18564(r10) ; lwz r9,0(r3) ; lwz r8,96(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      82453698 gbmp_recomp.36.cpp   lwz r9,0(r3) ; mulli r10,r4,356 ; lwz r11,8(r3) ; lwz r4,28(r9) ; mtctr r4 ; add r4,r10,r11
+ptr_load (vtable/fnptr)      824536B8 gbmp_recomp.89.cpp   lwz r9,0(r3) ; mulli r10,r4,356 ; lwz r11,8(r3) ; lwz r8,32(r9) ; add r4,r10,r11 ; mtctr r8
+ptr_load (vtable/fnptr)      82456708 gbmp_recomp.118.cpp  lwz r3,44(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,344(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82456FC0 gbmp_recomp.4.cpp    beq cr6,0x82456fd4 ; stb r4,6(r3) ; lwz r3,44(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,104(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457310 gbmp_recomp.132.cpp  mr r11,r4 ; stw r4,44(r3) ; li r4,5 ; stw r3,8(r11) ; lwz r10,0(r3) ; lwz r9,448(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82457908 gbmp_recomp.51.cpp   lwz r3,8(r3) ; cmpwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,152(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457928 gbmp_recomp.57.cpp   lwz r3,8(r3) ; cmpwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,156(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,412(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,416(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,416(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,420(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,420(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,424(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,424(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,428(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,428(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,432(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,432(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,436(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bctr  ; lwz r11,0(r3) ; lwz r10,436(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,440(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bdzf 4*cr6+eq,0x82457d38 ; bdzf 4*cr6+eq,0x82457d48 ; bdzf 4*cr6+eq,0x82457d58 ; bdzf 4*cr6+eq,0x82457d68 ; bne cr6,0x82457d78 ; lwz r11,0(r3) ; lwz r10,408(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82457CD8 gbmp_recomp.42.cpp   bne cr6,0x82457d78 ; lwz r11,0(r3) ; lwz r10,408(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,412(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82462168 gbmp_recomp.57.cpp   lis r11,-32084 ; lwz r3,-19348(r11) ; lwz r10,0(r3) ; lwz r9,260(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8246D4B8 gbmp_recomp.72.cpp   lis r11,-32052 ; lwz r3,26700(r11) ; lwz r10,0(r3) ; lwz r9,4(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8246D548 gbmp_recomp.136.cpp  lwz r11,0(r3) ; lwz r9,8(r3) ; mr r3,r11 ; lwz r10,0(r11) ; lwz r7,464(r10) ; mtctr r7
+ptr_load (vtable/fnptr)      8246E430 gbmp_recomp.120.cpp  lbz r11,4(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8246FD28 gbmp_recomp.120.cpp  lwz r11,436(r3) ; addi r3,r3,436 ; lwz r10,48(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8246FD40 gbmp_recomp.74.cpp   lwz r11,436(r3) ; addi r3,r3,436 ; lwz r10,52(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8246FD58 gbmp_recomp.109.cpp  lwz r11,436(r3) ; addi r3,r3,436 ; lwz r10,56(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8247A240 gbmp_recomp.89.cpp   lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8247A340 gbmp_recomp.3.cpp    lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r10,76(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8247A358 gbmp_recomp.73.cpp   lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8247A610 gbmp_recomp.15.cpp   lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r10,56(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8247B4D8 gbmp_recomp.36.cpp   lis r11,-32052 ; lwz r4,4(r3) ; lwz r3,26716(r11) ; lwz r10,0(r3) ; lwz r9,4(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82492330 gbmp_recomp.128.cpp  lwz r3,0(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,32(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82492350 gbmp_recomp.81.cpp   cmplwi cr6,r11,0 ; beq cr6,0x82492390 ; clrlwi r11,r4,24 ; cmplwi cr6,r11,0 ; lwz r11,0(r3) ; beq cr6,0x82492384 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82492350 gbmp_recomp.81.cpp   cmplwi cr6,r11,0 ; lwz r11,0(r3) ; beq cr6,0x82492384 ; lwz r10,8(r11) ; mtctr r10 ; bctr  ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82492350 gbmp_recomp.81.cpp   mtctr r10 ; bctr  ; lwz r10,12(r11) ; mtctr r10 ; bctr  ; lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8249A060 gbmp_recomp.59.cpp   lwz r11,0(r3) ; lwz r10,448(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8249A578 gbmp_recomp.44.cpp   lwz r11,4(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,48(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8249A5C8 gbmp_recomp.22.cpp   lis r10,-31840 ; lis r9,-31879 ; li r11,1 ; lwz r3,5896(r10) ; stb r11,9586(r9) ; lwz r8,0(r3) ; lwz r7,132(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      824A3A78 gbmp_recomp.115.cpp  lwz r11,0(r3) ; li r4,1 ; lwz r10,48(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824A3A90 gbmp_recomp.73.cpp   lwz r11,0(r3) ; li r4,0 ; lwz r10,48(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824AC1F0 gbmp_recomp.84.cpp   lwz r9,4(r10) ; add r10,r11,r3 ; add r11,r9,r3 ; addi r4,r10,-500 ; addi r3,r11,-6172 ; lwz r8,-6172(r11) ; lwz r7,304(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      824AEEA0 gbmp_recomp.28.cpp   lwz r11,4(r3) ; li r4,2 ; lwz r11,4(r11) ; add r11,r11,r3 ; addi r3,r11,4 ; lwz r10,4(r11) ; lwz r9,448(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824B1000 gbmp_recomp.48.cpp   subfc r8,r10,r11 ; rlwinm r7,r10,1,31,31 ; subfe r6,r9,r7 ; and r11,r6,r11 ; stw r11,16(r3) ; lwz r11,0(r3) ; lwz r10,60(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B12C0 gbmp_recomp.72.cpp   lfs f0,-24492(r10) ; stfs f0,0(r11) ; li r11,1 ; stw r11,1480(r3) ; lwz r11,1260(r3) ; addi r3,r3,1260 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B2AB8 gbmp_recomp.47.cpp   lwz r3,4(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B41B0 gbmp_recomp.90.cpp   lwz r11,360(r3) ; addi r3,r3,360 ; lwz r10,28(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B7578 gbmp_recomp.52.cpp   lwz r11,72(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,148(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B7640 gbmp_recomp.65.cpp   lwz r11,72(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,152(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B7700 gbmp_recomp.128.cpp  lwz r11,72(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,156(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B7750 gbmp_recomp.22.cpp   lwz r11,72(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,160(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B7808 gbmp_recomp.118.cpp  lwz r11,72(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,164(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B7830 gbmp_recomp.79.cpp   lwz r11,5672(r3) ; addi r3,r3,5672 ; lwz r10,32(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824B78D8 gbmp_recomp.12.cpp   lwz r9,5764(r3) ; mr r11,r3 ; li r10,-1 ; addi r3,r3,5764 ; lwz r8,36(r9) ; stw r10,6184(r11) ; mtctr r8
+ptr_load (vtable/fnptr)      824BB9D8 gbmp_recomp.31.cpp   add r11,r11,r10 ; lbz r10,4(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r11,0(r3) ; stw r4,8(r3) ; lwz r10,40(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824C0FC0 gbmp_recomp.125.cpp  lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x824c0fe0 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      824C1470 gbmp_recomp.99.cpp   lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x824c1490 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      824CAD70 gbmp_recomp.18.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,60(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824E46B0 gbmp_recomp.40.cpp   beqlr cr6 ; clrlwi r11,r5,24 ; cmplwi cr6,r11,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824E7A60 gbmp_recomp.27.cpp   lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824E7A70 gbmp_recomp.3.cpp    lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824E7AC8 gbmp_recomp.118.cpp  lwz r3,0(r3) ; lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824E7E08 gbmp_recomp.28.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824EB790 gbmp_recomp.101.cpp  mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824EB7C8 gbmp_recomp.86.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824EB7E0 gbmp_recomp.63.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824EB800 gbmp_recomp.36.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824EF9B0 gbmp_recomp.131.cpp  mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824EF9E8 gbmp_recomp.65.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824EFA00 gbmp_recomp.130.cpp  lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824EFA20 gbmp_recomp.76.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824F1C30 gbmp_recomp.0.cpp    mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824F1C68 gbmp_recomp.139.cpp  lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824F1C80 gbmp_recomp.71.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824F1CA0 gbmp_recomp.97.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      824F6DD8 gbmp_recomp.80.cpp   lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824FBD38 gbmp_recomp.8.cpp    lwz r11,4(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      824FFAD0 gbmp_recomp.74.cpp   lwz r11,200(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; li r5,0 ; lwz r11,0(r3) ; lwz r10,96(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825043D0 gbmp_recomp.107.cpp  lwz r11,0(r3) ; lwz r10,64(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825043E0 gbmp_recomp.84.cpp   lwz r11,0(r3) ; lwz r10,64(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8250EE18 gbmp_recomp.23.cpp   lwz r11,0(r3) ; mr r5,r4 ; li r4,4 ; lwz r10,20(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82510BA0 gbmp_recomp.28.cpp   lwz r11,0(r3) ; li r4,0 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82510BC8 gbmp_recomp.136.cpp  lwz r11,0(r3) ; li r4,1 ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82513E58 gbmp_recomp.45.cpp   lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825141B0 gbmp_recomp.132.cpp  lwz r11,8(r3) ; lwz r4,12(r3) ; lwz r3,4(r3) ; mtctr r11
+ptr_load (vtable/fnptr)      825141F8 gbmp_recomp.45.cpp   lwz r11,8(r3) ; lwz r4,12(r3) ; lwz r3,4(r3) ; mtctr r11
+ptr_load (vtable/fnptr)      8251A528 gbmp_recomp.78.cpp   mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8251A560 gbmp_recomp.56.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8251A578 gbmp_recomp.99.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8251A598 gbmp_recomp.4.cpp    lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8251D558 gbmp_recomp.100.cpp  lwz r11,0(r3) ; lwz r10,52(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82521230 gbmp_recomp.35.cpp   lwz r11,128(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,68(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8252A450 gbmp_recomp.11.cpp   lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      8252D7C0 gbmp_recomp.114.cpp  lwz r11,0(r3) ; ld r10,8(r3) ; lwz r3,0(r4) ; mr r4,r10 ; mtctr r11
+ptr_load (vtable/fnptr)      82533DC8 gbmp_recomp.111.cpp  mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82533E00 gbmp_recomp.2.cpp    lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82533E18 gbmp_recomp.62.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82533E38 gbmp_recomp.137.cpp  lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      825365F0 gbmp_recomp.137.cpp  lwz r3,64(r3) ; li r9,0 ; lwz r11,0(r3) ; lwz r10,16(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82536678 gbmp_recomp.97.cpp   lwz r3,64(r3) ; li r8,0 ; lwz r11,0(r3) ; lwz r10,20(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82542D18 gbmp_recomp.91.cpp   lwz r11,0(r3) ; li r4,-1 ; lwz r10,32(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82542D38 gbmp_recomp.123.cpp  lwz r11,4(r3) ; mr r4,r3 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,28(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82542D68 gbmp_recomp.122.cpp  lwz r11,4(r3) ; mr r4,r3 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r9,68(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      8254E610 gbmp_recomp.96.cpp   mr r7,r5 ; lwz r3,12(r3) ; mr r6,r11 ; mr r5,r10 ; li r9,0 ; lwz r11,0(r3) ; lwz r10,28(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825547F0 gbmp_recomp.19.cpp   lwz r10,0(r3) ; lwz r11,4(r3) ; add r3,r11,r4 ; mtctr r10
+ptr_load (vtable/fnptr)      8255B748 gbmp_recomp.64.cpp   lwz r11,0(r3) ; mr r3,r4 ; mtctr r11
+ptr_load (vtable/fnptr)      8256F160 gbmp_recomp.140.cpp  lwz r11,156(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8256f180 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,32(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82574790 gbmp_recomp.44.cpp   lwz r11,8(r3) ; cmpwi cr6,r11,1 ; bnelr cr6 ; lwz r11,40(r3) ; addi r3,r3,40 ; lwz r10,32(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82580860 gbmp_recomp.64.cpp   lwz r10,0(r3) ; li r11,0 ; lis r4,512 ; stb r11,188(r3) ; lwz r9,68(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82580B38 gbmp_recomp.97.cpp   mr r5,r4 ; cmpwi cr6,r11,0 ; beqlr cr6 ; lwz r10,0(r11) ; mr r4,r3 ; mr r3,r11 ; lwz r9,4(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82581450 gbmp_recomp.69.cpp   lwz r10,0(r3) ; li r11,1 ; lis r4,512 ; stb r11,188(r3) ; lwz r9,68(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      82583408 gbmp_recomp.25.cpp   lwz r3,0(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825835D8 gbmp_recomp.11.cpp   lwz r3,0(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82584F60 gbmp_recomp.77.cpp   mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,36(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825A5618 gbmp_recomp.30.cpp   lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825A5790 gbmp_recomp.100.cpp  lwz r11,28(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x825a57b0 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825A9510 gbmp_recomp.103.cpp  lwz r11,0(r3) ; lwz r10,32(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825B13A0 gbmp_recomp.76.cpp   lwz r3,256(r3) ; cmpwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r10,52(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CAAE8 gbmp_recomp.89.cpp   lwz r3,24(r3) ; lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CB628 gbmp_recomp.112.cpp  lwz r11,8(r3) ; lwz r3,4(r3) ; mtctr r11
+ptr_load (vtable/fnptr)      825CF110 gbmp_recomp.54.cpp   lwz r11,0(r3) ; lwz r3,24(r11) ; lwz r10,0(r3) ; lwz r9,4(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      825CF558 gbmp_recomp.0.cpp    lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CF670 gbmp_recomp.30.cpp   lwz r3,32(r3) ; cmplwi cr6,r3,0 ; beq cr6,0x825cf68c ; lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CF750 gbmp_recomp.83.cpp   lwz r11,0(r3) ; lwz r10,8(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CF858 gbmp_recomp.50.cpp   lwz r11,8(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x825cf878 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CFA98 gbmp_recomp.131.cpp  lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825CFBE8 gbmp_recomp.65.cpp   lwz r3,32(r3) ; cmplwi cr6,r3,0 ; beq cr6,0x825cfc04 ; lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825D1BD0 gbmp_recomp.111.cpp  lwz r11,0(r3) ; lwz r10,4(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825D1CA8 gbmp_recomp.100.cpp  cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r10,68(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825DE7F0 gbmp_recomp.71.cpp   mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825DE828 gbmp_recomp.16.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825DE840 gbmp_recomp.102.cpp  lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      825DE860 gbmp_recomp.139.cpp  lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      825E3B60 gbmp_recomp.137.cpp  lwz r11,0(r3) ; lwz r10,48(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825E3B70 gbmp_recomp.102.cpp  lwz r11,0(r3) ; lwz r10,52(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      825E3B80 gbmp_recomp.86.cpp   lwz r11,0(r3) ; lwz r10,56(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      826066D0 gbmp_recomp.140.cpp  cmplwi cr6,r10,0 ; beq cr6,0x826066fc ; lis r10,-31673 ; lwz r10,26464(r10) ; cmpwi cr6,r10,0 ; beq cr6,0x826066fc ; lwz r11,-6800(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82608048 gbmp_recomp.73.cpp   stfs f3,-1180(r7) ; beqlr cr6 ; lis r11,-31673 ; lwz r11,26464(r11) ; cmpwi cr6,r11,0 ; beqlr cr6 ; lwz r11,-6964(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82608A00 gbmp_recomp.84.cpp   beqlr cr6 ; lis r11,-31673 ; lwz r11,26464(r11) ; cmpwi cr6,r11,0 ; beqlr cr6 ; lwz r11,-8056(r10) ; li r3,0 ; mtctr r11
+ptr_load (vtable/fnptr)      82608A40 gbmp_recomp.89.cpp   beqlr cr6 ; lis r11,-31673 ; lwz r11,26464(r11) ; cmpwi cr6,r11,0 ; beqlr cr6 ; lwz r11,-8056(r10) ; li r3,31 ; mtctr r11
+ptr_load (vtable/fnptr)      82608D78 gbmp_recomp.49.cpp   cmplwi cr6,r10,0 ; beqlr cr6 ; lis r10,-31673 ; lwz r10,26464(r10) ; cmpwi cr6,r10,0 ; beqlr cr6 ; lwz r11,-8088(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8260FB98 gbmp_recomp.129.cpp  lis r11,-31673 ; lwz r11,26464(r11) ; cmpwi cr6,r11,0 ; beqlr cr6 ; lwz r11,-6964(r10) ; fmr f3,f1 ; fmr f2,f1 ; mtctr r11
+ptr_load (vtable/fnptr)      82619BE8 gbmp_recomp.88.cpp   lwz r11,56(r4) ; li r4,-1 ; lwz r10,0(r3) ; stw r11,216(r3) ; lwz r11,76(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8261B0D8 gbmp_recomp.34.cpp   mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8261B110 gbmp_recomp.107.cpp  lwz r11,0(r4) ; mr r3,r4 ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8261B128 gbmp_recomp.52.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r11,16(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8261B148 gbmp_recomp.24.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r11,48(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8261C558 gbmp_recomp.91.cpp   mr r6,r5 ; lwz r10,12(r11) ; cmplwi cr6,r10,0 ; beq cr6,0x8261c584 ; lwz r8,48(r11) ; lfs f2,44(r11) ; mr r4,r11 ; mtctr r10
+ptr_load (vtable/fnptr)      826254F0 gbmp_recomp.13.cpp   lis r11,-32243 ; li r4,-10 ; addi r3,r11,10768 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r4,4(r11) ; lwz r11,344(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      826255F0 gbmp_recomp.67.cpp   bne cr6,0x8262560c ; lis r11,-32243 ; li r4,-10 ; addi r3,r11,10844 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,348(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82625818 gbmp_recomp.8.cpp    bne cr6,0x82625834 ; lis r11,-32243 ; li r4,-10 ; addi r3,r11,11056 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,364(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826258A8 gbmp_recomp.113.cpp  lis r11,-32243 ; li r4,-10 ; addi r3,r11,11168 ; b 0x8261f718 ; lwz r10,0(r3) ; lfs f1,4(r11) ; lwz r11,372(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      826258E0 gbmp_recomp.102.cpp  cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r11,64(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82625AB8 gbmp_recomp.103.cpp  lwz r11,88(r3) ; mr r4,r3 ; lwz r11,100(r11) ; lwz r3,0(r11) ; lwz r5,4(r11) ; lwz r11,0(r3) ; lwz r11,160(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82626B60 gbmp_recomp.51.cpp   addi r5,r4,64 ; addi r4,r4,52 ; lwz r11,84(r11) ; mtctr r11 ; bctr  ; lwz r11,0(r3) ; lwz r11,248(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82626B60 gbmp_recomp.51.cpp   cmplwi cr6,r11,1 ; blt cr6,0x82626b88 ; bnelr cr6 ; lwz r11,0(r3) ; addi r5,r4,64 ; addi r4,r4,52 ; lwz r11,84(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82626C40 gbmp_recomp.108.cpp  lwz r11,292(r3) ; addi r3,r3,292 ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82627358 gbmp_recomp.38.cpp   bne cr6,0x82627370 ; lis r11,-32243 ; li r4,-10 ; addi r3,r11,11696 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,176(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82627F40 gbmp_recomp.0.cpp    li r4,-10 ; addi r3,r11,11812 ; b 0x8261f718 ; lwz r9,292(r11) ; addi r3,r11,292 ; lwz r4,4(r10) ; lwz r11,8(r9) ; mtctr r11
+ptr_load (vtable/fnptr)      826288A8 gbmp_recomp.67.cpp   bne cr6,0x826288e4 ; lis r11,-32243 ; li r4,-10 ; addi r3,r11,11696 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,176(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262C9E8 gbmp_recomp.128.cpp  lwz r10,0(r3) ; li r4,0 ; lwz r11,4(r3) ; addi r5,r11,-1 ; lwz r11,8(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D4C0 gbmp_recomp.101.cpp  lis r11,-31840 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D5B0 gbmp_recomp.31.cpp   cmpwi cr6,r11,0 ; bnelr cr6 ; lis r11,-31840 ; clrlwi r4,r3,24 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,356(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D6B0 gbmp_recomp.128.cpp  lis r11,-31840 ; mr r4,r3 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,304(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D6D0 gbmp_recomp.73.cpp   lis r11,-31840 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,320(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D6E8 gbmp_recomp.17.cpp   lis r11,-31840 ; mr r4,r3 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,400(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D708 gbmp_recomp.53.cpp   lis r11,-31840 ; mr r4,r3 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,404(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D728 gbmp_recomp.83.cpp   lis r11,-31840 ; mr r4,r3 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,396(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262D750 gbmp_recomp.98.cpp   lis r11,-31840 ; mr r4,r3 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,316(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262EA38 gbmp_recomp.15.cpp   lis r11,-31840 ; mr r4,r3 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,216(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262F758 gbmp_recomp.72.cpp   lwz r11,112(r3) ; rlwinm. r11,r11,0,27,27 ; bnelr  ; lwz r11,0(r3) ; lwz r11,116(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8262F778 gbmp_recomp.2.cpp    lwz r11,112(r3) ; rlwinm. r11,r11,0,27,27 ; beqlr  ; lwz r11,0(r3) ; li r4,2 ; lwz r11,120(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82630AD0 gbmp_recomp.81.cpp   lis r11,-31840 ; lis r10,-32243 ; addi r4,r10,18160 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,304(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82633228 gbmp_recomp.40.cpp   lis r11,-31840 ; lwz r10,0(r3) ; addic r9,r10,-1 ; subfe r4,r9,r10 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,356(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82633330 gbmp_recomp.90.cpp   lis r11,-31840 ; lwz r4,0(r3) ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,304(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82633350 gbmp_recomp.72.cpp   lis r11,-31840 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,320(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82633368 gbmp_recomp.113.cpp  lis r11,-31840 ; lwz r10,0(r3) ; addic r9,r10,-1 ; subfe r4,r9,r10 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,400(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82633390 gbmp_recomp.138.cpp  lis r11,-31840 ; lwz r10,0(r3) ; addic r9,r10,-1 ; subfe r4,r9,r10 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,404(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826333B8 gbmp_recomp.55.cpp   lis r11,-31840 ; lwz r10,0(r3) ; addic r9,r10,-1 ; subfe r4,r9,r10 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,396(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826333F0 gbmp_recomp.64.cpp   lis r11,-31840 ; lwz r10,0(r3) ; addic r9,r10,-1 ; subfe r4,r9,r10 ; lwz r3,5896(r11) ; lwz r11,0(r3) ; lwz r11,316(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82645BF0 gbmp_recomp.93.cpp   cmplwi cr6,r10,0 ; beqlr cr6 ; lis r10,-31673 ; lwz r10,26464(r10) ; cmpwi cr6,r10,0 ; beqlr cr6 ; lwz r11,-6812(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8264E360 gbmp_recomp.57.cpp   lwz r11,0(r3) ; lwz r11,564(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8264ECF0 gbmp_recomp.9.cpp    cmplw cr6,r11,r4 ; beqlr cr6 ; lwz r11,316(r11) ; cmplwi cr6,r11,0 ; bne cr6,0x8264ecf8 ; lwz r11,0(r3) ; lwz r11,228(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8264ED20 gbmp_recomp.136.cpp  lwz r11,316(r11) ; cmplwi cr6,r11,0 ; bne cr6,0x8264ed38 ; blr  ; lwz r11,0(r4) ; mr r3,r4 ; lwz r11,348(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8264F5C0 gbmp_recomp.6.cpp    beqlr cr6 ; lwz r11,316(r11) ; cmplwi cr6,r11,0 ; bne cr6,0x8264f5e8 ; lwz r11,0(r10) ; mr r3,r10 ; lwz r11,228(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8264F618 gbmp_recomp.66.cpp   beq cr6,0x8264f664 ; lwz r11,316(r11) ; cmplwi cr6,r11,0 ; bne cr6,0x8264f64c ; blr  ; lwz r11,0(r3) ; lwz r11,348(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82658808 gbmp_recomp.87.cpp   lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82661910 gbmp_recomp.114.cpp  lwz r11,24788(r9) ; lwz r11,6816(r11) ; add r3,r11,r10 ; b 0x826c7a50 ; lwz r10,0(r11) ; mr r3,r11 ; lwz r11,176(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82666E20 gbmp_recomp.117.cpp  lwz r3,1036(r3) ; li r4,0 ; lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82669278 gbmp_recomp.6.cpp    lis r11,-32084 ; lwz r11,25624(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684708 gbmp_recomp.13.cpp   lwz r11,0(r3) ; lwz r11,596(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684718 gbmp_recomp.67.cpp   lwz r11,0(r3) ; lwz r11,572(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684728 gbmp_recomp.18.cpp   lwz r11,0(r3) ; lwz r11,288(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684738 gbmp_recomp.4.cpp    lwz r11,0(r3) ; lwz r11,592(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684748 gbmp_recomp.96.cpp   lwz r11,0(r3) ; lwz r11,588(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684758 gbmp_recomp.50.cpp   lwz r11,0(r3) ; lwz r11,576(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684768 gbmp_recomp.37.cpp   lwz r11,0(r3) ; lwz r11,580(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82684778 gbmp_recomp.39.cpp   lwz r11,0(r3) ; lwz r11,584(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82686E90 gbmp_recomp.72.cpp   bne cr6,0x82686eac ; lis r11,-32242 ; li r4,-10 ; addi r3,r11,-9336 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,592(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82686EC0 gbmp_recomp.126.cpp  bne cr6,0x82686edc ; lis r11,-32242 ; li r4,-10 ; addi r3,r11,-9284 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,588(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82686EF0 gbmp_recomp.49.cpp   bne cr6,0x82686f0c ; lis r11,-32242 ; li r4,-10 ; addi r3,r11,-9232 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,576(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82686F80 gbmp_recomp.57.cpp   lis r11,-32242 ; li r4,-10 ; addi r3,r11,-9124 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r4,4(r11) ; lwz r11,584(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82693058 gbmp_recomp.118.cpp  lis r11,-32242 ; li r4,-10 ; addi r3,r11,-4728 ; b 0x8261f718 ; lwz r10,0(r3) ; lwz r4,4(r11) ; lwz r11,612(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82693090 gbmp_recomp.22.cpp   bne cr6,0x826930ac ; lis r11,-32242 ; li r4,-10 ; addi r3,r11,-4672 ; b 0x8261f718 ; lwz r11,0(r3) ; lwz r11,616(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82693B70 gbmp_recomp.101.cpp  cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r11,576(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82693C40 gbmp_recomp.30.cpp   lwz r11,0(r3) ; lwz r11,600(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82693E30 gbmp_recomp.127.cpp  lwz r11,0(r3) ; lwz r11,584(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826ABD00 gbmp_recomp.22.cpp   cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; li r4,1 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826D65B8 gbmp_recomp.86.cpp   lwz r11,0(r3) ; lwz r4,16(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826E2520 gbmp_recomp.116.cpp  beq cr6,0x826e254c ; lwz r3,644(r3) ; cmplwi cr6,r3,0 ; beq cr6,0x826e254c ; lwz r11,0(r3) ; extsb r4,r4 ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826E65D8 gbmp_recomp.36.cpp   add r11,r3,r4 ; mr r4,r5 ; lwz r11,64(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826E65F0 gbmp_recomp.132.cpp  add r11,r3,r5 ; mr r5,r6 ; lwz r11,468(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      826FA130 gbmp_recomp.15.cpp   lis r11,-32083 ; mr r5,r4 ; mr r4,r3 ; lwz r3,-27660(r11) ; lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8270E2F8 gbmp_recomp.67.cpp   lis r11,-32083 ; lwz r3,-13064(r11) ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8270E310 gbmp_recomp.41.cpp   lis r11,-32083 ; lwz r3,-13064(r11) ; lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8271E720 gbmp_recomp.1.cpp    lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8271E730 gbmp_recomp.118.cpp  lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8271E760 gbmp_recomp.135.cpp  lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8271E770 gbmp_recomp.94.cpp   lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8271EF30 gbmp_recomp.108.cpp  lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8271F1B8 gbmp_recomp.17.cpp   lwz r11,0(r3) ; lis r10,-31621 ; li r4,-1 ; lwz r11,12(r11) ; lwz r5,14268(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8271F1D8 gbmp_recomp.46.cpp   lwz r11,0(r3) ; lis r10,-31621 ; li r5,-1 ; lwz r11,12(r11) ; lwz r4,14268(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      827406A8 gbmp_recomp.13.cpp   fsubs f13,f0,f13 ; lfs f0,-16284(r11) ; fabs f13,f13 ; fcmpu cr6,f13,f0 ; bgt cr6,0x827406bc ; lwz r11,0(r3) ; lwz r11,192(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82742860 gbmp_recomp.125.cpp  lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82748E98 gbmp_recomp.21.cpp   lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8274A088 gbmp_recomp.99.cpp   lwz r11,0(r3) ; lwz r11,116(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8274A550 gbmp_recomp.82.cpp   lwz r11,0(r3) ; lwz r11,116(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758A50 gbmp_recomp.75.cpp   mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758A80 gbmp_recomp.93.cpp   lwz r10,4(r3) ; cmplwi cr6,r10,0 ; lfs f1,7220(r11) ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758AB0 gbmp_recomp.2.cpp    mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758AE0 gbmp_recomp.114.cpp  lwz r10,4(r3) ; cmplwi cr6,r10,0 ; lfs f1,7220(r11) ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758B10 gbmp_recomp.140.cpp  mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,28(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758B40 gbmp_recomp.51.cpp   mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758B70 gbmp_recomp.80.cpp   mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758BA0 gbmp_recomp.117.cpp  mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,40(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758BD0 gbmp_recomp.6.cpp    mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,44(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758C00 gbmp_recomp.41.cpp   lwz r10,4(r3) ; cmplwi cr6,r10,0 ; lfs f1,7220(r11) ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r11,48(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758C30 gbmp_recomp.4.cpp    lwz r10,4(r3) ; cmplwi cr6,r10,0 ; lfs f1,7220(r11) ; beqlr cr6 ; rotlwi r3,r10,0 ; lwz r11,0(r3) ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758C60 gbmp_recomp.130.cpp  mr r11,r3 ; li r3,0 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,56(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758C90 gbmp_recomp.121.cpp  mr r11,r3 ; li r3,-1 ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,4(r11) ; lwz r11,0(r3) ; lwz r11,60(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758CC0 gbmp_recomp.126.cpp  lwz r11,4(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,64(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758DD8 gbmp_recomp.44.cpp   lwz r11,4(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,68(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82758E00 gbmp_recomp.98.cpp   lwz r11,4(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,72(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275C3B0 gbmp_recomp.22.cpp   lwz r11,0(r3) ; lwz r4,276(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275C5F0 gbmp_recomp.134.cpp  lwz r11,0(r3) ; mr r5,r4 ; li r4,0 ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275C9F0 gbmp_recomp.71.cpp   blr  ; lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8275ca24 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275C9F0 gbmp_recomp.71.cpp   lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11 ; bctr  ; lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CA38 gbmp_recomp.16.cpp   blr  ; lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8275ca6c ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CA38 gbmp_recomp.16.cpp   lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11 ; bctr  ; lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CA80 gbmp_recomp.26.cpp   cmpwi cr6,r6,0 ; blt cr6,0x8275cac0 ; stw r6,4(r11) ; lwz r11,0(r10) ; li r6,-1 ; mr r3,r10 ; lwz r11,28(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CA80 gbmp_recomp.26.cpp   li r3,-2 ; blr  ; lwz r3,12(r11) ; cmplwi cr6,r3,0 ; beq cr6,0x8275cab4 ; lwz r11,0(r3) ; lwz r11,48(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CAD8 gbmp_recomp.130.cpp  beq cr6,0x8275cb2c ; lwz r11,4(r3) ; stw r11,0(r4) ; lwz r3,8(r3) ; li r4,0 ; lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CAD8 gbmp_recomp.130.cpp  blr  ; lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8275cb1c ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CBD0 gbmp_recomp.41.cpp   lwz r11,0(r3) ; lwz r11,40(r11) ; mtctr r11 ; bctr  ; lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r11,40(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CBD0 gbmp_recomp.41.cpp   lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8275cbf0 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,40(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8275CCC8 gbmp_recomp.33.cpp   lwz r11,0(r3) ; mr r6,r5 ; mr r5,r4 ; li r4,0 ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82760A48 gbmp_recomp.107.cpp  lwz r10,12(r11) ; cmplwi cr6,r10,0 ; bne cr6,0x82760a68 ; blr  ; lwz r3,12(r11) ; lwz r11,0(r3) ; lwz r11,332(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82764498 gbmp_recomp.37.cpp   beq cr6,0x827644d0 ; cmpwi cr6,r11,12 ; bnelr cr6 ; lwz r11,56(r3) ; mtctr r11 ; bctr  ; lwz r11,56(r3) ; mtctr r11
+ptr_load (vtable/fnptr)      82764498 gbmp_recomp.37.cpp   cmpwi cr6,r11,9 ; beq cr6,0x827644dc ; cmpwi cr6,r11,11 ; beq cr6,0x827644d0 ; cmpwi cr6,r11,12 ; bnelr cr6 ; lwz r11,56(r3) ; mtctr r11
+ptr_load (vtable/fnptr)      82764498 gbmp_recomp.37.cpp   mtctr r11 ; bctr  ; lwz r11,60(r3) ; mr r4,r3 ; mr r3,r11 ; lwz r10,0(r11) ; lwz r11,208(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8276A8C0 gbmp_recomp.102.cpp  mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8276A8F8 gbmp_recomp.5.cpp    lwz r11,0(r4) ; mr r3,r4 ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8276A910 gbmp_recomp.23.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r11,16(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      8276A930 gbmp_recomp.8.cpp    lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r11,48(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82770950 gbmp_recomp.22.cpp   beq cr6,0x8277095c ; lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8277095c ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82773848 gbmp_recomp.4.cpp    blr  ; cmpwi cr6,r11,1 ; bne cr6,0x8277387c ; lwz r11,8(r3) ; lwz r3,0(r11) ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82774DD8 gbmp_recomp.80.cpp   lis r11,-32084 ; lwz r11,5396(r11) ; lwz r3,12(r11) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82777128 gbmp_recomp.122.cpp  lwz r11,0(r3) ; li r4,1 ; lwz r11,564(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82777140 gbmp_recomp.28.cpp   lwz r11,0(r3) ; li r4,0 ; lwz r11,564(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82777698 gbmp_recomp.0.cpp    lis r11,-32240 ; li r4,-10 ; addi r3,r11,1848 ; b 0x8261f718 ; lwz r11,0(r3) ; li r4,1 ; lwz r11,564(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      827776C8 gbmp_recomp.90.cpp   lis r11,-32240 ; li r4,-10 ; addi r3,r11,1888 ; b 0x8261f718 ; lwz r11,0(r3) ; li r4,0 ; lwz r11,564(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82779EB8 gbmp_recomp.89.cpp   lwz r11,0(r3) ; lwz r11,76(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82784C60 gbmp_recomp.129.cpp  lwz r11,0(r3) ; addi r4,r3,1128 ; lwz r11,320(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82793B40 gbmp_recomp.67.cpp   mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82793B78 gbmp_recomp.44.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82793B90 gbmp_recomp.91.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r11,16(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82793BB0 gbmp_recomp.1.cpp    lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r11,48(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      827969F0 gbmp_recomp.118.cpp  lwz r11,0(r3) ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82796A48 gbmp_recomp.24.cpp   beq cr6,0x82796a74 ; lwz r11,16(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82796a74 ; lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      827B0AA0 gbmp_recomp.98.cpp   stb r10,5(r11) ; lwz r11,4(r3) ; lwz r11,12(r11) ; lwz r10,208(r11) ; cmplwi cr6,r10,0 ; beqlr cr6 ; lwz r3,212(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      827DC238 gbmp_recomp.72.cpp   lwz r11,0(r3) ; stw r4,48(r3) ; lwz r11,60(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      827DF370 gbmp_recomp.93.cpp   lis r11,-32083 ; lwz r3,-13064(r11) ; lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828072D0 gbmp_recomp.11.cpp   lwz r3,0(r3) ; cmplwi cr6,r3,0 ; bne cr6,0x828072e0 ; blr  ; lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828072F0 gbmp_recomp.114.cpp  lwz r3,0(r3) ; cmplwi cr6,r3,0 ; bne cr6,0x82807300 ; blr  ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82807310 gbmp_recomp.140.cpp  lwz r3,0(r3) ; cmplwi cr6,r3,0 ; bne cr6,0x82807324 ; mr r3,r4 ; blr  ; lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82807438 gbmp_recomp.20.cpp   cmplwi cr6,r11,0 ; beq cr6,0x82807460 ; lwz r3,0(r11) ; cmplwi cr6,r3,0 ; beq cr6,0x82807460 ; lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82807468 gbmp_recomp.134.cpp  cmplwi cr6,r11,0 ; beq cr6,0x82807490 ; lwz r3,0(r11) ; cmplwi cr6,r3,0 ; beq cr6,0x82807490 ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82807498 gbmp_recomp.35.cpp   cmplwi cr6,r11,0 ; beq cr6,0x828074c0 ; lwz r3,0(r11) ; cmplwi cr6,r3,0 ; beq cr6,0x828074c0 ; lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8280FDB8 gbmp_recomp.42.cpp   lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82810140 gbmp_recomp.42.cpp   lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82810D80 gbmp_recomp.74.cpp   lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828138D0 gbmp_recomp.61.cpp   lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828138E0 gbmp_recomp.128.cpp  lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828138F0 gbmp_recomp.10.cpp   lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82813900 gbmp_recomp.39.cpp   lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82813910 gbmp_recomp.77.cpp   lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82813920 gbmp_recomp.33.cpp   lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82813930 gbmp_recomp.22.cpp   lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82813940 gbmp_recomp.122.cpp  lwz r11,0(r3) ; lwz r11,28(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82815648 gbmp_recomp.82.cpp   lwz r11,24(r3) ; lwz r11,8(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x82815660 ; mtctr r11
+ptr_load (vtable/fnptr)      82815668 gbmp_recomp.11.cpp   lwz r11,24(r3) ; lwz r11,4(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x82815680 ; mtctr r11
+ptr_load (vtable/fnptr)      82817508 gbmp_recomp.43.cpp   beq cr6,0x82817540 ; lwz r11,80(r11) ; b 0x82817544 ; lwz r11,72(r11) ; lwz r11,0(r11) ; li r7,0 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828175E8 gbmp_recomp.126.cpp  lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828175F8 gbmp_recomp.12.cpp   lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817608 gbmp_recomp.25.cpp   lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817618 gbmp_recomp.7.cpp    lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817628 gbmp_recomp.22.cpp   lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817638 gbmp_recomp.113.cpp  lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817648 gbmp_recomp.29.cpp   lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817658 gbmp_recomp.81.cpp   lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82817668 gbmp_recomp.125.cpp  lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82828FA0 gbmp_recomp.94.cpp   lwz r11,20(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82828fb8 ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82828FA0 gbmp_recomp.94.cpp   lwz r11,4(r11) ; mtctr r11 ; bctr  ; lwz r11,16(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82828fd0 ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82828FD8 gbmp_recomp.63.cpp   lwz r11,20(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82828ff0 ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82828FD8 gbmp_recomp.63.cpp   lwz r11,8(r11) ; mtctr r11 ; bctr  ; lwz r11,16(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82829008 ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82829010 gbmp_recomp.73.cpp   lwz r11,12(r11) ; mtctr r11 ; bctr  ; lwz r11,16(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82829040 ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82829010 gbmp_recomp.73.cpp   lwz r11,20(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82829028 ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8285D0F8 gbmp_recomp.117.cpp  lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; mr r4,r5 ; lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8285D120 gbmp_recomp.115.cpp  lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8285D148 gbmp_recomp.34.cpp   lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8285D170 gbmp_recomp.73.cpp   lwz r11,12(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8285D1D0 gbmp_recomp.49.cpp   lwz r11,0(r3) ; lis r10,-32239 ; mr r5,r4 ; addi r4,r10,-10424 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8285D3C8 gbmp_recomp.31.cpp   lwz r9,8(r3) ; lwz r6,24(r3) ; mr r3,r10 ; mullw r11,r9,r11 ; lwz r9,0(r10) ; lwz r9,12(r9) ; rlwinm r7,r11,2,0,29 ; mtctr r9
+ptr_load (vtable/fnptr)      8285E3F8 gbmp_recomp.84.cpp   lwz r4,0(r10) ; b 0x8285e418 ; lwz r4,60(r11) ; lwz r10,0(r11) ; mr r3,r11 ; li r6,0 ; lwz r11,88(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      82864B40 gbmp_recomp.65.cpp   lwz r11,136(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82864b54 ; mr r3,r11 ; blr  ; lwz r11,0(r3) ; lwz r11,96(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82864B68 gbmp_recomp.133.cpp  lwz r11,136(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82864b90 ; mr r3,r11 ; blr  ; lwz r11,0(r3) ; lwz r11,96(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82864BA0 gbmp_recomp.130.cpp  lwz r3,12(r11) ; blr  ; lwz r11,136(r3) ; cmplwi cr6,r11,0 ; bne cr6,0x82864bac ; lwz r11,0(r3) ; lwz r11,96(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82864C40 gbmp_recomp.55.cpp   lwz r11,52(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82864c54 ; lwz r3,4(r11) ; blr  ; lwz r11,0(r3) ; lwz r11,100(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82877728 gbmp_recomp.86.cpp   lwz r11,68(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82877750 gbmp_recomp.26.cpp   lwz r11,68(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82877778 gbmp_recomp.24.cpp   lwz r11,68(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828780B8 gbmp_recomp.120.cpp  lwz r11,72(r3) ; addi r3,r11,64 ; lwz r11,64(r11) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828780D0 gbmp_recomp.136.cpp  lwz r11,72(r3) ; addi r3,r11,64 ; lwz r11,64(r11) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8287A7B0 gbmp_recomp.24.cpp   lwz r11,0(r11) ; b 0x8287a7e0 ; li r11,0 ; lwz r3,0(r11) ; li r4,0 ; lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8287A7F8 gbmp_recomp.51.cpp   lwz r11,0(r11) ; b 0x8287a828 ; li r11,0 ; lwz r3,0(r11) ; li r4,0 ; lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8287A8B8 gbmp_recomp.86.cpp   li r11,0 ; lwz r3,0(r11) ; mr r7,r6 ; mr r6,r10 ; li r4,0 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8287A910 gbmp_recomp.135.cpp  lwz r11,0(r11) ; b 0x8287a940 ; li r11,0 ; lwz r3,0(r11) ; li r4,0 ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82893E20 gbmp_recomp.16.cpp   lwz r3,132(r3) ; lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82893E38 gbmp_recomp.57.cpp   lwz r3,132(r3) ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896C60 gbmp_recomp.65.cpp   lwz r11,0(r3) ; cmplwi cr6,r4,1 ; stw r5,20(r3) ; blt cr6,0x82896c8c ; beq cr6,0x82896c80 ; lwz r11,56(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896C60 gbmp_recomp.65.cpp   lwz r11,56(r11) ; mtctr r11 ; bctr  ; lwz r11,52(r11) ; mtctr r11 ; bctr  ; lwz r11,48(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896C60 gbmp_recomp.65.cpp   stw r5,20(r3) ; blt cr6,0x82896c8c ; beq cr6,0x82896c80 ; lwz r11,56(r11) ; mtctr r11 ; bctr  ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896CD0 gbmp_recomp.92.cpp   lwz r3,4(r3) ; lwz r11,0(r3) ; lwz r11,40(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896CE8 gbmp_recomp.85.cpp   lwz r3,4(r3) ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896DB0 gbmp_recomp.19.cpp   lwz r3,4(r3) ; addi r11,r4,16 ; lwz r6,20(r4) ; addi r5,r11,8 ; lwz r4,16(r4) ; lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896DD8 gbmp_recomp.95.cpp   lwz r3,4(r3) ; lwz r4,16(r4) ; lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82896DF0 gbmp_recomp.63.cpp   lwz r3,4(r3) ; lwz r4,16(r4) ; lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82897EF0 gbmp_recomp.63.cpp   lwz r11,0(r3) ; lwz r11,52(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82898AB8 gbmp_recomp.108.cpp  lwz r11,0(r3) ; lwz r11,36(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D0EF0 gbmp_recomp.29.cpp   lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D0F00 gbmp_recomp.101.cpp  lwz r11,0(r3) ; lwz r11,20(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D16C8 gbmp_recomp.89.cpp   lwz r3,132(r3) ; lwz r11,0(r3) ; lwz r11,28(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2408 gbmp_recomp.42.cpp   lwz r10,12(r3) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; mr r4,r11 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2408 gbmp_recomp.42.cpp   lwz r10,268(r3) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; mr r4,r11 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2468 gbmp_recomp.87.cpp   lwz r10,12(r3) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; mr r4,r11 ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2468 gbmp_recomp.87.cpp   lwz r10,268(r3) ; cmplwi cr6,r10,0 ; beqlr cr6 ; rotlwi r3,r10,0 ; mr r4,r11 ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2708 gbmp_recomp.31.cpp   lwz r11,0(r3) ; lis r10,-32239 ; mr r5,r4 ; addi r4,r10,13528 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2728 gbmp_recomp.135.cpp  lwz r11,0(r3) ; lis r10,-32239 ; mr r5,r4 ; addi r4,r10,13432 ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2878 gbmp_recomp.67.cpp   lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,0(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D28A0 gbmp_recomp.32.cpp   lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,4(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D28C8 gbmp_recomp.41.cpp   lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D28F0 gbmp_recomp.66.cpp   lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,32(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2918 gbmp_recomp.135.cpp  lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,28(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2940 gbmp_recomp.20.cpp   lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2968 gbmp_recomp.59.cpp   lwz r11,276(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2BC8 gbmp_recomp.42.cpp   li r11,0 ; stw r11,192(r3) ; lwz r3,276(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r11,0(r3) ; lwz r11,8(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828D2C48 gbmp_recomp.33.cpp   lwz r3,276(r3) ; cmplwi cr6,r3,0 ; beqlr cr6 ; lwz r10,0(r3) ; lwz r5,8(r11) ; lwz r4,4(r11) ; lwz r11,28(r10) ; mtctr r11
+ptr_load (vtable/fnptr)      828E5FC8 gbmp_recomp.80.cpp   lwz r3,8(r3) ; lwz r11,0(r3) ; lwz r11,28(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828E5FE0 gbmp_recomp.71.cpp   mr r4,r5 ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; mr r5,r6 ; lwz r11,0(r3) ; lwz r11,12(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828E6010 gbmp_recomp.59.cpp   mr r4,r5 ; cmplwi cr6,r11,0 ; beqlr cr6 ; rotlwi r3,r11,0 ; mr r5,r6 ; lwz r11,0(r3) ; lwz r11,16(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      828E9898 gbmp_recomp.125.cpp  lwz r11,1664(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beqlr cr6 ; lwz r11,4(r11) ; cmplwi cr6,r11,0 ; beqlr cr6 ; mtctr r11
+ptr_load (vtable/fnptr)      829013D8 gbmp_recomp.81.cpp   add r11,r3,r4 ; mr r4,r5 ; lwz r11,64(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8290D2A8 gbmp_recomp.73.cpp   add r11,r3,r4 ; mr r4,r5 ; lwz r11,64(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8290D2C0 gbmp_recomp.117.cpp  add r11,r3,r5 ; mr r5,r6 ; lwz r11,468(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8291A600 gbmp_recomp.114.cpp  lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x8291a620 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      8291AB80 gbmp_recomp.100.cpp  lwz r11,1664(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x8291aba8 ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x8291aba8 ; mtctr r11
+ptr_load (vtable/fnptr)      8291ABB0 gbmp_recomp.7.cpp    lwz r11,1664(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beqlr cr6 ; lwz r11,4(r11) ; cmplwi cr6,r11,0 ; beqlr cr6 ; mtctr r11
+ptr_load (vtable/fnptr)      82921338 gbmp_recomp.105.cpp  lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x82921358 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82921458 gbmp_recomp.118.cpp  lwz r11,1664(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x82921480 ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x82921480 ; mtctr r11
+ptr_load (vtable/fnptr)      829232E0 gbmp_recomp.47.cpp   lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x82923300 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      82934630 gbmp_recomp.48.cpp   lwz r11,13144(r11) ; lwz r3,32(r9) ; lwz r4,32(r10) ; lwz r8,96(r9) ; lwz r7,96(r10) ; lwz r6,108(r10) ; mtctr r11 ; lwz r5,104(r10)
+ptr_load (vtable/fnptr)      829347D0 gbmp_recomp.25.cpp   lwz r11,13148(r11) ; lwz r3,32(r9) ; lwz r4,32(r10) ; lwz r8,96(r9) ; lwz r7,96(r10) ; lwz r6,108(r10) ; mtctr r11 ; lwz r5,104(r10)
+ptr_load (vtable/fnptr)      8295CE70 gbmp_recomp.5.cpp    lwz r11,1348(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; mtctr r11
+ptr_load (vtable/fnptr)      82960318 gbmp_recomp.125.cpp  lwz r11,0(r3) ; li r10,68 ; stw r10,20(r11) ; lwz r9,0(r3) ; stw r4,24(r9) ; lwz r8,0(r3) ; lwz r7,0(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      829603F8 gbmp_recomp.72.cpp   lwz r11,0(r3) ; li r10,68 ; stw r10,20(r11) ; lwz r9,0(r3) ; stw r4,24(r9) ; lwz r8,0(r3) ; lwz r7,0(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      829604D0 gbmp_recomp.100.cpp  lwz r11,0(r3) ; li r10,68 ; stw r10,20(r11) ; lwz r9,0(r3) ; stw r4,24(r9) ; lwz r8,0(r3) ; lwz r7,0(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      82960C80 gbmp_recomp.16.cpp   lwz r11,356(r3) ; lwz r10,24(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82963048 gbmp_recomp.7.cpp    lwz r11,1356(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x8296305c ; mtctr r11
+ptr_load (vtable/fnptr)      82963068 gbmp_recomp.97.cpp   lwz r11,1568(r3) ; cmplwi cr6,r11,0 ; beqlr cr6 ; mtctr r11
+ptr_load (vtable/fnptr)      82966DF8 gbmp_recomp.40.cpp   lwz r11,1360(r3) ; cmplwi cr6,r11,0 ; beq cr6,0x82966e0c ; mtctr r11
+ptr_load (vtable/fnptr)      8296AB90 gbmp_recomp.3.cpp    lwz r11,0(r3) ; li r10,54 ; stw r10,20(r11) ; lwz r9,0(r3) ; stw r4,24(r9) ; lwz r8,0(r3) ; lwz r7,0(r8) ; mtctr r7
+ptr_load (vtable/fnptr)      82979AF8 gbmp_recomp.101.cpp  stw r10,16(r11) ; beq cr6,0x82979b3c ; lwz r11,0(r3) ; li r10,4 ; stw r10,20(r11) ; lwz r9,0(r3) ; lwz r8,0(r9) ; mtctr r8
+ptr_load (vtable/fnptr)      82986C48 gbmp_recomp.42.cpp   lwz r10,36(r4) ; mr r11,r4 ; mr r4,r3 ; lwz r3,40(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      82992460 gbmp_recomp.25.cpp   lwz r11,13476(r11) ; lwz r3,32(r9) ; lwz r4,32(r10) ; lwz r8,96(r9) ; lwz r7,96(r10) ; lwz r6,108(r10) ; mtctr r11 ; lwz r5,104(r10)
+ptr_load (vtable/fnptr)      82992600 gbmp_recomp.68.cpp   lwz r11,13480(r11) ; lwz r3,32(r9) ; lwz r4,32(r10) ; lwz r8,96(r9) ; lwz r7,96(r10) ; lwz r6,108(r10) ; mtctr r11 ; lwz r5,104(r10)
+ptr_load (vtable/fnptr)      829AA940 gbmp_recomp.121.cpp  lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x829aa960 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      829ABCD8 gbmp_recomp.81.cpp   lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x829abd00 ; lwz r11,24(r11) ; li r4,0 ; li r3,68 ; mtctr r11
+ptr_load (vtable/fnptr)      829AE6F0 gbmp_recomp.52.cpp   lis r11,-32256 ; lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x829ae710 ; lwz r11,24(r11) ; mtctr r11
+ptr_load (vtable/fnptr)      829AE718 gbmp_recomp.37.cpp   lwz r11,2208(r11) ; lwz r11,0(r11) ; cmplwi cr6,r11,0 ; beq cr6,0x829ae740 ; lwz r11,24(r11) ; li r4,0 ; li r3,126 ; mtctr r11
+ptr_load (vtable/fnptr)      829BB290 gbmp_recomp.108.cpp  lwz r11,0(r3) ; lwz r10,36(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      829C0728 gbmp_recomp.19.cpp   mr r3,r4 ; cmplwi cr6,r4,0 ; beqlr cr6 ; lwz r11,0(r4) ; li r4,1 ; lwz r10,0(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      829C0760 gbmp_recomp.49.cpp   lwz r11,0(r4) ; mr r3,r4 ; lwz r10,12(r11) ; mtctr r10
+ptr_load (vtable/fnptr)      829C0778 gbmp_recomp.25.cpp   lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,16(r10) ; mtctr r9
+ptr_load (vtable/fnptr)      829C0798 gbmp_recomp.112.cpp  lwz r10,0(r4) ; mr r11,r4 ; mr r4,r5 ; mr r3,r11 ; lwz r9,48(r10) ; mtctr r9

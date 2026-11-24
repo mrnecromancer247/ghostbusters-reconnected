@@ -1,0 +1,12 @@
+2026-11-24 16:11:12.442 I core       t15416 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.443 I core       t15416 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.443 I core       t15416 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.444 I core       t15416 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.445 I core       t15416 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.445 I core       t15416 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.446 I core       t15416 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.446 I core       t15416 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.450 I core       t15416 module 'rexapu-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.450 I core       t15416 module 'rexui-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.452 I core       t15416 module 'rexgpu-xenos-d3d12' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu-xenos-d3d12.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 16:11:12.453 E core       t15416 modules failed: module 'rexhid' failed to init, no input driver started, and the app needs input

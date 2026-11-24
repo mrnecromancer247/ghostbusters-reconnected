@@ -1,0 +1,63 @@
+--- a/include/rex/xam/socket_hooks.h
++++ b/include/rex/xam/socket_hooks.h
+@@ -34,4 +34,13 @@
+  */
+ REX_XAM_API void SetSocketAddressHooks(const SocketAddressHooks* hooks);
+ 
++/**
++ * Called once per datagram the socket layer sends or receives (bytes > 0), from title threads and
++ * socket receive threads. For traffic statistics; it must not block.
++ */
++using SocketTrafficHook = void (*)(u32 type, u32 protocol, bool outbound, u32 bytes);
++
++/** Installs the traffic hook, or removes it with nullptr. */
++REX_XAM_API void SetSocketTrafficHook(SocketTrafficHook hook);
++
+ }  // namespace rex::xam
+--- a/src/xam/socket_object.cpp
++++ b/src/xam/socket_object.cpp
+@@ -85,6 +85,20 @@
+ 
+ }  // namespace
+ 
++std::atomic<SocketTrafficHook> g_traffic_hook{nullptr};
++
++void CountTraffic(const SocketObject& sock, bool outbound, int bytes) {
++  if (bytes > 0) {
++    if (SocketTrafficHook hook = g_traffic_hook.load(std::memory_order_acquire)) {
++      hook(static_cast<u32>(sock.type), static_cast<u32>(sock.proto), outbound, static_cast<u32>(bytes));
++    }
++  }
++}
++
++void SetSocketTrafficHook(SocketTrafficHook hook) {
++  g_traffic_hook.store(hook, std::memory_order_release);
++}
++
+ void SetSocketAddressHooks(const SocketAddressHooks* hooks) {
+   if (!hooks) {
+     g_address_hooks.store(nullptr, std::memory_order_release);
+@@ -669,6 +683,7 @@
+       MapGuest(&SocketAddressHooks::receive, *this, *from);
+     }
+   }
++  CountTraffic(*this, false, ret);
+ 
+   if (from_len) {
+     *from_len = static_cast<u32>(nfromlen);
+@@ -695,6 +710,7 @@
+   std::memset(result.from.x_sin_zero, 0, sizeof(result.from.x_sin_zero));
+   result.from_len = static_cast<u32>(nfromlen);
+   MapGuest(&SocketAddressHooks::receive, *this, result.from);
++  CountTraffic(*this, false, result.received);
+   return result;
+ }
+ 
+@@ -772,6 +788,7 @@
+   if (ret == -1) {
+     SetSendError(*this);
+   }
++  CountTraffic(*this, true, ret);
+   return ret;
+ }
+ 

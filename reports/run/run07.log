@@ -1,0 +1,1307 @@
+2026-11-24 15:47:05.970 I core       t03772 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.971 I core       t03772 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.971 I core       t03772 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.972 I core       t03772 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.972 I core       t03772 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.973 I core       t03772 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.973 I core       t03772 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.973 I core       t03772 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.977 I core       t03772 module 'rexapu-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.978 I core       t03772 module 'rexhid-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.979 I core       t03772 module 'rexui-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:05.980 I core       t03772 module 'rexgpu-xenos-d3d12' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu-xenos-d3d12.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:47:06.064 W hid        t03772 SDL GameControllerDB: file 'D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/out/build/win-amd64-sdk/Release/gamecontrollerdb.txt' does not exist.
+2026-11-24 15:47:06.064 I hid        t03772 SDL input driver initialized
+2026-11-24 15:47:06.131 I ui         t03772 SDL video driver: windows
+2026-11-24 15:47:06.281 I gpu        t03772 DXGI adapter: NVIDIA GeForce RTX 3070 Laptop GPU (vendor 0x10DE, device 0x249D)
+2026-11-24 15:47:06.699 I gpu        t03772 Direct3D 12 device and OS features:
+* Max GPU virtual address bits per resource: 40
+* Non-zeroed heap creation: yes
+* Pixel shader specified stencil reference: no
+* Programmable sample positions: tier 2
+* Rasterizer ordered views: yes
+* Resource binding: tier 3
+* Tiled resources: tier 4
+* Unaligned block-compressed textures: yes
+2026-11-24 15:47:06.705 I system     t03772 Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+2026-11-24 15:47:06.711 D filesystem t03772 mounted 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\game' at '\Device\Harddisk0\Partition1'
+2026-11-24 15:47:06.711 D filesystem t03772 linked 'game:' to '\Device\Harddisk0\Partition1'
+2026-11-24 15:47:06.711 D filesystem t03772 linked 'd:' to '\Device\Harddisk0\Partition1'
+2026-11-24 15:47:06.711 D filesystem t03772 mounted '' at '\Device\Harddisk0'
+2026-11-24 15:47:06.757 D filesystem t03772 '\Device\Harddisk0\Partition1\default.xexp' is not on mount '\Device\Harddisk0\Partition1'
+2026-11-24 15:47:06.838 D xam        t10556 XamNotifyCreateListener(mask=0x0000000000000021, is_system=0, max_version=4) -> handle=F800003C
+2026-11-24 15:47:06.838 D xam        t10556 XamNotifyCreateListener(mask=0x0000000000000003, is_system=0, max_version=4) -> handle=F8000040
+2026-11-24 15:47:06.838 D kernel     t10556 SetThreadName(5, main)
+2026-11-24 15:47:06.840 D kernel     t10556 SetThreadName(7, asyncLoad)
+2026-11-24 15:47:06.841 W hid        t10556 SDL JoystickAdded: "Controller (8BitDo UM 2 Receiver)" has no gamepad mapping, so it will not be usable. Add one to the file named by hid.sdl.mappings_file.
+2026-11-24 15:47:06.841 W hid        t10556 SDL JoystickAdded: "Controller (8BitDo UM 2 Receiver)" has no gamepad mapping, so it will not be usable. Add one to the file named by hid.sdl.mappings_file.
+2026-11-24 15:47:06.841 I hid        t10556 New controller connected to user 0.
+2026-11-24 15:47:06.944 D kernel     t10556 SetThreadName(10, startup message)
+2026-11-24 15:47:06.945 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=4232
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.946 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-24 15:47:06.947 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-24 15:47:06.948 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000A4
+2026-11-24 15:47:06.948 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.948 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000AC
+2026-11-24 15:47:06.948 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000B0
+2026-11-24 15:47:06.948 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.948 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80000B8
+2026-11-24 15:47:06.948 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.954 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000C0
+2026-11-24 15:47:06.954 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000C0
+2026-11-24 15:47:06.954 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000C0
+2026-11-24 15:47:06.954 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000C4
+2026-11-24 15:47:06.954 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.954 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80000CC
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000CC
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000D0
+2026-11-24 15:47:06.955 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80000D8
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80000D8
+2026-11-24 15:47:06.955 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80000E0
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000E0
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000E4
+2026-11-24 15:47:06.955 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80000EC
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000EC
+2026-11-24 15:47:06.955 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000F0
+2026-11-24 15:47:06.955 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.956 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000F8
+2026-11-24 15:47:06.956 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000FC
+2026-11-24 15:47:06.956 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.956 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000104
+2026-11-24 15:47:06.956 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.959 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800010C
+2026-11-24 15:47:06.959 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800010C
+2026-11-24 15:47:06.959 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800010C
+2026-11-24 15:47:06.959 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000110
+2026-11-24 15:47:06.959 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.960 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000118
+2026-11-24 15:47:06.960 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000118
+2026-11-24 15:47:06.960 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F800011C
+2026-11-24 15:47:06.960 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.960 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000124
+2026-11-24 15:47:06.960 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000124
+2026-11-24 15:47:06.960 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.960 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F800012C
+2026-11-24 15:47:06.961 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800012C
+2026-11-24 15:47:06.961 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000130
+2026-11-24 15:47:06.961 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000138
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000138
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000138
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F800013C
+2026-11-24 15:47:06.962 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000144
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000144
+2026-11-24 15:47:06.962 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000148
+2026-11-24 15:47:06.962 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000150
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000150
+2026-11-24 15:47:06.963 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F8000158
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000158
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F800015C
+2026-11-24 15:47:06.963 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000164
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000164
+2026-11-24 15:47:06.963 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SET.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000168
+2026-11-24 15:47:06.964 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.964 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000170
+2026-11-24 15:47:06.964 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SET.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000174
+2026-11-24 15:47:06.964 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.964 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2SET.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800017C
+2026-11-24 15:47:06.964 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.967 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000184
+2026-11-24 15:47:06.967 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000184
+2026-11-24 15:47:06.968 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MODEL.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000188
+2026-11-24 15:47:06.968 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.968 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000190
+2026-11-24 15:47:06.968 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2MODEL.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000194
+2026-11-24 15:47:06.968 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.968 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2MODEL.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800019C
+2026-11-24 15:47:06.968 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001A4
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001A4
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001A4
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001A8
+2026-11-24 15:47:06.971 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80001B0
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001B0
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001B4
+2026-11-24 15:47:06.971 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.971 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80001BC
+2026-11-24 15:47:06.972 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80001BC
+2026-11-24 15:47:06.972 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.972 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80001C4
+2026-11-24 15:47:06.973 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001C4
+2026-11-24 15:47:06.973 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001C8
+2026-11-24 15:47:06.973 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.974 I core       t10556 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80001D0
+2026-11-24 15:47:06.974 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001D0
+2026-11-24 15:47:06.974 I core       t10556 gbmp-trace: NtCreateFile('MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001D4
+2026-11-24 15:47:06.974 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.974 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001DC
+2026-11-24 15:47:06.974 I core       t10556 gbmp-trace: NtCreateFile('MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001E0
+2026-11-24 15:47:06.974 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.974 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80001E8
+2026-11-24 15:47:06.974 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.976 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001F0
+2026-11-24 15:47:06.976 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001F0
+2026-11-24 15:47:06.976 I core       t10556 gbmp-trace: NtCreateFile('MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001F4
+2026-11-24 15:47:06.976 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.976 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001FC
+2026-11-24 15:47:06.976 I core       t10556 gbmp-trace: NtCreateFile('MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000200
+2026-11-24 15:47:06.976 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.976 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000208
+2026-11-24 15:47:06.976 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:06.985 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000210
+2026-11-24 15:47:06.986 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000210
+2026-11-24 15:47:06.986 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.024 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800021C
+2026-11-24 15:47:07.024 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.060 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000228
+2026-11-24 15:47:07.061 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000228
+2026-11-24 15:47:07.061 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000228
+2026-11-24 15:47:07.061 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.067 D kernel     t10556 SetThreadName(11, jobQueueWorker0)
+2026-11-24 15:47:07.068 D kernel     t10556 SetThreadName(12, jobQueueWorker1)
+2026-11-24 15:47:07.070 I core       t10556 gbmp-trace: NtCreateFile('game:\xbox_banner.tga', access=80120089, disp=1, opts=0000004C) -> 00000000 handle=F800023C
+2026-11-24 15:47:07.070 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.071 I core       t10556 gbmp-trace: NtCreateFile('game:\xbox_banner.tga', access=80120089, disp=1, opts=00000064) -> 00000000 handle=F8000244
+2026-11-24 15:47:07.081 D xam        t10556 XAMApp(0x00021012)
+2026-11-24 15:47:07.081 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.081 D core       t10556 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-24 15:47:07.081 D core       t10556 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-24 15:47:07.081 D core       t10556 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-24 15:47:07.081 D xam        t10556 XMPGetPlaybackController(00000002, 7023BBD0, 7023BBD4)
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace: XamEnumerate(handle=F8000244, buf=70235AD8, len=25000, ovl=00000000) -> 00000000, ovl.result=00000000, items=50
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[0] dev=0000005B type=702361E0 name='????' file='p#fx'
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[1] dev=00000032 type=00000000 name='' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[2] dev=70236CD8 type=70236D0C name='??' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[3] dev=00000000 type=00000000 name='' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[4] dev=70237C62 type=70237D24 name='' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[5] dev=00000000 type=00000009 name='' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[6] dev=006C0065 type=00740065 name=' the Firehouse training level.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[7] dev=006C0065 type=00740065 name=' the 'Panic in Times Square' level.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[8] dev=00720029 type=004E0061 name='tural History' level.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[9] dev=00740020 type=00490073 name='land Rising' level.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[10] dev=00200027 type=00450078 name='perienced' difficulty.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[11] dev=00650074 type=00650020 name='the game on 'Professional' difficulty.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[12] dev=006D0065 type=00200054 name='ether.' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[13] dev=0020004E type=006F0020 name='Ghost!' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[14] dev=00470075 type=006E002E name='' file=''
+2026-11-24 15:47:07.090 I core       t10556 gbmp-trace:   item[15] dev=00660061 type=00730074 name='! They be slow!' file=''
+2026-11-24 15:47:07.108 D kernel     t10556 XAudioRegisterRenderDriverClient called! callback_ptr=7023B918 driver_ptr=4007EED8
+2026-11-24 15:47:07.108 W apu        t20972 XMA: Write to unknown register (0601) value 00000002
+2026-11-24 15:47:07.109 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.109 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.109 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.109 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.109 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.109 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.110 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.110 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000248
+2026-11-24 15:47:07.110 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.110 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F8000250
+2026-11-24 15:47:07.110 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.111 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.111 D kernel     t20224 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-24 15:47:07.127 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-24 15:47:07.128 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-24 15:47:07.128 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-24 15:47:07.128 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-24 15:47:07.128 D xam        t10556 XamNotifyCreateListener(mask=0x0000000000000005, is_system=0, max_version=4) -> handle=F8000258
+2026-11-24 15:47:07.182 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000290
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.232 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.233 I core       t10556 gbmp-trace: NtCreateFile('d:\MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000290
+2026-11-24 15:47:07.233 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.285 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.285 D core       t10556 gbmp: XamUserCheckPrivilege(0, 254) -> 1
+2026-11-24 15:47:07.286 D xam        t10556 XGIUserSetContextEx(00000000, 00008001, 00000003)
+2026-11-24 15:47:07.286 I core       t10556 gbmp-trace: NtOpenFile('d:\video\', access=00100001) -> 00000000 handle=F800029C
+2026-11-24 15:47:07.286 I core       t10556 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80002A0
+2026-11-24 15:47:07.286 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.286 I core       t10556 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80002A8
+2026-11-24 15:47:07.287 I core       t10556 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002A8
+2026-11-24 15:47:07.287 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.287 I core       t10556 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80002B0
+2026-11-24 15:47:07.353 D kernel     t10556 SetThreadName(17, TheoraFileThread1)
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.370 D xam        t10556 XGIUserSetContextEx(00000000, 00000009, 00000000)
+2026-11-24 15:47:07.370 D xam        t10556 XGIUserSetContextEx(00000000, 00008001, 00000000)
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.370 E xam        t10556 Unimplemented XLIVEBASE message app=000000FC, msg=00058009, arg1=7023B9D0, arg2=00000010
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=9, ids=[10040018 10040015 10040022 10040003 10040024 10040002 63E83FFF 63E83FFE 63E83FFD ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=3368
+2026-11-24 15:47:07.370 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=9, ids=[10040018 10040015 10040022 10040003 10040024 10040002 63E83FFF 63E83FFE 63E83FFD ], size_in=3368, buf=F16A60C8, ovl=00000000) -> 00000000, size_out=3368
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.370 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.371 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.371 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.371 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamEnumerate(handle=F80002B4, buf=70235358, len=25000, ovl=00000000) -> 00000000, ovl.result=00000000, items=50
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[0] dev=0000005B type=70235A60 name='????' file='p#^ø'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[1] dev=00000032 type=00000000 name='' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[2] dev=70236558 type=7023658C name='??' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[3] dev=00000000 type=00000000 name='' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[4] dev=702374E2 type=702375A4 name='' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[5] dev=00000000 type=00000009 name='' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[6] dev=006C0065 type=00740065 name=' the Firehouse training level.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[7] dev=006C0065 type=00740065 name=' the 'Panic in Times Square' level.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[8] dev=00720029 type=004E0061 name='tural History' level.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[9] dev=00740020 type=00490073 name='land Rising' level.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[10] dev=00200027 type=00450078 name='perienced' difficulty.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[11] dev=00650074 type=00650020 name='the game on 'Professional' difficulty.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[12] dev=006D0065 type=00200054 name='ether.' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[13] dev=0020004E type=006F0020 name='Ghost!' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[14] dev=00470075 type=006E002E name='' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   item[15] dev=00660061 type=00730074 name='! They be slow!' file=''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-24 15:47:07.379 I core       t10556 gbmp-trace: XamContentGetDeviceData(dev=00000001) -> 00000000, data=0000000100000001000000050000000000000000C000000000440075006D006D007900200048004400440000000000000000000000000000000000000000000000000000000000000000000000000000
+2026-11-24 15:47:07.379 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace: XamEnumerate(handle=F80002B4, buf=702358A8, len=25000, ovl=00000000) -> 00000000, ovl.result=00000000, items=50
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[0] dev=0000005B type=70235FB0 name='????' file='p#dH'
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[1] dev=00000032 type=00000000 name='' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[2] dev=70236AA8 type=70236ADC name='??' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[3] dev=00000000 type=00000000 name='' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[4] dev=70237A32 type=70237AF4 name='' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[5] dev=00000000 type=00000009 name='' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[6] dev=006C0065 type=00740065 name=' the Firehouse training level.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[7] dev=006C0065 type=00740065 name=' the 'Panic in Times Square' level.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[8] dev=00720029 type=004E0061 name='tural History' level.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[9] dev=00740020 type=00490073 name='land Rising' level.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[10] dev=00200027 type=00450078 name='perienced' difficulty.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[11] dev=00650074 type=00650020 name='the game on 'Professional' difficulty.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[12] dev=006D0065 type=00200054 name='ether.' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[13] dev=0020004E type=006F0020 name='Ghost!' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[14] dev=00470075 type=006E002E name='' file=''
+2026-11-24 15:47:07.383 I core       t10556 gbmp-trace:   item[15] dev=00660061 type=00730074 name='! They be slow!' file=''
+2026-11-24 15:47:07.383 D core       t10556 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-24 15:47:07.384 D xam        t10556 XamContentCreateEnumerator: added 0 items to enumerator
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: XamContentCreateEnumerator(user=0, dev=00000000, type=00000002, flags=00000000, items=10) -> 00000000, size=3080, handle=F80002B4
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: XamEnumerate(handle=F80002B4, buf=847B396C, len=3080, ovl=00000000) -> 00000012, ovl.result=00000000, items=0
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: NtOpenFile('d:\video\', access=00100001) -> 00000000 handle=F80002B4
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: NtCreateFile('home.ogv', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80002B8
+2026-11-24 15:47:07.384 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: NtCreateFile('home.ogv', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80002C0
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: NtCreateFile('d:\video\home.ogv', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002C0
+2026-11-24 15:47:07.384 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.384 I core       t10556 gbmp-trace: NtCreateFile('d:\video\home.ogv', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80002C8
+2026-11-24 15:47:07.449 D kernel     t10556 SetThreadName(18, TheoraFileThread2)
+2026-11-24 15:47:07.564 D xam        t10556 XGIUserSetContextEx(00000000, 00008001, 00000003)
+2026-11-24 15:47:07.564 I core       t10556 gbmp-trace: NtOpenFile('d:\video\', access=00100001) -> 00000000 handle=F80002CC
+2026-11-24 15:47:07.565 I core       t10556 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80002D0
+2026-11-24 15:47:07.565 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.565 I core       t10556 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80002D8
+2026-11-24 15:47:07.565 I core       t10556 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002D8
+2026-11-24 15:47:07.565 W kernel     t10556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.565 I core       t10556 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80002E0
+2026-11-24 15:47:07.626 D kernel     t10556 SetThreadName(19, TheoraFileThread3)
+2026-11-24 15:47:07.644 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002E4
+2026-11-24 15:47:07.644 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.644 D xam        t10556 XGIUserSetContextEx(00000000, 00008001, 00000003)
+2026-11-24 15:47:07.645 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80002EC
+2026-11-24 15:47:07.763 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002EC
+2026-11-24 15:47:07.763 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:07.763 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80002F4
+2026-11-24 15:47:08.025 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002F4
+2026-11-24 15:47:08.025 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:08.026 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80002FC
+2026-11-24 15:47:08.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002FC
+2026-11-24 15:47:08.058 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:08.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000304
+2026-11-24 15:47:08.324 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000304
+2026-11-24 15:47:08.324 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:08.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800030C
+2026-11-24 15:47:08.359 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800030C
+2026-11-24 15:47:08.359 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:08.359 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000314
+2026-11-24 15:47:09.693 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000314
+2026-11-24 15:47:09.693 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:09.693 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800031C
+2026-11-24 15:47:09.825 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800031C
+2026-11-24 15:47:09.825 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:09.826 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000324
+2026-11-24 15:47:11.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000324
+2026-11-24 15:47:11.292 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:11.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800032C
+2026-11-24 15:47:11.658 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800032C
+2026-11-24 15:47:11.658 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:11.659 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000334
+2026-11-24 15:47:12.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000334
+2026-11-24 15:47:12.926 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:12.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800033C
+2026-11-24 15:47:13.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800033C
+2026-11-24 15:47:13.458 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:13.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000344
+2026-11-24 15:47:14.591 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000344
+2026-11-24 15:47:14.591 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:14.592 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800034C
+2026-11-24 15:47:15.358 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800034C
+2026-11-24 15:47:15.358 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:15.358 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000354
+2026-11-24 15:47:16.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000354
+2026-11-24 15:47:16.058 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:16.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800035C
+2026-11-24 15:47:17.224 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800035C
+2026-11-24 15:47:17.224 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:17.225 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000364
+2026-11-24 15:47:17.558 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000364
+2026-11-24 15:47:17.558 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:17.558 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800036C
+2026-11-24 15:47:19.125 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800036C
+2026-11-24 15:47:19.126 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:19.126 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000374
+2026-11-24 15:47:19.157 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000374
+2026-11-24 15:47:19.157 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:19.158 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800037C
+2026-11-24 15:47:20.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800037C
+2026-11-24 15:47:20.725 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:20.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000384
+2026-11-24 15:47:20.924 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000384
+2026-11-24 15:47:20.924 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:20.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800038C
+2026-11-24 15:47:22.258 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800038C
+2026-11-24 15:47:22.258 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:22.259 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000394
+2026-11-24 15:47:22.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000394
+2026-11-24 15:47:22.725 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:22.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800039C
+2026-11-24 15:47:23.958 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800039C
+2026-11-24 15:47:23.959 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:23.959 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003A4
+2026-11-24 15:47:24.493 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003A4
+2026-11-24 15:47:24.493 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:24.493 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003AC
+2026-11-24 15:47:25.558 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003AC
+2026-11-24 15:47:25.559 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:25.559 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003B4
+2026-11-24 15:47:26.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003B4
+2026-11-24 15:47:26.425 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:26.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003BC
+2026-11-24 15:47:27.159 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003BC
+2026-11-24 15:47:27.159 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:27.159 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003C4
+2026-11-24 15:47:28.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003C4
+2026-11-24 15:47:28.325 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:28.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003CC
+2026-11-24 15:47:28.724 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003CC
+2026-11-24 15:47:28.724 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:28.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003D4
+2026-11-24 15:47:30.226 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003D4
+2026-11-24 15:47:30.226 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:30.226 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003DC
+2026-11-24 15:47:30.359 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003DC
+2026-11-24 15:47:30.359 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:30.360 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003E4
+2026-11-24 15:47:31.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003E4
+2026-11-24 15:47:31.925 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:31.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003EC
+2026-11-24 15:47:32.091 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003EC
+2026-11-24 15:47:32.091 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:32.091 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003F4
+2026-11-24 15:47:33.558 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003F4
+2026-11-24 15:47:33.558 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:33.559 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003FC
+2026-11-24 15:47:33.859 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003FC
+2026-11-24 15:47:33.859 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:33.859 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000404
+2026-11-24 15:47:35.158 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000404
+2026-11-24 15:47:35.158 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:35.158 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800040C
+2026-11-24 15:47:35.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800040C
+2026-11-24 15:47:35.625 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:35.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000414
+2026-11-24 15:47:36.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000414
+2026-11-24 15:47:36.692 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:36.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800041C
+2026-11-24 15:47:37.459 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800041C
+2026-11-24 15:47:37.459 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:37.459 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000424
+2026-11-24 15:47:38.224 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000424
+2026-11-24 15:47:38.224 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:38.225 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800042C
+2026-11-24 15:47:39.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800042C
+2026-11-24 15:47:39.325 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:39.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000434
+2026-11-24 15:47:39.791 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000434
+2026-11-24 15:47:39.791 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:39.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800043C
+2026-11-24 15:47:41.158 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800043C
+2026-11-24 15:47:41.158 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:41.158 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000444
+2026-11-24 15:47:41.291 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000444
+2026-11-24 15:47:41.292 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:41.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800044C
+2026-11-24 15:47:42.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800044C
+2026-11-24 15:47:42.458 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:42.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000454
+2026-11-24 15:47:43.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000454
+2026-11-24 15:47:43.058 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:43.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800045C
+2026-11-24 15:47:44.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800045C
+2026-11-24 15:47:44.058 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:44.059 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000464
+2026-11-24 15:47:44.892 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000464
+2026-11-24 15:47:44.892 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:44.892 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800046C
+2026-11-24 15:47:45.658 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800046C
+2026-11-24 15:47:45.658 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:45.659 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000474
+2026-11-24 15:47:46.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000474
+2026-11-24 15:47:46.792 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:46.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800047C
+2026-11-24 15:47:47.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800047C
+2026-11-24 15:47:47.293 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:47.293 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000484
+2026-11-24 15:47:48.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000484
+2026-11-24 15:47:48.725 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:48.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800048C
+2026-11-24 15:47:48.958 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800048C
+2026-11-24 15:47:48.958 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:48.959 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000494
+2026-11-24 15:47:50.457 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000494
+2026-11-24 15:47:50.458 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:50.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800049C
+2026-11-24 15:47:50.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800049C
+2026-11-24 15:47:50.625 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:50.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004A4
+2026-11-24 15:47:51.959 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004A4
+2026-11-24 15:47:51.959 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:51.959 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004AC
+2026-11-24 15:47:52.624 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004AC
+2026-11-24 15:47:52.624 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:52.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004B4
+2026-11-24 15:47:53.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004B4
+2026-11-24 15:47:53.525 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:53.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004BC
+2026-11-24 15:47:54.424 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004BC
+2026-11-24 15:47:54.424 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:54.424 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004C4
+2026-11-24 15:47:55.093 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004C4
+2026-11-24 15:47:55.093 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:55.094 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004CC
+2026-11-24 15:47:56.192 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004CC
+2026-11-24 15:47:56.192 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:56.192 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004D4
+2026-11-24 15:47:56.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004D4
+2026-11-24 15:47:56.625 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:56.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004DC
+2026-11-24 15:47:58.124 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004DC
+2026-11-24 15:47:58.124 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:58.125 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004E4
+2026-11-24 15:47:58.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004E4
+2026-11-24 15:47:58.325 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:58.326 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004EC
+2026-11-24 15:47:59.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004EC
+2026-11-24 15:47:59.925 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:59.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004F4
+2026-11-24 15:47:59.992 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004F4
+2026-11-24 15:47:59.992 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:47:59.992 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004FC
+2026-11-24 15:48:01.524 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004FC
+2026-11-24 15:48:01.524 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:01.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000504
+2026-11-24 15:48:01.958 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000504
+2026-11-24 15:48:01.959 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:01.959 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800050C
+2026-11-24 15:48:03.091 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800050C
+2026-11-24 15:48:03.091 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:03.092 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000514
+2026-11-24 15:48:03.857 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000514
+2026-11-24 15:48:03.857 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:03.858 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800051C
+2026-11-24 15:48:04.759 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800051C
+2026-11-24 15:48:04.759 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:04.759 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000524
+2026-11-24 15:48:05.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000524
+2026-11-24 15:48:05.926 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:05.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800052C
+2026-11-24 15:48:06.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800052C
+2026-11-24 15:48:06.325 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:06.326 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000534
+2026-11-24 15:48:07.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000534
+2026-11-24 15:48:07.725 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:07.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800053C
+2026-11-24 15:48:07.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800053C
+2026-11-24 15:48:07.925 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:07.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000544
+2026-11-24 15:48:09.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000544
+2026-11-24 15:48:09.525 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:09.526 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800054C
+2026-11-24 15:48:09.558 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800054C
+2026-11-24 15:48:09.558 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:09.559 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000554
+2026-11-24 15:48:11.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000554
+2026-11-24 15:48:11.058 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:11.059 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800055C
+2026-11-24 15:48:11.391 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800055C
+2026-11-24 15:48:11.392 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:11.392 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000564
+2026-11-24 15:48:12.591 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000564
+2026-11-24 15:48:12.591 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:12.591 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800056C
+2026-11-24 15:48:13.259 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800056C
+2026-11-24 15:48:13.259 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:13.259 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000574
+2026-11-24 15:48:14.125 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000574
+2026-11-24 15:48:14.125 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:14.125 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800057C
+2026-11-24 15:48:15.258 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800057C
+2026-11-24 15:48:15.258 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:15.258 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000584
+2026-11-24 15:48:15.657 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000584
+2026-11-24 15:48:15.657 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:15.658 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800058C
+2026-11-24 15:48:16.825 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800058C
+2026-11-24 15:48:16.825 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:16.826 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000594
+2026-11-24 15:48:17.159 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000594
+2026-11-24 15:48:17.159 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:17.159 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800059C
+2026-11-24 15:48:18.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800059C
+2026-11-24 15:48:18.425 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:18.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005A4
+2026-11-24 15:48:19.158 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005A4
+2026-11-24 15:48:19.158 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:19.159 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005AC
+2026-11-24 15:48:20.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005AC
+2026-11-24 15:48:20.059 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:20.059 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005B4
+2026-11-24 15:48:20.957 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005B4
+2026-11-24 15:48:20.957 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:20.958 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005BC
+2026-11-24 15:48:21.691 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005BC
+2026-11-24 15:48:21.691 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:21.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005C4
+2026-11-24 15:48:22.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005C4
+2026-11-24 15:48:22.792 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:22.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005CC
+2026-11-24 15:48:23.324 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005CC
+2026-11-24 15:48:23.324 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:23.324 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005D4
+2026-11-24 15:48:24.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005D4
+2026-11-24 15:48:24.625 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:24.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005DC
+2026-11-24 15:48:24.825 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005DC
+2026-11-24 15:48:24.825 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:24.826 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005E4
+2026-11-24 15:48:26.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005E4
+2026-11-24 15:48:26.325 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:26.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005EC
+2026-11-24 15:48:26.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005EC
+2026-11-24 15:48:26.525 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:26.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005F4
+2026-11-24 15:48:27.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005F4
+2026-11-24 15:48:27.926 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:27.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80005FC
+2026-11-24 15:48:28.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80005FC
+2026-11-24 15:48:28.425 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:28.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000604
+2026-11-24 15:48:29.491 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000604
+2026-11-24 15:48:29.491 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:29.492 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800060C
+2026-11-24 15:48:30.291 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800060C
+2026-11-24 15:48:30.291 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:30.291 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000614
+2026-11-24 15:48:31.025 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000614
+2026-11-24 15:48:31.025 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:31.025 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800061C
+2026-11-24 15:48:32.124 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800061C
+2026-11-24 15:48:32.124 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:32.125 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000624
+2026-11-24 15:48:32.691 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000624
+2026-11-24 15:48:32.691 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:32.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800062C
+2026-11-24 15:48:34.059 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800062C
+2026-11-24 15:48:34.059 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:34.059 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000634
+2026-11-24 15:48:34.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000634
+2026-11-24 15:48:34.292 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:34.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800063C
+2026-11-24 15:48:35.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800063C
+2026-11-24 15:48:35.925 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:35.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000644
+2026-11-24 15:48:35.958 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000644
+2026-11-24 15:48:35.958 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:35.959 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800064C
+2026-11-24 15:48:37.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800064C
+2026-11-24 15:48:37.458 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:37.459 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000654
+2026-11-24 15:48:37.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000654
+2026-11-24 15:48:37.926 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:37.926 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800065C
+2026-11-24 15:48:39.125 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800065C
+2026-11-24 15:48:39.125 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:39.126 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000664
+2026-11-24 15:48:39.891 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000664
+2026-11-24 15:48:39.891 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:39.891 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800066C
+2026-11-24 15:48:40.691 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800066C
+2026-11-24 15:48:40.691 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:40.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000674
+2026-11-24 15:48:41.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000674
+2026-11-24 15:48:41.692 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:41.692 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800067C
+2026-11-24 15:48:42.324 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800067C
+2026-11-24 15:48:42.324 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:42.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000684
+2026-11-24 15:48:43.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000684
+2026-11-24 15:48:43.458 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:43.458 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800068C
+2026-11-24 15:48:43.892 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800068C
+2026-11-24 15:48:43.892 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:43.893 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000694
+2026-11-24 15:48:45.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000694
+2026-11-24 15:48:45.325 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:45.325 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800069C
+2026-11-24 15:48:45.459 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800069C
+2026-11-24 15:48:45.459 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:45.459 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006A4
+2026-11-24 15:48:46.991 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006A4
+2026-11-24 15:48:46.991 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:46.991 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006AC
+2026-11-24 15:48:47.192 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006AC
+2026-11-24 15:48:47.192 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:47.193 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006B4
+2026-11-24 15:48:48.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006B4
+2026-11-24 15:48:48.525 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:48.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006BC
+2026-11-24 15:48:48.991 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006BC
+2026-11-24 15:48:48.991 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:48.991 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006C4
+2026-11-24 15:48:50.025 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006C4
+2026-11-24 15:48:50.025 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:50.025 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006CC
+2026-11-24 15:48:50.758 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006CC
+2026-11-24 15:48:50.758 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:50.758 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006D4
+2026-11-24 15:48:51.224 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006D4
+2026-11-24 15:48:51.224 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:51.225 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006DC
+2026-11-24 15:48:52.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006DC
+2026-11-24 15:48:52.625 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:52.625 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006E4
+2026-11-24 15:48:52.791 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006E4
+2026-11-24 15:48:52.791 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:52.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006EC
+2026-11-24 15:48:54.424 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006EC
+2026-11-24 15:48:54.424 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:54.425 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006F4
+2026-11-24 15:48:54.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006F4
+2026-11-24 15:48:54.525 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:54.525 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80006FC
+2026-11-24 15:48:56.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80006FC
+2026-11-24 15:48:56.058 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:56.058 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000704
+2026-11-24 15:48:56.358 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000704
+2026-11-24 15:48:56.358 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:56.358 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800070C
+2026-11-24 15:48:57.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800070C
+2026-11-24 15:48:57.725 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:57.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000714
+2026-11-24 15:48:58.159 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000714
+2026-11-24 15:48:58.160 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:58.160 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800071C
+2026-11-24 15:48:59.192 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800071C
+2026-11-24 15:48:59.192 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:59.192 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000724
+2026-11-24 15:48:59.991 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000724
+2026-11-24 15:48:59.991 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:48:59.991 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800072C
+2026-11-24 15:49:00.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800072C
+2026-11-24 15:49:00.725 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:49:00.725 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000734
+2026-11-24 15:49:01.791 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000734
+2026-11-24 15:49:01.791 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:49:01.792 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800073C
+2026-11-24 15:49:02.291 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800073C
+2026-11-24 15:49:02.291 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:49:02.292 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000744
+2026-11-24 15:49:03.724 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000744
+2026-11-24 15:49:03.724 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:49:03.724 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800074C
+2026-11-24 15:49:03.858 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800074C
+2026-11-24 15:49:03.858 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:49:03.859 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000754
+2026-11-24 15:49:05.393 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000754
+2026-11-24 15:49:05.393 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:49:05.393 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800075C
+2026-11-24 15:49:05.925 I core       t19316 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800075C
+2026-11-24 15:49:05.925 W kernel     t19316 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)

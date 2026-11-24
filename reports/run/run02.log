@@ -1,0 +1,139 @@
+2026-11-24 15:23:42.000 I core       t03824 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.001 I core       t03824 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.002 I core       t03824 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.002 I core       t03824 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.003 I core       t03824 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.004 I core       t03824 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.004 I core       t03824 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.004 I core       t03824 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.009 I core       t03824 module 'rexapu-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.010 I core       t03824 module 'rexhid-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.011 I core       t03824 module 'rexui-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.013 I core       t03824 module 'rexgpu-xenos-d3d12' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu-xenos-d3d12.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:23:42.153 W hid        t03824 SDL GameControllerDB: file 'D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/out/build/win-amd64-sdk/Release/gamecontrollerdb.txt' does not exist.
+2026-11-24 15:23:42.153 I hid        t03824 SDL input driver initialized
+2026-11-24 15:23:42.220 I ui         t03824 SDL video driver: windows
+2026-11-24 15:23:42.372 I gpu        t03824 DXGI adapter: NVIDIA GeForce RTX 3070 Laptop GPU (vendor 0x10DE, device 0x249D)
+2026-11-24 15:23:42.784 I gpu        t03824 Direct3D 12 device and OS features:
+* Max GPU virtual address bits per resource: 40
+* Non-zeroed heap creation: yes
+* Pixel shader specified stencil reference: no
+* Programmable sample positions: tier 2
+* Rasterizer ordered views: yes
+* Resource binding: tier 3
+* Tiled resources: tier 4
+* Unaligned block-compressed textures: yes
+2026-11-24 15:23:42.789 I system     t03824 Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+2026-11-24 15:23:42.795 D filesystem t03824 mounted 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\game' at '\Device\Harddisk0\Partition1'
+2026-11-24 15:23:42.795 D filesystem t03824 linked 'game:' to '\Device\Harddisk0\Partition1'
+2026-11-24 15:23:42.795 D filesystem t03824 linked 'd:' to '\Device\Harddisk0\Partition1'
+2026-11-24 15:23:42.795 D filesystem t03824 mounted '' at '\Device\Harddisk0'
+2026-11-24 15:23:42.844 D filesystem t03824 '\Device\Harddisk0\Partition1\default.xexp' is not on mount '\Device\Harddisk0\Partition1'
+2026-11-24 15:23:42.930 D xam        t21556 XamNotifyCreateListener(mask=0x0000000000000021, is_system=0, max_version=4) -> handle=F800003C
+2026-11-24 15:23:42.930 D xam        t21556 XamNotifyCreateListener(mask=0x0000000000000003, is_system=0, max_version=4) -> handle=F8000040
+2026-11-24 15:23:42.930 D kernel     t21556 SetThreadName(5, main)
+2026-11-24 15:23:42.932 D kernel     t21556 SetThreadName(7, asyncLoad)
+2026-11-24 15:23:43.035 D kernel     t21556 SetThreadName(10, startup message)
+2026-11-24 15:23:43.038 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.038 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.039 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.044 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.045 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.045 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.045 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.046 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.046 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.046 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.050 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.050 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.051 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.052 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.052 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.053 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.053 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.054 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.054 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.054 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.054 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.058 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.058 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.058 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.061 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.061 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.062 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.064 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.064 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.064 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.064 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.066 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.066 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.067 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.077 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.116 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.152 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.157 D kernel     t21556 SetThreadName(11, jobQueueWorker0)
+2026-11-24 15:23:43.159 D kernel     t21556 SetThreadName(12, jobQueueWorker1)
+2026-11-24 15:23:43.161 W kernel     t21556 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:23:43.162 C system     t21556 ==== gbmp crash report, rexglue 0.11.0.0-dev.unknown ====
+2026-11-24 15:23:43.162 C system     t21556 exception: ACCESS_VIOLATION (0xc0000005) at 0x00007ff72cd3c905 (gbmp.exe+0x0139c905)
+2026-11-24 15:23:43.162 C system     t21556 fault address: 0x00000001000001a4 (read)
+2026-11-24 15:23:43.162 C system     t21556 unhandled title read of 0x000001A4, guest address 0x000001A4, guest thread 00000005 main (F8000034)
+2026-11-24 15:23:43.162 C system     t21556 registers:
+2026-11-24 15:23:43.162 C system     t21556     rip = 0x00007ff72cd3c905   eflags = 0x00010202
+2026-11-24 15:23:43.162 C system     t21556     rax = 0x00000000000001a4
+2026-11-24 15:23:43.162 C system     t21556     rcx = 0x0000000000000000
+2026-11-24 15:23:43.162 C system     t21556     rdx = 0x0000000100000000
+2026-11-24 15:23:43.162 C system     t21556     rbx = 0xffffffff7de70000
+2026-11-24 15:23:43.162 C system     t21556     rsp = 0x000000e5b06ff070
+2026-11-24 15:23:43.162 C system     t21556     rbp = 0x00000000000001bc
+2026-11-24 15:23:43.162 C system     t21556     rsi = 0x0000000100000000
+2026-11-24 15:23:43.162 C system     t21556     rdi = 0x000001e9d53c4180
+2026-11-24 15:23:43.162 C system     t21556      r8 = 0x000000004004e894
+2026-11-24 15:23:43.162 C system     t21556      r9 = 0x00000000849b0000
+2026-11-24 15:23:43.162 C system     t21556     r10 = 0x00000000400757dc
+2026-11-24 15:23:43.162 C system     t21556     r11 = 0x0000000040075738
+2026-11-24 15:23:43.162 C system     t21556     r12 = 0x000000008295fd14
+2026-11-24 15:23:43.162 C system     t21556     r13 = 0x00000000000001a4
+2026-11-24 15:23:43.162 C system     t21556     r14 = 0x000000008295fcd0
+2026-11-24 15:23:43.162 C system     t21556     r15 = 0x00000001849b0000
+2026-11-24 15:23:43.162 C system     t21556 stack code addresses (sp 0x000000e5b06ff070):
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x008] 0x00007ff72d97d56d (gbmp.exe+0x01fdd56d)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x078] 0x00007ff72cbbcbb5 (gbmp.exe+0x0121cbb5)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x088] 0x00007ff72caf506c (gbmp.exe+0x0115506c)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x0c8] 0x00007ff72e114874 (gbmp.exe+0x02774874)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x118] 0x00007ff72d7ece56 (gbmp.exe+0x01e4ce56)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x158] 0x00007ff72bf84ded (gbmp.exe+0x005e4ded)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x1c8] 0x00007ff72dd45f21 (gbmp.exe+0x023a5f21)
+2026-11-24 15:23:43.162 C system     t21556     [sp+0x1e8] 0x00007ff72c567104 (gbmp.exe+0x00bc7104)
+2026-11-24 15:23:43.162 C system     t21556 backtrace:
+2026-11-24 15:23:43.162 C system     t21556     [ 0] 0x00007fff09ad85af (rexbase.dll+0x000885af)
+2026-11-24 15:23:43.162 C system     t21556     [ 1] 0x00007fff09a5a3d3 (rexbase.dll+0x0000a3d3)
+2026-11-24 15:23:43.162 C system     t21556     [ 2] 0x00007fff09ad8978 (rexbase.dll+0x00088978)
+2026-11-24 15:23:43.162 C system     t21556     [ 3] 0x00007fffdaeffaa3 (KERNELBASE.dll+0x0010faa3)
+2026-11-24 15:23:43.162 C system     t21556     [ 4] 0x00007fffddb3f8fd (ntdll.dll+0x0016f8fd)
+2026-11-24 15:23:43.162 C system     t21556     [ 5] 0x00007fffddaf7733 (ntdll.dll+0x00127733)
+2026-11-24 15:23:43.162 C system     t21556     [ 6] 0x00007fffddb3ab3f (ntdll.dll+0x0016ab3f)
+2026-11-24 15:23:43.162 C system     t21556     [ 7] 0x00007fffdda96985 (ntdll.dll+0x000c6985)
+2026-11-24 15:23:43.162 C system     t21556     [ 8] 0x00007fffddb3a47e (ntdll.dll+0x0016a47e)
+2026-11-24 15:23:43.162 C system     t21556     [ 9] 0x00007ff72cd3c905 (gbmp.exe+0x0139c905)
+2026-11-24 15:23:43.162 C system     t21556     [10] 0x00007ff72cbbcbb5 (gbmp.exe+0x0121cbb5)
+2026-11-24 15:23:43.162 C system     t21556     [11] 0x00007ff72e114874 (gbmp.exe+0x02774874)
+2026-11-24 15:23:43.162 C system     t21556     [12] 0x00007ff72d7ece56 (gbmp.exe+0x01e4ce56)
+2026-11-24 15:23:43.162 C system     t21556     [13] 0x00007ff72bf84ded (gbmp.exe+0x005e4ded)
+2026-11-24 15:23:43.162 C system     t21556     [14] 0x00007ff72dd45f21 (gbmp.exe+0x023a5f21)
+2026-11-24 15:23:43.162 C system     t21556     [15] 0x00007ff72d4634e6 (gbmp.exe+0x01ac34e6)
+2026-11-24 15:23:43.162 C system     t21556     [16] 0x00007ff72c10e2d0 (gbmp.exe+0x0076e2d0)
+2026-11-24 15:23:43.162 C system     t21556     [17] 0x00007ff72d03f952 (gbmp.exe+0x0169f952)
+2026-11-24 15:23:43.162 C system     t21556     [18] 0x00007ff72cb636a3 (gbmp.exe+0x011c36a3)
+2026-11-24 15:23:43.162 C system     t21556     [19] 0x00007ff72dee02fb (gbmp.exe+0x025402fb)
+2026-11-24 15:23:43.162 C system     t21556     [20] 0x00007ff72bf9cb60 (gbmp.exe+0x005fcb60)
+2026-11-24 15:23:43.162 C system     t21556     [21] 0x00007ff72cf259da (gbmp.exe+0x015859da)
+2026-11-24 15:23:43.162 C system     t21556     [22] 0x00007ff72d47ca91 (gbmp.exe+0x01adca91)
+2026-11-24 15:23:43.162 C system     t21556     [23] 0x00007ff72cf3e59b (gbmp.exe+0x0159e59b)
+2026-11-24 15:23:43.162 C system     t21556     [24] 0x00007ff72d5052a7 (gbmp.exe+0x01b652a7)
+2026-11-24 15:23:43.162 C system     t21556     [25] 0x00007fff18c35616 (rexkernel.dll+0x00045616)
+2026-11-24 15:23:43.162 C system     t21556     [26] 0x00007fff18c3674a (rexkernel.dll+0x0004674a)
+2026-11-24 15:23:43.162 C system     t21556     [27] 0x00007fff09aef418 (rexbase.dll+0x0009f418)
+2026-11-24 15:23:43.162 C system     t21556     [28] 0x00007fffdd4edda7 (KERNEL32.DLL+0x0002dda7)
+2026-11-24 15:23:43.162 C system     t21556     [29] 0x00007fffdda99c5c (ntdll.dll+0x000c9c5c)
+2026-11-24 15:23:43.162 C system     t21556 ==== end of crash report ====

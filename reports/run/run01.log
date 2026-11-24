@@ -1,0 +1,139 @@
+2026-11-24 15:21:44.436 I core       t07764 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:44.456 I core       t07764 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:44.467 I core       t07764 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:44.491 I core       t07764 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:44.508 I core       t07764 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:44.532 I core       t07764 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:47.385 I core       t07764 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:47.385 I core       t07764 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:54.202 I core       t07764 module 'rexapu-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:21:57.509 I core       t07764 module 'rexhid-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:22:00.429 I core       t07764 module 'rexui-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:22:03.253 I core       t07764 module 'rexgpu-xenos-d3d12' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu-xenos-d3d12.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-24 15:22:03.414 W hid        t07764 SDL GameControllerDB: file 'D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/out/build/win-amd64-sdk/Release/gamecontrollerdb.txt' does not exist.
+2026-11-24 15:22:03.414 I hid        t07764 SDL input driver initialized
+2026-11-24 15:22:03.486 I ui         t07764 SDL video driver: windows
+2026-11-24 15:22:03.846 I gpu        t07764 DXGI adapter: NVIDIA GeForce RTX 3070 Laptop GPU (vendor 0x10DE, device 0x249D)
+2026-11-24 15:22:04.238 I gpu        t07764 Direct3D 12 device and OS features:
+* Max GPU virtual address bits per resource: 40
+* Non-zeroed heap creation: yes
+* Pixel shader specified stencil reference: no
+* Programmable sample positions: tier 2
+* Rasterizer ordered views: yes
+* Resource binding: tier 3
+* Tiled resources: tier 4
+* Unaligned block-compressed textures: yes
+2026-11-24 15:22:04.302 I system     t07764 Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+2026-11-24 15:22:04.308 D filesystem t07764 mounted 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\game' at '\Device\Harddisk0\Partition1'
+2026-11-24 15:22:04.308 D filesystem t07764 linked 'game:' to '\Device\Harddisk0\Partition1'
+2026-11-24 15:22:04.308 D filesystem t07764 linked 'd:' to '\Device\Harddisk0\Partition1'
+2026-11-24 15:22:04.308 D filesystem t07764 mounted '' at '\Device\Harddisk0'
+2026-11-24 15:22:04.354 D filesystem t07764 '\Device\Harddisk0\Partition1\default.xexp' is not on mount '\Device\Harddisk0\Partition1'
+2026-11-24 15:22:04.436 D xam        t09720 XamNotifyCreateListener(mask=0x0000000000000021, is_system=0, max_version=4) -> handle=F800003C
+2026-11-24 15:22:04.436 D xam        t09720 XamNotifyCreateListener(mask=0x0000000000000003, is_system=0, max_version=4) -> handle=F8000040
+2026-11-24 15:22:04.436 D kernel     t09720 SetThreadName(5, main)
+2026-11-24 15:22:04.437 D kernel     t09720 SetThreadName(7, asyncLoad)
+2026-11-24 15:22:06.125 D kernel     t09720 SetThreadName(10, startup message)
+2026-11-24 15:22:06.128 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.128 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.129 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.134 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.135 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.135 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.135 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.135 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.136 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.136 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.139 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.140 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.140 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.141 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.142 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.142 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.142 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.143 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.143 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.143 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.143 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.147 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.147 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.147 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.150 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.150 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.151 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.153 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.153 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.153 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.154 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.155 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.155 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.156 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.165 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.203 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.239 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.245 D kernel     t09720 SetThreadName(11, jobQueueWorker0)
+2026-11-24 15:22:06.246 D kernel     t09720 SetThreadName(12, jobQueueWorker1)
+2026-11-24 15:22:06.248 W kernel     t09720 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 15:22:06.249 C system     t09720 ==== gbmp crash report, rexglue 0.11.0.0-dev.unknown ====
+2026-11-24 15:22:06.249 C system     t09720 exception: ACCESS_VIOLATION (0xc0000005) at 0x00007ff6028fc905 (gbmp.exe+0x0135c905)
+2026-11-24 15:22:06.249 C system     t09720 fault address: 0x00000001000001a4 (read)
+2026-11-24 15:22:06.249 C system     t09720 unhandled title read of 0x000001A4, guest address 0x000001A4, guest thread 00000005 main (F8000034)
+2026-11-24 15:22:06.249 C system     t09720 registers:
+2026-11-24 15:22:06.249 C system     t09720     rip = 0x00007ff6028fc905   eflags = 0x00010202
+2026-11-24 15:22:06.249 C system     t09720     rax = 0x00000000000001a4
+2026-11-24 15:22:06.249 C system     t09720     rcx = 0x0000000000000000
+2026-11-24 15:22:06.249 C system     t09720     rdx = 0x0000000100000000
+2026-11-24 15:22:06.249 C system     t09720     rbx = 0xffffffff7de70000
+2026-11-24 15:22:06.249 C system     t09720     rsp = 0x000000b7be9ff360
+2026-11-24 15:22:06.249 C system     t09720     rbp = 0x00000000000001bc
+2026-11-24 15:22:06.249 C system     t09720     rsi = 0x0000000100000000
+2026-11-24 15:22:06.249 C system     t09720     rdi = 0x00000238ad574cc0
+2026-11-24 15:22:06.249 C system     t09720      r8 = 0x000000004004e894
+2026-11-24 15:22:06.249 C system     t09720      r9 = 0x00000000849b0000
+2026-11-24 15:22:06.249 C system     t09720     r10 = 0x00000000400757dc
+2026-11-24 15:22:06.249 C system     t09720     r11 = 0x0000000040075738
+2026-11-24 15:22:06.249 C system     t09720     r12 = 0x000000008295fd14
+2026-11-24 15:22:06.249 C system     t09720     r13 = 0x00000000000001a4
+2026-11-24 15:22:06.249 C system     t09720     r14 = 0x000000008295fcd0
+2026-11-24 15:22:06.249 C system     t09720     r15 = 0x00000001849b0000
+2026-11-24 15:22:06.249 C system     t09720 stack code addresses (sp 0x000000b7be9ff360):
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x008] 0x00007ff60353d56d (gbmp.exe+0x01f9d56d)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x078] 0x00007ff60277cbb5 (gbmp.exe+0x011dcbb5)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x088] 0x00007ff6026b506c (gbmp.exe+0x0111506c)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x0c8] 0x00007ff603cd4874 (gbmp.exe+0x02734874)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x118] 0x00007ff6033ace56 (gbmp.exe+0x01e0ce56)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x158] 0x00007ff601b44ded (gbmp.exe+0x005a4ded)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x1c8] 0x00007ff603905f21 (gbmp.exe+0x02365f21)
+2026-11-24 15:22:06.249 C system     t09720     [sp+0x1e8] 0x00007ff602127104 (gbmp.exe+0x00b87104)
+2026-11-24 15:22:06.249 C system     t09720 backtrace:
+2026-11-24 15:22:06.249 C system     t09720     [ 0] 0x00007fff09ad85af (rexbase.dll+0x000885af)
+2026-11-24 15:22:06.249 C system     t09720     [ 1] 0x00007fff09a5a3d3 (rexbase.dll+0x0000a3d3)
+2026-11-24 15:22:06.249 C system     t09720     [ 2] 0x00007fff09ad8978 (rexbase.dll+0x00088978)
+2026-11-24 15:22:06.249 C system     t09720     [ 3] 0x00007fffdaeffaa3 (KERNELBASE.dll+0x0010faa3)
+2026-11-24 15:22:06.249 C system     t09720     [ 4] 0x00007fffddb3f8fd (ntdll.dll+0x0016f8fd)
+2026-11-24 15:22:06.249 C system     t09720     [ 5] 0x00007fffddaf7733 (ntdll.dll+0x00127733)
+2026-11-24 15:22:06.249 C system     t09720     [ 6] 0x00007fffddb3ab3f (ntdll.dll+0x0016ab3f)
+2026-11-24 15:22:06.249 C system     t09720     [ 7] 0x00007fffdda96985 (ntdll.dll+0x000c6985)
+2026-11-24 15:22:06.249 C system     t09720     [ 8] 0x00007fffddb3a47e (ntdll.dll+0x0016a47e)
+2026-11-24 15:22:06.249 C system     t09720     [ 9] 0x00007ff6028fc905 (gbmp.exe+0x0135c905)
+2026-11-24 15:22:06.249 C system     t09720     [10] 0x00007ff60277cbb5 (gbmp.exe+0x011dcbb5)
+2026-11-24 15:22:06.249 C system     t09720     [11] 0x00007ff603cd4874 (gbmp.exe+0x02734874)
+2026-11-24 15:22:06.249 C system     t09720     [12] 0x00007ff6033ace56 (gbmp.exe+0x01e0ce56)
+2026-11-24 15:22:06.249 C system     t09720     [13] 0x00007ff601b44ded (gbmp.exe+0x005a4ded)
+2026-11-24 15:22:06.249 C system     t09720     [14] 0x00007ff603905f21 (gbmp.exe+0x02365f21)
+2026-11-24 15:22:06.249 C system     t09720     [15] 0x00007ff6030234e6 (gbmp.exe+0x01a834e6)
+2026-11-24 15:22:06.249 C system     t09720     [16] 0x00007ff601cce2d0 (gbmp.exe+0x0072e2d0)
+2026-11-24 15:22:06.249 C system     t09720     [17] 0x00007ff602bff952 (gbmp.exe+0x0165f952)
+2026-11-24 15:22:06.249 C system     t09720     [18] 0x00007ff6027236a3 (gbmp.exe+0x011836a3)
+2026-11-24 15:22:06.249 C system     t09720     [19] 0x00007ff603aa02fb (gbmp.exe+0x025002fb)
+2026-11-24 15:22:06.249 C system     t09720     [20] 0x00007ff601b5cb60 (gbmp.exe+0x005bcb60)
+2026-11-24 15:22:06.249 C system     t09720     [21] 0x00007ff602ae59da (gbmp.exe+0x015459da)
+2026-11-24 15:22:06.249 C system     t09720     [22] 0x00007ff60303ca91 (gbmp.exe+0x01a9ca91)
+2026-11-24 15:22:06.249 C system     t09720     [23] 0x00007ff602afe59b (gbmp.exe+0x0155e59b)
+2026-11-24 15:22:06.249 C system     t09720     [24] 0x00007ff6030c52a7 (gbmp.exe+0x01b252a7)
+2026-11-24 15:22:06.249 C system     t09720     [25] 0x00007fff18c35616 (rexkernel.dll+0x00045616)
+2026-11-24 15:22:06.249 C system     t09720     [26] 0x00007fff18c3674a (rexkernel.dll+0x0004674a)
+2026-11-24 15:22:06.249 C system     t09720     [27] 0x00007fff09aef418 (rexbase.dll+0x0009f418)
+2026-11-24 15:22:06.249 C system     t09720     [28] 0x00007fffdd4edda7 (KERNEL32.DLL+0x0002dda7)
+2026-11-24 15:22:06.249 C system     t09720     [29] 0x00007fffdda99c5c (ntdll.dll+0x000c9c5c)
+2026-11-24 15:22:06.249 C system     t09720 ==== end of crash report ====

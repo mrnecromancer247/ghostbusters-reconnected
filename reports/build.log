@@ -1,0 +1,595 @@
+[0/2] Re-checking globbed directories...
+[1/559] Building C object thirdparty/xxHash/cmake_unofficial/CMakeFiles/xxhash.dir/Release/__/xxhash.c.obj
+[2/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/adler32.c.obj
+[3/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/aes.c.obj
+[4/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/aes_ctr.c.obj
+[5/559] Building CXX object thirdparty/spdlog/CMakeFiles/spdlog.dir/Release/src/cfg.cpp.obj
+[6/559] Building CXX object thirdparty/spdlog/CMakeFiles/spdlog.dir/Release/src/color_sinks.cpp.obj
+[7/559] Building CXX object thirdparty/spdlog/CMakeFiles/spdlog.dir/Release/src/stdout_sinks.cpp.obj
+[8/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/audio_fifo.c.obj
+[9/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/cmake_pch.hxx.pch
+[10/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/avstring.c.obj
+[11/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/base64.c.obj
+[12/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/blowfish.c.obj
+[13/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/bprint.c.obj
+[14/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/avsscanf.c.obj
+[15/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/cast5.c.obj
+[16/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/buffer.c.obj
+[17/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/camellia.c.obj
+[18/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/channel_layout.c.obj
+[19/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/color_utils.c.obj
+[20/559] Building CXX object thirdparty/spdlog/CMakeFiles/spdlog.dir/Release/src/async.cpp.obj
+[21/559] Building CXX object thirdparty/spdlog/CMakeFiles/spdlog.dir/Release/src/file_sinks.cpp.obj
+[22/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/dict.c.obj
+[23/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/des.c.obj
+[24/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/cpu.c.obj
+[25/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/display.c.obj
+[26/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/dovi_meta.c.obj
+[27/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/crc.c.obj
+[28/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/downmix_info.c.obj
+[29/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/error.c.obj
+[30/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/encryption_info.c.obj
+[31/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/fifo.c.obj
+[32/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/eval.c.obj
+[33/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/float_dsp.c.obj
+[34/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/fixed_dsp.c.obj
+[35/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/file.c.obj
+[36/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/file_open.c.obj
+[37/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/hdr_dynamic_metadata.c.obj
+[38/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/frame.c.obj
+[39/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/hash.c.obj
+[40/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/hmac.c.obj
+[41/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/hwcontext.c.obj
+[42/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/lfg.c.obj
+[43/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/intmath.c.obj
+[44/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/integer.c.obj
+[45/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/log2_tab.c.obj
+[46/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/lls.c.obj
+[47/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/imgutils.c.obj
+[48/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/mathematics.c.obj
+[49/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/mastering_display_metadata.c.obj
+[50/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/log.c.obj
+[51/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/md5.c.obj
+[52/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/murmur3.c.obj
+[53/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/mem.c.obj
+[54/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/reverse.c.obj
+[55/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/opt.c.obj
+[56/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/pixelutils.c.obj
+[57/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/parseutils.c.obj
+[58/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/rational.c.obj
+[59/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/rc4.c.obj
+[60/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/pixdesc.c.obj
+[61/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/random_seed.c.obj
+[62/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/samplefmt.c.obj
+[63/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/spherical.c.obj
+[64/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/ripemd.c.obj
+[65/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/sha512.c.obj
+[66/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/sha.c.obj
+[67/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/slicethread.c.obj
+[68/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/stereo3d.c.obj
+[69/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/threadmessage.c.obj
+[70/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/timecode.c.obj
+[71/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/time.c.obj
+[72/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/tree.c.obj
+[73/559] Building CXX object thirdparty/spdlog/CMakeFiles/spdlog.dir/Release/src/spdlog.cpp.obj
+[74/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/twofish.c.obj
+[75/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/xga_font_data.c.obj
+[76/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/utils.c.obj
+[77/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/xtea.c.obj
+[78/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/tea.c.obj
+[79/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/video_enc_params.c.obj
+[80/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/x86/cpu.c.obj
+[81/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/film_grain_params.c.obj
+[82/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/x86/float_dsp_init.c.obj
+[83/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/tx.c.obj
+[84/559] Linking C static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\xxhash.lib
+[85/559] Linking CXX static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\spdlog.lib
+[86/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/x86/fixed_dsp_init.c.obj
+[87/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/x86/imgutils_init.c.obj
+[88/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/tx_double.c.obj
+[89/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/tx_float.c.obj
+[90/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/x86/lls_init.c.obj
+[91/559] Building C object thirdparty/CMakeFiles/libavutil.dir/Release/FFmpeg/libavutil/tx_int32.c.obj
+[92/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/bit_stream.cpp.obj
+[93/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/byte_stream.cpp.obj
+[94/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/bit_map.cpp.obj
+[95/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/exception_handler.cpp.obj
+[96/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/clock.cpp.obj
+[97/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/byte_swap.cpp.obj
+[98/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/host_alloc.cpp.obj
+[99/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/cli_arg_list.cpp.obj
+[100/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/lock_order.cpp.obj
+[101/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/input_source.cpp.obj
+[102/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/crash.cpp.obj
+[103/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/hash.cpp.obj
+[104/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/library_name.cpp.obj
+[105/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/key_chord.cpp.obj
+[106/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/init.cpp.obj
+[107/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/path_settings.cpp.obj
+[108/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/driver_context.cpp.obj
+[109/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/process_control.cpp.obj
+[110/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/path.cpp.obj
+[111/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/log_sink.cpp.obj
+[112/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/log_file.cpp.obj
+[113/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/ring_buffer.cpp.obj
+[114/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/process_lifecycle.cpp.obj
+[115/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/settings/aliases.cpp.obj
+[116/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/module_group.cpp.obj
+[117/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/platform/file.cpp.obj
+[118/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/driver_select.cpp.obj
+[119/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/settings/parse.cpp.obj
+[120/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/settings/setting.cpp.obj
+[121/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/host_thread_registry.cpp.obj
+[122/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/threading.cpp.obj
+[123/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/string_buffer.cpp.obj
+[124/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/utility.cpp.obj
+[125/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/virtual_key.cpp.obj
+[126/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/timer_queue.cpp.obj
+[127/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/status.cpp.obj
+[128/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/__/__/generated/base/build_stamp.cpp.obj
+[129/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/settings/settings_registry.cpp.obj
+[130/559] Building RC object src/base/CMakeFiles/rexbase.dir/Release/rexglue_rc/rexbase.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[131/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/logger.cpp.obj
+[132/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/utf8.cpp.obj
+[133/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[134/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/fiber_win32.cpp.obj
+[135/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/clock_win.cpp.obj
+[136/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/dbg_win.cpp.obj
+[137/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/dynlib_win.cpp.obj
+[138/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/exception_handler_win.cpp.obj
+[139/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/log_sink_win.cpp.obj
+[140/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/platform/console_win.cpp.obj
+[141/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/instance_lock_win.cpp.obj
+[142/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/platform/env_win.cpp.obj
+[143/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/crash_win.cpp.obj
+[144/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/process_resources_win.cpp.obj
+[145/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/system_win.cpp.obj
+[146/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/mapped_memory_win.cpp.obj
+[147/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/settings/toml.cpp.obj
+[148/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/memory_win.cpp.obj
+[149/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/socket_win.cpp.obj
+[150/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/utf8_win.cpp.obj
+[151/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/threading_win.cpp.obj
+[152/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/relaunch_win.cpp.obj
+[153/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/platform/file_win.cpp.obj
+[154/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_aes.c.obj
+[155/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_bn.c.obj
+[156/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/__/__/thirdparty/imgui/imgui_tables.cpp.obj
+[157/559] Building CXX object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_bn_key.cpp.obj
+[158/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_bn_sig.c.obj
+[159/559] Building CXX object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_bn_mod.cpp.obj
+[160/559] Building CXX object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_bn_pkcs1.cpp.obj
+[161/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_ecc.c.obj
+[162/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_des.c.obj
+[163/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_md5.c.obj
+[164/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_parve.c.obj
+[165/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_rc4.c.obj
+[166/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_rotsum.c.obj
+[167/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_sha.c.obj
+[168/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/rijndael.c.obj
+[169/559] Building CXX object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_mem.cpp.obj
+[170/559] Building C object thirdparty/CMakeFiles/excrypt.dir/Release/excrypt/src/excrypt_sha2.c.obj
+[171/559] Linking C static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\libavutil.lib
+[172/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/cmake_pch.hxx.pch
+[173/559] Building C object thirdparty/CMakeFiles/tlsf.dir/Release/tlsf/tlsf.c.obj
+[174/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/__/__/thirdparty/imgui/imgui_widgets.cpp.obj
+[175/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/perf/counter.cpp.obj
+[176/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/adts_parser.c.obj
+[177/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/ac3_parser.c.obj
+[178/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/avdct.c.obj
+[179/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/allcodecs.c.obj
+[180/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/avpacket.c.obj
+[181/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/avpicture.c.obj
+[182/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/avcodec.c.obj
+[183/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/bitstream.c.obj
+[184/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/bitstream_filter.c.obj
+[185/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/d3d11va.c.obj
+[186/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/bitstream_filters.c.obj
+[187/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/bsf.c.obj
+[188/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/codec_desc.c.obj
+[189/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/codec_par.c.obj
+[190/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/jni.c.obj
+[191/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/dv_profile.c.obj
+[192/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/dirac.c.obj
+[193/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/encode.c.obj
+[194/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/imgconvert.c.obj
+[195/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/decode.c.obj
+[196/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mathtables.c.obj
+[197/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mediacodec.c.obj
+[198/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/options.c.obj
+[199/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/parser.c.obj
+[200/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/profiles.c.obj
+[201/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/parsers.c.obj
+[202/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/qsv_api.c.obj
+[203/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpeg12framerate.c.obj
+[204/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/raw.c.obj
+[205/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/xiph.c.obj
+[206/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/vorbis_parser.c.obj
+[207/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/faandct.c.obj
+[208/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/faanidct.c.obj
+[209/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/utils.c.obj
+[210/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/fdctdsp.c.obj
+[211/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/jfdctfst.c.obj
+[212/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/idctdsp.c.obj
+[213/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/jfdctint.c.obj
+[214/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/jrevdct.c.obj
+[215/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mdct_float.c.obj
+[216/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/wma_freqs.c.obj
+[217/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/simple_idct.c.obj
+[218/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/wma_common.c.obj
+[219/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mdct_fixed_32.c.obj
+[220/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/__/__/thirdparty/imgui/imgui_draw.cpp.obj
+[221/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/sinewin.c.obj
+[222/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/wma.c.obj
+[223/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudio.c.obj
+[224/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/wmadec.c.obj
+[225/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodata.c.obj
+[226/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/wmaprodec.c.obj
+[227/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodecheader.c.obj
+[228/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodsp_data.c.obj
+[229/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodec_common.c.obj
+[230/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodsp.c.obj
+[231/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodsp_float.c.obj
+[232/559] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/__/__/thirdparty/imgui/imgui.cpp.obj
+[233/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/dct.c.obj
+[234/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudio_parser.c.obj
+[235/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodsp_fixed.c.obj
+[236/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/dct32_float.c.obj
+[237/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodec_float.c.obj
+[238/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/mpegaudiodec_fixed.c.obj
+[239/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/dct32_fixed.c.obj
+[240/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/rdft.c.obj
+[241/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/null_bsf.c.obj
+[242/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/pthread.c.obj
+[243/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/avfft.c.obj
+[244/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/pthread_slice.c.obj
+[245/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/aactab.c.obj
+[246/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/pthread_frame.c.obj
+[247/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/constants.c.obj
+[248/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/fft_init_table.c.obj
+[249/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/fft_fixed_32.c.obj
+[250/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/fft_float.c.obj
+[251/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/fdctdsp_init.c.obj
+[252/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/fft_init.c.obj
+[253/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/file_open.c.obj
+[254/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/idctdsp_init.c.obj
+[255/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/fdct.c.obj
+[256/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexbase.dll
+[257/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/mpegaudiodsp.c.obj
+[258/559] Building C object thirdparty/CMakeFiles/libavcodec.dir/Release/FFmpeg/libavcodec/x86/dct_init.c.obj
+[259/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/dispatch.cpp.obj
+[260/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/kernel_hook.cpp.obj
+[261/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/recompiled_code.cpp.obj
+[262/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/ppc_detour_frame.cpp.obj
+[263/559] Building RC object src/ppc/CMakeFiles/rexppc.dir/Release/rexglue_rc/rexppc.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[264/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/ppc_stack.cpp.obj
+[265/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/embedded_metadata.cpp.obj
+[266/559] Linking CXX static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\excrypt.lib
+[267/559] Linking C static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\tlsf.lib
+[268/559] Linking C static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\libavcodec.lib
+[269/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[270/559] Building RC object src/kernel/CMakeFiles/rexkernel.dir/Release/rexglue_rc/rexkernel.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[271/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/seh_win.cpp.obj
+[272/559] Embedding inja templates
+[273/559] Building CXX object src/kernel/CMakeFiles/rexkernel.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[274/559] Building C object thirdparty/disasm/CMakeFiles/disasm.dir/Release/disasm.c.obj
+[275/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/mmio.cpp.obj
+[276/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/detour_check.cpp.obj
+[277/559] Building C object thirdparty/CMakeFiles/mspack.dir/Release/libmspack/libmspack/mspack/lzxd.c.obj
+[278/559] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/vec128.cpp.obj
+[279/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexppc.dll
+[280/559] Building CXX object src/app/CMakeFiles/rexapp-objects.dir/Release/cmake_pch.hxx.pch
+[281/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/cmake_pch.hxx.pch
+[282/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/cmake_pch.hxx.pch
+[283/559] Building CXX object src/gpu/CMakeFiles/rexgpu.dir/Release/cmake_pch.hxx.pch
+[284/559] Building CXX object src/apu/CMakeFiles/rexapu-objects.dir/Release/cmake_pch.hxx.pch
+[285/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/cmake_pch.hxx.pch
+[286/559] Building CXX object src/kernel/CMakeFiles/rexkernel.dir/Release/module_entry.cpp.obj
+[287/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/cmake_pch.hxx.pch
+[288/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/elf_module.cpp.obj
+[289/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xma/register_file.cpp.obj
+[290/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xma/context.cpp.obj
+[291/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xma/decoder.cpp.obj
+[292/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/cmake_pch.hxx.pch
+[293/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/rexkernel_module.cpp.obj
+[294/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/apu.cpp.obj
+[295/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/map_parser.cpp.obj
+[296/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/export.cpp.obj
+[297/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/event_object.cpp.obj
+[298/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/kernel_init.cpp.obj
+[299/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/mutant_object.cpp.obj
+[300/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/title_runtime.cpp.obj
+[301/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/semaphore_object.cpp.obj
+[302/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/title_context.cpp.obj
+[303/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/symbolic_link_object.cpp.obj
+[304/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/file_object.cpp.obj
+[305/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/timer_object.cpp.obj
+[306/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/notify_listener_object.cpp.obj
+[307/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/io_completion_object.cpp.obj
+[308/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/thread_state.cpp.obj
+[309/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/test_access.cpp.obj
+[310/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/ppc_hooks.cpp.obj
+[311/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/guest_stack.cpp.obj
+[312/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/object.cpp.obj
+[313/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xex_module.cpp.obj
+[314/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/overlapped.cpp.obj
+[315/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/notification_broadcaster.cpp.obj
+[316/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/dispatcher.cpp.obj
+[317/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module.cpp.obj
+[318/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/process.cpp.obj
+[319/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object_table.cpp.obj
+[320/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/kernel_thread.cpp.obj
+[321/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module_import.cpp.obj
+[322/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/thread_registry.cpp.obj
+[323/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module_object.cpp.obj
+[324/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/title_state.cpp.obj
+[325/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/kernel_module.cpp.obj
+[326/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/best_fit_range_allocator.cpp.obj
+[327/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/guest_allocator.cpp.obj
+[328/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/user_module.cpp.obj
+[329/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/workspace_heap.cpp.obj
+[330/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module_registry.cpp.obj
+[331/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xbdm/xbdm_module.cpp.obj
+[332/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/guest_memory.cpp.obj
+[333/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/function_dispatcher.cpp.obj
+[334/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/memory.cpp.obj
+[335/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xbdm/forward.cpp.obj
+[336/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_hid.cpp.obj
+[337/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_debug.cpp.obj
+[338/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_error.cpp.obj
+[339/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_hal.cpp.obj
+[340/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xbdm/xbdm_forwards.cpp.obj
+[341/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_stub.cpp.obj
+[342/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_memory.cpp.obj
+[343/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_crypt.cpp.obj
+[344/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_io_info.cpp.obj
+[345/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_module.cpp.obj
+[346/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_xex.cpp.obj
+[347/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_ob.cpp.obj
+[348/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_usbcam.cpp.obj
+[349/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_io.cpp.obj
+[350/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_strings.cpp.obj
+[351/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/loaded_command_line.cpp.obj
+[352/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_rtl.cpp.obj
+[353/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_audio.cpp.obj
+[354/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_xconfig.cpp.obj
+[355/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_audio_xma.cpp.obj
+[356/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/heap.cpp.obj
+[357/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_video.cpp.obj
+[358/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/debug.cpp.obj
+[359/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/math.cpp.obj
+[360/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/memory.cpp.obj
+[361/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/file.cpp.obj
+[362/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/export.cpp.obj
+[363/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/xam_forwards.cpp.obj
+[364/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/threading.cpp.obj
+[365/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/string.cpp.obj
+[366/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/xam_stub.cpp.obj
+[367/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_threading.cpp.obj
+[368/559] Building RC object src/app/CMakeFiles/rexapp.dir/Release/rexglue_rc/rexapp.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[369/559] Building CXX object src/app/CMakeFiles/rexapp-objects.dir/Release/lifecycle.cpp.obj
+[370/559] Linking C static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\mspack.lib
+[371/559] Linking C static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\disasm.lib
+[372/559] Building CXX object src/app/CMakeFiles/rexapp.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[373/559] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/forward.cpp.obj
+[374/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexkernel.dll
+[375/559] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/cmake_pch.hxx.pch
+[376/559] Building CXX object src/app/CMakeFiles/rexapp-objects.dir/Release/command_line.cpp.obj
+[377/559] Building CXX object src/app/CMakeFiles/rexapp-objects.dir/Release/title_app.cpp.obj
+[378/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/cmake_pch.hxx.pch
+[379/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/lzx.cpp.obj
+[380/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/container_provider.cpp.obj
+[381/559] Building CXX object src/app/CMakeFiles/rexapp-objects.dir/Release/app.cpp.obj
+[382/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/file_system.cpp.obj
+[383/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/gdfx.cpp.obj
+[384/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/host_provider.cpp.obj
+[385/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/node.cpp.obj
+[386/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/node_file.cpp.obj
+[387/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/wildcard.cpp.obj
+[388/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/null_provider.cpp.obj
+[389/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/provider.cpp.obj
+[390/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/container.cpp.obj
+[391/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/xdbf.cpp.obj
+[392/559] Building RC object src/filesystem/CMakeFiles/rexfilesystem.dir/Release/rexglue_rc/rexfilesystem.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[393/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[394/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/xex.cpp.obj
+[395/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/stfs.cpp.obj
+[396/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/svod.cpp.obj
+[397/559] Building RC object src/gpu/CMakeFiles/rexgpu.dir/Release/rexglue_rc/rexgpu.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[398/559] Building CXX object src/gpu/CMakeFiles/rexgpu.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[399/559] Building CXX object src/gpu/CMakeFiles/rexgpu.dir/Release/present_thread.cpp.obj
+[400/559] Building CXX object src/gpu/CMakeFiles/rexgpu.dir/Release/graphics_system.cpp.obj
+[401/559] Building CXX object src/apu/CMakeFiles/rexapu-objects.dir/Release/mix.cpp.obj
+[402/559] Building RC object src/apu/CMakeFiles/rexapu.dir/Release/rexglue_rc/rexapu.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[403/559] Building CXX object src/apu/CMakeFiles/rexapu-objects.dir/Release/audio_module.cpp.obj
+[404/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem.dir/Release/module_entry.cpp.obj
+[405/559] Building CXX object src/apu/CMakeFiles/rexapu.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[406/559] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/host_file_win.cpp.obj
+[407/559] Building CXX object src/apu/CMakeFiles/rexapu-objects.dir/Release/audio_system.cpp.obj
+[408/559] Building CXX object src/gpu/CMakeFiles/rexgpu.dir/Release/graphics_module.cpp.obj
+[409/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/idle_pad.cpp.obj
+[410/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/assignment.cpp.obj
+[411/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/key_capture.cpp.obj
+[412/559] Building CXX object src/apu/CMakeFiles/rexapu.dir/Release/module_entry.cpp.obj
+[413/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/input_module.cpp.obj
+[414/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/keystroke.cpp.obj
+[415/559] Building RC object src/hid/CMakeFiles/rexhid.dir/Release/rexglue_rc/rexhid.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[416/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/merge.cpp.obj
+[417/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/keyboard_mouse_pad.cpp.obj
+[418/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/input_system.cpp.obj
+[419/559] Building CXX object src/hid/CMakeFiles/rexhid.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[420/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/achievement_icon_cache.cpp.obj
+[421/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/achievement_overlay.cpp.obj
+[422/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/achievement_toast.cpp.obj
+[423/559] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/binding.cpp.obj
+[424/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/imgui_host.cpp.obj
+[425/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/bind_table.cpp.obj
+[426/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/console/view.cpp.obj
+[427/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/console_command_table.cpp.obj
+[428/559] Building CXX object src/hid/CMakeFiles/rexhid.dir/Release/module_entry.cpp.obj
+[429/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/console_host.cpp.obj
+[430/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/console_overlay.cpp.obj
+[431/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/debug_overlay.cpp.obj
+[432/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/style.cpp.obj
+[433/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/image_decode.cpp.obj
+[434/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/ui_event.cpp.obj
+[435/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/ui_module.cpp.obj
+[436/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/video_mode.cpp.obj
+[437/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/settings_overlay.cpp.obj
+[438/559] Building RC object src/ui/CMakeFiles/rexui.dir/Release/rexglue_rc/rexui.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[439/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/overlay_registry.cpp.obj
+[440/559] Building CXX object src/ui/CMakeFiles/rexui.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[441/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/prompt.cpp.obj
+[442/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/window_settings.cpp.obj
+[443/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_bodies.cpp.obj
+[444/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/language.cpp.obj
+[445/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_state.cpp.obj
+[446/559] Building CXX object src/ui/CMakeFiles/rexui.dir/Release/module_entry.cpp.obj
+[447/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/overlay/console/model.cpp.obj
+[448/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_title_lifecycle.cpp.obj
+[449/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app_manager.cpp.obj
+[450/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/enumerator_object.cpp.obj
+[451/559] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/ui_system.cpp.obj
+[452/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_avatar.cpp.obj
+[453/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/socket_object.cpp.obj
+[454/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_module.cpp.obj
+[455/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/user_profile.cpp.obj
+[456/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_content_device.cpp.obj
+[457/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_content.cpp.obj
+[458/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_content_aggregate.cpp.obj
+[459/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/content_manager.cpp.obj
+[460/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_enum.cpp.obj
+[461/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_input.cpp.obj
+[462/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_debug.cpp.obj
+[463/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_locale.cpp.obj
+[464/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_msg.cpp.obj
+[465/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_nui.cpp.obj
+[466/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_party.cpp.obj
+[467/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/achievement_manager.cpp.obj
+[468/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_notify.cpp.obj
+[469/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_info.cpp.obj
+[470/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_voice.cpp.obj
+[471/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_task.cpp.obj
+[472/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_memory.cpp.obj
+[473/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_video.cpp.obj
+[474/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_string.cpp.obj
+[475/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_net.cpp.obj
+[476/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_ui.cpp.obj
+[477/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xgi_app.cpp.obj
+[478/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xlivebase_app.cpp.obj
+[479/559] Building RC object src/xam/CMakeFiles/rexxam.dir/Release/rexglue_rc/rexxam.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[480/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_file.cpp.obj
+[481/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xam_app.cpp.obj
+[482/559] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/xbdm_bodies.cpp.obj
+[483/559] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/xbdm_module.cpp.obj
+[484/559] Building CXX object src/xam/CMakeFiles/rexxam.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[485/559] Building RC object src/xbdm/CMakeFiles/rexxbdm.dir/Release/rexglue_rc/rexxbdm.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[486/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexapp.dll
+[487/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xmp_app.cpp.obj
+[488/559] Building CXX object src/xbdm/CMakeFiles/rexxbdm.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[489/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_user.cpp.obj
+[490/559] Building CXX object src/xam/CMakeFiles/rexxam.dir/Release/module_entry.cpp.obj
+[491/559] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/content_package.cpp.obj
+[492/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/analyze.cpp.obj
+[493/559] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/xbdm_stub.cpp.obj
+[494/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/decoded_binary.cpp.obj
+[495/559] Building CXX object src/xbdm/CMakeFiles/rexxbdm.dir/Release/module_entry.cpp.obj
+[496/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/codegen.cpp.obj
+[497/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/function_scanner.cpp.obj
+[498/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/vtable_scanner.cpp.obj
+[499/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/config_keys.cpp.obj
+[500/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/binary_view.cpp.obj
+[501/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/stack_forwarding.cpp.obj
+[502/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/instruction_dispatch.cpp.obj
+[503/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/mmio_analysis.cpp.obj
+[504/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/output_stamp.cpp.obj
+[505/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/output_partition.cpp.obj
+[506/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_scan.cpp.obj
+[507/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/module_stub.cpp.obj
+[508/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_discover.cpp.obj
+[509/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_merge.cpp.obj
+[510/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_gapfill.cpp.obj
+[511/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/function_graph.cpp.obj
+[512/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/config.cpp.obj
+[513/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_register.cpp.obj
+[514/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/codegen_context.cpp.obj
+[515/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/call_usage.cpp.obj
+[516/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_validate.cpp.obj
+[517/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/codegen_writer.cpp.obj
+[518/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/ppc/opcode.cpp.obj
+[519/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/ppc/instruction.cpp.obj
+[520/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/ppc/disasm.cpp.obj
+[521/559] Building C object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/ppc/ppc_dis_access.c.obj
+[522/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/tool_runtime.cpp.obj
+[523/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/comparison.cpp.obj
+[524/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/arithmetic.cpp.obj
+[525/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/hook_scan.cpp.obj
+[526/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/logical.cpp.obj
+[527/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/context.cpp.obj
+[528/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/control_flow.cpp.obj
+[529/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/floating_point.cpp.obj
+[530/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/manifest.cpp.obj
+[531/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/system.cpp.obj
+[532/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexfilesystem.dll
+[533/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu.dll
+[534/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexapu.dll
+[535/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/memory.cpp.obj
+[536/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexhid.dll
+[537/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexui.dll
+[538/559] Building RC object src/rexglue/CMakeFiles/rexglue.dir/Release/rexglue_rc/rexglue.rc.res
+Microsoft (R) Windows (R) Resource Compiler Version 10.0.10011.16384
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+[539/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexxbdm.dll
+[540/559] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexxam.dll
+[541/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/vector.cpp.obj
+[542/559] Building CXX object src/rexglue/CMakeFiles/rexglue.dir/Release/cmake_pch.hxx.pch
+[543/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/cmake_pch.hxx.pch
+[544/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/template_registry.cpp.obj
+[545/559] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/project_recompiler.cpp.obj
+[546/559] Linking CXX static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexcodegen.lib
+[547/559] Building CXX object src/rexglue/CMakeFiles/rexglue.dir/Release/__/__/cmake/rexglue_host_alloc_stub.cpp.obj
+[548/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/ui/ui.cpp.obj
+[549/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/ui/progress.cpp.obj
+[550/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/command/test_spec.cpp.obj
+[551/559] Building CXX object src/rexglue/CMakeFiles/rexglue.dir/Release/command/vfs_command.cpp.obj
+[552/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/command/project_scan.cpp.obj
+[553/559] Building CXX object src/rexglue/CMakeFiles/rexglue.dir/Release/command/list_command.cpp.obj
+[554/559] Building CXX object src/rexglue/CMakeFiles/rexglue.dir/Release/main.cpp.obj
+[555/559] Building CXX object src/rexglue/CMakeFiles/rexglue.dir/Release/command/codegen_command.cpp.obj
+[556/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/command/test_recompiler.cpp.obj
+[557/559] Building CXX object src/rexglue/CMakeFiles/rexglue-objects.dir/Release/command/init_command.cpp.obj
+[558/559] Linking CXX executable D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexglue.exe

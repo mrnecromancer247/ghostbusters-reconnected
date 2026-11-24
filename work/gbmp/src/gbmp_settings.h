@@ -1,0 +1,59 @@
+// gbmp - project settings (scope "gbmp"), registered in GbmpApp::OnConfigure.
+// Set on the command line, e.g. --gbmp.instance=1 --gbmp.gamertag=Ray --gbmp.xuid=0x000900004742000A,
+// or via env REX_GBMP_INSTANCE / REX_GBMP_GAMERTAG / REX_GBMP_XUID.
+#pragma once
+
+#include <rex/setting.h>
+
+#include <string>
+
+namespace gbmp {
+
+class GbmpSettings : public rex::SettingOwner {
+ public:
+  GbmpSettings() : SettingOwner("gbmp") {}
+
+  REX_SETTING(rex::i32, instance, 0,
+              "Instance number on this PC (0..7): default XUID/gamertag and, later, port offset",
+              rex::Range{0, 7}, rex::kStartupOnly);
+  REX_SETTING(std::string, xuid, "0",
+              "Online XUID of user 0, hex (high 16 bits must be 0x0009). 0 = 0x0009000047420001 + instance",
+              rex::kStartupOnly);
+  REX_SETTING(std::string, gamertag, "",
+              "Gamertag of user 0, up to 15 ASCII chars. Empty = GBPlayer<instance+1>", rex::kStartupOnly);
+  REX_SETTING(bool, focus_input, true,
+              "Gamepad input reaches the title only while this window has focus (several instances on one PC)");
+
+  // ---- 5.2 direct UDP networking (gbmp_transport / gbmp_xnet) ----
+  REX_SETTING(std::string, net_mode, "off", "off | host | join: direct UDP play without Xbox LIVE servers",
+              rex::Allowed("off", "host", "join"), rex::kStartupOnly);
+  REX_SETTING(std::string, join, "",
+              "join mode: host address IP[:dir_port] (default dir_port = gbmp.dir_port of instance 0)",
+              rex::kStartupOnly);
+  REX_SETTING(std::string, bind_ip, "0.0.0.0", "Local IPv4 the real sockets bind to", rex::kStartupOnly);
+  REX_SETTING(std::string, public_ip, "",
+              "IPv4 put into this instance's XNADDR (what peers send to). Empty = first non-loopback IPv4",
+              rex::kStartupOnly);
+  REX_SETTING(rex::i32, port, 1000,
+              "Real UDP port of the title's VDP socket (the title still sees 1000); + 10 * instance",
+              rex::Range{1, 65000}, rex::kStartupOnly);
+  REX_SETTING(rex::i32, dir_port, 3100, "UDP port of the session directory; + 10 * instance",
+              rex::Range{1, 65000}, rex::kStartupOnly);
+};
+
+/** The settings object (function-local static). */
+GbmpSettings& Settings();
+
+/** Resolved values for user 0 (computed once, after the settings are loaded). */
+rex::u64 UserXuid();
+const std::string& UserGamertag();
+
+/** XUID that SDK 0.11 keeps internally for its single profile (src/xam/user_profile.cpp:25). */
+constexpr rex::u64 kSdkProfileXuid = 0xB13EBABEBABEBABEull;
+
+/** Online XUID check (xenia kernel.h IsOnlineXUID): high 16 bits == 0x0009. */
+constexpr bool IsOnlineXuid(rex::u64 xuid) {
+  return ((xuid >> 48) & 0xFFFF) == 0x9;
+}
+
+}  // namespace gbmp
