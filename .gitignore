@@ -36,5 +36,5 @@ reports/codegen_step3.log
 reports/codegen_step3_stdout.log
 reports/run/run15_i0.log
 reports/run/run15_i1.log
-# 130 periodic frames of the 5.3 match (228 MB); key frames are copied to reports/run/*.png
-reports/run/run15_snaps/
+# Periodic window snapshots of test runs (hundreds of MB); key frames are copied to reports/run/*.png
+reports/run/*_snaps/

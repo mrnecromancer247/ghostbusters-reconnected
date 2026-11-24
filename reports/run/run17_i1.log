@@ -4783,3 +4783,1003 @@
 2026-11-24 20:15:05.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025BC
 2026-11-24 20:15:06.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025BC
 2026-11-24 20:15:06.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:06.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025C4
+2026-11-24 20:15:07.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025C4
+2026-11-24 20:15:07.063 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:07.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025CC
+2026-11-24 20:15:08.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025CC
+2026-11-24 20:15:08.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:08.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025D4
+2026-11-24 20:15:08.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025D4
+2026-11-24 20:15:08.629 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:08.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025DC
+2026-11-24 20:15:10.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025DC
+2026-11-24 20:15:10.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:10.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025E4
+2026-11-24 20:15:10.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025E4
+2026-11-24 20:15:10.196 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:10.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025EC
+2026-11-24 20:15:11.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025EC
+2026-11-24 20:15:11.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:11.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025F4
+2026-11-24 20:15:11.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025F4
+2026-11-24 20:15:11.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:11.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80025FC
+2026-11-24 20:15:13.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80025FC
+2026-11-24 20:15:13.263 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:13.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002604
+2026-11-24 20:15:13.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002604
+2026-11-24 20:15:13.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:13.730 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800260C
+2026-11-24 20:15:14.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800260C
+2026-11-24 20:15:14.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:14.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002614
+2026-11-24 20:15:15.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002614
+2026-11-24 20:15:15.496 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:15.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800261C
+2026-11-24 20:15:15.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800261C
+2026-11-24 20:15:15.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:15.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002624
+2026-11-24 20:15:17.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002624
+2026-11-24 20:15:17.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:17.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800262C
+2026-11-24 20:15:17.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800262C
+2026-11-24 20:15:17.530 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:17.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002634
+2026-11-24 20:15:19.163 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002634
+2026-11-24 20:15:19.163 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:19.164 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800263C
+2026-11-24 20:15:19.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800263C
+2026-11-24 20:15:19.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:19.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002644
+2026-11-24 20:15:20.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002644
+2026-11-24 20:15:20.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:20.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800264C
+2026-11-24 20:15:21.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800264C
+2026-11-24 20:15:21.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:21.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002654
+2026-11-24 20:15:22.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002654
+2026-11-24 20:15:22.463 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:22.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800265C
+2026-11-24 20:15:22.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800265C
+2026-11-24 20:15:22.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:22.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002664
+2026-11-24 20:15:23.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002664
+2026-11-24 20:15:23.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:23.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800266C
+2026-11-24 20:15:24.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800266C
+2026-11-24 20:15:24.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:24.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002674
+2026-11-24 20:15:25.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002674
+2026-11-24 20:15:25.428 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:25.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800267C
+2026-11-24 20:15:26.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800267C
+2026-11-24 20:15:26.530 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:26.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002684
+2026-11-24 20:15:27.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002684
+2026-11-24 20:15:27.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:27.030 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800268C
+2026-11-24 20:15:28.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800268C
+2026-11-24 20:15:28.463 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:28.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002694
+2026-11-24 20:15:28.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002694
+2026-11-24 20:15:28.595 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:28.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800269C
+2026-11-24 20:15:30.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800269C
+2026-11-24 20:15:30.128 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:30.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026A4
+2026-11-24 20:15:30.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026A4
+2026-11-24 20:15:30.663 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:30.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026AC
+2026-11-24 20:15:31.830 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026AC
+2026-11-24 20:15:31.830 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:31.830 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026B4
+2026-11-24 20:15:32.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026B4
+2026-11-24 20:15:32.396 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:32.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026BC
+2026-11-24 20:15:33.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026BC
+2026-11-24 20:15:33.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:33.430 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026C4
+2026-11-24 20:15:34.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026C4
+2026-11-24 20:15:34.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:34.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026CC
+2026-11-24 20:15:35.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026CC
+2026-11-24 20:15:35.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:35.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026D4
+2026-11-24 20:15:35.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026D4
+2026-11-24 20:15:35.862 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:35.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026DC
+2026-11-24 20:15:36.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026DC
+2026-11-24 20:15:36.595 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:36.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026E4
+2026-11-24 20:15:37.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026E4
+2026-11-24 20:15:37.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:37.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026EC
+2026-11-24 20:15:38.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026EC
+2026-11-24 20:15:38.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:38.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026F4
+2026-11-24 20:15:39.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026F4
+2026-11-24 20:15:39.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:39.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80026FC
+2026-11-24 20:15:39.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80026FC
+2026-11-24 20:15:39.796 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:39.797 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002704
+2026-11-24 20:15:41.430 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002704
+2026-11-24 20:15:41.430 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:41.430 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800270C
+2026-11-24 20:15:42.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800270C
+2026-11-24 20:15:42.063 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:42.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002714
+2026-11-24 20:15:43.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002714
+2026-11-24 20:15:43.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:43.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800271C
+2026-11-24 20:15:43.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800271C
+2026-11-24 20:15:43.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:43.930 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002724
+2026-11-24 20:15:44.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002724
+2026-11-24 20:15:44.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:44.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800272C
+2026-11-24 20:15:46.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800272C
+2026-11-24 20:15:46.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:46.096 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002734
+2026-11-24 20:15:46.129 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002734
+2026-11-24 20:15:46.129 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:46.130 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800273C
+2026-11-24 20:15:47.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800273C
+2026-11-24 20:15:47.628 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:47.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002744
+2026-11-24 20:15:48.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002744
+2026-11-24 20:15:48.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:48.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800274C
+2026-11-24 20:15:49.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800274C
+2026-11-24 20:15:49.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:49.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002754
+2026-11-24 20:15:50.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002754
+2026-11-24 20:15:50.262 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:50.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800275C
+2026-11-24 20:15:50.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800275C
+2026-11-24 20:15:50.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:50.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002764
+2026-11-24 20:15:51.928 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002764
+2026-11-24 20:15:51.928 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:51.928 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800276C
+2026-11-24 20:15:52.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800276C
+2026-11-24 20:15:52.295 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:52.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002774
+2026-11-24 20:15:53.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002774
+2026-11-24 20:15:53.529 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:53.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800277C
+2026-11-24 20:15:54.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800277C
+2026-11-24 20:15:54.262 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:54.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002784
+2026-11-24 20:15:55.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002784
+2026-11-24 20:15:55.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:55.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800278C
+2026-11-24 20:15:56.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800278C
+2026-11-24 20:15:56.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:56.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002794
+2026-11-24 20:15:56.828 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002794
+2026-11-24 20:15:56.828 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:56.828 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800279C
+2026-11-24 20:15:58.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800279C
+2026-11-24 20:15:58.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:58.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027A4
+2026-11-24 20:15:58.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027A4
+2026-11-24 20:15:58.328 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:58.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027AC
+2026-11-24 20:15:59.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027AC
+2026-11-24 20:15:59.829 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:15:59.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027B4
+2026-11-24 20:16:00.028 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027B4
+2026-11-24 20:16:00.028 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:00.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027BC
+2026-11-24 20:16:01.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027BC
+2026-11-24 20:16:01.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:01.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027C4
+2026-11-24 20:16:01.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027C4
+2026-11-24 20:16:01.995 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:01.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027CC
+2026-11-24 20:16:02.962 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027CC
+2026-11-24 20:16:02.963 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:02.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027D4
+2026-11-24 20:16:03.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027D4
+2026-11-24 20:16:03.796 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:03.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027DC
+2026-11-24 20:16:04.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027DC
+2026-11-24 20:16:04.496 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:04.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027E4
+2026-11-24 20:16:05.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027E4
+2026-11-24 20:16:05.629 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:05.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027EC
+2026-11-24 20:16:06.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027EC
+2026-11-24 20:16:06.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:06.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027F4
+2026-11-24 20:16:07.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027F4
+2026-11-24 20:16:07.529 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:07.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80027FC
+2026-11-24 20:16:07.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80027FC
+2026-11-24 20:16:07.796 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:07.797 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002804
+2026-11-24 20:16:09.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002804
+2026-11-24 20:16:09.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:09.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800280C
+2026-11-24 20:16:09.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800280C
+2026-11-24 20:16:09.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:09.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002814
+2026-11-24 20:16:10.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002814
+2026-11-24 20:16:10.963 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:10.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800281C
+2026-11-24 20:16:11.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800281C
+2026-11-24 20:16:11.529 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:11.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002824
+2026-11-24 20:16:12.630 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002824
+2026-11-24 20:16:12.630 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:12.630 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800282C
+2026-11-24 20:16:13.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800282C
+2026-11-24 20:16:13.495 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:13.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002834
+2026-11-24 20:16:14.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002834
+2026-11-24 20:16:14.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:14.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800283C
+2026-11-24 20:16:15.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800283C
+2026-11-24 20:16:15.396 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:15.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002844
+2026-11-24 20:16:15.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002844
+2026-11-24 20:16:15.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:15.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800284C
+2026-11-24 20:16:17.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800284C
+2026-11-24 20:16:17.228 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:17.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002854
+2026-11-24 20:16:17.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002854
+2026-11-24 20:16:17.396 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:17.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800285C
+2026-11-24 20:16:18.930 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800285C
+2026-11-24 20:16:18.930 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:18.930 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002864
+2026-11-24 20:16:19.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002864
+2026-11-24 20:16:19.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:19.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800286C
+2026-11-24 20:16:20.461 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800286C
+2026-11-24 20:16:20.462 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:20.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002874
+2026-11-24 20:16:21.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002874
+2026-11-24 20:16:21.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:21.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800287C
+2026-11-24 20:16:22.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800287C
+2026-11-24 20:16:22.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:22.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002884
+2026-11-24 20:16:22.996 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002884
+2026-11-24 20:16:22.996 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:22.996 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800288C
+2026-11-24 20:16:23.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800288C
+2026-11-24 20:16:23.529 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:23.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002894
+2026-11-24 20:16:24.697 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002894
+2026-11-24 20:16:24.697 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:24.697 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800289C
+2026-11-24 20:16:24.830 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800289C
+2026-11-24 20:16:24.830 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:24.830 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028A4
+2026-11-24 20:16:26.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028A4
+2026-11-24 20:16:26.296 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:26.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028AC
+2026-11-24 20:16:26.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028AC
+2026-11-24 20:16:26.796 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:26.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028B4
+2026-11-24 20:16:27.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028B4
+2026-11-24 20:16:27.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:27.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028BC
+2026-11-24 20:16:27.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028BC
+2026-11-24 20:16:27.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:27.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028C4
+2026-11-24 20:16:28.962 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028C4
+2026-11-24 20:16:28.962 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:28.962 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028CC
+2026-11-24 20:16:29.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028CC
+2026-11-24 20:16:29.563 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:29.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028D4
+2026-11-24 20:16:30.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028D4
+2026-11-24 20:16:30.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:30.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028DC
+2026-11-24 20:16:31.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028DC
+2026-11-24 20:16:31.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:31.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028E4
+2026-11-24 20:16:32.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028E4
+2026-11-24 20:16:32.596 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:32.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028EC
+2026-11-24 20:16:32.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028EC
+2026-11-24 20:16:32.696 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:32.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028F4
+2026-11-24 20:16:34.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028F4
+2026-11-24 20:16:34.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:34.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80028FC
+2026-11-24 20:16:34.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80028FC
+2026-11-24 20:16:34.495 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:34.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002904
+2026-11-24 20:16:35.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002904
+2026-11-24 20:16:35.796 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:35.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800290C
+2026-11-24 20:16:36.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800290C
+2026-11-24 20:16:36.395 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:36.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002914
+2026-11-24 20:16:37.361 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002914
+2026-11-24 20:16:37.361 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:37.362 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800291C
+2026-11-24 20:16:38.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800291C
+2026-11-24 20:16:38.263 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:38.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002924
+2026-11-24 20:16:38.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002924
+2026-11-24 20:16:38.862 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:38.863 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800292C
+2026-11-24 20:16:40.061 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800292C
+2026-11-24 20:16:40.061 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:40.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002934
+2026-11-24 20:16:40.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002934
+2026-11-24 20:16:40.563 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:40.564 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800293C
+2026-11-24 20:16:41.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800293C
+2026-11-24 20:16:41.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:41.896 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002944
+2026-11-24 20:16:42.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002944
+2026-11-24 20:16:42.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:42.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800294C
+2026-11-24 20:16:43.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800294C
+2026-11-24 20:16:43.663 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:43.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002954
+2026-11-24 20:16:43.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002954
+2026-11-24 20:16:43.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:43.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800295C
+2026-11-24 20:16:45.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800295C
+2026-11-24 20:16:45.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:45.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002964
+2026-11-24 20:16:45.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002964
+2026-11-24 20:16:45.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:45.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800296C
+2026-11-24 20:16:46.996 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800296C
+2026-11-24 20:16:46.996 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:46.996 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002974
+2026-11-24 20:16:47.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002974
+2026-11-24 20:16:47.462 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:47.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800297C
+2026-11-24 20:16:48.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800297C
+2026-11-24 20:16:48.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:48.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002984
+2026-11-24 20:16:49.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002984
+2026-11-24 20:16:49.395 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:49.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800298C
+2026-11-24 20:16:50.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800298C
+2026-11-24 20:16:50.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:50.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002994
+2026-11-24 20:16:51.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002994
+2026-11-24 20:16:51.228 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:51.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800299C
+2026-11-24 20:16:51.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800299C
+2026-11-24 20:16:51.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:51.763 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029A4
+2026-11-24 20:16:52.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029A4
+2026-11-24 20:16:52.995 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:52.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029AC
+2026-11-24 20:16:53.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029AC
+2026-11-24 20:16:53.328 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:53.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029B4
+2026-11-24 20:16:54.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029B4
+2026-11-24 20:16:54.796 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:54.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029BC
+2026-11-24 20:16:54.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029BC
+2026-11-24 20:16:54.862 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:54.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029C4
+2026-11-24 20:16:56.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029C4
+2026-11-24 20:16:56.395 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:56.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029CC
+2026-11-24 20:16:56.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029CC
+2026-11-24 20:16:56.595 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:56.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029D4
+2026-11-24 20:16:57.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029D4
+2026-11-24 20:16:57.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:57.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029DC
+2026-11-24 20:16:58.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029DC
+2026-11-24 20:16:58.496 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:58.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029E4
+2026-11-24 20:16:59.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029E4
+2026-11-24 20:16:59.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:16:59.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029EC
+2026-11-24 20:17:00.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029EC
+2026-11-24 20:17:00.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:00.330 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029F4
+2026-11-24 20:17:00.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029F4
+2026-11-24 20:17:00.663 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:00.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80029FC
+2026-11-24 20:17:02.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80029FC
+2026-11-24 20:17:02.196 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:02.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A04
+2026-11-24 20:17:02.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A04
+2026-11-24 20:17:02.295 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:02.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A0C
+2026-11-24 20:17:03.928 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A0C
+2026-11-24 20:17:03.928 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:03.928 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A14
+2026-11-24 20:17:04.061 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A14
+2026-11-24 20:17:04.061 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:04.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A1C
+2026-11-24 20:17:05.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A1C
+2026-11-24 20:17:05.596 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:05.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A24
+2026-11-24 20:17:05.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A24
+2026-11-24 20:17:05.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:05.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A2C
+2026-11-24 20:17:07.061 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A2C
+2026-11-24 20:17:07.061 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:07.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A34
+2026-11-24 20:17:07.863 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A34
+2026-11-24 20:17:07.863 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:07.863 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A3C
+2026-11-24 20:17:08.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A3C
+2026-11-24 20:17:08.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:08.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A44
+2026-11-24 20:17:09.761 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A44
+2026-11-24 20:17:09.761 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:09.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A4C
+2026-11-24 20:17:10.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A4C
+2026-11-24 20:17:10.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:10.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A54
+2026-11-24 20:17:11.730 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A54
+2026-11-24 20:17:11.730 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:11.730 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A5C
+2026-11-24 20:17:11.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A5C
+2026-11-24 20:17:11.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:11.763 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A64
+2026-11-24 20:17:13.261 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A64
+2026-11-24 20:17:13.261 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:13.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A6C
+2026-11-24 20:17:13.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A6C
+2026-11-24 20:17:13.563 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:13.563 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A74
+2026-11-24 20:17:14.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A74
+2026-11-24 20:17:14.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:14.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A7C
+2026-11-24 20:17:15.362 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A7C
+2026-11-24 20:17:15.362 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:15.362 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A84
+2026-11-24 20:17:16.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A84
+2026-11-24 20:17:16.530 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:16.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A8C
+2026-11-24 20:17:17.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A8C
+2026-11-24 20:17:17.296 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:17.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A94
+2026-11-24 20:17:18.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A94
+2026-11-24 20:17:18.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:18.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002A9C
+2026-11-24 20:17:19.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002A9C
+2026-11-24 20:17:19.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:19.163 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AA4
+2026-11-24 20:17:19.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AA4
+2026-11-24 20:17:19.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:19.730 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AAC
+2026-11-24 20:17:21.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AAC
+2026-11-24 20:17:21.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:21.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AB4
+2026-11-24 20:17:21.362 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AB4
+2026-11-24 20:17:21.362 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:21.363 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002ABC
+2026-11-24 20:17:22.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002ABC
+2026-11-24 20:17:22.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:22.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AC4
+2026-11-24 20:17:23.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AC4
+2026-11-24 20:17:23.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:23.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002ACC
+2026-11-24 20:17:24.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002ACC
+2026-11-24 20:17:24.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:24.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AD4
+2026-11-24 20:17:25.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AD4
+2026-11-24 20:17:25.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:25.096 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002ADC
+2026-11-24 20:17:26.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002ADC
+2026-11-24 20:17:26.162 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:26.163 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AE4
+2026-11-24 20:17:26.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AE4
+2026-11-24 20:17:26.862 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:26.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AEC
+2026-11-24 20:17:27.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AEC
+2026-11-24 20:17:27.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:27.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AF4
+2026-11-24 20:17:28.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AF4
+2026-11-24 20:17:28.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:28.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002AFC
+2026-11-24 20:17:29.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002AFC
+2026-11-24 20:17:29.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:29.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B04
+2026-11-24 20:17:30.528 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B04
+2026-11-24 20:17:30.528 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:30.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B0C
+2026-11-24 20:17:30.763 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B0C
+2026-11-24 20:17:30.763 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:30.763 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B14
+2026-11-24 20:17:32.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B14
+2026-11-24 20:17:32.296 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:32.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B1C
+2026-11-24 20:17:32.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B1C
+2026-11-24 20:17:32.395 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:32.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B24
+2026-11-24 20:17:33.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B24
+2026-11-24 20:17:33.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:33.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B2C
+2026-11-24 20:17:34.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B2C
+2026-11-24 20:17:34.396 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:34.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B34
+2026-11-24 20:17:35.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B34
+2026-11-24 20:17:35.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:35.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B3C
+2026-11-24 20:17:36.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B3C
+2026-11-24 20:17:36.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:36.330 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B44
+2026-11-24 20:17:36.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B44
+2026-11-24 20:17:36.662 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:36.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B4C
+2026-11-24 20:17:38.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B4C
+2026-11-24 20:17:38.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:38.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B54
+2026-11-24 20:17:38.363 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B54
+2026-11-24 20:17:38.363 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:38.363 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B5C
+2026-11-24 20:17:39.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B5C
+2026-11-24 20:17:39.963 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:39.964 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B64
+2026-11-24 20:17:40.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B64
+2026-11-24 20:17:40.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:40.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B6C
+2026-11-24 20:17:41.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B6C
+2026-11-24 20:17:41.463 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:41.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B74
+2026-11-24 20:17:41.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B74
+2026-11-24 20:17:41.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:41.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B7C
+2026-11-24 20:17:42.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B7C
+2026-11-24 20:17:42.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:42.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B84
+2026-11-24 20:17:43.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B84
+2026-11-24 20:17:43.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:43.763 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B8C
+2026-11-24 20:17:44.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B8C
+2026-11-24 20:17:44.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:44.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B94
+2026-11-24 20:17:45.661 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B94
+2026-11-24 20:17:45.661 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:45.661 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002B9C
+2026-11-24 20:17:46.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002B9C
+2026-11-24 20:17:46.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:46.096 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BA4
+2026-11-24 20:17:47.528 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BA4
+2026-11-24 20:17:47.529 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:47.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BAC
+2026-11-24 20:17:47.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BAC
+2026-11-24 20:17:47.628 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:47.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BB4
+2026-11-24 20:17:49.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BB4
+2026-11-24 20:17:49.328 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:49.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BBC
+2026-11-24 20:17:49.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BBC
+2026-11-24 20:17:49.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:49.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BC4
+2026-11-24 20:17:50.930 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BC4
+2026-11-24 20:17:50.930 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:50.930 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BCC
+2026-11-24 20:17:51.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BCC
+2026-11-24 20:17:51.262 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:51.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BD4
+2026-11-24 20:17:52.528 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BD4
+2026-11-24 20:17:52.528 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:52.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BDC
+2026-11-24 20:17:53.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BDC
+2026-11-24 20:17:53.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:53.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BE4
+2026-11-24 20:17:54.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BE4
+2026-11-24 20:17:54.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:54.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BEC
+2026-11-24 20:17:55.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BEC
+2026-11-24 20:17:55.128 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:55.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BF4
+2026-11-24 20:17:55.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BF4
+2026-11-24 20:17:55.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:55.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002BFC
+2026-11-24 20:17:57.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002BFC
+2026-11-24 20:17:57.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:57.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C04
+2026-11-24 20:17:57.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C04
+2026-11-24 20:17:57.328 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:57.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C0C
+2026-11-24 20:17:58.928 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C0C
+2026-11-24 20:17:58.928 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:58.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C14
+2026-11-24 20:17:59.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C14
+2026-11-24 20:17:59.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:17:59.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C1C
+2026-11-24 20:18:00.528 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C1C
+2026-11-24 20:18:00.528 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:00.528 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C24
+2026-11-24 20:18:00.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C24
+2026-11-24 20:18:00.862 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:00.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C2C
+2026-11-24 20:18:02.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C2C
+2026-11-24 20:18:02.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:02.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C34
+2026-11-24 20:18:02.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C34
+2026-11-24 20:18:02.629 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:02.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C3C
+2026-11-24 20:18:03.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C3C
+2026-11-24 20:18:03.596 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:03.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C44
+2026-11-24 20:18:04.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C44
+2026-11-24 20:18:04.462 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:04.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C4C
+2026-11-24 20:18:05.163 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C4C
+2026-11-24 20:18:05.163 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:05.163 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C54
+2026-11-24 20:18:06.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C54
+2026-11-24 20:18:06.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:06.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C5C
+2026-11-24 20:18:06.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C5C
+2026-11-24 20:18:06.663 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:06.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C64
+2026-11-24 20:18:07.828 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C64
+2026-11-24 20:18:07.828 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:07.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C6C
+2026-11-24 20:18:08.129 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C6C
+2026-11-24 20:18:08.129 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:08.129 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C74
+2026-11-24 20:18:09.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C74
+2026-11-24 20:18:09.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:09.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C7C
+2026-11-24 20:18:09.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C7C
+2026-11-24 20:18:09.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:09.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C84
+2026-11-24 20:18:11.028 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C84
+2026-11-24 20:18:11.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:11.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C8C
+2026-11-24 20:18:11.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C8C
+2026-11-24 20:18:11.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:11.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C94
+2026-11-24 20:18:12.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C94
+2026-11-24 20:18:12.663 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:12.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002C9C
+2026-11-24 20:18:13.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002C9C
+2026-11-24 20:18:13.663 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:13.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CA4
+2026-11-24 20:18:14.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CA4
+2026-11-24 20:18:14.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:14.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CAC
+2026-11-24 20:18:15.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CAC
+2026-11-24 20:18:15.496 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:15.496 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CB4
+2026-11-24 20:18:15.828 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CB4
+2026-11-24 20:18:15.828 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:15.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CBC
+2026-11-24 20:18:17.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CBC
+2026-11-24 20:18:17.295 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:17.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CC4
+2026-11-24 20:18:17.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CC4
+2026-11-24 20:18:17.328 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:17.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CCC
+2026-11-24 20:18:18.928 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CCC
+2026-11-24 20:18:18.928 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:18.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CD4
+2026-11-24 20:18:19.129 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CD4
+2026-11-24 20:18:19.129 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:19.129 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CDC
+2026-11-24 20:18:20.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CDC
+2026-11-24 20:18:20.462 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:20.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CE4
+2026-11-24 20:18:20.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CE4
+2026-11-24 20:18:20.963 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:20.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CEC
+2026-11-24 20:18:22.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CEC
+2026-11-24 20:18:22.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:22.030 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CF4
+2026-11-24 20:18:22.896 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CF4
+2026-11-24 20:18:22.896 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:22.896 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002CFC
+2026-11-24 20:18:23.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002CFC
+2026-11-24 20:18:23.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:23.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D04
+2026-11-24 20:18:25.061 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D04
+2026-11-24 20:18:25.061 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:25.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D0C
+2026-11-24 20:18:25.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D0C
+2026-11-24 20:18:25.295 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:25.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D14
+2026-11-24 20:18:26.828 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D14
+2026-11-24 20:18:26.828 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:26.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D1C
+2026-11-24 20:18:26.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D1C
+2026-11-24 20:18:26.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:26.896 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D24
+2026-11-24 20:18:28.461 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D24
+2026-11-24 20:18:28.461 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:28.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D2C
+2026-11-24 20:18:28.561 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D2C
+2026-11-24 20:18:28.561 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:28.561 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D34
+2026-11-24 20:18:30.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D34
+2026-11-24 20:18:30.128 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:30.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D3C
+2026-11-24 20:18:30.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D3C
+2026-11-24 20:18:30.262 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:30.263 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D44
+2026-11-24 20:18:31.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D44
+2026-11-24 20:18:31.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:31.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D4C
+2026-11-24 20:18:32.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D4C
+2026-11-24 20:18:32.128 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:32.128 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D54
+2026-11-24 20:18:33.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D54
+2026-11-24 20:18:33.328 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:33.328 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D5C
+2026-11-24 20:18:34.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D5C
+2026-11-24 20:18:34.196 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:34.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D64
+2026-11-24 20:18:34.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D64
+2026-11-24 20:18:34.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:34.896 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D6C
+2026-11-24 20:18:36.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D6C
+2026-11-24 20:18:36.462 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:36.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D74
+2026-11-24 20:18:36.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D74
+2026-11-24 20:18:36.495 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:36.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D7C
+2026-11-24 20:18:37.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D7C
+2026-11-24 20:18:37.995 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:37.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D84
+2026-11-24 20:18:38.362 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D84
+2026-11-24 20:18:38.362 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:38.363 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D8C
+2026-11-24 20:18:39.529 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D8C
+2026-11-24 20:18:39.529 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:39.530 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D94
+2026-11-24 20:18:40.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D94
+2026-11-24 20:18:40.495 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:40.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002D9C
+2026-11-24 20:18:41.028 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002D9C
+2026-11-24 20:18:41.028 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:41.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DA4
+2026-11-24 20:18:42.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DA4
+2026-11-24 20:18:42.196 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:42.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DAC
+2026-11-24 20:18:42.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DAC
+2026-11-24 20:18:42.629 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:42.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DB4
+2026-11-24 20:18:43.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DB4
+2026-11-24 20:18:43.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:43.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DBC
+2026-11-24 20:18:44.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DBC
+2026-11-24 20:18:44.662 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:44.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DC4
+2026-11-24 20:18:45.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DC4
+2026-11-24 20:18:45.428 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:45.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DCC
+2026-11-24 20:18:46.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DCC
+2026-11-24 20:18:46.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:46.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DD4
+2026-11-24 20:18:47.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DD4
+2026-11-24 20:18:47.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:47.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DDC
+2026-11-24 20:18:48.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DDC
+2026-11-24 20:18:48.662 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:48.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DE4
+2026-11-24 20:18:48.729 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DE4
+2026-11-24 20:18:48.729 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:48.730 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DEC
+2026-11-24 20:18:50.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DEC
+2026-11-24 20:18:50.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:50.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DF4
+2026-11-24 20:18:50.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DF4
+2026-11-24 20:18:50.596 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:50.596 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002DFC
+2026-11-24 20:18:51.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002DFC
+2026-11-24 20:18:51.696 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:51.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E04
+2026-11-24 20:18:52.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E04
+2026-11-24 20:18:52.628 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:52.629 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E0C
+2026-11-24 20:18:53.294 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E0C
+2026-11-24 20:18:53.294 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:53.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E14
+2026-11-24 20:18:54.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E14
+2026-11-24 20:18:54.463 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:54.463 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E1C
+2026-11-24 20:18:54.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E1C
+2026-11-24 20:18:54.862 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:54.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E24
+2026-11-24 20:18:56.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E24
+2026-11-24 20:18:56.395 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:56.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E2C
+2026-11-24 20:18:56.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E2C
+2026-11-24 20:18:56.428 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:56.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E34
+2026-11-24 20:18:58.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E34
+2026-11-24 20:18:58.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:58.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E3C
+2026-11-24 20:18:58.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E3C
+2026-11-24 20:18:58.228 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:58.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E44
+2026-11-24 20:18:59.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E44
+2026-11-24 20:18:59.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:18:59.696 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E4C
+2026-11-24 20:19:00.028 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E4C
+2026-11-24 20:19:00.028 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:00.028 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E54
+2026-11-24 20:19:01.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E54
+2026-11-24 20:19:01.295 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:01.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E5C
+2026-11-24 20:19:01.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E5C
+2026-11-24 20:19:01.963 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:01.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E64
+2026-11-24 20:19:02.861 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E64
+2026-11-24 20:19:02.861 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:02.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E6C
+2026-11-24 20:19:04.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E6C
+2026-11-24 20:19:04.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:04.096 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E74
+2026-11-24 20:19:04.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E74
+2026-11-24 20:19:04.495 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:04.495 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E7C
+2026-11-24 20:19:05.962 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E7C
+2026-11-24 20:19:05.962 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:05.963 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E84
+2026-11-24 20:19:06.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E84
+2026-11-24 20:19:06.063 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:06.063 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E8C
+2026-11-24 20:19:07.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E8C
+2026-11-24 20:19:07.695 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:07.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E94
+2026-11-24 20:19:07.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E94
+2026-11-24 20:19:07.929 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:07.929 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002E9C
+2026-11-24 20:19:09.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002E9C
+2026-11-24 20:19:09.296 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:09.296 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EA4
+2026-11-24 20:19:09.828 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EA4
+2026-11-24 20:19:09.828 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:09.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EAC
+2026-11-24 20:19:10.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EAC
+2026-11-24 20:19:10.829 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:10.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EB4
+2026-11-24 20:19:11.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EB4
+2026-11-24 20:19:11.628 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:11.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EBC
+2026-11-24 20:19:12.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EBC
+2026-11-24 20:19:12.329 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:12.329 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EC4
+2026-11-24 20:19:13.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EC4
+2026-11-24 20:19:13.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:13.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002ECC
+2026-11-24 20:19:13.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002ECC
+2026-11-24 20:19:13.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:13.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002ED4
+2026-11-24 20:19:15.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002ED4
+2026-11-24 20:19:15.429 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:15.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EDC
+2026-11-24 20:19:15.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EDC
+2026-11-24 20:19:15.595 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:15.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EE4
+2026-11-24 20:19:16.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EE4
+2026-11-24 20:19:16.562 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:16.562 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EEC
+2026-11-24 20:19:17.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EEC
+2026-11-24 20:19:17.396 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:17.396 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EF4
+2026-11-24 20:19:18.161 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EF4
+2026-11-24 20:19:18.161 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:18.162 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002EFC
+2026-11-24 20:19:19.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002EFC
+2026-11-24 20:19:19.262 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:19.262 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F04
+2026-11-24 20:19:19.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F04
+2026-11-24 20:19:19.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:19.796 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F0C
+2026-11-24 20:19:21.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F0C
+2026-11-24 20:19:21.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:21.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F14
+2026-11-24 20:19:21.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F14
+2026-11-24 20:19:21.428 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:21.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F1C
+2026-11-24 20:19:21.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F1C
+2026-11-24 20:19:21.595 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:21.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F24
+2026-11-24 20:19:23.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F24
+2026-11-24 20:19:23.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:23.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F2C
+2026-11-24 20:19:23.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F2C
+2026-11-24 20:19:23.395 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:23.395 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F34
+2026-11-24 20:19:24.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F34
+2026-11-24 20:19:24.595 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:24.595 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F3C
+2026-11-24 20:19:25.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F3C
+2026-11-24 20:19:25.228 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:25.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F44
+2026-11-24 20:19:26.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F44
+2026-11-24 20:19:26.095 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:26.095 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F4C
+2026-11-24 20:19:27.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F4C
+2026-11-24 20:19:27.029 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:27.029 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F54
+2026-11-24 20:19:27.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F54
+2026-11-24 20:19:27.662 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:27.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F5C
+2026-11-24 20:19:28.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F5C
+2026-11-24 20:19:28.895 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:28.895 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F64
+2026-11-24 20:19:29.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F64
+2026-11-24 20:19:29.229 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:29.229 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F6C
+2026-11-24 20:19:30.762 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F6C
+2026-11-24 20:19:30.762 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:30.763 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F74
+2026-11-24 20:19:30.794 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F74
+2026-11-24 20:19:30.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:30.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F7C
+2026-11-24 20:19:32.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F7C
+2026-11-24 20:19:32.428 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:32.429 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F84
+2026-11-24 20:19:32.694 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F84
+2026-11-24 20:19:32.694 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:32.695 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F8C
+2026-11-24 20:19:34.061 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F8C
+2026-11-24 20:19:34.061 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:34.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F94
+2026-11-24 20:19:34.494 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F94
+2026-11-24 20:19:34.494 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:34.494 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002F9C
+2026-11-24 20:19:35.661 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002F9C
+2026-11-24 20:19:35.661 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:35.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FA4
+2026-11-24 20:19:36.294 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FA4
+2026-11-24 20:19:36.294 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:36.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FAC
+2026-11-24 20:19:37.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FAC
+2026-11-24 20:19:37.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:37.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FB4
+2026-11-24 20:19:38.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FB4
+2026-11-24 20:19:38.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:38.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FBC
+2026-11-24 20:19:38.861 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FBC
+2026-11-24 20:19:38.861 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:38.862 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FC4
+2026-11-24 20:19:39.995 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FC4
+2026-11-24 20:19:39.995 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:39.996 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FCC
+2026-11-24 20:19:40.461 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FCC
+2026-11-24 20:19:40.461 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:40.462 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FD4
+2026-11-24 20:19:41.861 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FD4
+2026-11-24 20:19:41.861 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:41.861 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FDC
+2026-11-24 20:19:42.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FDC
+2026-11-24 20:19:42.062 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:42.062 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FE4
+2026-11-24 20:19:43.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FE4
+2026-11-24 20:19:43.628 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:43.628 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FEC
+2026-11-24 20:19:43.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FEC
+2026-11-24 20:19:43.829 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:43.829 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FF4
+2026-11-24 20:19:45.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FF4
+2026-11-24 20:19:45.228 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:45.228 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8002FFC
+2026-11-24 20:19:45.662 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8002FFC
+2026-11-24 20:19:45.662 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:45.663 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8003004
+2026-11-24 20:19:46.728 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8003004
+2026-11-24 20:19:46.728 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:46.728 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800300C
+2026-11-24 20:19:47.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800300C
+2026-11-24 20:19:47.428 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:47.428 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8003014
+2026-11-24 20:19:48.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8003014
+2026-11-24 20:19:48.295 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:48.295 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800301C
+2026-11-24 20:19:49.195 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800301C
+2026-11-24 20:19:49.195 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:49.196 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8003024
+2026-11-24 20:19:49.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8003024
+2026-11-24 20:19:49.795 W kernel     t22844 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-24 20:19:49.795 I core       t22844 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800302C
