@@ -1,7 +1,13 @@
 import ctypes as C, struct, sys, time
 k32=C.WinDLL('kernel32'); k32.OpenProcess.restype=C.c_void_p
 pid=int(sys.argv[1]); h=k32.OpenProcess(0x10|0x400,False,pid)
-MB=0x100000000
+def _find_base():
+    # the guest image starts with 'MZ' at 0x82000000; the host base differs between runs
+    for mb in range(0x100000000, 0x1000000000, 0x100000000):
+        b=C.create_string_buffer(2); n=C.c_size_t()
+        if k32.ReadProcessMemory(C.c_void_p(h),C.c_void_p(mb+0x82000000),b,2,C.byref(n)): return mb
+    return 0x100000000
+MB=_find_base()
 def r32(a):
     b=C.create_string_buffer(4); n=C.c_size_t()
     if not k32.ReadProcessMemory(C.c_void_p(h),C.c_void_p(MB+a),b,4,C.byref(n)): return None

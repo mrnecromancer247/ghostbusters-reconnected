@@ -16,7 +16,8 @@
 //    (CGameBase +0x1D90B) set for the call: dt = 2186 / 65536 s every tick, whatever the real time.
 //    The flag's own value is put back, so the game's use of it is untouched.
 //  - A render-only frame calls only the drawing part of the loop iteration - create display list
-//    (sub_823A6280) and render / Flip (sub_823A63B8) - with the iteration's game object. No input,
+//    (sub_823A6280), render (sub_823A63B8) and the end-of-frame Flip callback - with the
+//    iteration's game object. COverlay_process (sub_8240C4D0, HUD timers by dt) is skipped in it. No input,
 //    simulation, streaming, scorch processing, end-of-frame counters or render packet reset. The
 //    engine RNG ([0x838E3BBC]) is put back after it.
 //  - The engine Flip never waits for vblanks: the skip byte is set for the call. Flips of the match
@@ -145,21 +146,36 @@ bool Decouple() {
 }
 
 // ---- render-only frame ----
+constexpr u32 kFrameEndFlipEnabled = 0x84476760;  // non-zero: end of frame calls the callback below
+constexpr u32 kFrameEndFlipCallback = 0x8449E084;  // = engine Flip sub_826F17E0 in a match
+constexpr u32 kEngineFlip = 0x826F17E0;
+
+// The drawing part of one loop iteration. The present happens at the end of the iteration
+// (sub_82609F60, which also polls input and counts frames): only its Flip callback is called here.
+void DrawFrame(PPCContext& ctx, u8* base, u32 game) {
+  ctx.r3.u64 = game;
+  sub_823A6280(ctx, base);  // create display list
+  ctx.r3.u64 = game;
+  sub_823A63B8(ctx, base);  // render display list, post FX, 2D, HUD
+  if (Rd32(base, kFrameEndFlipEnabled) != 0 && Rd32(base, kFrameEndFlipCallback) == kEngineFlip) {
+    sub_826F17E0(ctx, base);  // engine Flip (present)
+  }
+}
+
 void RenderOnlyPass(PPCContext& ctx, u8* base, u32 game) {
   const PPCContext saved = ctx;
   const u32 rng = Rd32(base, kEngineRngState);
   const double t0 = Now();
   g_pacer.alpha = std::clamp((t0 - g_pacer.last_tick) / kTickSeconds, 0.0, 1.0);
   t_render_only = true;
-  ctx.r3.u64 = game;
-  sub_823A6280(ctx, base);  // create display list
-  ctx.r3.u64 = game;
-  sub_823A63B8(ctx, base);  // render display list, post FX, 2D, HUD, engine Flip
+  DrawFrame(ctx, base, game);
   t_render_only = false;
   Wr32(base, kEngineRngState, rng);
   ctx = saved;
   const double dt = Now() - t0;
-  g_pacer.pass_avg = g_pacer.pass_avg * 0.9 + dt * 0.1;
+  // Decides whether another frame still fits before the tick (a frame that does not fit would delay
+  // the tick). A slow outlier cannot lock frames out: the estimate decays while none fits (Pace).
+  g_pacer.pass_avg = g_pacer.pass_avg * 0.75 + dt * 0.25;
   ++g_stats.render_only;
   g_stats.pass_sum += dt;
   g_pacer.alpha = 0;
@@ -240,20 +256,14 @@ void MemoryCheck(PPCContext& ctx, u8* base, u32 game) {
   // Frame 1 (RNG restore off for this comparison: it must show whether drawing uses it).
   const PPCContext saved = ctx;
   t_render_only = true;
-  ctx.r3.u64 = game;
-  sub_823A6280(ctx, base);
-  ctx.r3.u64 = game;
-  sub_823A63B8(ctx, base);
+  DrawFrame(ctx, base, game);
   ctx = saved;
   const u32 rng1 = Rd32(base, kEngineRngState);
   auto d1 = Diff(s0, base);
   // Copy of the changed pages after frame 1.
   std::unordered_map<u32, std::vector<u8>> s1;
   for (auto& [page, mask] : d1) s1[page].assign(base + page, base + page + 4096);
-  ctx.r3.u64 = game;
-  sub_823A6280(ctx, base);
-  ctx.r3.u64 = game;
-  sub_823A63B8(ctx, base);
+  DrawFrame(ctx, base, game);
   ctx = saved;
   t_render_only = false;
   const u32 rng2 = Rd32(base, kEngineRngState);
@@ -370,6 +380,15 @@ void Pace(PPCContext& ctx, u8* base, u32 game) {
   }
   const int fps = Settings().render_fps.Get();
   const double interval = fps > 0 ? 1.0 / fps : 0.0;
+  if (fps > 0 && interval >= kTickSeconds * 0.98) {
+    // Not faster than the simulation: one frame per tick, as without decoupling.
+    WaitUntil(p.next_tick);
+    now = Now();
+    g_stats.tick_late_max = std::max(g_stats.tick_late_max, now - p.next_tick);
+    p.last_tick = now;
+    ++g_stats.ticks;
+    return;
+  }
   int k = 1;
   for (;;) {
     now = Now();
@@ -379,6 +398,7 @@ void Pace(PPCContext& ctx, u8* base, u32 game) {
     if (interval <= 0 || slot < now) slot = now;
     // A frame that would end after the tick is due is not started.
     if (slot + p.pass_avg > p.next_tick) {
+      p.pass_avg *= 0.95;  // decays while no frame fits, so a stale estimate cannot lock frames out
       WaitUntil(p.next_tick);
       break;
     }
@@ -451,4 +471,11 @@ REX_HOOK_RAW(sub_826F17E0) {
   __imp__sub_826F17E0(ctx, base);
   *skip = old;
   NoteFlip();
+}
+
+// COverlay_process(dt) (HUD timers and fades, called while the display list is built with the game's
+// dt): only on simulation ticks, or every extra frame advanced the HUD by another dt.
+REX_HOOK_RAW(sub_8240C4D0) {
+  if (t_render_only) return;
+  __imp__sub_8240C4D0(ctx, base);
 }

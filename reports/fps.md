@@ -273,28 +273,117 @@ everywhere, ~90-120 in typical match scenes for one instance, 144 / 165 in light
 
 ---
 
-## Stage 2 - decoupling (IN PROGRESS, 2026-11-24)
+## Stage 2 - decoupling, no interpolation (2026-11-25)
 
-Implemented, not yet verified in a match:
+Code: `work/gbmp/src/gbmp_frame.cpp` / `.h` (hooks), `gbmp_settings.h` (settings), one line in
+`gbmp_transport.cpp` (packet counter). Tools: `tools/fps/simint.py`; `gmem.py` now finds the guest
+memory base itself (it is not always 0x100000000).
 
-- `work/gbmp/src/gbmp_frame.cpp` / `.h`; settings `gbmp.decouple` (default true), `gbmp.render_fps`
-  (default 60, 0 = no limit), `gbmp.frame_log`, `gbmp.decouple_check` (memory comparison diagnostics).
-- Native fixed step is suitable: the byte CGameBase `+0x1D90B` (set by the game's own virtual setter
-  `sub_82630AC0`, cleared at level init) makes `computeFrameTime` use dt = 2186. It is forced only for the
-  duration of the computeTime call from `CGame::loop` (lr `0x823AAE70`) and put back, so the game's own
-  use of it is untouched. The tick clock runs at exactly 2186/65536 s (29.98 Hz), so game time = wall time.
-- `CGame::computeTime` (vtable +180, end of each loop iteration) waits for the next tick and draws
-  render-only frames in between: `sub_823A6280` (display list) + `sub_823A63B8` (render, post, HUD,
-  Flip). Skipped in them: input, simulate, streaming, scorch, end-of-frame counters (`sub_82609F60`),
-  render packet reset. Engine RNG `[0x838E3BBC]` restored after each.
-- Engine Flip: vblank wait always skipped (game's own skip byte `0x845DDDA0`); flips outside the match
-  loop are paced by a 29.98 Hz host clock.
-- Outbound packets sent during render-only frames are counted (transport traffic hook).
+### Settings
 
-Verified so far: menu with `--gpu.vsync=false` now runs at 30.0 fps, frame 33.35 ms avg / 33.50 max
-(run fps20; before the change 183 fps).
+| setting | default | meaning |
+|---|---|---|
+| `gbmp.decouple` | true | fixed simulation clock + render-only frames; false = the title's own pacing |
+| `gbmp.render_fps` | 60 | frames drawn per second in a match (0 = no limit; at or below 30 = one frame per tick) |
+| `gpu.vsync` (SDK) | true | vsync of the presenter, separate from the above |
+| `gbmp.frame_log` | true | `gbmp-frame:` line once per second: drawn fps, render-only frames, sim ticks/s, frame ms, tick lateness, packets sent from render-only frames |
+| `gbmp.decouple_check` | 0 | N memory comparisons around render-only frames (diagnostics) |
 
-Left: match run at several render_fps, memory comparison (`--gbmp.decouple_check=3`), profiler check
-(`tools/fps/simint.py`: one CGame_simulate per ~33.36 ms), host 120 / client 30 network test, final
-report, and the stage 3 plan item (local player's camera turn from fresh input, positions interpolated
-separately).
+FPS on screen: the SDK debug overlay (F3). It counts frames the window presents, so it never shows more
+than the monitor's refresh rate (60 Hz now: the user saw 60 while the game drew ~100); the frames the
+game draws are in the `gbmp-frame` line.
+
+### The engine's fixed step: used as is
+
+The game has its own fixed-step mode: when the byte CGameBase `+0x1D90B` is set,
+`computeFrameTime` (`sub_826343E8`) stores dt = 2186 (1/65536 s units) instead of the measured time.
+The byte belongs to the game: its virtual setter `sub_82630AC0` writes it, level init (`sub_82633A30`)
+clears it. So it is not written permanently: the hook sets it only for the duration of the
+`CGame::computeTime` call made by `CGame::loop` and puts the old value back. Everything after it is the
+game's own code: the debug fps override and the time scale (slow motion) of `CGame::computeTime`, the
+dt clamp, the game time sum. The host clock that decides when a tick runs has the same period,
+2186/65536 s = 33.36 ms (29.98 Hz, the console's 59.94 / 2), so game time keeps pace with wall time.
+No alternative was needed.
+
+### How the loop runs now
+
+`CGame::loop` (`sub_823AA9D8`) iteration: processKeys -> CGameMP::simulate (vtable +140) -> create
+display list (`sub_823A6280`) -> streaming, scorch -> render (`sub_823A63B8`) -> end of frame
+(`sub_82609F60`: callbacks, **Flip through the callback `[0x8449E084]` = `sub_826F17E0`** when
+`[0x84476760]` != 0, input poll, frame counters) -> render packet reset -> ... -> `CGame::computeTime`
+(vtable +180, `sub_823A10D8`, lr `0x823AAE70`).
+
+- `CGame::computeTime` from `CGame::loop` is the clock: it schedules the next tick on the 29.98 Hz
+  grid and, until it is due, draws render-only frames at `render_fps` (slots at tick + k / render_fps;
+  a frame is started only if it is expected to end before the tick; the estimate is a moving average
+  that decays while nothing fits, so one slow frame cannot lock frames out). Then the original runs with
+  the fixed-step byte. More than 4 ticks behind (loading, the memory check) restarts the clock instead
+  of catching up. At `render_fps` <= 30 there are no render-only frames.
+- A render-only frame = create display list + render + the Flip callback, with the iteration's game
+  object; the PPC context and the engine RNG `[0x838E3BBC]` are put back afterwards. Not run in it:
+  input (processKeys, the poll in the end of frame), simulate, streaming, scorch processing,
+  end-of-frame counters, render packet reset, and `COverlay_process` (below).
+- Engine Flip `sub_826F17E0`: the two-vblank wait is always skipped (the game's own skip byte
+  `0x845DDDA0`, set for the call). Flips of the match loop are paced only by the clock above; all
+  other flips (menus, lobby, loading) wait for the next step of a 29.98 Hz host clock - the rate of two
+  vblanks, no longer tied to the SDK's vblank rate. **With `gpu.vsync=false` the game no longer speeds
+  up**: menu 30.0 fps, frame 33.35 ms (before: 183 fps, dt 5 ms).
+
+### Render side effects (memory comparison)
+
+`--gbmp.decouple_check=3`: all committed guest memory (~660 MB) is copied, a background sample is
+taken with the main thread idle, two render-only frames are drawn; words that change in both frames
+(and not in the background sample) are listed. Runs in a match (host, render_fps 120):
+
+| what changed in every render-only frame | verdict |
+|---|---|
+| floats `0x83797FE8` / `0x83798198` going down by ~dt per frame, counters `0x8379F33C/35C` +8 | **`COverlay_process` (`sub_8240C4D0`)**, called with the game's dt while the display list is built: HUD timers / fades advanced once per drawn frame. **Fixed: skipped in render-only frames** (runs once per tick); gone in the next comparisons |
+| engine RNG `[0x838E3BBC]` (changed in 2 of 3 comparisons before the fix, 0 of 3 after) | used by the HUD while drawing; **put back after every render-only frame** anyway |
+| `0x8326D...0x8328A` (one word per 0x848 bytes), `0x8487A...0x8488B`, `0x7023xxxx` | pointers of objects to their display-list / render-packet nodes and the node pools: drawing data rebuilt every frame |
+| `0x83973338` (+20), `0x8434F96C`, `0x8492F040`, `0x82AC8E6C` (float, up and down) | per-frame render statistics (the end of frame zeroes `0x83973338..`), a smoothed timing value |
+| `0x845DE0CC..E8`, `0x844B0A24`, `0x844B10AC`, `0x844B3024`, `0x847BEC0C` | Flip's own frame timing and the timer's last value: they describe real presents |
+| `0x4004xxxx`, physical memory (120-240 thousand words) | D3D device / ring buffer, dynamic vertex data, command buffers |
+| `0x400Fxxxx`, `0x4035xxxx`, `0x709Bxxxx` | kernel wait lists / XAM structures (the waits inside Flip) |
+
+`CDynamicLightProbe_update`, `CScorchManager` (its `...AndProcess` is not part of a render-only frame)
+and `CRenderPacket_resetDynamicRenderPackets` (not run in render-only frames; the pools reuse nodes, no
+growth) showed nothing beyond the rows above. Flip counters: the 0..100 counter `0x845DE0E4` and the
+frame times change per present by design; the game's frame counters `0x84475050` / `0x8434FB7C` are in
+the end of frame, which render-only frames skip.
+
+No outbound packet was sent from a render-only frame in any run (`from render-only frames 0`); the
+Net-Z sync zone runs once per tick (profiler).
+
+### Measurements (two instances on one PC, loopback, user playing)
+
+| run | host | client | sim interval (profiler, CGame_simulate starts) |
+|---|---|---|---|
+| fps23 | render 30, vsync on: 30.0 fps | render 30: 30.0 fps | 33.36 ± 0.01 ms / 33.36 ± 0.01, 1 swap per tick |
+| fps26 | render 120, vsync on (60 Hz monitor): 60 fps, 30 render-only/s | render 60, vsync off: ~49 fps | 32.99 ± 2.4 / 32.77 ± 9.6: render-only frames (16-20 ms, GPU 99 %) overran the tick; estimate fixed in the next build |
+| **fps27** | **render 120, vsync off: 98-102 fps (120 swaps/s in the profile window, 3.9 per tick)** | **render 30: 30.0 fps** | **33.37 ± 0.03 / 33.38 ± 0.04 ms** |
+
+fps27 is the requested network test: host at render_fps 120, client at 30, a match played by the
+user: **both in sync, round timers equal**, sim 29.97-30.00 ticks/s on both, 0 packets from
+render-only frames. Render-only frame on the host: 8.3-8.5 ms; GPU 86 % (both instances).
+
+Open: the first run with this code (host 120 + vsync off) did not start the match on the host (the
+client started its session and waited). It did not happen in five later runs (fps23-27, fps27 with the
+same host settings); cause unknown. Render-only frames run only inside `CGame::loop`, not in the lobby.
+
+GPU load: the SDK emulates the Xbox 360 GPU (EDRAM render targets, resolves, format conversions) in
+D3D12, which costs much more GPU time per frame than the original hardware path; two instances share
+one laptop GPU, so above ~60 frames per second each the GPU is the limit (99 % in fps26). One instance
+per PC (the real case) has the whole GPU. Frames above the monitor's refresh rate are drawn but not
+shown, so `render_fps` should match the display.
+
+### Plan for stage 3 (camera)
+
+- **The local player's camera turn from fresh input, without the tick delay** (user requirement): the
+  drawn view's orientation gets this machine's latest stick / mouse input that the simulation has not
+  applied yet (like Army of Two's `ao2_predict_camera`), only in the drawn view
+  (`CBaseView_setupViewSettings`, `sub_8274B520`); the simulation, aiming and Net-Z keep the tick's
+  camera. Needs: where the game turns the camera from input (`CGame_processPlayerControls`) and its look
+  limits.
+- **Positions interpolated separately**: camera position (view `+4`) between the last two ticks by
+  `frame::Alpha()`; first frame of a tick = that tick; jumps over a distance threshold (respawn,
+  teleport) not interpolated.
