@@ -1,5 +1,6 @@
 // gbmp - transport layer for direct play without Xbox LIVE servers (see gbmp_transport.h).
 
+#include "gbmp_frame.h"
 #include "gbmp_transport.h"
 
 #include "gbmp_settings.h"
@@ -268,6 +269,7 @@ std::int64_t NowMs() {
 void TrafficHook(u32 type, u32 /*protocol*/, bool outbound, u32 bytes) {
   if (type != 2) return;
   if (outbound) {
+    gbmp::frame::NoteOutboundPacket();
     g_out_pkts.fetch_add(1, std::memory_order_relaxed);
     g_out_bytes.fetch_add(bytes, std::memory_order_relaxed);
     return;

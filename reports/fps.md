@@ -270,3 +270,31 @@ Stage 2: 1-2 sessions (hooks, limiter, counter, MP check). Stage 3: ~1 session. 
 sessions (offsets, freed objects, bones). Stage 5: 1-2 sessions. Expected result on this PC: 60 FPS
 everywhere, ~90-120 in typical match scenes for one instance, 144 / 165 in light scenes only, with
 `render_fps` 0 / vsync options; the simulation and Net-Z unchanged at 30 Hz.
+
+---
+
+## Stage 2 - decoupling (IN PROGRESS, 2026-11-24)
+
+Implemented, not yet verified in a match:
+
+- `work/gbmp/src/gbmp_frame.cpp` / `.h`; settings `gbmp.decouple` (default true), `gbmp.render_fps`
+  (default 60, 0 = no limit), `gbmp.frame_log`, `gbmp.decouple_check` (memory comparison diagnostics).
+- Native fixed step is suitable: the byte CGameBase `+0x1D90B` (set by the game's own virtual setter
+  `sub_82630AC0`, cleared at level init) makes `computeFrameTime` use dt = 2186. It is forced only for the
+  duration of the computeTime call from `CGame::loop` (lr `0x823AAE70`) and put back, so the game's own
+  use of it is untouched. The tick clock runs at exactly 2186/65536 s (29.98 Hz), so game time = wall time.
+- `CGame::computeTime` (vtable +180, end of each loop iteration) waits for the next tick and draws
+  render-only frames in between: `sub_823A6280` (display list) + `sub_823A63B8` (render, post, HUD,
+  Flip). Skipped in them: input, simulate, streaming, scorch, end-of-frame counters (`sub_82609F60`),
+  render packet reset. Engine RNG `[0x838E3BBC]` restored after each.
+- Engine Flip: vblank wait always skipped (game's own skip byte `0x845DDDA0`); flips outside the match
+  loop are paced by a 29.98 Hz host clock.
+- Outbound packets sent during render-only frames are counted (transport traffic hook).
+
+Verified so far: menu with `--gpu.vsync=false` now runs at 30.0 fps, frame 33.35 ms avg / 33.50 max
+(run fps20; before the change 183 fps).
+
+Left: match run at several render_fps, memory comparison (`--gbmp.decouple_check=3`), profiler check
+(`tools/fps/simint.py`: one CGame_simulate per ~33.36 ms), host 120 / client 30 network test, final
+report, and the stage 3 plan item (local player's camera turn from fresh input, positions interpolated
+separately).

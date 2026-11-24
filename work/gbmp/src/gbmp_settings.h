@@ -39,6 +39,19 @@ class GbmpSettings : public rex::SettingOwner {
               rex::Range{1, 65000}, rex::kStartupOnly);
   REX_SETTING(rex::i32, dir_port, 3100, "UDP port of the session directory; + 10 * instance",
               rex::Range{1, 65000}, rex::kStartupOnly);
+
+  // ---- FPS stage 2: rendering decoupled from the 30 Hz simulation (gbmp_frame.cpp) ----
+  REX_SETTING(bool, decouple, true,
+              "Simulation on a fixed 29.98 Hz clock with the engine's fixed step; frames drawn in between "
+              "at gbmp.render_fps. false = the title's own pacing (two vblanks per frame)",
+              rex::kStartupOnly);
+  REX_SETTING(rex::i32, render_fps, 60,
+              "Frames drawn per second in a match with gbmp.decouple (0 = no limit). Vsync is gpu.vsync",
+              rex::Range{0, 1000});
+  REX_SETTING(bool, frame_log, true, "Log frame pacing statistics once per second (gbmp-frame lines)");
+  REX_SETTING(rex::i32, decouple_check, 0,
+              "Diagnostics: number of memory comparisons around render-only frames to log (0 = off)",
+              rex::Range{0, 100});
 };
 
 /** The settings object (function-local static). */

@@ -1,0 +1,454 @@
+// gbmp - FPS stage 2: rendering decoupled from the 30 Hz simulation.
+//
+// The match runs CGame::loop (sub_823AA9D8). One iteration: processKeys, CGameMP::simulate (vtable
+// +140), create display list (sub_823A6280), streaming, scorch textures, render + post + 2D + HUD +
+// engine Flip (sub_823A63B8 -> sub_826E4598 -> sub_826F17E0), end of frame (sub_82609F60: input,
+// frame counters), dynamic render packet reset, ... and last CGame::computeTime (vtable +180,
+// sub_823A10D8), which measures dt for the next iteration. The rate came only from the engine Flip:
+// it waits until two vblanks passed since the previous flip (vblank counter [0x845DDE9C], skipped
+// when the byte [0x845DDDA0] is set). The SDK raises vblanks every 1 ms with gpu.vsync=false, so the
+// whole game, simulation included, ran uncapped.
+//
+// With gbmp.decouple:
+//  - CGame::computeTime called from CGame::loop (lr = 0x823AAE70) is the simulation clock: it waits
+//    for the next tick of a fixed 2186/65536 s clock (29.98 Hz), drawing render-only frames until
+//    then at gbmp.render_fps, and runs the original with the engine's own fixed-step flag
+//    (CGameBase +0x1D90B) set for the call: dt = 2186 / 65536 s every tick, whatever the real time.
+//    The flag's own value is put back, so the game's use of it is untouched.
+//  - A render-only frame calls only the drawing part of the loop iteration - create display list
+//    (sub_823A6280) and render / Flip (sub_823A63B8) - with the iteration's game object. No input,
+//    simulation, streaming, scorch processing, end-of-frame counters or render packet reset. The
+//    engine RNG ([0x838E3BBC]) is put back after it.
+//  - The engine Flip never waits for vblanks: the skip byte is set for the call. Flips of the match
+//    loop are paced by the clock above; every other flip (menus, loading) waits for the next step of
+//    a 29.98 Hz host clock, as the two vblanks did. Vsync stays the SDK presenter's (gpu.vsync).
+//
+// gbmp.decouple_check = N logs N memory comparisons around two render-only frames: guest memory is
+// copied, a background sample is taken with the main thread idle, two render-only frames are drawn
+// and words that changed in both frames (not in the background sample) are listed: state the drawing
+// keeps changing. gbmp.frame_log prints pacing statistics once per second.
+
+#include "generated/default/gbmp_funcs.h"
+#include "gbmp_frame.h"
+#include "gbmp_settings.h"
+
+#include <rex/logging/log_category.h>
+#include <rex/ppc/hook.h>
+
+#include <windows.h>
+
+#include <algorithm>
+#include <atomic>
+#include <bitset>
+#include <cstring>
+#include <format>
+#include <map>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace gbmp::frame {
+
+using rex::u32;
+using rex::u64;
+using rex::u8;
+
+// ---- guest addresses (ghost_360_MP v2, see reports/fps.md) ----
+constexpr u32 kLoopComputeTimeReturn = 0x823AAE70;  // lr of the vtable +180 call in CGame::loop
+constexpr u32 kFixedStepFlagOffset = 0x1D90B;       // CGameBase byte: dt = 2186 when set
+constexpr u32 kFlipSkipVblankWait = 0x845DDDA0;     // engine Flip: skip the two-vblank wait
+constexpr u32 kEngineRngState = 0x838E3BBC;         // LCG state used by game code
+constexpr double kTickSeconds = 2186.0 / 65536.0;   // the engine's fixed step (29.98 Hz)
+constexpr int kMaxTicksBehind = 4;                   // further behind: restart the clock
+
+u32 Rd32(const u8* base, u32 a) {
+  u32 v;
+  std::memcpy(&v, base + a, 4);
+  return _byteswap_ulong(v);
+}
+void Wr32(u8* base, u32 a, u32 v) {
+  v = _byteswap_ulong(v);
+  std::memcpy(base + a, &v, 4);
+}
+
+// ---- host clock ----
+double Now() {
+  static const double inv = [] {
+    LARGE_INTEGER f;
+    QueryPerformanceFrequency(&f);
+    return 1.0 / static_cast<double>(f.QuadPart);
+  }();
+  LARGE_INTEGER c;
+  QueryPerformanceCounter(&c);
+  return static_cast<double>(c.QuadPart) * inv;
+}
+
+void WaitUntil(double t) {
+  thread_local HANDLE timer =
+      CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+  for (;;) {
+    const double rem = t - Now();
+    if (rem <= 0) return;
+    if (rem > 0.0015 && timer) {
+      LARGE_INTEGER due;
+      due.QuadPart = -static_cast<LONGLONG>((rem - 0.001) * 1e7);
+      SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
+      WaitForSingleObject(timer, INFINITE);
+    } else if (rem > 0.0002) {
+      Sleep(0);
+    } else {
+      YieldProcessor();
+    }
+  }
+}
+
+// ---- state (guest main thread only, except the atomics) ----
+thread_local bool t_render_only = false;  // inside a render-only frame
+thread_local bool t_loop_mode = false;    // flips belong to the decoupled match loop
+
+struct Pacer {
+  bool started = false;
+  double next_tick = 0;      // when the coming simulation tick is due
+  double last_tick = 0;      // when the last tick started
+  double pass_avg = 0.004;   // render-only frame duration estimate
+  double alpha = 0;
+  double other_flip_target = 0;  // 29.98 Hz clock for flips outside the match loop
+};
+Pacer g_pacer;
+
+struct Stats {
+  double window_start = 0;
+  u64 flips = 0, render_only = 0, ticks = 0, restarts = 0;
+  double last_flip = 0, frame_sum = 0, frame_max = 0, pass_sum = 0, tick_late_max = 0;
+  u64 frames = 0;
+};
+Stats g_stats;
+std::atomic<u64> g_out_packets{0}, g_out_packets_render_only{0};
+int g_checks_left = -1;
+double g_next_check = 0;
+
+bool InRenderOnlyPass() {
+  return t_render_only;
+}
+void NoteOutboundPacket() {
+  g_out_packets.fetch_add(1, std::memory_order_relaxed);
+  if (t_render_only) g_out_packets_render_only.fetch_add(1, std::memory_order_relaxed);
+}
+double Alpha() {
+  return g_pacer.alpha;
+}
+
+bool Decouple() {
+  static const bool on = Settings().decouple.Get();
+  return on;
+}
+
+// ---- render-only frame ----
+void RenderOnlyPass(PPCContext& ctx, u8* base, u32 game) {
+  const PPCContext saved = ctx;
+  const u32 rng = Rd32(base, kEngineRngState);
+  const double t0 = Now();
+  g_pacer.alpha = std::clamp((t0 - g_pacer.last_tick) / kTickSeconds, 0.0, 1.0);
+  t_render_only = true;
+  ctx.r3.u64 = game;
+  sub_823A6280(ctx, base);  // create display list
+  ctx.r3.u64 = game;
+  sub_823A63B8(ctx, base);  // render display list, post FX, 2D, HUD, engine Flip
+  t_render_only = false;
+  Wr32(base, kEngineRngState, rng);
+  ctx = saved;
+  const double dt = Now() - t0;
+  g_pacer.pass_avg = g_pacer.pass_avg * 0.9 + dt * 0.1;
+  ++g_stats.render_only;
+  g_stats.pass_sum += dt;
+  g_pacer.alpha = 0;
+}
+
+// ---- memory comparison (gbmp.decouple_check) ----
+struct Snapshot {
+  struct Region {
+    u32 addr;
+    std::vector<u8> data;
+  };
+  std::vector<Region> regions;
+  size_t bytes = 0;
+};
+
+Snapshot TakeSnapshot(u8* base) {
+  Snapshot s;
+  u64 a = 0x10000;
+  while (a < 0xC0000000ull) {
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (!VirtualQuery(base + a, &mbi, sizeof(mbi))) break;
+    const u64 start = static_cast<u64>(static_cast<u8*>(mbi.BaseAddress) - base);
+    const u64 end = std::min<u64>(start + mbi.RegionSize, 0xC0000000ull);
+    const bool readable = mbi.State == MEM_COMMIT &&
+                          !(mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) && mbi.Protect != 0;
+    if (readable && end > a) {
+      Snapshot::Region r;
+      r.addr = static_cast<u32>(a);
+      r.data.assign(base + a, base + end);
+      s.bytes += r.data.size();
+      s.regions.push_back(std::move(r));
+    }
+    a = end > a ? end : a + 0x1000;
+  }
+  return s;
+}
+
+using PageMask = std::bitset<1024>;  // one bit per word of a 4 KB page
+
+// Words that differ between the snapshot and live memory, per page.
+std::unordered_map<u32, PageMask> Diff(const Snapshot& s, const u8* base) {
+  std::unordered_map<u32, PageMask> out;
+  for (const auto& r : s.regions) {
+    for (size_t off = 0; off + 4096 <= r.data.size(); off += 4096) {
+      const u8* old = r.data.data() + off;
+      const u8* cur = base + r.addr + off;
+      if (std::memcmp(old, cur, 4096) == 0) continue;
+      PageMask m;
+      for (u32 w = 0; w < 1024; ++w)
+        if (std::memcmp(old + 4 * w, cur + 4 * w, 4) != 0) m.set(w);
+      out.emplace(static_cast<u32>(r.addr + off), m);
+    }
+  }
+  return out;
+}
+
+const char* Bucket(u32 a) {
+  if (a >= 0x82000000 && a < 0x82C00000) return "image";
+  if (a >= 0x82C00000 && a < 0x90000000) return "image-bss/data";
+  if (a >= 0xA0000000) return "physical";
+  if (a >= 0x40000000 && a < 0x80000000) return "virtual-heap";
+  return "other";
+}
+
+void MemoryCheck(PPCContext& ctx, u8* base, u32 game) {
+  const double t0 = Now();
+  Snapshot s0 = TakeSnapshot(base);
+  // Background: what other threads change while the main thread draws nothing.
+  WaitUntil(Now() + std::max(0.004, g_pacer.pass_avg) * 2);
+  auto background = Diff(s0, base);
+  for (auto& [page, mask] : background) {  // refresh those pages so s0 is current
+    (void)mask;
+    for (auto& r : s0.regions)
+      if (page >= r.addr && page + 4096 <= r.addr + r.data.size())
+        std::memcpy(r.data.data() + (page - r.addr), base + page, 4096);
+  }
+  const u32 rng0 = Rd32(base, kEngineRngState);
+  // Frame 1 (RNG restore off for this comparison: it must show whether drawing uses it).
+  const PPCContext saved = ctx;
+  t_render_only = true;
+  ctx.r3.u64 = game;
+  sub_823A6280(ctx, base);
+  ctx.r3.u64 = game;
+  sub_823A63B8(ctx, base);
+  ctx = saved;
+  const u32 rng1 = Rd32(base, kEngineRngState);
+  auto d1 = Diff(s0, base);
+  // Copy of the changed pages after frame 1.
+  std::unordered_map<u32, std::vector<u8>> s1;
+  for (auto& [page, mask] : d1) s1[page].assign(base + page, base + page + 4096);
+  ctx.r3.u64 = game;
+  sub_823A6280(ctx, base);
+  ctx.r3.u64 = game;
+  sub_823A63B8(ctx, base);
+  ctx = saved;
+  t_render_only = false;
+  const u32 rng2 = Rd32(base, kEngineRngState);
+  auto d2 = Diff(s0, base);
+  Wr32(base, kEngineRngState, rng0);
+
+  // Changing in both frames: s0 != s1 && s1 != s2, or s0 == s1 && s2 != s1 (changed by frame 2 only).
+  struct Run {
+    u32 addr, words;
+    u32 v0, v1, v2;
+  };
+  std::vector<Run> runs;
+  std::map<std::string, std::pair<u64, u64>> per_bucket;  // changing words, idempotent words
+  std::vector<u32> pages;
+  for (auto& [page, mask] : d2) pages.push_back(page);
+  for (auto& [page, mask] : d1)
+    if (!d2.count(page)) pages.push_back(page);
+  std::sort(pages.begin(), pages.end());
+  pages.erase(std::unique(pages.begin(), pages.end()), pages.end());
+  auto old_word = [&](u32 a) -> u32 {
+    for (auto& r : s0.regions)
+      if (a >= r.addr && a + 4 <= r.addr + r.data.size()) {
+        u32 v;
+        std::memcpy(&v, r.data.data() + (a - r.addr), 4);
+        return _byteswap_ulong(v);
+      }
+    return 0;
+  };
+  for (u32 page : pages) {
+    const PageMask bg = background.count(page) ? background[page] : PageMask{};
+    const PageMask m1 = d1.count(page) ? d1[page] : PageMask{};
+    const auto it1 = s1.find(page);
+    for (u32 w = 0; w < 1024; ++w) {
+      if (bg.test(w)) continue;
+      const u32 a = page + 4 * w;
+      const u32 v2 = Rd32(base, a);
+      const u32 v0 = old_word(a);
+      const u32 v1 = it1 != s1.end() ? _byteswap_ulong(*reinterpret_cast<const u32*>(it1->second.data() + 4 * w))
+                                     : v0;
+      const bool changing = (m1.test(w) && v1 != v2) || (!m1.test(w) && v2 != v1);
+      if (!m1.test(w) && !changing) continue;
+      auto& pb = per_bucket[Bucket(a)];
+      if (!changing) {
+        ++pb.second;
+        continue;
+      }
+      ++pb.first;
+      if (!runs.empty() && a - (runs.back().addr + 4 * runs.back().words) <= 12) {
+        runs.back().words = (a - runs.back().addr) / 4 + 1;
+      } else {
+        runs.push_back({a, 1, v0, v1, v2});
+      }
+    }
+  }
+  REXLOG_INFO("gbmp-frame-check: snapshot {} MB in {} regions, background pages {}, {:.0f} ms; "
+              "RNG {:08X} -> {:08X} -> {:08X}",
+              s0.bytes >> 20, s0.regions.size(), background.size(), (Now() - t0) * 1000, rng0, rng1, rng2);
+  for (auto& [b, c] : per_bucket)
+    REXLOG_INFO("gbmp-frame-check: {:<15} changing words {}, rewritten unchanged {}", b, c.first, c.second);
+  int shown = 0;
+  for (const Run& r : runs) {
+    if (std::strcmp(Bucket(r.addr), "physical") == 0 && shown > 200) continue;
+    REXLOG_INFO("gbmp-frame-check: changing {:08X} +{:<5} {:<15} {:08X} -> {:08X} -> {:08X}", r.addr,
+                r.words * 4, Bucket(r.addr), r.v0, r.v1, r.v2);
+    if (++shown >= 400) break;
+  }
+  REXLOG_INFO("gbmp-frame-check: {} changing runs ({} shown)", runs.size(), shown);
+}
+
+// ---- statistics ----
+void NoteFlip() {
+  const double now = Now();
+  Stats& s = g_stats;
+  if (s.window_start == 0) s.window_start = now;
+  ++s.flips;
+  if (s.last_flip != 0) {
+    const double ft = now - s.last_flip;
+    s.frame_sum += ft;
+    s.frame_max = std::max(s.frame_max, ft);
+    ++s.frames;
+  }
+  s.last_flip = now;
+  const double el = now - s.window_start;
+  if (el < 1.0) return;
+  if (Settings().frame_log.Get()) {
+    REXLOG_INFO("gbmp-frame: draw {:.1f} fps ({} render-only), sim {:.2f} ticks/s, frame ms avg {:.2f} max {:.2f}, "
+                "render-only ms avg {:.2f}, tick late max {:.2f} ms, clock restarts {}, packets out {} "
+                "(from render-only frames {}), render_fps {}",
+                s.flips / el, s.render_only, s.ticks / el, s.frames ? s.frame_sum / s.frames * 1000 : 0,
+                s.frame_max * 1000, s.render_only ? s.pass_sum / s.render_only * 1000 : 0,
+                s.tick_late_max * 1000, s.restarts, g_out_packets.exchange(0),
+                g_out_packets_render_only.load(), Settings().render_fps.Get());
+  }
+  const u64 restarts = s.restarts;
+  s = Stats{};
+  s.window_start = now;
+  s.last_flip = now;
+  s.restarts = restarts;
+}
+
+// ---- the simulation clock: render-only frames until the next tick is due ----
+void Pace(PPCContext& ctx, u8* base, u32 game) {
+  Pacer& p = g_pacer;
+  double now = Now();
+  if (!p.started) {
+    p.started = true;
+    p.next_tick = now;
+    p.last_tick = now;
+  }
+  p.next_tick += kTickSeconds;
+  if (now > p.next_tick + kMaxTicksBehind * kTickSeconds) {
+    p.next_tick = now;  // far behind (loading, a hitch): start over instead of catching up
+    ++g_stats.restarts;
+  }
+  const int fps = Settings().render_fps.Get();
+  const double interval = fps > 0 ? 1.0 / fps : 0.0;
+  int k = 1;
+  for (;;) {
+    now = Now();
+    if (now >= p.next_tick) break;
+    double slot = p.last_tick + k * interval;
+    while (slot < now - interval * 0.5 && interval > 0) slot = p.last_tick + (++k) * interval;
+    if (interval <= 0 || slot < now) slot = now;
+    // A frame that would end after the tick is due is not started.
+    if (slot + p.pass_avg > p.next_tick) {
+      WaitUntil(p.next_tick);
+      break;
+    }
+    WaitUntil(slot);
+    ++k;
+    if (g_checks_left > 0 && slot >= g_next_check) {
+      --g_checks_left;
+      g_next_check = Now() + 5.0;
+      MemoryCheck(ctx, base, game);
+      continue;
+    }
+    RenderOnlyPass(ctx, base, game);
+  }
+  now = Now();
+  g_stats.tick_late_max = std::max(g_stats.tick_late_max, now - p.next_tick);
+  p.last_tick = now;
+  ++g_stats.ticks;
+}
+
+}  // namespace gbmp::frame
+
+using namespace gbmp::frame;
+
+// CGame::loop: flips after it returns are no longer the match loop's.
+REX_HOOK_RAW(sub_823AA9D8) {
+  __imp__sub_823AA9D8(ctx, base);
+  t_loop_mode = false;
+  g_pacer.started = false;
+}
+
+// CGame::computeTime (vtable +180): the simulation clock and the engine's fixed step.
+REX_HOOK_RAW(sub_823A10D8) {
+  if (!Decouple() || static_cast<u32>(ctx.lr) != kLoopComputeTimeReturn) {
+    t_loop_mode = false;
+    __imp__sub_823A10D8(ctx, base);
+    return;
+  }
+  if (g_checks_left < 0) {
+    g_checks_left = gbmp::Settings().decouple_check.Get();
+    g_next_check = Now() + 10.0;
+  }
+  t_loop_mode = true;
+  const u32 game = ctx.r3.u32;
+  const PPCContext entry = ctx;
+  Pace(ctx, base, game);
+  ctx = entry;
+  u8* fixed = base + game + kFixedStepFlagOffset;
+  const u8 old = *fixed;
+  *fixed = 1;
+  __imp__sub_823A10D8(ctx, base);
+  *fixed = old;
+}
+
+// Engine Flip: no vblank wait; flips outside the match loop keep the console's 30 Hz on a host clock.
+REX_HOOK_RAW(sub_826F17E0) {
+  if (!Decouple()) {
+    __imp__sub_826F17E0(ctx, base);
+    return;
+  }
+  if (!t_loop_mode) {
+    Pacer& p = g_pacer;
+    const double now = Now();
+    p.other_flip_target += kTickSeconds;
+    if (p.other_flip_target < now - kTickSeconds) p.other_flip_target = now;
+    WaitUntil(p.other_flip_target);
+  }
+  u8* skip = base + kFlipSkipVblankWait;
+  const u8 old = *skip;
+  *skip = 1;
+  __imp__sub_826F17E0(ctx, base);
+  *skip = old;
+  NoteFlip();
+}
