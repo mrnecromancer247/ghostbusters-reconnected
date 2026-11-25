@@ -1,2 +1,2 @@
-[1/2] Building CXX object CMakeFiles/gbmp_launcher_tests.dir/tests/profile_test.cpp.obj
-[2/2] Linking CXX executable gbmp_launcher_tests.exe
+[1/2] Building CXX object CMakeFiles/gbmp_launcher.dir/src/ui.cpp.obj
+[2/2] Linking CXX executable gbmp_launcher.exe
