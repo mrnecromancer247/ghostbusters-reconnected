@@ -1,0 +1,1038 @@
+// gbmp_launcher - the launcher window (see ui.h).
+
+#include "ui.h"
+
+#include "gfx.h"
+#include "i18n.h"
+
+#include <imgui.h>
+
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#include <stb_image.h>
+
+#include <algorithm>
+#include <cstring>
+#include <format>
+#include <fstream>
+
+namespace launcher {
+
+namespace {
+
+const ImVec4 kGood{0.45f, 0.85f, 0.45f, 1.0f};
+const ImVec4 kWarn{0.95f, 0.75f, 0.30f, 1.0f};
+const ImVec4 kBad{0.95f, 0.40f, 0.35f, 1.0f};
+const ImVec4 kDim{0.62f, 0.62f, 0.66f, 1.0f};
+
+void Copy(char* dst, size_t n, const std::string& s) {
+  std::snprintf(dst, n, "%s", s.c_str());
+}
+
+std::wstring Widen(const std::string& s) {
+  const int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
+  std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+  if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, w.data(), n);
+  return w;
+}
+
+std::string PathText(const fs::path& p) {
+  const auto u = p.u8string();
+  return std::string(u.begin(), u.end());
+}
+
+std::wstring Quote(const std::wstring& s) {
+  return L"\"" + s + L"\"";
+}
+
+std::string Money(int64_t v) {
+  std::string digits = std::to_string(v < 0 ? -v : v), out;
+  for (size_t i = 0; i < digits.size(); ++i) {
+    if (i && (digits.size() - i) % 3 == 0) out += ' ';
+    out += digits[i];
+  }
+  return (v < 0 ? "-$" : "$") + out;
+}
+
+void Help(const char* text) {
+  ImGui::SameLine();
+  ImGui::TextDisabled("(?)");
+  if (ImGui::BeginItemTooltip()) {
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 32);
+    ImGui::TextUnformatted(text);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+  }
+}
+
+void Section(const char* title) {
+  ImGui::Spacing();
+  ImGui::SeparatorText(title);
+}
+
+// "IP" or "IP:port" with a valid IPv4.
+bool ValidHost(const std::string& h) {
+  const auto colon = h.find(':');
+  const std::string ip = h.substr(0, colon);
+  int parts = 0, value = -1;
+  for (size_t i = 0; i <= ip.size(); ++i) {
+    if (i == ip.size() || ip[i] == '.') {
+      if (value < 0 || value > 255) return false;
+      ++parts;
+      value = -1;
+    } else if (ip[i] >= '0' && ip[i] <= '9') {
+      value = (value < 0 ? 0 : value * 10) + (ip[i] - '0');
+    } else {
+      return false;
+    }
+  }
+  if (parts != 4) return false;
+  if (colon == std::string::npos) return true;
+  const int port = std::atoi(h.c_str() + colon + 1);
+  return port > 0 && port < 65536 && h.find_first_not_of("0123456789", colon + 1) == std::string::npos;
+}
+
+std::string DefaultGamertag() {
+  wchar_t name[256] = {};
+  DWORD n = 256;
+  std::string tag;
+  if (GetEnvironmentVariableW(L"USERNAME", name, n))
+    for (const wchar_t* w = name; *w && tag.size() < 15; ++w)
+      if (*w > 32 && *w < 127) tag += static_cast<char>(*w);
+  return tag.empty() ? "GBPlayer" : tag;
+}
+
+// play_solo.bat / host_lan.bat / join_lan.bat of the package: "set XUID=0x..." and "set GAMERTAG=...".
+void ImportFromBatFiles(const fs::path& dir, Settings& s) {
+  for (const char* name : {"play_solo.bat", "host_lan.bat", "join_lan.bat"}) {
+    std::ifstream f(dir / name);
+    std::string line, xuid, tag;
+    while (std::getline(f, line)) {
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+      if (line.rfind("set XUID=", 0) == 0) xuid = line.substr(9);
+      if (line.rfind("set GAMERTAG=", 0) == 0) tag = line.substr(13);
+    }
+    uint64_t x = 0;
+    if (ParseXuid(xuid, x) && ValidGamertag(tag)) {
+      s.xuid = FormatXuid(x);
+      s.gamertag = tag;
+      return;
+    }
+  }
+}
+
+}  // namespace
+
+App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play)
+    : paths_(std::move(paths)), window_(window), initial_tab_(std::move(initial_tab)), play_at_start_(play) {
+  std::string error;
+  const bool existed = Load(paths_, s_, error);
+  if (!error.empty()) load_error_ = std::format("settings.toml: {} (defaults are used)", error);
+  // First run next to the .bat files of the package: keep their player profile.
+  if (!existed) ImportFromBatFiles(paths_.exe_dir, s_);
+  // One XUID per installation, generated the first time.
+  uint64_t xuid = 0;
+  if (!ParseXuid(s_.xuid, xuid)) s_.xuid = NewXuid();
+  if (!ValidGamertag(s_.gamertag)) s_.gamertag = DefaultGamertag();
+  LoadLanguage(paths_.exe_dir, s_.language);
+  if (!existed || !(s_ == saved_)) {
+    if (!Save(paths_, s_, error)) load_error_ = "cannot save settings.toml: " + error;
+  }
+  saved_ = s_;
+  Copy(gamertag_input_, sizeof(gamertag_input_), s_.gamertag);
+  Copy(xuid_input_, sizeof(xuid_input_), s_.xuid);
+  Copy(game_root_input_, sizeof(game_root_input_), s_.game_root);
+  Copy(user_root_input_, sizeof(user_root_input_), s_.user_root);
+  RefreshGpus();
+  RefreshMonitors();
+  RefreshNetwork();
+  running_count_ = RunningGameCount();
+  ReloadProfile();
+  game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
+  if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
+}
+
+App::~App() {
+  SaveIfChanged();
+  for (auto& [k, t] : icons_)
+    if (t) DestroyTexture(t);
+  if (game_process_) CloseHandle(game_process_);
+}
+
+void App::SaveIfChanged() {
+  if (s_ == saved_) return;
+  std::string error;
+  if (Save(paths_, s_, error))
+    saved_ = s_;
+  else
+    Status("Cannot save settings.toml: " + error, true);
+}
+
+void App::Status(std::string text, bool error) {
+  status_ = std::move(text);
+  status_error_ = error;
+}
+
+void App::RefreshGpus() {
+  d3d12_ = D3D12Adapters();
+  vulkan_error_.clear();
+  vulkan_ = VulkanAdapters(vulkan_error_);
+}
+
+void App::RefreshMonitors() {
+  monitors_.clear();
+  int n = 0;
+  if (SDL_DisplayID* ids = SDL_GetDisplays(&n)) {
+    for (int i = 0; i < n; ++i) {
+      const char* name = SDL_GetDisplayName(ids[i]);
+      monitors_.push_back(name ? name : std::format("Display {}", i + 1));
+    }
+    SDL_free(ids);
+  }
+}
+
+void App::RefreshNetwork() {
+  net_ = NetAdapters();
+}
+
+void App::ReloadProfile() {
+  profile_loaded_ = false;
+  profile_error_.clear();
+  if (GameRunning()) return;  // the game owns the files while it runs
+  uint64_t xuid = 0;
+  ParseXuid(s_.xuid, xuid);
+  profile_loaded_ = profile_.Load(Resolve(paths_, s_.user_root), paths_.exe_dir / "metadata", xuid, profile_error_);
+}
+
+ImTextureID App::Icon(const fs::path& png) {
+  const std::string key = PathText(png);
+  if (auto it = icons_.find(key); it != icons_.end()) return it->second;
+  ImTextureID tex = 0;
+  std::ifstream f(png, std::ios::binary);
+  std::vector<unsigned char> data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  int w = 0, h = 0, c = 0;
+  if (unsigned char* px = data.empty() ? nullptr
+                                       : stbi_load_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &c, 4)) {
+    tex = CreateTextureRGBA(px, w, h);
+    stbi_image_free(px);
+  }
+  icons_[key] = tex;
+  return tex;
+}
+
+// ---------------------------------------------------------------- frame
+
+bool App::Frame() {
+  PollGame();
+  {
+    std::lock_guard lock(dialog_mutex_);
+    if (dialog_result_) {
+      if (dialog_target_ == 1) Copy(game_root_input_, sizeof(game_root_input_), *dialog_result_);
+      if (dialog_target_ == 2) Copy(user_root_input_, sizeof(user_root_input_), *dialog_result_);
+      if (dialog_target_ == 1) {
+        s_.game_root = game_root_input_;
+        game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
+        if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
+      }
+      if (dialog_target_ == 2) {
+        s_.user_root = user_root_input_;
+        ReloadProfile();
+      }
+      dialog_result_.reset();
+    }
+  }
+
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImGui::SetNextWindowPos(vp->WorkPos);
+  ImGui::SetNextWindowSize(vp->WorkSize);
+  ImGui::Begin("##main", nullptr,
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                   ImGuiWindowFlags_NoBringToFrontOnFocus);
+
+  ImGui::TextUnformatted("Ghostbusters: The Video Game - Multiplayer");
+  ImGui::SameLine();
+  ImGui::TextColored(kDim, "  %s: %s  XUID %s", T("Gamertag"), s_.gamertag.c_str(), s_.xuid.c_str());
+  if (!load_error_.empty()) ImGui::TextColored(kWarn, "%s", load_error_.c_str());
+
+  const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.2f;
+  ImGui::BeginChild("##tabs", ImVec2(0, -bottom));
+  if (ImGui::BeginTabBar("##tabbar")) {
+    auto flags = [&](const char* id) {
+      return initial_tab_ == id ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+    };
+    if (ImGui::BeginTabItem(T("Graphics"), nullptr, flags("graphics"))) { TabGraphics(); ImGui::EndTabItem(); }
+    if (ImGui::BeginTabItem(T("Display"), nullptr, flags("display"))) { TabDisplay(); ImGui::EndTabItem(); }
+    if (ImGui::BeginTabItem(T("Network"), nullptr, flags("network"))) { TabNetwork(); ImGui::EndTabItem(); }
+    if (ImGui::BeginTabItem(T("Profile"), nullptr, flags("profile"))) { TabProfile(); ImGui::EndTabItem(); }
+    if (ImGui::BeginTabItem(T("Game"), nullptr, flags("game"))) { TabGame(); ImGui::EndTabItem(); }
+    if (ImGui::BeginTabItem(T("Input"), nullptr, flags("input"))) { TabInput(); ImGui::EndTabItem(); }
+    initial_tab_.clear();
+    ImGui::EndTabBar();
+  }
+  ImGui::EndChild();
+  BottomBar();
+  Popups();
+  ImGui::End();
+  if (play_at_start_) {
+    play_at_start_ = false;
+    if (game_check_.xex && ValidGamertag(s_.gamertag)) Play();
+  }
+
+  static uint64_t last_save = 0;
+  if (SDL_GetTicks() - last_save > 1000) {  // settings are saved as they change
+    last_save = SDL_GetTicks();
+    SaveIfChanged();
+  }
+  return !quit_;
+}
+
+// ---------------------------------------------------------------- Graphics
+
+void App::TabGraphics() {
+  Section(T("Rendering"));
+  ImGui::TextUnformatted(T("Render scale"));
+  const char* scales[] = {"x1 (720p)", "x2 (1440p)", "x3 (2160p)"};
+  for (int i = 1; i <= 3; ++i) {
+    ImGui::SameLine();
+    if (ImGui::RadioButton(scales[i - 1], s_.render_scale == i)) s_.render_scale = i;
+  }
+  Help(T("Internal resolution of the game (gpu.resolution_scale). The console renders 720p; x3 needs a fast GPU."));
+
+  ImGui::TextUnformatted(T("Graphics API"));
+  ImGui::SameLine();
+  if (ImGui::RadioButton("Direct3D 12", s_.api == "d3d12")) s_.api = "d3d12";
+  ImGui::SameLine();
+  if (ImGui::RadioButton("Vulkan", s_.api == "vulkan")) s_.api = "vulkan";
+  Help(T("Direct3D 12 is recommended: fewer shader-compile stalls (reports/smooth30.md)."));
+
+  const auto& list = s_.api == "vulkan" ? vulkan_ : d3d12_;
+  const int index = ResolveAdapter(list, s_.adapter_name, s_.adapter_luid);
+  std::string current = s_.adapter_name.empty() ? T("Automatic (first hardware adapter)") : s_.adapter_name;
+  if (!s_.adapter_name.empty() && index < 0) current += std::string("  [") + T("not found, automatic") + "]";
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 26);
+  if (ImGui::BeginCombo(T("Video adapter"), current.c_str())) {
+    if (ImGui::Selectable(T("Automatic (first hardware adapter)"), s_.adapter_name.empty())) {
+      s_.adapter_name.clear();
+      s_.adapter_luid = 0;
+    }
+    for (const auto& a : list) {
+      std::string label = a.name;
+      if (a.vram_mb) label += std::format("  ({} MB)", a.vram_mb);
+      if (a.software) label += std::string("  [") + T("software") + "]";
+      if (ImGui::Selectable(label.c_str(), a.index == index)) {
+        s_.adapter_name = a.name;
+        s_.adapter_luid = a.luid;
+      }
+    }
+    ImGui::EndCombo();
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(T("Refresh##gpu"))) RefreshGpus();
+  if (s_.api == "vulkan" && !vulkan_error_.empty()) ImGui::TextColored(kBad, "Vulkan: %s", vulkan_error_.c_str());
+  ImGui::TextColored(kDim, "%s", index >= 0 ? std::format("{} {} = {}", T("Passed to the game as"),
+                                                          s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter",
+                                                          index).c_str()
+                                            : T("The game picks the first hardware adapter."));
+  ImGui::TextColored(kDim, "%s", T("The adapter is remembered by name and LUID, so a reordered adapter list keeps the choice."));
+
+  Section(T("Image"));
+  ImGui::Checkbox("FXAA", &s_.fxaa);
+  Help(T("Anti-aliasing applied to the final image (gpu.xenos.swap_post_effect = fxaa)."));
+  ImGui::Checkbox("VSync", &s_.vsync);
+  Help(T("Keep on. With VSync off the SDK runs the console vblank at 1 kHz and the whole game speeds up."));
+  if (!s_.vsync) ImGui::TextColored(kBad, "%s", T("VSync off makes the game run too fast. Keep it on."));
+}
+
+// ---------------------------------------------------------------- Display
+
+void App::TabDisplay() {
+  Section(T("Window"));
+  if (ImGui::RadioButton(T("Windowed"), !s_.fullscreen)) s_.fullscreen = false;
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("Fullscreen"), s_.fullscreen)) s_.fullscreen = true;
+  ImGui::TextColored(kDim, "%s", T("F11 or Alt+Enter switches in the game."));
+
+  const std::pair<int, int> sizes[] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+  const std::string current = std::format("{} x {}", s_.window_width, s_.window_height);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12);
+  if (ImGui::BeginCombo(T("Window size"), current.c_str())) {
+    for (auto [w, h] : sizes)
+      if (ImGui::Selectable(std::format("{} x {}", w, h).c_str(), s_.window_width == w && s_.window_height == h)) {
+        s_.window_width = w;
+        s_.window_height = h;
+      }
+    ImGui::EndCombo();
+  }
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6);
+  ImGui::InputInt("##w", &s_.window_width, 0);
+  ImGui::SameLine();
+  ImGui::TextUnformatted("x");
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6);
+  ImGui::InputInt(T("custom##h"), &s_.window_height, 0);
+  s_.window_width = std::clamp(s_.window_width, 640, 16384);
+  s_.window_height = std::clamp(s_.window_height, 360, 16384);
+
+  int monitor = -1;
+  for (size_t i = 0; i < monitors_.size(); ++i)
+    if (monitors_[i] == s_.monitor_name) monitor = static_cast<int>(i);
+  std::string label = s_.monitor_name.empty() ? T("Primary display") : s_.monitor_name;
+  if (!s_.monitor_name.empty() && monitor < 0) label += std::string("  [") + T("not connected") + "]";
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 20);
+  if (ImGui::BeginCombo(T("Monitor"), label.c_str())) {
+    if (ImGui::Selectable(T("Primary display"), s_.monitor_name.empty())) s_.monitor_name.clear();
+    for (size_t i = 0; i < monitors_.size(); ++i)
+      if (ImGui::Selectable(std::format("{}: {}", i + 1, monitors_[i]).c_str(), static_cast<int>(i) == monitor))
+        s_.monitor_name = monitors_[i];
+    ImGui::EndCombo();
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(T("Refresh##mon"))) RefreshMonitors();
+
+  Section(T("Picture"));
+  ImGui::Checkbox(T("16:9 letterbox"), &s_.letterbox);
+  Help(T("Keep the game's 16:9 picture with black bars on other window shapes (gpu.xenos.present_letterbox). Off stretches it."));
+}
+
+// ---------------------------------------------------------------- Network
+
+void App::TabNetwork() {
+  ImGui::PushTextWrapPos(0);
+  ImGui::TextUnformatted(T("Playing together needs no settings here. In the game: Create Match to host, or search for a "
+                           "match to join. The search asks every network of this PC at once - LAN, Wi-Fi, Radmin VPN, "
+                           "Hamachi, ZeroTier - and the host answers each player with its address on that network."));
+  ImGui::PopTextWrapPos();
+
+  Section(T("Host addresses to ask directly"));
+  ImGui::PushTextWrapPos(0);
+  ImGui::TextColored(kDim, "%s", T("Only for networks without broadcast (Tailscale) or when a host is not found: the "
+                                   "search also asks these addresses. Format IP or IP:port (default port = directory port)."));
+  ImGui::PopTextWrapPos();
+  int remove = -1;
+  for (size_t i = 0; i < s_.hosts.size(); ++i) {
+    ImGui::PushID(static_cast<int>(i));
+    ImGui::BulletText("%s", s_.hosts[i].c_str());
+    ImGui::SameLine();
+    if (ImGui::SmallButton(T("Remove"))) remove = static_cast<int>(i);
+    ImGui::PopID();
+  }
+  if (remove >= 0) s_.hosts.erase(s_.hosts.begin() + remove);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
+  const bool enter = ImGui::InputTextWithHint("##host", "100.101.102.103", host_input_, sizeof(host_input_),
+                                              ImGuiInputTextFlags_EnterReturnsTrue);
+  ImGui::SameLine();
+  const std::string host = host_input_;
+  ImGui::BeginDisabled(!ValidHost(host));
+  if ((ImGui::Button(T("Add")) || enter) && ValidHost(host)) {
+    if (std::find(s_.hosts.begin(), s_.hosts.end(), host) == s_.hosts.end()) s_.hosts.push_back(host);
+    host_input_[0] = 0;
+  }
+  ImGui::EndDisabled();
+  if (!host.empty() && !ValidHost(host)) ImGui::TextColored(kWarn, "%s", T("Not an IPv4 address (IP or IP:port)."));
+
+  Section(T("This PC's addresses"));
+  ImGui::TextColored(kDim, "%s", T("Give a player one of these if the search does not find your match."));
+  if (ImGui::BeginTable("##addr", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
+    ImGui::TableSetupColumn(T("Network"), ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableSetupColumn(T("Address"));
+    ImGui::TableSetupColumn(T("Search"));
+    ImGui::TableSetupColumn(T("Windows profile"));
+    ImGui::TableSetupColumn("");
+    ImGui::TableHeadersRow();
+    for (size_t i = 0; i < net_.size(); ++i) {
+      const NetAdapter& a = net_[i];
+      ImGui::PushID(static_cast<int>(i));
+      ImGui::TableNextRow();
+      ImGui::TableNextColumn();
+      ImGui::TextUnformatted(a.name.c_str());
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", a.description.c_str());
+      ImGui::TableNextColumn();
+      const std::string ip = IpToString(a.ip);
+      ImGui::Text("%s/%u", ip.c_str(), a.prefix);
+      ImGui::TableNextColumn();
+      if (a.broadcast)
+        ImGui::TextColored(kGood, "%s", T("broadcast"));
+      else
+        ImGui::TextColored(kWarn, "%s", T("address only"));
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", a.broadcast ? std::format("{} {}", T("Searches go to"), IpToString(a.broadcast)).c_str()
+                                            : T("No broadcast on this network: players add this PC's address above."));
+      ImGui::TableNextColumn();
+      ImGui::TextColored(a.category == NetCategory::kPublic ? kWarn : kDim, "%s", T(CategoryName(a.category)));
+      if (a.category == NetCategory::kPublic) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton(T("Make Private..."))) confirm_private_ = a;
+      }
+      ImGui::TableNextColumn();
+      if (ImGui::SmallButton(T("Copy"))) {
+        SDL_SetClipboardText(ip.c_str());
+        Status(std::format("{} {} ({})", T("Copied"), ip, a.name));
+      }
+      ImGui::PopID();
+    }
+    ImGui::EndTable();
+  }
+  if (ImGui::Button(T("Refresh##net"))) {
+    RefreshNetwork();
+    firewall_.reset();
+  }
+  ImGui::PushTextWrapPos(0);
+  ImGui::TextColored(kDim, "%s", T("Windows treats Public networks more strictly: VPN adapters (Radmin, Hamachi) are often "
+                                   "Public. The firewall rule below covers Public too; Private is only needed if other "
+                                   "programs block on it."));
+  ImGui::PopTextWrapPos();
+
+  Section(T("Windows Firewall"));
+  const fs::path exe = paths_.exe_dir / "gbmp.exe";
+  if (!firewall_) {
+    if (ImGui::Button(T("Check firewall"))) firewall_ = CheckFirewall(exe, s_.port, s_.dir_port);
+  } else if (!firewall_->read_ok) {
+    ImGui::TextColored(kWarn, "%s", firewall_->error.c_str());
+  } else {
+    const char* names[3] = {"Domain", "Private", "Public"};
+    bool all = true;
+    for (int i = 0; i < 3; ++i) {
+      const bool ok = !firewall_->enabled[i] || firewall_->allowed[i];
+      all &= ok;
+      ImGui::TextColored(ok ? kGood : kBad, "%s: %s", T(names[i]),
+                         !firewall_->enabled[i] ? T("firewall off")
+                                                : (firewall_->allowed[i] ? T("UDP to gbmp allowed") : T("incoming UDP blocked")));
+    }
+    if (!firewall_->rules.empty()) {
+      std::string r;
+      for (const auto& n : firewall_->rules) r += (r.empty() ? "" : ", ") + n;
+      ImGui::TextColored(kDim, "%s: %s", T("Rules"), r.c_str());
+    }
+    if (!all) {
+      ImGui::TextColored(kWarn, "%s", T("Other players cannot reach this PC's match on the blocked profiles."));
+      if (ImGui::Button(T("Allow gbmp.exe through the firewall..."))) confirm_firewall_ = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Check again"))) firewall_ = CheckFirewall(exe, s_.port, s_.dir_port);
+  }
+
+  if (ImGui::CollapsingHeader(T("Ports and instances"))) {
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7);
+    ImGui::InputInt(T("Game port (UDP)"), &s_.port, 0);
+    Help(T("gbmp.port: the game's own traffic. Default 1000."));
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7);
+    ImGui::InputInt(T("Directory port (UDP)"), &s_.dir_port, 0);
+    Help(T("gbmp.dir_port: match search and announcements. Default 3100. All players must use the same ports."));
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7);
+    ImGui::SliderInt(T("Instance on this PC"), &s_.instance, 0, 7);
+    Help(T("For several copies of the game on one PC: each adds 10 x instance to both ports. Normally 0."));
+    s_.port = std::clamp(s_.port, 1, 65000);
+    s_.dir_port = std::clamp(s_.dir_port, 1, 65000);
+  }
+}
+
+// ---------------------------------------------------------------- Profile
+
+void App::TabProfile() {
+  const bool running = GameRunning();
+  if (running)
+    ImGui::TextColored(kWarn, "%s", T("The game is running: the profile is read and changed only while it is closed."));
+  ImGui::BeginDisabled(running);
+
+  Section(T("Player"));
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12);
+  if (ImGui::InputText(T("Gamertag"), gamertag_input_, sizeof(gamertag_input_))) {
+    if (ValidGamertag(gamertag_input_)) s_.gamertag = gamertag_input_;
+  }
+  if (!ValidGamertag(gamertag_input_)) ImGui::TextColored(kBad, "%s", T("1 to 15 Latin letters, digits or symbols."));
+
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12);
+  ImGui::InputText("XUID", xuid_input_, sizeof(xuid_input_), ImGuiInputTextFlags_CharsHexadecimal);
+  uint64_t typed = 0, cur = 0;
+  ParseXuid(s_.xuid, cur);
+  const bool typed_ok = ParseXuid(xuid_input_, typed) || ParseXuid(std::string("0x") + xuid_input_, typed);
+  ImGui::SameLine();
+  ImGui::BeginDisabled(!typed_ok || typed == cur);
+  if (ImGui::Button(T("Use this XUID"))) pending_xuid_ = FormatXuid(typed);
+  ImGui::EndDisabled();
+  ImGui::SameLine();
+  if (ImGui::Button(T("Generate new XUID"))) pending_xuid_ = NewXuid();
+  Help(T("Online-format player id (0x0009...). Every player in a match needs a different one; it is created once per "
+         "installation. Statistics are stored per XUID."));
+  if (!typed_ok) ImGui::TextColored(kWarn, "%s", T("An online XUID is 16 hex digits starting with 0009."));
+
+  if (!profile_loaded_) {
+    if (!running) ImGui::TextColored(kBad, "%s", profile_error_.c_str());
+    ImGui::EndDisabled();
+    if (!running && ImGui::Button(T("Reload"))) ReloadProfile();
+    return;
+  }
+
+  Section(T("Ghostbusting career (Ranked)"));
+  const int64_t money = profile_.Value(kStatMoney);
+  const int rank = std::clamp(static_cast<int>(profile_.Value(kStatRank)), 0, 19);
+  ImGui::Text("%s: %s", T("Money"), Money(money).c_str());
+  ImGui::SameLine();
+  ImGui::TextColored(kDim, "  (player_money)");
+  ImGui::Text("%s: %d - %s", T("Rank"), rank + 1, T(kRanks[rank].name));
+  const int by_money = RankForMoney(money);
+  if (by_money != rank)
+    ImGui::TextColored(kDim, "%s %d - %s", T("At the end of the next job the game sets rank"), by_money + 1,
+                       T(kRanks[by_money].name));
+  if (by_money < 19) {
+    const int64_t lo = kRanks[by_money].money, hi = kRanks[by_money + 1].money;
+    ImGui::ProgressBar(static_cast<float>(money - lo) / static_cast<float>(hi - lo), ImVec2(ImGui::GetFontSize() * 20, 0),
+                       std::format("{} {} {}", T("next"), Money(hi), T(kRanks[by_money + 1].name)).c_str());
+  }
+  ImGui::Text("%s: %lld", T("Ghosts trapped"), static_cast<long long>(profile_.Value(kStatGhostsTrapped)));
+  ImGui::TextColored(kDim, "%s", T("Campaign money exists only during a campaign; the game keeps career money."));
+
+  Section(T("Achievements"));
+  int unlocked = 0, score = 0;
+  for (const auto& a : profile_.Achievements())
+    if (a.unlocked) {
+      ++unlocked;
+      score += a.gamerscore;
+    }
+  ImGui::Text("%d / %zu  (%d G)", unlocked, profile_.Achievements().size(), score);
+  const float icon = ImGui::GetFontSize() * 2.6f;
+  if (ImGui::BeginTable("##ach", 2, ImGuiTableFlags_SizingStretchSame)) {
+    for (const auto& a : profile_.Achievements()) {
+      ImGui::TableNextColumn();
+      if (ImTextureID t = Icon(a.icon)) {
+        ImGui::ImageWithBg(ImTextureRef(t), ImVec2(icon, icon), ImVec2(0, 0), ImVec2(1, 1),
+                           ImVec4(0, 0, 0, 0), a.unlocked ? ImVec4(1, 1, 1, 1) : ImVec4(0.45f, 0.45f, 0.45f, 0.5f));
+      } else {
+        ImGui::Dummy(ImVec2(icon, icon));
+      }
+      ImGui::SameLine();
+      ImGui::BeginGroup();
+      ImGui::TextColored(a.unlocked ? kGood : kDim, "%s  %dG", a.label.c_str(), a.gamerscore);
+      ImGui::PushTextWrapPos(0);
+      ImGui::TextColored(kDim, "%s", a.description.c_str());
+      ImGui::PopTextWrapPos();
+      ImGui::EndGroup();
+    }
+    ImGui::EndTable();
+  }
+
+  Section(T("Most Wanted ghosts"));
+  ImGui::Text("%s: %d / 20", T("Captured"), profile_.MostWantedCount());
+  if (ImGui::BeginTable("##mw", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
+    const char* chains[5] = {"Library", "Times Square", "Museum", "Cemetery", "Slimers"};
+    for (const char* c : chains) ImGui::TableSetupColumn(T(c));
+    ImGui::TableHeadersRow();
+    for (int row = 0; row < 4; ++row) {
+      ImGui::TableNextRow();
+      for (int col = 0; col < 5; ++col) {
+        ImGui::TableNextColumn();
+        const int i = col * 4 + row;
+        const bool got = profile_.MostWantedCaptured(i);
+        ImGui::TextColored(got ? kGood : kDim, "%s %s", got ? "[x]" : "[ ]", kMostWanted[i].name);
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("%s %d: %s", T("bit"), i, i < 18 ? "mostwanted_ghost_captured" : "mostwanted_ghost_captured2");
+      }
+    }
+    ImGui::EndTable();
+  }
+  ImGui::TextColored(kDim, "%s", T("Each chain unlocks in order, left to right, top to bottom."));
+
+  Section(T("Reset"));
+  ImGui::TextColored(kDim, "%s", T("A backup of the statistics and achievements is written to user_data\\backups first."));
+  if (ImGui::Button(T("Most Wanted"))) confirm_reset_ = ResetKind::kMostWanted;
+  ImGui::SameLine();
+  if (ImGui::Button(T("Money and rank"))) confirm_reset_ = ResetKind::kMoneyRank;
+  ImGui::SameLine();
+  if (ImGui::Button(T("All statistics"))) confirm_reset_ = ResetKind::kStatistics;
+  ImGui::SameLine();
+  if (ImGui::Button(T("Achievements"))) confirm_reset_ = ResetKind::kAchievements;
+  ImGui::SameLine();
+  if (ImGui::Button(T("Everything"))) confirm_reset_ = ResetKind::kAll;
+  ImGui::EndDisabled();
+  if (ImGui::Button(T("Open backups folder"))) OpenFolder(paths_.backups);
+  ImGui::SameLine();
+  if (ImGui::Button(T("Reload"))) ReloadProfile();
+  ImGui::TextColored(kDim, "%s: %s", T("Statistics file"), PathText(profile_.StatsFile()).c_str());
+}
+
+// ---------------------------------------------------------------- Game
+
+void App::TabGame() {
+  Section(T("Game files"));
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 26);
+  if (ImGui::InputText(T("Game folder"), game_root_input_, sizeof(game_root_input_),
+                       ImGuiInputTextFlags_EnterReturnsTrue) ||
+      ImGui::IsItemDeactivatedAfterEdit()) {
+    s_.game_root = game_root_input_;
+    game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
+    if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(T("Browse...##game"))) {
+    dialog_target_ = 1;
+    SDL_ShowOpenFolderDialog(
+        [](void* self, const char* const* files, int) {
+          if (!files || !files[0]) return;
+          auto* app = static_cast<App*>(self);
+          std::lock_guard lock(app->dialog_mutex_);
+          app->dialog_result_ = files[0];
+        },
+        this, window_, nullptr, false);
+  }
+  ImGui::TextColored(kDim, "%s %s", T("Resolved:"), PathText(Resolve(paths_, s_.game_root)).c_str());
+
+  const GameCheck& c = game_check_;
+  if (!c.folder) {
+    ImGui::TextColored(kBad, "%s", T("Folder not found."));
+  } else {
+    ImGui::TextColored(c.xex ? kGood : kBad, "default.xex: %s",
+                       c.xex ? std::format("{:.1f} MB", c.xex_size / 1048576.0).c_str() : T("missing"));
+    if (c.xex) {
+      const std::string h = hasher_.Result();
+      if (hasher_.Running() || h.empty())
+        ImGui::TextColored(kDim, "SHA-256: %s", T("computing..."));
+      else if (h == kXexTu2Sha256)
+        ImGui::TextColored(kGood, "SHA-256: %s (%s)", T("multiplayer build with Title Update 2"), h.substr(0, 16).c_str());
+      else if (h.starts_with("error"))
+        ImGui::TextColored(kBad, "%s", h.c_str());
+      else
+        ImGui::TextColored(kWarn, "SHA-256: %s... %s", h.substr(0, 16).c_str(),
+                           T("is not the decrypted TU2 multiplayer xex (tools/applyxexp.py); the game may not work."));
+    }
+    ImGui::TextColored(c.missing.empty() ? kGood : kBad, "%s: %d / %d", T("Archives"), c.assets_found, c.assets_total);
+    for (const auto& m : c.missing) ImGui::BulletText("%s %s", T("missing"), m.c_str());
+  }
+  if (ImGui::Button(T("Check again"))) {
+    game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
+    if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
+  }
+
+  Section(T("Player data"));
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 26);
+  if (ImGui::InputText(T("User folder"), user_root_input_, sizeof(user_root_input_),
+                       ImGuiInputTextFlags_EnterReturnsTrue) ||
+      ImGui::IsItemDeactivatedAfterEdit()) {
+    s_.user_root = user_root_input_;
+    ReloadProfile();
+  }
+  Help(T("app.user_root: statistics, achievements and the game's profile. The .bat files of the package use the same "
+         "folder 'user'."));
+  ImGui::SameLine();
+  if (ImGui::Button(T("Browse...##user"))) {
+    dialog_target_ = 2;
+    SDL_ShowOpenFolderDialog(
+        [](void* self, const char* const* files, int) {
+          if (!files || !files[0]) return;
+          auto* app = static_cast<App*>(self);
+          std::lock_guard lock(app->dialog_mutex_);
+          app->dialog_result_ = files[0];
+        },
+        this, window_, nullptr, false);
+  }
+
+  Section(T("Launcher"));
+  ImGui::TextUnformatted(T("After Play"));
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("minimize the launcher"), s_.after_play == "minimize")) s_.after_play = "minimize";
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("close it"), s_.after_play == "close")) s_.after_play = "close";
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("keep it open"), s_.after_play == "keep")) s_.after_play = "keep";
+
+  const auto langs = AvailableLanguages(paths_.exe_dir);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8);
+  if (ImGui::BeginCombo(T("Language"), s_.language.c_str())) {
+    for (const auto& l : langs)
+      if (ImGui::Selectable(l.c_str(), l == s_.language)) {
+        s_.language = l;
+        LoadLanguage(paths_.exe_dir, l);
+      }
+    ImGui::EndCombo();
+  }
+  Help(T("Translations are lang\\<code>.toml files next to the launcher."));
+  ImGui::TextColored(kDim, "%s %s", T("Settings:"), PathText(paths_.settings).c_str());
+}
+
+// ---------------------------------------------------------------- Input
+
+void App::TabInput() {
+  Section(T("Controller"));
+  ImGui::Checkbox(T("Input only while the game window has focus"), &s_.focus_input);
+  Help(T("gbmp.focus_input: with two copies of the game on one PC each reacts only while its window is active."));
+  float l = static_cast<float>(s_.left_deadzone * 100), r = static_cast<float>(s_.right_deadzone * 100);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16);
+  if (ImGui::SliderFloat(T("Left stick deadzone"), &l, 0, 50, "%.0f %%")) s_.left_deadzone = l / 100.0;
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16);
+  if (ImGui::SliderFloat(T("Right stick deadzone"), &r, 0, 50, "%.0f %%")) s_.right_deadzone = r / 100.0;
+  ImGui::TextColored(kDim, "%s", T("0 % = the game's own deadzone only (hid.left_stick_deadzone / right_stick_deadzone)."));
+}
+
+// ---------------------------------------------------------------- bottom bar, launching
+
+void App::BottomBar() {
+  ImGui::Separator();
+  const bool can_play = game_check_.xex && ValidGamertag(s_.gamertag);
+  ImGui::BeginDisabled(!can_play);
+  ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.50f, 0.25f, 1));
+  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.62f, 0.30f, 1));
+  if (ImGui::Button(T("Play"), ImVec2(ImGui::GetFontSize() * 8, ImGui::GetFrameHeight() * 1.3f))) Play();
+  ImGui::PopStyleColor(2);
+  ImGui::EndDisabled();
+  ImGui::SameLine();
+  if (ImGui::Button(T("Open logs folder"))) OpenFolder(paths_.logs);
+  ImGui::SameLine();
+  if (GameRunning()) ImGui::TextColored(kWarn, "%s (%d)", T("Game running"), running_count_);
+  else if (!can_play) ImGui::TextColored(kBad, "%s", T("Check the Game tab: default.xex not found."));
+  ImGui::SameLine();
+  if (!status_.empty()) ImGui::TextColored(status_error_ ? kBad : kDim, "%s", status_.c_str());
+}
+
+std::wstring App::CommandLine(std::string& summary) {
+  const auto& list = s_.api == "vulkan" ? vulkan_ : d3d12_;
+  const int adapter = ResolveAdapter(list, s_.adapter_name, s_.adapter_luid);
+  int monitor = 0;  // ui.monitor: 1-based SDL display index, 0 = default
+  for (size_t i = 0; i < monitors_.size(); ++i)
+    if (monitors_[i] == s_.monitor_name) monitor = static_cast<int>(i) + 1;
+  std::string join;
+  for (const auto& h : s_.hosts) join += (join.empty() ? "" : ",") + h;
+
+  std::vector<std::pair<std::string, std::string>> a = {
+      {"title.game_root", PathText(Resolve(paths_, s_.game_root))},
+      {"title.metadata_root", PathText(paths_.exe_dir / "metadata")},
+      {"app.user_root", PathText(Resolve(paths_, s_.user_root))},
+      {"log.file_name", PathText(paths_.logs / "gbmp.log")},
+      {"kernel.headless", "true"},
+      {"gbmp.xuid", s_.xuid},
+      {"gbmp.gamertag", s_.gamertag},
+      {"gbmp.net_mode", "auto"},
+      {"gbmp.instance", std::to_string(s_.instance)},
+      {"gbmp.port", std::to_string(s_.port)},
+      {"gbmp.dir_port", std::to_string(s_.dir_port)},
+      {"gbmp.join", join},
+      {"gbmp.focus_input", s_.focus_input ? "true" : "false"},
+      {"gpu.driver", s_.api},
+      {s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter", std::to_string(adapter)},
+      {"gpu.resolution_scale_x", std::to_string(s_.render_scale)},
+      {"gpu.resolution_scale_y", std::to_string(s_.render_scale)},
+      {"gpu.xenos.swap_post_effect", s_.fxaa ? "fxaa" : "none"},
+      {"gpu.vsync", s_.vsync ? "true" : "false"},
+      {"gpu.xenos.present_letterbox", s_.letterbox ? "true" : "false"},
+      {"ui.fullscreen", s_.fullscreen ? "true" : "false"},
+      {"ui.window_width", std::to_string(s_.window_width)},
+      {"ui.window_height", std::to_string(s_.window_height)},
+      {"ui.monitor", std::to_string(monitor)},
+      {"hid.left_stick_deadzone", std::format("{:.2f}", s_.left_deadzone)},
+      {"hid.right_stick_deadzone", std::format("{:.2f}", s_.right_deadzone)},
+  };
+  std::wstring cmd = Quote((paths_.exe_dir / "gbmp.exe").wstring());
+  for (const auto& [k, v] : a) {
+    cmd += L" " + Quote(Widen("--" + k + "=" + v));
+    summary += std::format("--{}={}\n", k, v);
+  }
+  return cmd;
+}
+
+void App::Play() {
+  if (!ValidGamertag(s_.gamertag)) return Status(T("Set a valid gamertag on the Profile tab."), true);
+  SaveIfChanged();
+  std::error_code ec;
+  fs::create_directories(paths_.logs, ec);
+  std::string summary;
+  std::wstring cmd = CommandLine(summary);
+  std::ofstream(paths_.logs / "last_launch.txt") << summary;
+
+  SetEnvironmentVariableW(L"GBMP_TRACE", L"0");  // quiet log, as the .bat files do
+  STARTUPINFOW si{sizeof(si)};
+  PROCESS_INFORMATION pi{};
+  if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, paths_.exe_dir.wstring().c_str(), &si,
+                      &pi)) {
+    return Status(std::format("{} (error {})", T("Cannot start gbmp.exe"), GetLastError()), true);
+  }
+  CloseHandle(pi.hThread);
+  if (game_process_) CloseHandle(game_process_);
+  game_process_ = pi.hProcess;
+  running_count_ = std::max(running_count_, 1);
+  profile_loaded_ = false;
+  Status(T("Game started."));
+  if (s_.after_play == "close") {
+    quit_ = true;
+  } else if (s_.after_play == "minimize") {
+    SDL_MinimizeWindow(window_);
+    minimized_for_game_ = true;
+  }
+}
+
+void App::PollGame() {
+  const uint64_t now = SDL_GetTicks();
+  if (game_process_ && WaitForSingleObject(game_process_, 0) == WAIT_OBJECT_0) {
+    DWORD code = 0;
+    GetExitCodeProcess(game_process_, &code);
+    CloseHandle(game_process_);
+    game_process_ = nullptr;
+    Status(std::format("{} {}", T("Game closed, exit code"), code));
+    if (minimized_for_game_) {
+      SDL_RestoreWindow(window_);
+      SDL_RaiseWindow(window_);
+      minimized_for_game_ = false;
+    }
+    last_poll_ms_ = 0;
+  }
+  if (now - last_poll_ms_ < 1000) return;
+  last_poll_ms_ = now;
+  const int before = running_count_;
+  running_count_ = RunningGameCount();
+  if (before && !running_count_) ReloadProfile();
+}
+
+// ---------------------------------------------------------------- popups
+
+void App::Popups() {
+  const fs::path user_root = Resolve(paths_, s_.user_root);
+  auto center = [] {
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30, 0));
+  };
+
+  if (confirm_reset_) ImGui::OpenPopup("##reset");
+  center();
+  if (ImGui::BeginPopupModal("##reset", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
+    const ResetKind kind = confirm_reset_.value_or(ResetKind::kAll);
+    const char* what = kind == ResetKind::kAll            ? T("all statistics and achievements")
+                       : kind == ResetKind::kStatistics   ? T("all statistics (money, rank, Most Wanted, records)")
+                       : kind == ResetKind::kAchievements ? T("all achievements")
+                       : kind == ResetKind::kMostWanted   ? T("the captured Most Wanted ghosts")
+                                                          : T("money and hunter rank");
+    ImGui::PushTextWrapPos(0);
+    ImGui::Text("%s %s?", T("Reset"), what);
+    ImGui::TextColored(kDim, "%s", T("A backup is made in user_data\\backups first."));
+    ImGui::PopTextWrapPos();
+    if (ImGui::Button(T("Reset"))) {
+      std::string error;
+      fs::path backup;
+      uint64_t xuid = 0;
+      ParseXuid(s_.xuid, xuid);
+      if (GameRunning())
+        Status(T("Close the game first."), true);
+      else if (!launcher::Backup(user_root, paths_.backups, ResetName(kind), backup, error))
+        Status(std::format("{}: {}", T("Backup failed, nothing reset"), error), true);
+      else if (!Reset(user_root, xuid, kind, error))
+        Status(std::format("{}: {}", T("Reset failed"), error), true);
+      else
+        Status(std::format("{} {}", T("Done. Backup:"), PathText(backup)));
+      ReloadProfile();
+      confirm_reset_.reset();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"))) {
+      confirm_reset_.reset();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
+
+  if (!pending_xuid_.empty()) ImGui::OpenPopup("##xuid");
+  center();
+  if (ImGui::BeginPopupModal("##xuid", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
+    uint64_t old_x = 0, new_x = 0;
+    ParseXuid(s_.xuid, old_x);
+    ParseXuid(pending_xuid_, new_x);
+    const bool has_stats = fs::exists(StatsPath(user_root, old_x));
+    ImGui::Text("%s %s -> %s", T("Change XUID"), s_.xuid.c_str(), pending_xuid_.c_str());
+    ImGui::PushTextWrapPos(0);
+    if (has_stats)
+      ImGui::TextUnformatted(T("Move the statistics (money, rank, Most Wanted) of the old XUID to the new one? "
+                               "Achievements are kept either way."));
+    else
+      ImGui::TextColored(kDim, "%s", T("The old XUID has no statistics."));
+    ImGui::PopTextWrapPos();
+    auto apply = [&](bool move) {
+      std::string error;
+      fs::path backup;
+      if (move && has_stats) {
+        if (GameRunning()) return Status(T("Close the game first."), true);
+        if (!launcher::Backup(user_root, paths_.backups, "xuid-change", backup, error) ||
+            !MoveStatistics(user_root, old_x, new_x, error))
+          return Status(std::format("{}: {}", T("XUID not changed"), error), true);
+      }
+      s_.xuid = pending_xuid_;
+      Copy(xuid_input_, sizeof(xuid_input_), s_.xuid);
+      SaveIfChanged();
+      ReloadProfile();
+      Status(std::format("{} {}{}", T("XUID is now"), s_.xuid,
+                         move && has_stats ? std::format(" ({} {})", T("statistics moved, backup"), PathText(backup)) : ""));
+    };
+    ImGui::BeginDisabled(GameRunning());
+    if (has_stats && ImGui::Button(T("Move statistics"))) {
+      apply(true);
+      pending_xuid_.clear();
+      ImGui::CloseCurrentPopup();
+    }
+    if (has_stats) ImGui::SameLine();
+    if (ImGui::Button(has_stats ? T("Start with empty statistics") : T("Change"))) {
+      apply(false);
+      pending_xuid_.clear();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"))) {
+      pending_xuid_.clear();
+      Copy(xuid_input_, sizeof(xuid_input_), s_.xuid);
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
+
+  if (confirm_firewall_) ImGui::OpenPopup("##fw");
+  center();
+  if (ImGui::BeginPopupModal("##fw", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextUnformatted(T("Add an inbound Windows Firewall rule \"gbmp (UDP)\" for gbmp.exe, UDP ports of instances 0-7, "
+                             "all network profiles? Windows asks for administrator rights."));
+    ImGui::TextColored(kDim, "netsh advfirewall firewall add rule name=\"gbmp (UDP)\" dir=in action=allow protocol=UDP "
+                             "localport=%d-%d,%d-%d program=\"...\\gbmp.exe\"",
+                       s_.port, s_.port + 79, s_.dir_port, s_.dir_port + 79);
+    ImGui::PopTextWrapPos();
+    if (ImGui::Button(T("Add rule"))) {
+      std::string error;
+      if (AddFirewallRule(paths_.exe_dir / "gbmp.exe", s_.port, s_.dir_port, error))
+        Status(T("Firewall rule added."));
+      else
+        Status(std::format("{}: {}", T("Firewall rule not added"), error), true);
+      firewall_ = CheckFirewall(paths_.exe_dir / "gbmp.exe", s_.port, s_.dir_port);
+      confirm_firewall_ = false;
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"))) {
+      confirm_firewall_ = false;
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
+
+  if (confirm_private_) ImGui::OpenPopup("##private");
+  center();
+  if (ImGui::BeginPopupModal("##private", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
+    const NetAdapter a = confirm_private_.value_or(NetAdapter{});
+    ImGui::PushTextWrapPos(0);
+    ImGui::Text("%s \"%s\" %s", T("Set the Windows network profile of"), a.name.c_str(), T("to Private?"));
+    ImGui::TextColored(kDim, "%s", T("Only for networks you trust (your LAN, your VPN group). Windows asks for "
+                                     "administrator rights."));
+    ImGui::PopTextWrapPos();
+    if (ImGui::Button(T("Make Private"))) {
+      std::string error;
+      if (SetNetworkPrivate(a.if_index, error))
+        Status(std::format("{} {}", a.name, T("is now Private.")));
+      else
+        Status(std::format("{}: {}", T("Profile not changed"), error), true);
+      RefreshNetwork();
+      confirm_private_.reset();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"))) {
+      confirm_private_.reset();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
+}
+
+}  // namespace launcher

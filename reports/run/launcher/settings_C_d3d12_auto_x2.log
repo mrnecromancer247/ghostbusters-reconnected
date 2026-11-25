@@ -1,0 +1,141 @@
+2026-11-26 00:04:59.428 I core       t01324 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.429 I core       t01324 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.429 I core       t01324 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.430 I core       t01324 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.430 I core       t01324 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.430 I core       t01324 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.431 I core       t01324 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.431 I core       t01324 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.435 I core       t01324 module 'rexapu-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexapu-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.435 I core       t01324 module 'rexhid-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexhid-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.436 I core       t01324 module 'rexui-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexui-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.438 I core       t01324 module 'rexgpu-xenos-d3d12' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\dist\gbmp\rexgpu-xenos-d3d12.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-26 00:04:59.512 W hid        t01324 SDL GameControllerDB: file 'D:/DEV/GB360_MP_recompilation_ReXGlue/dist/gbmp/gamecontrollerdb.txt' does not exist.
+2026-11-26 00:04:59.512 I hid        t01324 SDL input driver initialized
+2026-11-26 00:04:59.579 I ui         t01324 SDL video driver: windows
+2026-11-26 00:04:59.724 I gpu        t01324 DXGI adapter: NVIDIA GeForce RTX 3070 Laptop GPU (vendor 0x10DE, device 0x249D)
+2026-11-26 00:04:59.953 I gpu        t01324 Direct3D 12 device and OS features:
+* Max GPU virtual address bits per resource: 40
+* Non-zeroed heap creation: yes
+* Pixel shader specified stencil reference: no
+* Programmable sample positions: tier 2
+* Rasterizer ordered views: yes
+* Resource binding: tier 3
+* Tiled resources: tier 4
+* Unaligned block-compressed textures: yes
+2026-11-26 00:04:59.959 I system     t01324 Guest memory mapped at virtual base 0x0000000100000000, physical base 0x0000000200000000
+2026-11-26 00:05:00.082 I gpu        t29544 vblank source display: monitor refresh 60 Hz, output found (guest vblank every 1 display vblanks)
+2026-11-26 00:05:00.144 I gpu        t08412 Translated 866 shaders from the storage in 18 milliseconds
+2026-11-26 00:05:00.251 I gpu        t08412 Created 838 graphics pipelines (not including reading the descriptions) from the storage in 101 milliseconds
+2026-11-26 00:05:00.327 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.328 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.328 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.333 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.334 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.334 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.334 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.335 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.335 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.335 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.339 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.339 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.340 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.341 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.341 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.342 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.342 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.343 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.343 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.343 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.343 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.347 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.347 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.347 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.350 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.350 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.350 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.353 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.353 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.353 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.353 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.355 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.355 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.355 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.364 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.403 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.438 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.451 I core       t05580 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 00:05:00.451 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.490 W apu        t21320 XMA: Write to unknown register (0601) value 00000002
+2026-11-26 00:05:00.491 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.563 I core       t05580 gbmp: instance=0 xuid=00090000474200A1 gamertag='LaunchTestC'
+2026-11-26 00:05:00.563 I core       t05580 gbmp: settings gpu.driver=d3d12 gpu.d3d12.adapter=-1 gpu.resolution_scale_x=2 gpu.resolution_scale_y=2 gpu.xenos.swap_post_effect=none gpu.vsync=true gpu.xenos.present_letterbox=true ui.fullscreen=false ui.window_width=1280 ui.window_height=720 ui.monitor=0 hid.left_stick_deadzone=0.15 hid.right_stick_deadzone=0 gbmp.focus_input=true gbmp.net_mode=auto gbmp.port=1000 gbmp.dir_port=3100 gbmp.join= app.user_root=C:/Users/mrnec/AppData/Local/Temp/claude/d38a233a482cca84/c6fd4bb5-0ab9-4e9d-b31b-18087c8cb27d/scratchpad/lt/C/user title.game_root=D:/DEV/GB360_MP_recompilation_ReXGlue/dist/gbmp/game
+2026-11-26 00:05:00.614 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.668 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.669 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.763 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.763 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.940 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:00.941 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.019 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.133 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.390 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.422 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.591 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.592 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.592 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.597 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.597 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.598 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.598 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.598 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.598 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.599 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.602 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.603 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.603 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.604 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.604 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.604 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.605 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.605 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.605 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.605 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.605 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.609 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.609 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.609 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.612 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.612 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.612 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.614 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.614 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.615 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.615 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.616 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.616 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.617 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.772 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.778 W kernel     t05580 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.873 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:01.906 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:03.039 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:03.173 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:04.673 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:05.040 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:06.307 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:06.839 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:07.940 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:08.707 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:09.440 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:10.606 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:10.940 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:12.507 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:12.540 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:14.074 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:14.306 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:15.640 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:16.107 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:17.307 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:17.873 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-26 00:05:18.940 W kernel     t17320 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)

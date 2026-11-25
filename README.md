@@ -21,6 +21,7 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
 | 5.3b | Ranked Match crash (unfilled XSessionArbitrationRegister result) | fixed; Ranked campaign played, Most Wanted ghosts appear |
 | 5.3c | LIVE statistics (Most Wanted, career cash, ranks) stored locally per XUID | done; persists across restarts |
 | 5.4 | Two PCs on a LAN (host and client from a copied build, `dist/`) | joined and played, 2026-11-25; needs a different `gbmp.xuid` on each PC (the same XUID makes the client resolve the host to itself: "match failed") and `gbmp.public_ip` when a VPN adapter (Radmin, WARP) is present |
+| 5.5 | Launcher `gbmp_launcher.exe`; no Host/Join: `gbmp.net_mode=auto`, match search on every network adapter (LAN, Radmin, Hamachi, ...), host answers with the address of the adapter the search came in through | done 2026-11-26, `reports/launcher.md`; two instances on one PC found each other through LAN and Radmin and played |
 | — | Host migration, internet play, more than 2 players | not tested |
 
 ## Repository layout
@@ -34,6 +35,7 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
   - `gbmp_xnet.inc`: XNet and XSession without a server (search, join, arbitration, stats messages);
   - `gbmp_stats.*`: local LIVE statistics store keyed by the title's XVC2 stats schema;
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
+- `work/gbmp/launcher/` — `gbmp_launcher.exe` (Dear ImGui on SDL3 + Direct3D 11): graphics, display, network, profile (statistics, achievements, Most Wanted, resets with backup), game folder and input settings; starts `gbmp.exe` with them. Built by `launcher_build.bat`. Third-party components: `THIRD-PARTY-NOTICES.md`.
 - `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log), 0007 separate D3D12 / Vulkan shader storage files, 0008 CAS checkbox and sharpness slider in the settings overlay (F4), 0009 achievement toast animation (bottom centre) and unlock sound, 0010 achievement icon paths, 0011 achievement icon crash fix (texture ref), 0012 only_listed in achievements.toml. 0004 exists only on branch `fps-wip`.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
 - `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
@@ -98,9 +100,9 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
 |---|---|---|
 | `gbmp.instance` | 0 | instance number (default XUID/gamertag, port offset 10·N) |
 | `gbmp.xuid` / `gbmp.gamertag` | `0x0009000047420001+N` / `GBPlayer<N+1>` | player profile |
-| `gbmp.net_mode` | `off` | `off` / `host` / `join` |
-| `gbmp.join` | — | host `IP[:dir_port]` |
-| `gbmp.bind_ip` / `gbmp.public_ip` | `0.0.0.0` / first non-loopback IPv4 | socket address / address in the XNADDR |
+| `gbmp.net_mode` | `auto` | `auto` (Create Match hosts, a match search asks every adapter's broadcast address, loopback and `gbmp.join`) / `host` / `join` / `off` |
+| `gbmp.join` | — | host addresses `IP[:dir_port]`, comma-separated, that a search asks directly (networks without broadcast, e.g. Tailscale) |
+| `gbmp.bind_ip` / `gbmp.public_ip` | `0.0.0.0` / route to the first `gbmp.join` address, else first non-loopback IPv4 | socket address / address in the own XNADDR (peers are reached at the address their packets come from; a host tells each client its address on that client's network) |
 | `gbmp.port` | 1000 (+10·N) | real port of the title's VDP socket (the title sees 1000) |
 | `gbmp.dir_port` | 3100 (+10·N) | session directory port |
 | `gbmp.focus_input` | true | gamepad input only for the focused window |
@@ -112,6 +114,14 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
 gbmp also sets two SDK defaults at the title layer (a config file or the command line still wins): `app.cache_root = <exe dir>\cache` (without it the SDK keeps no compiled shaders between runs and every session stutters on each new effect) and `gpu.vblank_source = display` (SDK patch 0006).
 
 Set the environment variable `GBMP_TRACE=0` to silence the `gbmp_trace` logging. LIVE statistics are stored in `<app.user_root>\gbmp_stats2\<XUID>.txt`.
+
+## Launcher
+
+`gbmp_launcher.exe` sits next to `gbmp.exe` and keeps its settings in `user_data\settings.toml`
+(portable). Play starts the game with them as `--setting=value` arguments; `gbmp.toml` and the .bat
+files still work without it. Players do not choose Host or Join: in the game, Create Match hosts and
+a match search finds hosts on every network of the PC. Details, the meaning of the profile data
+(rank table, Most Wanted bits) and the checks: `reports/launcher.md`.
 
 ## Display, frame rate and frame pacing
 

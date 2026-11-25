@@ -47,9 +47,11 @@ struct SessionAd {
   std::string host_gamertag;
 };
 
-bool Active();  // gbmp.net_mode != off
-bool IsHost();  // gbmp.net_mode == host
-bool IsJoin();  // gbmp.net_mode == join
+bool Active();     // gbmp.net_mode != off
+bool IsHost();     // gbmp.net_mode == host
+bool IsJoin();     // gbmp.net_mode == join
+bool CanHost();    // host | auto: a session the title creates as host is published
+bool CanSearch();  // join | auto: XSessionSearch asks the network for sessions
 
 /** Starts the transport once (socket hooks, directory). Safe to call from any title hook. */
 void Start();
@@ -74,15 +76,20 @@ void SetUserProperty(u32 id, const std::array<u8, 16>& data);
 void PublishSession(const SessionAd& ad);
 void UnpublishSession();
 void AddFilled(int public_delta);
-/** join mode: asks the host directory (gbmp.join) for its session; empty when none / no answer. */
-std::optional<SessionAd> QueryHost(u32 timeout_ms);
+/**
+ * Asks for sessions: the addresses in gbmp.join, and (auto mode, or join mode without addresses)
+ * the directed broadcast address of every active IPv4 adapter plus the other instances on this PC.
+ * Collects answers for timeout_ms; one entry per host session, the first answer wins. Each host is
+ * registered as a peer at the address its answer came from.
+ */
+std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results);
 
 /** Random 64-bit value, never 0. */
 u64 Random64();
 
 /** host: data the title publishes with XNetQosListen(XNET_QOS_LISTEN_SET_DATA). */
 void SetQosData(const std::vector<u8>& data);
-/** join: QoS data of the host from the last directory answer. */
-std::vector<u8> LastHostQosData();
+/** QoS data of a host (by its XNADDR) from the last search answer; empty when unknown. */
+std::vector<u8> HostQosData(const XnAddr& host);
 
 }  // namespace gbmp::net

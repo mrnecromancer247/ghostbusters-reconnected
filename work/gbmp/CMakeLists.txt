@@ -22,8 +22,8 @@ set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cp
 add_library(gbmp_common OBJECT ${GBMP_HOST_SOURCES})
 rexglue_setup_host_library(gbmp_common)
 if (WIN32)
-  # gbmp_transport: session directory socket (Winsock)
-  target_link_libraries(gbmp_common PUBLIC ws2_32)
+  # gbmp_transport: session directory socket (Winsock), adapter list (IP Helper)
+  target_link_libraries(gbmp_common PUBLIC ws2_32 iphlpapi)
 endif ()
 
 if (WIN32)

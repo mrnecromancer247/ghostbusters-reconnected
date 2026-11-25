@@ -3,6 +3,8 @@
 #include "gbmp_settings.h"
 
 #include <rex/logging/log_category.h>
+#include <rex/settings_registry.h>
+#include <rex/setting.h>
 
 #include <cstdlib>
 #include <format>
@@ -43,6 +45,17 @@ const Resolved& Resolve() {
       tag.resize(15);
     }
     REXLOG_INFO("gbmp: instance={} xuid={:016X} gamertag='{}'", instance, xuid, tag);
+    // Effective values of the settings the launcher passes (command line > gbmp.toml > defaults).
+    std::string effective;
+    for (const char* name :
+         {"gpu.driver", "gpu.d3d12.adapter", "gpu.vulkan.device", "gpu.resolution_scale_x", "gpu.resolution_scale_y",
+          "gpu.xenos.swap_post_effect", "gpu.vsync", "gpu.xenos.present_letterbox", "ui.fullscreen", "ui.window_width",
+          "ui.window_height", "ui.monitor", "hid.left_stick_deadzone", "hid.right_stick_deadzone", "gbmp.focus_input",
+          "gbmp.net_mode", "gbmp.port", "gbmp.dir_port", "gbmp.join", "app.user_root", "title.game_root"}) {
+      if (auto found = REX_SETTINGS().Find(name); found && *found)
+        effective += std::format(" {}={}", name, (*found)->GetText());
+    }
+    REXLOG_INFO("gbmp: settings{}", effective);
     return Resolved{xuid, tag};
   }();
   return resolved;

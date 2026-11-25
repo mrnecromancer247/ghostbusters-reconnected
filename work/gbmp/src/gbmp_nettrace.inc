@@ -306,6 +306,10 @@ REX_HOOK_RAW(__imp__NetDll_XNetQosLookup) {
 }
 // XNetQosRelease(caller, XNQOS*)
 REX_HOOK_RAW(__imp__NetDll_XNetQosRelease) {
+  if (gbmp::net::Active() && gbmp::xnet::QosReleaseOwn(Arg(ctx, base, 1))) {  // gbmp_xnet.inc QosLookup block
+    ctx.r3.u64 = 0;
+    return;
+  }
   GBMP_NET_BEGIN(__imp__NetDll_XNetQosRelease);
   const u32 q = Arg(ctx, base, 1);
   call_original();

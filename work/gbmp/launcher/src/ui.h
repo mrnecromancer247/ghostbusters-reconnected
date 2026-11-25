@@ -1,0 +1,98 @@
+// gbmp_launcher - the launcher window (tabs Graphics, Display, Network, Profile, Game, Input).
+#pragma once
+
+#include "game_files.h"
+#include "profile.h"
+#include "settings.h"
+#include "system_info.h"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+#include <windows.h>
+
+#include <map>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace launcher {
+
+class App {
+ public:
+  App(Paths paths, SDL_Window* window, std::string initial_tab = {}, bool play = false);
+  ~App();
+
+  /** Draws one frame of the UI; returns false when the launcher should close. */
+  bool Frame();
+  /** Saves settings if they changed (also on exit). */
+  void SaveIfChanged();
+
+ private:
+  void TabGraphics();
+  void TabDisplay();
+  void TabNetwork();
+  void TabProfile();
+  void TabGame();
+  void TabInput();
+  void BottomBar();
+  void Popups();
+
+  void RefreshGpus();
+  void RefreshMonitors();
+  void RefreshNetwork();
+  void ReloadProfile();
+  void Play();
+  std::wstring CommandLine(std::string& summary);
+  void PollGame();
+  ImTextureID Icon(const fs::path& png);
+  void Status(std::string text, bool error = false);
+  bool GameRunning() const { return running_count_ > 0; }
+
+  Paths paths_;
+  SDL_Window* window_;
+  Settings s_, saved_;
+  std::string load_error_;
+
+  std::vector<GpuAdapter> d3d12_, vulkan_;
+  std::string vulkan_error_;
+  std::vector<std::string> monitors_;
+  std::vector<NetAdapter> net_;
+  std::optional<FirewallStatus> firewall_;
+
+  Profile profile_;
+  std::string profile_error_;
+  bool profile_loaded_ = false;
+  std::map<std::string, ImTextureID> icons_;
+
+  GameCheck game_check_;
+  XexHasher hasher_;
+
+  int running_count_ = 0;
+  uint64_t last_poll_ms_ = 0;
+  HANDLE game_process_ = nullptr;
+  bool minimized_for_game_ = false;
+  bool quit_ = false;
+  std::string initial_tab_;  // --tab <name>: tab selected in the first frame
+  bool play_at_start_ = false;  // --play
+
+  std::string status_;
+  bool status_error_ = false;
+
+  // Popups
+  std::optional<ResetKind> confirm_reset_;
+  std::string pending_xuid_;      // XUID change waiting for the "move statistics" answer
+  bool confirm_firewall_ = false;
+  std::optional<NetAdapter> confirm_private_;
+  char host_input_[64] = {};
+  char gamertag_input_[32] = {};
+  char xuid_input_[32] = {};
+  char game_root_input_[512] = {};
+  char user_root_input_[512] = {};
+
+  std::mutex dialog_mutex_;
+  std::optional<std::string> dialog_result_;  // folder picked in the SDL dialog
+  int dialog_target_ = 0;                     // 1 game root, 2 user root
+};
+
+}  // namespace launcher

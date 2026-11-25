@@ -25,14 +25,20 @@ class GbmpSettings : public rex::SettingOwner {
               "Gamepad input reaches the title only while this window has focus (several instances on one PC)");
 
   // ---- 5.2 direct UDP networking (gbmp_transport / gbmp_xnet) ----
-  REX_SETTING(std::string, net_mode, "off", "off | host | join: direct UDP play without Xbox LIVE servers",
-              rex::Allowed("off", "host", "join"), rex::kStartupOnly);
+  REX_SETTING(std::string, net_mode, "auto",
+              "auto | host | join | off: direct UDP play without Xbox LIVE servers. auto: the title decides "
+              "(Create Match publishes the session, a match search asks every network adapter and gbmp.join)",
+              rex::Allowed("auto", "off", "host", "join"), rex::kStartupOnly);
   REX_SETTING(std::string, join, "",
-              "join mode: host address IP[:dir_port] (default dir_port = gbmp.dir_port of instance 0)",
+              "Host addresses IP[:dir_port] separated by ',' that a match search asks directly (for networks "
+              "without broadcast, e.g. Tailscale). join mode without it: broadcast like auto. Default dir_port = "
+              "gbmp.dir_port of instance 0",
               rex::kStartupOnly);
   REX_SETTING(std::string, bind_ip, "0.0.0.0", "Local IPv4 the real sockets bind to", rex::kStartupOnly);
   REX_SETTING(std::string, public_ip, "",
-              "IPv4 put into this instance's XNADDR (what peers send to). Empty = first non-loopback IPv4",
+              "IPv4 put into this instance's XNADDR. Empty = the route to the first gbmp.join address, else the "
+              "first non-loopback IPv4. Peers are reached at the address their packets come from, and a host "
+              "tells each client the address of the adapter its search came in through",
               rex::kStartupOnly);
   REX_SETTING(rex::i32, port, 1000,
               "Real UDP port of the title's VDP socket (the title still sees 1000); + 10 * instance",

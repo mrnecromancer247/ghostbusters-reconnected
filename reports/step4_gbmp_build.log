@@ -23,8 +23,8 @@ default.xex
   Filetime: 2010-05-04 14:08:11 UTC
 
 Codegen summary: 0 written, 0 unchanged, 0 deleted, 1 module(s) up to date
-Done in 0.2s.
-[1/147] Generating recompiled code for gbmp_codegen
+Done in 0.1s.
+[1/148] Generating recompiled code for gbmp_codegen
 ReXGlue v0.11.0.0-dev.unknown Recompilation Toolkit
 
   Manifest: D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/gbmp_manifest.toml
@@ -49,4 +49,18 @@ default.xex
 
 Codegen summary: 0 written, 0 unchanged, 0 deleted, 1 module(s) up to date
 Done in 0.1s.
-[2/4] Linking CXX executable Release\gbmp.exe; Copying runtime files for gbmp
+[2/5] Building CXX object CMakeFiles/gbmp_common.dir/Release/src/gbmp_trace.cpp.obj
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/gbmp_trace.cpp:39:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+   39 |     const char* v = std::getenv("GBMP_TRACE");
+      |                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:358:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  358 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+1 warning generated.
+[3/5] Linking CXX executable Release\gbmp.exe; Copying runtime files for gbmp
