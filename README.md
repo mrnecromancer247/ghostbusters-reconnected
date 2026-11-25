@@ -76,11 +76,12 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    cd work\gbmp
    ..\..\rexglue-sdk\out\install\win-amd64\bin\rexglue.exe codegen gbmp_manifest.toml
    ..\..\rexglue-sdk\out\install\win-amd64\bin\rexglue.exe init achievements ..\game\default.xex metadata
+   python -I ..\..	oolschievements_mp_only.py metadata
    cd ..\..
    step4_gbmp.bat configure
    step4_gbmp.bat build
    ```
-   (`rexglue init` for the project is not needed: the manifest, CMake files and `src/` are in the repo. A full compile of the 141 generated files at -O3 takes a long time.)
+   (`achievements_mp_only.py` keeps the 10 multiplayer achievements, ids 131..140, so the F7 overlay counts x / 10. `rexglue init` for the project is not needed: the manifest, CMake files and `src/` are in the repo. A full compile of the 141 generated files at -O3 takes a long time.)
 6. **Run**
    - One instance: `powershell -File run_gbmp.ps1 -Name run01 -Instance 0 -Extra "--kernel.headless=true"`.
    - Network play on one PC:
