@@ -25,10 +25,10 @@ joins because money and most checks need a Ranked Match).
 | 132 | On the Payroll | campaign ended successfully (result 1; `[game+316]` stays 0) | end of a campaign |
 | 133 | Egon's Guinea Pig | `which_powerups_used` has >= 8 bits | pickup used (`sub_823C0DD0`) |
 | 134 | Payday! | `top_earner_campaign` == 15 | end of a campaign |
-| 135 | It's a Living | `ghosts_trapped` >= 50 | ghost trapped (`sub_823C4848`) |
-| 136 | Wanted! | >= 3 Most Wanted captured | Most Wanted ghost trapped |
+| 135 | It's a Living | `ghosts_trapped` >= 50 | a ghost defeated, trapped or destroyed (`sub_823C4848`; with the seed it fired when a ghost was only shot down) |
+| 136 | Wanted! | >= 3 Most Wanted captured | Most Wanted ghost defeated |
 | 137 | Employee of the Month | `top_earner_job` has >= 6 bits | end of a job |
-| 138 | No Job Too Big | all Most Wanted captured | Most Wanted ghost trapped |
+| 138 | No Job Too Big | all Most Wanted captured | Most Wanted ghost defeated |
 | 139 | Gozer's Most Wanted | `level_complete_A..D` cover the required masks | end of a job |
 | 140 | Overachiever | money >= 2500000, >= 30 awards (bits of `player_awards1..3`), >= 50 jobs summed from `level_*_completed` | end of a job |
 
@@ -105,7 +105,7 @@ the entry's map list (`+60` count, `+64` list; empty for slimers = any map); cam
 | | Polar Slimer | 20 slime dunks |
 | | Glutton Slimer | 60 jobs of any type; location -1 is clamped to index 0 by the counter, so the code counts library jobs (likely meant all locations) |
 
-What increments the special counters was taken from the ghost descriptions, not traced in code.
+The special counters are increased in the same handler as 135 (`sub_823C4848` -> `sub_824012F0`), which also runs for destroyed ghosts (observed: 135 fired after a ghost was only shot down), matching the "destroy enough ..." descriptions. The caller of the handler was not traced.
 
 ## Campaign result (132)
 
