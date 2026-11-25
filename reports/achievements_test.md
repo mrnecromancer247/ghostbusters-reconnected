@@ -63,3 +63,51 @@ Unlocked on the test profile: 133, 135 (first pickup / trap), 131, 137, 139 (end
 campaign was not completed successfully), 136 / 138 (need a Most Wanted capture with a valid mask;
 retest pending). 138 additionally needs every Most Wanted captured, i.e. one missing ghost that
 spawns in the played location - not set up.
+
+## Most Wanted ghosts: spawn conditions (exact, from the code)
+
+Table object `0x82ABCB08` (20 entries of 116 bytes, filled at startup), check `sub_82401D08`.
+All of these must hold: the previous ghost of the chain (`+44`) is captured; the current map is in
+the entry's map list (`+60` count, `+64` list; empty for slimers = any map); campaign setting
+`+68` (6 = any); and the entry's own requirements:
+
+| Field | Meaning | Read via |
+|---|---|---|
+| +72 / +76 / +80 | jobs completed at location (+72: 10 library, 20 Times Square, 30 museum, 40 cemetery) of job type (+76: 0 containment, 1 survival, 2 destruction, 3 slime dunk, 4 protection, 5 thief, 6 any) >= +80 | `sub_82451038` |
+| +84 | `powerups_used` >= | `sub_82450FD8` |
+| +88 | `player_money` >= (float, unused) | `sub_82450A50` |
+| +92 | `objects_destroyed` >= (unused) | `sub_82450CA8` |
+| +96 | `ghosts_dunks` >= (plus a name exception not decoded) | `sub_82450C00` |
+| +100 | `ghosts_slime_dunk_wins` >= | `sub_82451008` |
+| +36 / +40 | `special_01 + (+36)` >= +40 (per-ghost counter) | `sub_82451190` |
+| +104 / +108 | `max_location_money_<+104>` >= +108 | `sub_824511C0` |
+
+| Chain | Ghost | Requirement |
+|---|---|---|
+| A library | Book of Pain | 1 library job |
+| | Captain of the Guard | special counter 1 >= 20 (Paper Ghouls) |
+| | Olga the Terrible | 5 library jobs |
+| | Dredge | 10 library thief jobs |
+| B Times Square | Smelly Ned | 5 Times Square containment jobs |
+| | Dolnansky the Foreman | powerups used >= 50 |
+| | Grimgreave | special counter 6 >= 20 (Stone Angels / Gargoyles) |
+| | Binky | 10 Times Square survival jobs |
+| C museum | Grundel | 5 museum protection jobs |
+| | Sharpshooter Bailey | special counter 9 >= 15 (Union ghosts) |
+| | The Maestro | 10 museum survival jobs |
+| | Grand Pappy Sargassi | 15 museum jobs |
+| D cemetery | Mad Mad Minimo | max_location_money_cemetery >= 50000 |
+| | Darkest | special counter 13 >= 15 (Black Slime Floaters) |
+| | The Clawed Menace | special counter 14 >= 50 (Gravestone Crawlers) |
+| | The Uprising | 10 cemetery survival jobs |
+| E slimers | Rotten Slimer | special counter 16 >= 10 (what it counts: not traced) |
+| | Wee Slimer | 5 slime dunk job wins |
+| | Polar Slimer | 20 slime dunks |
+| | Glutton Slimer | 60 jobs of any type; location -1 is clamped to index 0 by the counter, so the code counts library jobs (likely meant all locations) |
+
+What increments the special counters was taken from the ghost descriptions, not traced in code.
+
+## Campaign result (132)
+
+The end-of-job hook in `gbmp_trace.cpp` logs `gbmp-ach:` lines. A lost final job gave
+`mode 2 result 4 setting 5 fail 1`: 132 needs a won campaign.
