@@ -26,6 +26,8 @@ struct Settings {
   uint64_t adapter_luid = 0;        // LUID when the adapter was chosen (changes on reboot; name is the fallback)
   bool fxaa = false;                // gpu.xenos.swap_post_effect
   bool vsync = true;                // gpu.vsync
+  bool cas = true;                  // gpu.xenos.present_cas (AMD FidelityFX CAS, D3D12 only)
+  double cas_sharpness = 0.0;       // gpu.xenos.present_cas_sharpness, 0..1
 
   // Display
   bool fullscreen = false;          // ui.fullscreen

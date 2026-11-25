@@ -340,10 +340,34 @@ void App::TabGraphics() {
 
   Section(T("Image"));
   ImGui::Checkbox("FXAA", &s_.fxaa);
+  ImGui::SameLine();
+  ImGui::TextColored(kDim, "%s", T("slightly blurs the image and does little; recommended off"));
   Help(T("Anti-aliasing applied to the final image (gpu.xenos.swap_post_effect = fxaa)."));
+
+  ImGui::BeginDisabled(s_.api != "d3d12");
+  ImGui::Checkbox("AMD FidelityFX CAS", &s_.cas);
+  ImGui::SameLine();
+  ImGui::TextColored(kDim, "%s", s_.api == "d3d12" ? T("sharpening when the image is scaled to the window")
+                                                   : T("Direct3D 12 only"));
+  Help(T("Contrast Adaptive Sharpening instead of bilinear scaling of the game image to the window "
+         "(gpu.xenos.present_cas). Works while the window is at most 2x the game image per axis. Also in the "
+         "game: F4 settings."));
+  ImGui::BeginDisabled(!s_.cas);
+  float sharp = static_cast<float>(s_.cas_sharpness);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16);
+  if (ImGui::SliderFloat(T("CAS sharpness"), &sharp, 0.0f, 1.0f, "%.2f"))
+    s_.cas_sharpness = std::clamp(static_cast<double>(sharp), 0.0, 1.0);
+  ImGui::EndDisabled();
+  ImGui::EndDisabled();
+
   ImGui::Checkbox("VSync", &s_.vsync);
-  Help(T("Keep on. With VSync off the SDK runs the console vblank at 1 kHz and the whole game speeds up."));
-  if (!s_.vsync) ImGui::TextColored(kBad, "%s", T("VSync off makes the game run too fast. Keep it on."));
+  ImGui::SameLine();
+  ImGui::TextColored(s_.vsync ? kDim : kBad, "%s",
+                     T("do not turn off: the game runs faster without it. Off only with an external frame "
+                       "limiter at 30 FPS"));
+  Help(T("The game ties its speed to the console's vertical blank. With VSync off the SDK runs that vblank at "
+         "1 kHz and the simulation speeds up (gpu.vsync). An external limiter (RivaTuner, driver) at 30 FPS "
+         "holds the game at its normal 30 steps per second."));
 }
 
 // ---------------------------------------------------------------- Display
@@ -814,6 +838,8 @@ std::wstring App::CommandLine(std::string& summary) {
       {"gpu.resolution_scale_y", std::to_string(s_.render_scale)},
       {"gpu.xenos.swap_post_effect", s_.fxaa ? "fxaa" : "none"},
       {"gpu.vsync", s_.vsync ? "true" : "false"},
+      {"gpu.xenos.present_cas", s_.cas && s_.api == "d3d12" ? "true" : "false"},
+      {"gpu.xenos.present_cas_sharpness", std::format("{:.2f}", s_.cas_sharpness)},
       {"gpu.xenos.present_letterbox", s_.letterbox ? "true" : "false"},
       {"ui.fullscreen", s_.fullscreen ? "true" : "false"},
       {"ui.window_width", std::to_string(s_.window_width)},

@@ -65,6 +65,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   s.adapter_luid = luid.empty() ? 0 : std::strtoull(luid.c_str(), nullptr, 0);
   Get(t, "graphics", "fxaa", s.fxaa);
   Get(t, "graphics", "vsync", s.vsync);
+  Get(t, "graphics", "cas", s.cas);
+  Get(t, "graphics", "cas_sharpness", s.cas_sharpness);
 
   Get(t, "display", "fullscreen", s.fullscreen);
   get_int("display", "window_width", s.window_width);
@@ -98,6 +100,7 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   if (s.api != "d3d12" && s.api != "vulkan") s.api = "d3d12";
   s.instance = std::clamp(s.instance, 0, 7);
   s.left_deadzone = std::clamp(s.left_deadzone, 0.0, 1.0);
+  s.cas_sharpness = std::clamp(s.cas_sharpness, 0.0, 1.0);
   s.right_deadzone = std::clamp(s.right_deadzone, 0.0, 1.0);
   return true;
 }
@@ -111,7 +114,9 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
                                {"adapter_name", s.adapter_name},
                                {"adapter_luid", std::format("0x{:016X}", s.adapter_luid)},
                                {"fxaa", s.fxaa},
-                               {"vsync", s.vsync}}},
+                               {"vsync", s.vsync},
+                               {"cas", s.cas},
+                               {"cas_sharpness", s.cas_sharpness}}},
       {"display", toml::table{{"fullscreen", s.fullscreen},
                               {"window_width", s.window_width},
                               {"window_height", s.window_height},
