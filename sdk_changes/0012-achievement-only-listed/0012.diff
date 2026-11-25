@@ -1,0 +1,43 @@
+diff --git a/src/xam/achievement_manager.cpp b/src/xam/achievement_manager.cpp
+index 436f6f3..5dbb80c 100644
+--- a/src/xam/achievement_manager.cpp
++++ b/src/xam/achievement_manager.cpp
+@@ -1,6 +1,7 @@
+ #include "xam/achievement_manager.h"
+ 
+ #include <algorithm>
++#include <vector>
+ #include <chrono>
+ #include <format>
+ #include <span>
+@@ -89,6 +90,7 @@ Result<void> AchievementManager::LoadMetadataFile(const std::filesystem::path& p
+     }
+ 
+     size_t loaded = 0;
++    std::vector<u32> listed;
+     for (const auto& node : *entries) {
+       const auto* entry = node.as_table();
+       if (!entry) {
+@@ -109,10 +111,22 @@ Result<void> AchievementManager::LoadMetadataFile(const std::filesystem::path& p
+       info.image_id = static_cast<u32>((*entry)["image_id"].value_or<i64>(0));
+       info.gamerscore = static_cast<u32>((*entry)["gamerscore"].value_or<i64>(0));
+       info.flags = static_cast<u32>((*entry)["flags"].value_or<i64>(0));
++      const u32 id = info.id;
+       if (RegisterAchievement(std::move(info))) {
++        listed.push_back(id);
+         ++loaded;
+       }
+     }
++    // only_listed = true: the file is the whole list. Entries that came from the title's XDBF but
++    // are not in the file are dropped (e.g. a multiplayer-only executable that carries the
++    // metadata of the single-player achievements too).
++    if (table["only_listed"].value_or(false)) {
++      std::lock_guard lock(mutex_);
++      std::erase_if(achievements_, [&](const Achievement& current) {
++        return std::ranges::find(listed, current.id) == listed.end();
++      });
++      REXSYS_DEBUG("achievements.toml only_listed: {} entries kept", achievements_.size());
++    }
+     REXSYS_DEBUG("Loaded achievements.toml: {} entries from {}", loaded, path.string());
+     return Ok();
+   } catch (const toml::parse_error& error) {

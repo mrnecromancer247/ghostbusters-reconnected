@@ -16,5 +16,6 @@ Rule agreed with the project owner (2026-11-24): minimal network-related SDK fix
 | 0009-achievement-sound | include/rex/ui/ui_system.h, src/ui/overlay/achievement_sound.h (new), achievement_toast.h/.cpp | achievement toast that rises at the bottom centre (`ui.achievement_toast_style`), unlock sound: built-in synthesized two-note octave chime or a WAV file (`ui.achievement_sound*`) (approved) |
 | 0010-achievement-icon-path | src/xam/achievement_manager.cpp | achievement icon paths resolved against the directory of achievements.toml (icons were never shown) (approved) |
 | 0011-achievement-icon-texref | src/ui/overlay/achievement_overlay.cpp, achievement_toast.cpp | icons passed to ImGui via GetTexRef(); the void* constructor crashed D3D12 on the first drawn icon (approved; after 0009) |
+| 0012-achievement-only-listed | src/xam/achievement_manager.cpp | top-level only_listed = true in achievements.toml drops XDBF achievements missing from the file (F7 shows the 10 MP ones) (approved; after 0010) |
 
 Build/install after changes: `step4_sdk.bat` (Release, `cmake --install` into `rexglue-sdk\out\install\win-amd64`), then `step4_gbmp.bat build`.
