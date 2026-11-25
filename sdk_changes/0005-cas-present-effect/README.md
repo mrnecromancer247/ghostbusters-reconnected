@@ -7,7 +7,7 @@ Approved by the project owner (2026-11-25; not network related).
 ReXGlue's presenter only stretches the guest output bilinearly. This patch brings back Xenia's CAS
 resampling as a single pass straight to the host output (no intermediate image):
 
-- New settings (`gpu.xenos`): `present_effect` = `bilinear` (default) | `cas`;
+- New settings (`gpu.xenos`): `present_effect` = `bilinear` (default) | `cas` (replaced by the bool `present_cas` in 0008);
   `present_cas_sharpness` 0..1 (additional sharpness, default 0).
 - With `cas`, while the host output is at most 2x the guest output per axis (any downscale
   included), the CAS resample shader replaces the bilinear pass; beyond that the bilinear stretch

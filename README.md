@@ -33,7 +33,7 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
   - `gbmp_xnet.inc`: XNet and XSession without a server (search, join, arbitration, stats messages);
   - `gbmp_stats.*`: local LIVE statistics store keyed by the title's XVC2 stats schema;
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
-- `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log), 0007 separate D3D12 / Vulkan shader storage files. 0004 exists only on branch `fps-wip`.
+- `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log), 0007 separate D3D12 / Vulkan shader storage files, 0008 CAS checkbox and sharpness slider in the settings overlay (F4). 0004 exists only on branch `fps-wip`.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
 - `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
 - `*.bat`, `run_gbmp.ps1` — build and run. **They hard-code `D:\DEV\GB360_MP_recompilation_ReXGlue` and the Visual Studio 18 Community path**; adjust them for another location.
@@ -56,6 +56,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git apply ..\sdk_changes\0005-cas-present-effect\0005.diff
    git apply ..\sdk_changes\0006-frame-pacing\0006.diff
    git apply ..\sdk_changes\0007-separate-shader-storage\0007.diff
+   git apply ..\sdk_changes\0008-cas-live-controls\0008.diff
    cd ..
    ```
 2. **VMA (if missing from the Vulkan SDK)**
@@ -122,6 +123,8 @@ vblank). Measured on one PC (60 Hz monitor, RTX 3070 Laptop), see `reports/smoot
 - **VRR (G-Sync / FreeSync, not tested):** with fullscreen and VRR active, each Present starts a
   refresh, so `gpu.vblank_source=timer` (steady 33.33 ms on the host clock) should give even frames
   at any maximum refresh; `display` would tie the frames to the fixed maximum rate instead.
+- Sharpening as in Xenia: settings overlay (F4) -> `gpu.xenos.present_cas` (AMD FidelityFX CAS,
+  D3D12) and `gpu.xenos.present_cas_sharpness` (0..1), applied at once; "Save to config" keeps them.
 - **Never use `gpu.vsync=false`**: the SDK then runs the guest vblank at 1 kHz and the title's
   simulation speeds up (88-104 steps per second measured).
 - `gpu.driver=d3d12` (default) is smoother than `vulkan` on this machine: with warm shader storage
