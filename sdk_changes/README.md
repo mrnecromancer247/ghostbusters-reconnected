@@ -14,5 +14,6 @@ Rule agreed with the project owner (2026-11-24): minimal network-related SDK fix
 | 0007-separate-shader-storage | src/gpu/xenos/d3d12/pipeline_cache.cpp, src/gpu/xenos/vulkan/pipeline_cache.cpp | shader storage `<title>.d3d12.xsh` / `<title>.vk.xsh`: switching `gpu.driver` no longer erases the other backend's shader cache (approved) |
 | 0008-cas-live-controls | src/gpu/xenos/xenos_settings.h, src/gpu/xenos/host/presenter.cpp, src/ui/overlay/settings_overlay.cpp | `gpu.xenos.present_cas` checkbox (replaces `present_effect`), sharpness slider, present settings apply without restart (approved) |
 | 0009-achievement-sound | include/rex/ui/ui_system.h, src/ui/overlay/achievement_sound.h (new), achievement_toast.h/.cpp | achievement toast that rises at the bottom centre (`ui.achievement_toast_style`), unlock sound: built-in synthesized two-note octave chime or a WAV file (`ui.achievement_sound*`) (approved) |
+| 0010-achievement-icon-path | src/xam/achievement_manager.cpp | achievement icon paths resolved against the directory of achievements.toml (icons were never shown) (approved) |
 
 Build/install after changes: `step4_sdk.bat` (Release, `cmake --install` into `rexglue-sdk\out\install\win-amd64`), then `step4_gbmp.bat build`.

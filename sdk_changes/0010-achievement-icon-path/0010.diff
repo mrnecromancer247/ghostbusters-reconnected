@@ -1,0 +1,16 @@
+diff --git a/src/xam/achievement_manager.cpp b/src/xam/achievement_manager.cpp
+index d18e22a..436f6f3 100644
+--- a/src/xam/achievement_manager.cpp
++++ b/src/xam/achievement_manager.cpp
+@@ -101,6 +101,11 @@ Result<void> AchievementManager::LoadMetadataFile(const std::filesystem::path& p
+       info.description = (*entry)["description"].value_or<std::string>("");
+       info.unachieved_description = (*entry)["unachieved_description"].value_or<std::string>("");
+       info.icon_path = (*entry)["icon_path"].value_or<std::string>("");
++      // The metadata tool writes icon paths relative to achievements.toml ("icons/<id>.png");
++      // resolve them here, the process working directory is not the metadata directory.
++      if (!info.icon_path.empty() && std::filesystem::path(info.icon_path).is_relative()) {
++        info.icon_path = (path.parent_path() / info.icon_path).string();
++      }
+       info.image_id = static_cast<u32>((*entry)["image_id"].value_or<i64>(0));
+       info.gamerscore = static_cast<u32>((*entry)["gamerscore"].value_or<i64>(0));
+       info.flags = static_cast<u32>((*entry)["flags"].value_or<i64>(0));
