@@ -206,3 +206,29 @@ update code, not network); its log stayed on the removed drive.
 game stalls for that second when the player presses search again. A background answer cache (no
 stall) was built and dropped at the user's request: a shorter synchronous wait would miss hosts with
 a high ping (VPN 300+ ms), and the user prefers finding every host to the short stall.
+
+## 7. Host migration (2026-11-26, one PC, 3-4 instances)
+
+Instances started from the launcher (test profiles Player1..4, instances 0..3, x1, D3D12, RTX 3070);
+the runs with tracing were started with the same arguments and `GBMP_TRACE` on. The host leaving is
+seen by the clients as `XSessionLeaveRemote` of the host XUID; after migration one client sends
+the game state (traffic out much larger than in) and the others receive it. Logs:
+`reports/run/launcher/migration_*.log`.
+
+| Run | Players | Host left by | Tracing | Result |
+|---|---|---|---|---|
+| Ranked | 3 | game menu | off | migrated: Player2 became host after ~8 s of low traffic, played on |
+| Player Match | 4 | game menu | off | **no migration**: within 0.7 s the clients also dropped each other, ~2 s later every client showed the dirty-disc error (`XamShowDirtyDiscErrorUI`) |
+| Player Match | 3 | closing the window | on | migrated (Player2), ~6 s pause |
+| Player Match | 3 | game menu | on | migrated (Player2), ~4 s pause |
+| Player Match | 4 | game menu | on | migrated (Player2) |
+
+- After a Ranked migration the new host does not publish the session: Ranked matches cannot be
+  joined in progress, so that is expected. Whether a Player Match can be joined after migration
+  was not tested.
+- The dirty-disc error comes from one place, `sub_82797548`: a file read loop with retries that
+  calls `sub_824BF1B8` -> `XamShowDirtyDiscErrorUI` when the read keeps failing. Just before it the
+  clients failed to open `d:\art\ui\` (empty file name; failed opens of directories such as
+  `d:\world\en\` are common and harmless). Which read failed is not known (no tracing in that run);
+  the error did not appear in any earlier log and was not reproduced in three traced runs. Open:
+  possibly timing (the moment of the match the host left in, or tracing changing the timing).
