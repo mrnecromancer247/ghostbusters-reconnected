@@ -12,3 +12,11 @@ void BeginDraw(rex::u8* base, rex::u32 game);
 void EndDraw(rex::u8* base);
 
 }  // namespace gbmp::interp
+
+namespace gbmp::effects {
+
+/** Start / end of a drawn frame for effect interpolation (gbmp_effects.cpp). */
+void BeginDraw(rex::u8* base);
+void EndDraw(rex::u8* base);
+
+}  // namespace gbmp::effects

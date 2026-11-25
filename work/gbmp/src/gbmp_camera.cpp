@@ -199,6 +199,7 @@ REX_HOOK_RAW(sub_8274B520) {
 REX_HOOK_RAW(sub_823A6280) {
   if (!g_written.empty()) RestoreViews(base);
   gbmp::interp::BeginDraw(base, ctx.r3.u32);
+  gbmp::effects::BeginDraw(base);
   __imp__sub_823A6280(ctx, base);
 }
 
@@ -206,6 +207,7 @@ REX_HOOK_RAW(sub_823A6280) {
 REX_HOOK_RAW(sub_823A63B8) {
   __imp__sub_823A63B8(ctx, base);
   if (!g_written.empty()) RestoreViews(base);
+  gbmp::effects::EndDraw(base);
   gbmp::interp::EndDraw(base);
   if (Enabled() && gbmp::frame::InMatchLoop()) LogStats();
 }

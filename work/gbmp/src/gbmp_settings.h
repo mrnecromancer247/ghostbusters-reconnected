@@ -56,6 +56,12 @@ class GbmpSettings : public rex::SettingOwner {
               "last two simulation ticks (only what is drawn)");
   REX_SETTING(bool, interp_bones, true, "With interp_objects: blend skinned bone matrices between ticks");
   REX_SETTING(bool, interp_rigid, true, "With interp_objects: blend rigid model node matrices between ticks");
+  REX_SETTING(bool, interp_effects, true,
+              "FPS stage 5: effects (proton beam, ...) of each drawn frame are interpolated between the last two ticks");
+  REX_SETTING(bool, interp_particles, true,
+              "With interp_effects: particles drawn on their path between the last two ticks (position - "
+              "velocity x (1 - alpha) x dt)");
+  REX_SETTING(bool, effects_debug, false, "Diagnostics: capture effect data of two consecutive ticks to reports/run");
   REX_SETTING(bool, start_trace, false,
               "Diagnostics: log Net-Z job steps (session start / arbitration), their retries, the pre-match wait "
               "loop and CGame::loop with the main thread's frame state (gbmp-start lines)");

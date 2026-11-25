@@ -390,7 +390,66 @@ void NoteFlip() {
 }
 
 // ---- the simulation clock: render-only frames until the next tick is due ----
+// ---- vsync: the guest vblank counter ticks at the title's refresh (60 Hz) with gpu.vsync and every
+// 1 ms without. With vsync a frame's present waits for a vblank, so frames are locked to vblanks:
+// a tick every second vblank (the console's rate), one render-only frame on the vblank between. ----
+constexpr u32 kVblankCounter = 0x845DDE9C;
+
+bool VsyncMode(const u8* base) {
+  static int mode = -1;  // -1 measuring, 0 off, 1 on
+  static double t0 = 0;
+  static u32 c0 = 0;
+  if (mode >= 0) return mode == 1;
+  const double now = Now();
+  const u32 c = Rd32(base, kVblankCounter);
+  if (t0 == 0) {
+    t0 = now;
+    c0 = c;
+    return false;
+  }
+  if (now - t0 < 0.5) return false;
+  const double rate = (c - c0) / (now - t0);
+  mode = rate < 200 ? 1 : 0;
+  REXLOG_INFO("gbmp-frame: guest vblanks {:.0f}/s: {}", rate,
+              mode ? "vsync - frames locked to vblanks (tick every 2nd, a render-only frame between)"
+                   : "no vsync - frames paced by the host clock");
+  return mode == 1;
+}
+
+void WaitVblank(const u8* base, u32 target) {
+  for (int i = 0; i < 200 && static_cast<int32_t>(Rd32(base, kVblankCounter) - target) < 0; ++i)
+    WaitUntil(Now() + 0.0005);
+}
+
+void PaceVsync(PPCContext& ctx, u8* base, u32 game) {
+  Pacer& p = g_pacer;
+  static u32 tick_vbl = 0;
+  u32 c = Rd32(base, kVblankCounter);
+  if (!p.started || static_cast<int32_t>(c - tick_vbl) > 2 * kMaxTicksBehind) {
+    if (p.started) ++g_stats.restarts;
+    p.started = true;
+    tick_vbl = c;
+  }
+  // The vblank between two ticks: one render-only frame, if it is not already past.
+  if (static_cast<int32_t>(c - (tick_vbl + 1)) <= 0) {
+    WaitVblank(base, tick_vbl + 1);
+    RenderOnlyPass(ctx, base, game);
+  }
+  WaitVblank(base, tick_vbl + 2);
+  c = Rd32(base, kVblankCounter);
+  tick_vbl = static_cast<int32_t>(c - (tick_vbl + 2)) > 2 ? c : tick_vbl + 2;
+  const double now = Now();
+  p.last_tick = now;
+  p.next_tick = now + kTickSeconds;
+  ++g_stats.ticks;
+  ++g_tick_count;
+}
+
 void Pace(PPCContext& ctx, u8* base, u32 game) {
+  if (VsyncMode(base)) {
+    PaceVsync(ctx, base, game);
+    return;
+  }
   Pacer& p = g_pacer;
   double now = Now();
   if (!p.started) {

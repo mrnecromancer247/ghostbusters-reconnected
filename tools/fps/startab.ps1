@@ -16,7 +16,7 @@ $cfg = @(
   "--gbmp.decouple=true --gbmp.interp_camera=false --gbmp.interp_objects=true",
   "--gbmp.decouple=true --gbmp.interp_camera=true --gbmp.interp_objects=true"
 )[$Config]
-$common = "--gbmp.bind_ip=127.0.0.1 --gbmp.public_ip=127.0.0.1 --gbmp.render_fps=60 --gbmp.start_trace=true $cfg $Extra"
+$common = "--gbmp.bind_ip=127.0.0.1 --gbmp.public_ip=127.0.0.1 --gbmp.render_fps=60 --gpu.vsync=true --gpu.guest_vblank_hz=1000 --gbmp.start_trace=true $cfg $Extra"
 taskkill /IM gbmp.exe /F 2>$null | Out-Null
 Start-Sleep 2
 $name = "ab$($Config)_$($Run)"
