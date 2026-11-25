@@ -20,7 +20,8 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
 | 5.3 | Match: Player Match campaign played, client leave/rejoin | done (one PC, loopback) |
 | 5.3b | Ranked Match crash (unfilled XSessionArbitrationRegister result) | fixed; Ranked campaign played, Most Wanted ghosts appear |
 | 5.3c | LIVE statistics (Most Wanted, career cash, ranks) stored locally per XUID | done; persists across restarts |
-| — | Host migration, real network / two PCs, more than 2 players | not tested |
+| 5.4 | Two PCs on a LAN (host and client from a copied build, `dist/`) | joined and played, 2026-11-25; needs a different `gbmp.xuid` on each PC (the same XUID makes the client resolve the host to itself: "match failed") and `gbmp.public_ip` when a VPN adapter (Radmin, WARP) is present |
+| — | Host migration, internet play, more than 2 players | not tested |
 
 ## Repository layout
 
