@@ -76,7 +76,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    cd work\gbmp
    ..\..\rexglue-sdk\out\install\win-amd64\bin\rexglue.exe codegen gbmp_manifest.toml
    ..\..\rexglue-sdk\out\install\win-amd64\bin\rexglue.exe init achievements ..\game\default.xex metadata
-   python -I ..\..	oolschievements_mp_only.py metadata
+   python -I ..\..\tools\achievements_mp_only.py metadata
    cd ..\..
    step4_gbmp.bat configure
    step4_gbmp.bat build
