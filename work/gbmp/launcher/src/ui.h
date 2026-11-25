@@ -41,6 +41,7 @@ class App {
   void RefreshGpus();
   void RefreshMonitors();
   void RefreshNetwork();
+  void RefreshControllers();
   void ReloadProfile();
   void Play();
   std::wstring CommandLine(std::string& summary);
@@ -58,6 +59,12 @@ class App {
   std::string vulkan_error_;
   std::vector<std::string> monitors_;
   std::vector<NetAdapter> net_;
+  struct Controller {
+    std::string label;
+    std::string spec;  // hid.user_device value
+  };
+  std::vector<Controller> controllers_;
+  uint64_t controllers_ms_ = 0;
   std::optional<FirewallStatus> firewall_;
 
   Profile profile_;

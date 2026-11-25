@@ -53,6 +53,7 @@ struct Settings {
 
   // Input
   bool focus_input = true;          // gbmp.focus_input
+  std::string controller;           // "" first pad (default) | "any" (hid.shared_pads) | hid.user_device spec
   double left_deadzone = 0.0;       // hid.left_stick_deadzone (0..1)
   double right_deadzone = 0.0;      // hid.right_stick_deadzone
 

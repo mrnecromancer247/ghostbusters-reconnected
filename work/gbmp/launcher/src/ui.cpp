@@ -777,8 +777,72 @@ void App::TabGame() {
 
 // ---------------------------------------------------------------- Input
 
+// Connected controllers, named the way the SDK's SDL3 input driver identifies them for
+// hid.user_device (SDK patch 0013): XInput slot, else USB vendor/product/serial, else name (#K).
+void App::RefreshControllers() {
+  controllers_.clear();
+  controllers_ms_ = SDL_GetTicks();
+  int n = 0;
+  SDL_JoystickID* ids = SDL_GetGamepads(&n);
+  if (!ids) return;
+  std::map<std::string, int> same_name;
+  for (int i = 0; i < n; ++i) {
+    const char* raw = SDL_GetGamepadNameForID(ids[i]);
+    const std::string name = raw ? raw : "Controller";
+    const char* path = SDL_GetGamepadPathForID(ids[i]);
+    const int player = SDL_GetGamepadPlayerIndexForID(ids[i]);
+    std::string serial;
+    if (SDL_Gamepad* g = SDL_OpenGamepad(ids[i])) {
+      if (const char* s = SDL_GetGamepadSerial(g)) serial = s;
+      SDL_CloseGamepad(g);
+    }
+    const int rank = ++same_name[name];
+    Controller c;
+    if (path && std::string_view(path).starts_with("XInput#") && player >= 0 && player < 4) {
+      c.spec = std::format("xinput:{}", player);
+      c.label = std::format("{}  (XInput, player {})", name, player + 1);
+    } else if (!serial.empty()) {
+      c.spec = std::format("pad:{:04X}:{:04X}:{}", SDL_GetGamepadVendorForID(ids[i]),
+                           SDL_GetGamepadProductForID(ids[i]), serial);
+      c.label = std::format("{}  (serial {})", name, serial);
+    } else {
+      c.spec = rank > 1 ? std::format("name:{}#{}", name, rank) : "name:" + name;
+      c.label = rank > 1 ? std::format("{}  #{}", name, rank) : name;
+    }
+    controllers_.push_back(std::move(c));
+  }
+  SDL_free(ids);
+}
+
 void App::TabInput() {
   Section(T("Controller"));
+  if (SDL_GetTicks() - controllers_ms_ > 2000) RefreshControllers();  // pads come and go
+  std::string current = s_.controller.empty() ? T("First controller (default)")
+                        : s_.controller == "any" ? T("Any controller")
+                                                 : std::string();
+  if (current.empty()) {
+    for (const auto& c : controllers_)
+      if (c.spec == s_.controller) current = c.label;
+    if (current.empty()) current = s_.controller + "  [" + T("not connected") + "]";
+  }
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 24);
+  if (ImGui::BeginCombo(T("Controller of the player"), current.c_str())) {
+    if (ImGui::Selectable(T("First controller (default)"), s_.controller.empty())) s_.controller.clear();
+    if (ImGui::Selectable(T("Any controller"), s_.controller == "any")) s_.controller = "any";
+    for (const auto& c : controllers_)
+      if (ImGui::Selectable(c.label.c_str(), c.spec == s_.controller)) s_.controller = c.spec;
+    ImGui::EndCombo();
+  }
+  Help(T("First controller: the pad in XInput slot 1, or the first one connected. Any controller: every pad "
+         "controls the player (hid.shared_pads). A chosen pad: only it controls the player (hid.user_device); "
+         "useful for several copies of the game on one PC, one pad each. If it is not connected, the game "
+         "sees no controller."));
+  if (controllers_.empty())
+    ImGui::TextColored(kDim, "%s", T("No controllers connected."));
+  else
+    ImGui::TextColored(kDim, "%s %zu", T("Connected:"), controllers_.size());
+
+  ImGui::Spacing();
   ImGui::Checkbox(T("Input only while the game window has focus"), &s_.focus_input);
   Help(T("gbmp.focus_input: with two copies of the game on one PC each reacts only while its window is active."));
   float l = static_cast<float>(s_.left_deadzone * 100), r = static_cast<float>(s_.right_deadzone * 100);
@@ -832,6 +896,8 @@ std::wstring App::CommandLine(std::string& summary) {
       {"gbmp.dir_port", std::to_string(s_.dir_port)},
       {"gbmp.join", join},
       {"gbmp.focus_input", s_.focus_input ? "true" : "false"},
+      {"hid.shared_pads", s_.controller == "any" ? "true" : "false"},
+      {"hid.user_device", s_.controller == "any" ? std::string() : s_.controller},
       {"gpu.driver", s_.api},
       {s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter", std::to_string(adapter)},
       {"gpu.resolution_scale_x", std::to_string(s_.render_scale)},

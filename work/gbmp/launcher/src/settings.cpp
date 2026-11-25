@@ -91,6 +91,7 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "game", "after_play", s.after_play);
 
   Get(t, "input", "focus_input", s.focus_input);
+  Get(t, "input", "controller", s.controller);
   Get(t, "input", "left_deadzone", s.left_deadzone);
   Get(t, "input", "right_deadzone", s.right_deadzone);
 
@@ -126,6 +127,7 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
       {"profile", toml::table{{"gamertag", s.gamertag}, {"xuid", s.xuid}}},
       {"game", toml::table{{"game_root", s.game_root}, {"user_root", s.user_root}, {"after_play", s.after_play}}},
       {"input", toml::table{{"focus_input", s.focus_input},
+                            {"controller", s.controller},
                             {"left_deadzone", s.left_deadzone},
                             {"right_deadzone", s.right_deadzone}}},
       {"launcher", toml::table{{"language", s.language}}},

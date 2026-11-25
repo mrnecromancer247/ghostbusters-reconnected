@@ -138,7 +138,7 @@ int main(int argc, char** argv) {
   }
   launcher::Paths paths = launcher::MakePaths(data);
 
-  if (!SDL_Init(SDL_INIT_VIDEO)) {
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "gbmp launcher", SDL_GetError(), nullptr);
     return 1;
   }
