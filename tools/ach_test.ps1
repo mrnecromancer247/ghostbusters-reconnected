@@ -51,6 +51,7 @@ if (-not $Keep) {
     (Line 1 0x3B 15),            # top_earner_campaign
     (Line 1 0x3C 0x3F),          # top_earner_job
     (Line 2 0x03 0xFF),          # which_powerups_used
+    (Line 2 0x14 9),             # special_17: Rotten Slimer counter (slimers trapped); appears at 10
     (Line 2 0x18 0)              # mostwanted_ghost_captured2
   )
   Set-Content -Encoding ascii -Path "$user\gbmp_stats2\$xuid.txt" -Value ($lines | ForEach-Object { $_ })

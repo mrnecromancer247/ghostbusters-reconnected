@@ -1,0 +1,207 @@
+diff --git a/include/rex/ui/ui_system.h b/include/rex/ui/ui_system.h
+--- a/include/rex/ui/ui_system.h
++++ b/include/rex/ui/ui_system.h
+@@ -141,6 +141,11 @@
+               kRestart);
+   REX_SETTING(f64, cursor_timeout, 0.0, "Seconds before an idle cursor hides, 0 never hides",
+               Range{0.0, 3600.0});
++  REX_SETTING(bool, achievement_sound, true, "Play a sound when an achievement unlocks");
++  REX_SETTING(f64, achievement_sound_volume, 0.6, "Volume of the built-in achievement sound",
++              Range{0.0, 1.0});
++  REX_SETTING(std::string, achievement_sound_file, "",
++              "WAV file played instead of the built-in achievement sound, empty for the built-in one");
+ };
+ 
+ /**
+diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_toast.cpp
+--- a/src/ui/overlay/achievement_toast.cpp
++++ b/src/ui/overlay/achievement_toast.cpp
+@@ -5,10 +5,15 @@
+ 
+ #include <rex/ui/style.h>
+ 
++#include "ui/overlay/achievement_sound.h"
++#include "ui/overlay/overlay_context.h"
++
+ namespace rex::ui {
+ 
+ AchievementToastDialog::AchievementToastDialog(const ModuleOverlayContext& context)
+-    : AchievementNotificationDialog(context), icon_cache_(context.achievements) {}
++    : AchievementNotificationDialog(context),
++      icon_cache_(context.achievements),
++      settings_(context.base.settings) {}
+ 
+ AchievementToastDialog::~AchievementToastDialog() {}
+ 
+@@ -33,6 +38,7 @@
+       auto& visible_since = queue_.front().visible_since;
+       if (!visible_since) {
+         visible_since = now;
++        PlayAchievementSound(settings_);
+       }
+       age = std::chrono::duration<f32>(now - *visible_since).count();
+       if (age >= kDisplaySeconds) {
+diff --git a/src/ui/overlay/achievement_toast.h b/src/ui/overlay/achievement_toast.h
+--- a/src/ui/overlay/achievement_toast.h
++++ b/src/ui/overlay/achievement_toast.h
+@@ -15,6 +15,7 @@
+ #include <mutex>
+ #include <optional>
+ #include <rex/platform.h>
++#include <rex/settings_registry.h>
+ #include <rex/types.h>
+ #include "ui/overlay/achievement_notification.h"
+ #include "ui/overlay/achievement_icon_cache.h"
+@@ -46,6 +47,7 @@
+   mutable std::mutex mutex_;
+   std::deque<PendingToast> queue_;
+   AchievementIconCache icon_cache_;
++  ISettingsRegistry& settings_;
+ };
+ 
+ }  // namespace rex::ui
+diff --git a/src/ui/overlay/achievement_sound.h b/src/ui/overlay/achievement_sound.h
+new file mode 100644
+--- /dev/null
++++ b/src/ui/overlay/achievement_sound.h
+@@ -0,0 +1,140 @@
++/**
++ * @file        ui/overlay/achievement_sound.h
++ * @brief       Sound played when an achievement toast appears
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ *
++ * ui.achievement_sound turns it on, ui.achievement_sound_file plays a WAV file of the player's
++ * choice, and without one a short two-note chime is synthesized here (ui.achievement_sound_volume).
++ */
++
++#pragma once
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstring>
++#include <string>
++#include <string_view>
++#include <vector>
++
++#include <rex/platform.h>
++#include <rex/settings_registry.h>
++
++#if REX_PLATFORM_WIN32
++#include <windows.h>
++#include <mmsystem.h>
++#endif
++
++namespace rex::ui {
++
++namespace achievement_sound_detail {
++
++inline std::string SettingText(ISettingsRegistry& settings, std::string_view name) {
++  auto setting = settings.Find(name);
++  return setting ? (*setting)->GetText() : std::string();
++}
++
++/** A 16-bit mono WAV image of a soft rising two-note chime. */
++inline std::vector<uint8_t> SynthesizeChime(double volume) {
++  constexpr uint32_t kRate = 44100;
++  constexpr double kSeconds = 0.6;
++  const uint32_t frames = static_cast<uint32_t>(kRate * kSeconds);
++  struct Note {
++    double start, freq, decay;
++  };
++  constexpr Note kNotes[] = {{0.0, 784.0, 0.10}, {0.085, 1174.7, 0.22}};
++  constexpr double kPi = 3.14159265358979323846;
++  std::vector<double> mix(frames, 0.0);
++  for (const Note& note : kNotes) {
++    for (uint32_t i = 0; i < frames; ++i) {
++      const double t = static_cast<double>(i) / kRate - note.start;
++      if (t < 0.0) {
++        continue;
++      }
++      const double attack = std::min(1.0, t / 0.006);
++      const double env = attack * std::exp(-t / note.decay);
++      // A slight upward glide at the start and a little body below and above the fundamental.
++      const double f = note.freq * (1.0 + 0.04 * std::exp(-t / 0.02));
++      mix[i] += env * (std::sin(2 * kPi * f * t) + 0.35 * std::sin(2 * kPi * 2 * f * t) +
++                       0.25 * std::sin(2 * kPi * 0.5 * f * t));
++    }
++  }
++  double peak = 1e-9;
++  for (double v : mix) {
++    peak = std::max(peak, std::abs(v));
++  }
++  const double gain = 0.85 * std::clamp(volume, 0.0, 1.0) / peak;
++
++  std::vector<uint8_t> wav(44 + frames * 2);
++  auto put32 = [&](size_t at, uint32_t v) { std::memcpy(&wav[at], &v, 4); };
++  auto put16 = [&](size_t at, uint16_t v) { std::memcpy(&wav[at], &v, 2); };
++  std::memcpy(&wav[0], "RIFF", 4);
++  put32(4, static_cast<uint32_t>(wav.size() - 8));
++  std::memcpy(&wav[8], "WAVEfmt ", 8);
++  put32(16, 16);
++  put16(20, 1);
++  put16(22, 1);
++  put32(24, kRate);
++  put32(28, kRate * 2);
++  put16(32, 2);
++  put16(34, 16);
++  std::memcpy(&wav[36], "data", 4);
++  put32(40, frames * 2);
++  for (uint32_t i = 0; i < frames; ++i) {
++    const auto sample = static_cast<int16_t>(std::lround(mix[i] * gain * 32767.0));
++    std::memcpy(&wav[44 + i * 2], &sample, 2);
++  }
++  return wav;
++}
++
++#if REX_PLATFORM_WIN32
++/** PlaySoundW from winmm.dll, loaded on first use (the UI library links only rexbase). */
++inline BOOL PlaySoundDynamic(LPCWSTR sound, DWORD flags) {
++  using Fn = BOOL(WINAPI*)(LPCWSTR, HMODULE, DWORD);
++  static const Fn fn = [] {
++    HMODULE winmm = LoadLibraryW(L"winmm.dll");
++    return winmm ? reinterpret_cast<Fn>(GetProcAddress(winmm, "PlaySoundW")) : nullptr;
++  }();
++  return fn ? fn(sound, nullptr, flags) : FALSE;
++}
++#endif
++
++}  // namespace achievement_sound_detail
++
++/** Plays the achievement sound per the ui.achievement_sound* settings. UI thread. */
++inline void PlayAchievementSound(ISettingsRegistry& settings) {
++#if REX_PLATFORM_WIN32
++  using namespace achievement_sound_detail;
++  if (SettingText(settings, "ui.achievement_sound") != "true") {
++    return;
++  }
++  const std::string file = SettingText(settings, "ui.achievement_sound_file");
++  if (!file.empty()) {
++    const int n = MultiByteToWideChar(CP_UTF8, 0, file.c_str(), -1, nullptr, 0);
++    std::wstring wide(static_cast<size_t>(std::max(n, 1)), L'\0');
++    MultiByteToWideChar(CP_UTF8, 0, file.c_str(), -1, wide.data(), n);
++    PlaySoundDynamic(wide.c_str(), SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
++    return;
++  }
++  double volume = 0.6;
++  try {
++    volume = std::stod(SettingText(settings, "ui.achievement_sound_volume"));
++  } catch (...) {
++  }
++  // PlaySound reads the image while it plays, so it has to outlive the call.
++  static std::vector<uint8_t> wav;
++  static double wav_volume = -1.0;
++  if (volume != wav_volume) {
++    PlaySoundDynamic(nullptr, 0);
++    wav = SynthesizeChime(volume);
++    wav_volume = volume;
++  }
++  PlaySoundDynamic(reinterpret_cast<LPCWSTR>(wav.data()), SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
++#else
++  (void)settings;
++#endif
++}
++
++}  // namespace rex::ui
