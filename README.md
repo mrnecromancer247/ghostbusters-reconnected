@@ -22,8 +22,6 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
 | 5.3c | LIVE statistics (Most Wanted, career cash, ranks) stored locally per XUID | done; persists across restarts |
 | — | Host migration, real network / two PCs, more than 2 players | not tested |
 
-English versions of the step reports are in `reports/en/` (the Russian originals stay next to them in `reports/`).
-
 ## Repository layout
 
 - `work/gbmp/` — the ReXGlue project: `gbmp_manifest.toml` (analysis fixes: jump table, setjmp/longjmp), `CMakeLists.txt`, `src/`:
@@ -37,7 +35,7 @@ English versions of the step reports are in `reports/en/` (the Russian originals
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
 - `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
-- `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`; English versions in `reports/en/`.
+- `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
 - `*.bat`, `run_gbmp.ps1` — build and run. **They hard-code `D:\DEV\GB360_MP_recompilation_ReXGlue` and the Visual Studio 18 Community path**; adjust them for another location.
 
 ## Requirements
