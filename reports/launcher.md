@@ -166,3 +166,43 @@ not run in a match again.
 Not checked: two PCs (LAN and VPN between two machines), Hamachi / ZeroTier / Tailscale (not
 installed here), the elevated firewall / Private buttons (they change the system; not pressed),
 fullscreen on a second monitor (one monitor), a match with the final build.
+
+## 6. Two PCs, crashes, match-type filter (2026-11-26, later)
+
+**Two PCs** (PC1: RTX 3070 Laptop, LAN 192.168.1.2 + Radmin 26.30.231.73; PC2: RTX 4060 Laptop,
+LAN 192.168.1.29 + Radmin 26.59.12.178), both started from the launcher, `net_mode=auto`, no
+Host/Join choice. Logs: `reports/run/launcher/twopc_pc1.log`, `twopc_pc2.log` (PC2's file starts
+with PC1's earlier runs: the folder was copied together with `user_data`).
+
+- 00:43-01:02: PC2 hosted a Ranked match, PC1's search found it (through Radmin), joined;
+  arbitration with 2 registrants, about 19 minutes of play.
+- 01:05: PC1 hosted a **Ranked** match (flags 0x3F). PC2 searched for a **Player Match** and was
+  offered it: answers through LAN 192.168.1.2 and Radmin (duplicate dropped), the host gave each the
+  matching adapter address, hello moved PC2's peer entry to the LAN address. PC2 created its client
+  session without arbitration (0x2E); the host waited for PC2's arbitration, PC2 left after a minute
+  (PC2: black screen; PC1: the match did not start).
+- Cause: the directory search did not compare the match type. The fix existed only on branch
+  `fps-wip` (5708345, for the old `QueryHost`); it is now in `net::Search`: the search's
+  `X_CONTEXT_GAME_TYPE` (0x800A: 0 ranked, 1 standard) is compared with the host's context and a
+  session of the other type is not offered (one `not offered` warning per session in the log).
+  Not yet re-tested on two PCs.
+
+**Crashes on the Intel Iris Xe** (PC1, `gpu.d3d12.adapter=1`):
+
+1. `user_data` log 00:21 (now in `twopc_pc1.log`, first run): Ranked lobby -> leave -> 3 searches ->
+   Player Match: ACCESS_VIOLATION in the Net-Z thread, `sub_824D44B8+0x306` (creating a duplicated
+   object: the class factory table `sub_824EC5D0` returned NULL, its vtable was called). The same
+   sequence with tracing on (`intel_tdr.log`) did not crash; not reproduced, cause unknown (timing
+   on the slow GPU is a guess, not shown).
+2. `intel_tdr.log` 00:30: after the Player Match was created and loading began,
+   `D3D12 device removed: 0x887A0006 DEVICE_HUNG (TDR)`, then abort in the GPU Commands thread. The
+   game ran at 6-7 FPS on this GPU. Integrated Intel Xe is not usable for this game here.
+
+A third crash (01:17, copy started from a removable drive F:, same build) is known only from the
+Windows event log: ACCESS_VIOLATION at `gbmp.exe+0x1046d84` = `sub_824B7E30+0x244` (list / transform
+update code, not network); its log stayed on the removed drive.
+
+**Search wait**: each search waits the whole 1 s for broadcast answers, on the title's thread, so the
+game stalls for that second when the player presses search again. A background answer cache (no
+stall) was built and dropped at the user's request: a shorter synchronous wait would miss hosts with
+a high ping (VPN 300+ ms), and the user prefers finding every host to the short stall.

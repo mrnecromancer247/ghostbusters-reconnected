@@ -11,6 +11,7 @@
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -729,7 +730,7 @@ void AddFilled(int public_delta) {
   REXLOG_INFO("gbmp-net: session filled public slots = {}", g_session->filled_public);
 }
 
-std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results) {
+std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results, std::optional<u32> game_type) {
   const Config& c = Cfg();
   std::vector<SessionAd> found;
   if (!CanSearch() || g_dir == INVALID_SOCKET) return found;
@@ -760,7 +761,8 @@ std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results) {
   q.insert(q.end(), OwnXnAddr().begin(), OwnXnAddr().end());
   for (const Endpoint& t : targets) SendTo(t.ip, t.port, q);
 
-  // Without broadcast each explicit address answers once: stop when all of them did.
+  // The whole timeout is waited for when broadcasting, so that distant hosts (VPN at 300+ ms)
+  // are found too. Without broadcast each explicit address answers once: stop when all of them did.
   const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
   std::vector<Reply> replies;
   {
@@ -782,6 +784,27 @@ std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results) {
     REXLOG_INFO("gbmp-net: search answer from {}:{}: session of {} ({:016X}), filled {}/{}{}", IpStr(r.ip), r.port,
                 ad->host_gamertag, ad->host_xuid, ad->filled_public, ad->public_slots, dup ? " (duplicate)" : "");
     if (dup || found.size() >= max_results) continue;
+    // Like a LIVE search: a session of another game type (X_CONTEXT_GAME_TYPE 0x800A: 0 = ranked,
+    // 1 = standard) is not found. Joining one anyway makes the client create its session with the
+    // wrong arbitration flag; the host then waits for the client's arbitration until it gives up
+    // (client: black screen, host: the match does not start).
+    constexpr u32 kGameType = 0x0000800A;
+    std::optional<u32> host_type;
+    for (auto& [id, v] : ad->contexts)
+      if (id == kGameType) host_type = v;
+    if (game_type && host_type && *game_type != *host_type) {
+      static std::mutex warned_mutex;
+      static std::vector<u64> warned;  // one warning per session
+      std::lock_guard wl(warned_mutex);
+      const u64 kid = Get64(ad->info.data());
+      if (std::find(warned.begin(), warned.end(), kid) == warned.end()) {
+        warned.push_back(kid);
+        REXLOG_WARN("gbmp-net: session of {} is {}, this search is for {}: not offered (choose the same match type)",
+                    ad->host_gamertag, *host_type == 0 ? "a ranked match" : "a player match",
+                    *game_type == 0 ? "a ranked match" : "a player match");
+      }
+      continue;
+    }
     // The host is reached at the address its answer came from.
     Put32(ad->info.data() + 8, r.ip);
     Put32(ad->info.data() + 12, r.ip);

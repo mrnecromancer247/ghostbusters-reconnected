@@ -80,9 +80,10 @@ void AddFilled(int public_delta);
  * Asks for sessions: the addresses in gbmp.join, and (auto mode, or join mode without addresses)
  * the directed broadcast address of every active IPv4 adapter plus the other instances on this PC.
  * Collects answers for timeout_ms; one entry per host session, the first answer wins. Each host is
- * registered as a peer at the address its answer came from.
+ * registered as a peer at the address its answer came from. `game_type` (X_CONTEXT_GAME_TYPE of the
+ * search: 0 ranked, 1 standard): sessions of another type are not returned, as on LIVE.
  */
-std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results);
+std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results, std::optional<u32> game_type = std::nullopt);
 
 /** Random 64-bit value, never 0. */
 u64 Random64();
