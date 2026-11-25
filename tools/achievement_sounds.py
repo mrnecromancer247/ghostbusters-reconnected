@@ -138,6 +138,98 @@ sweep(b, 0.00, 260, 620, 0.06, 1.0, 0.14, 0.6)
 sweep(b, 0.12, 520, 930, 0.05, 0.8, 0.30, 0.8, partials=((1.0, 1.0), (2.0, 0.1)))
 SOUNDS['14_bloop_bright'] = b
 
+# 15-17. 14_bloop_bright made more "plastic": odd harmonics (hollow, toy-like), a short click at
+# each onset, faster decay; 17 adds a decaying FM edge.
+import random
+
+
+def click(buf, start, amp, length=0.004):
+    rnd = random.Random(7)
+    s0 = int(start * RATE)
+    prev = 0.0
+    for i in range(int(length * RATE)):
+        x = rnd.uniform(-1, 1)
+        hp = x - prev  # crude high-pass: a bright tick
+        prev = x
+        j = s0 + i
+        if j < len(buf):
+            buf[j] += amp * hp * (1 - i / (length * RATE))
+
+
+def fm_sweep(buf, start, f0, f1, sweep_time, amp, decay, length, index, attack=0.002):
+    s0 = int(start * RATE)
+    phase = mod = 0.0
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        k = min(1.0, t / sweep_time)
+        f = f0 * (f1 / f0) ** (1 - (1 - k) ** 2)
+        mod += 2 * math.pi * 2 * f / RATE
+        phase += 2 * math.pi * f / RATE
+        env = min(1.0, t / attack) * math.exp(-t / decay)
+        v = math.sin(phase + index * math.exp(-t / 0.05) * math.sin(mod))
+        j = s0 + i
+        if j < len(buf):
+            buf[j] += amp * env * v
+
+
+PLASTIC = ((1.0, 1.0), (3.0, 0.30), (5.0, 0.12), (2.0, 0.08))
+HOLLOW = ((1.0, 1.0), (3.0, 0.45), (5.0, 0.20), (7.0, 0.08))
+
+b = make(0.8)
+sweep(b, 0.00, 260, 620, 0.06, 1.0, 0.11, 0.6, partials=PLASTIC, attack=0.0015)
+sweep(b, 0.12, 520, 930, 0.05, 0.8, 0.22, 0.7, partials=PLASTIC, attack=0.0015)
+click(b, 0.00, 0.35)
+click(b, 0.12, 0.30)
+SOUNDS['15_plastic'] = b
+
+b = make(0.7)
+sweep(b, 0.00, 280, 640, 0.05, 1.0, 0.09, 0.5, partials=HOLLOW, attack=0.0015)
+sweep(b, 0.11, 560, 960, 0.04, 0.8, 0.17, 0.6, partials=HOLLOW, attack=0.0015)
+click(b, 0.00, 0.45)
+click(b, 0.11, 0.40)
+SOUNDS['16_plastic_hollow'] = b
+
+b = make(0.8)
+fm_sweep(b, 0.00, 260, 620, 0.06, 1.0, 0.12, 0.6, index=1.2)
+fm_sweep(b, 0.12, 520, 930, 0.05, 0.8, 0.24, 0.7, index=1.0)
+click(b, 0.00, 0.30)
+click(b, 0.12, 0.25)
+SOUNDS['17_plastic_fm'] = b
+
+# 18-19. Two near-pure tones an octave apart, timing and pitches measured from a reference clip
+# (quiet short ~562 Hz note, then ~1148 Hz 75 ms later, three times louder, fast decay and a soft
+# tail). Synthesized, not sampled.
+
+
+def tone2(buf, start, freq, amp, attack, decay, tail_level, tail_decay, length, partials, cut=None):
+    """A tone with a fast decay that hands over to a quieter, slower tail."""
+    s0 = int(start * RATE)
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        env = min(1.0, t / attack) * ((1 - tail_level) * math.exp(-t / decay) +
+                                      tail_level * math.exp(-t / tail_decay))
+        if cut is not None:
+            env *= max(0.0, min(1.0, (cut - t) / 0.01))
+        v = sum(g * math.sin(2 * math.pi * freq * r * t) for r, g in partials)
+        j = s0 + i
+        if j < len(buf):
+            buf[j] += amp * env * v
+
+
+for name, parts in (('18_octave', ((1.0, 1.0), (2.0, 0.04))),
+                    ('19_octave_plastic', ((1.0, 1.0), (2.0, 0.06), (3.0, 0.12), (5.0, 0.04)))):
+    b = make(0.5)
+    tone2(b, 0.000, 562.0, 0.35, 0.004, 0.035, 0.0, 1.0, 0.075, parts, cut=0.075)
+    tone2(b, 0.075, 1148.0, 1.0, 0.005, 0.028, 0.15, 0.10, 0.42, parts)
+    SOUNDS[name] = b
+
+# 20. 19_octave_plastic with a calmer second note: no 5th harmonic, a weaker 3rd, a shorter tail.
+b = make(0.45)
+tone2(b, 0.000, 562.0, 0.35, 0.004, 0.035, 0.0, 1.0, 0.075,
+      ((1.0, 1.0), (2.0, 0.06), (3.0, 0.12), (5.0, 0.04)), cut=0.075)
+tone2(b, 0.075, 1148.0, 1.0, 0.005, 0.028, 0.08, 0.07, 0.37, ((1.0, 1.0), (2.0, 0.05), (3.0, 0.05)))
+SOUNDS['20_octave_plastic_soft'] = b
+
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 for name, buf in SOUNDS.items():

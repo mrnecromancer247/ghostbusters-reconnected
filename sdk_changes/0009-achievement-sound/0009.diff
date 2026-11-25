@@ -198,7 +198,7 @@ diff --git a/src/ui/overlay/achievement_sound.h b/src/ui/overlay/achievement_sou
 new file mode 100644
 --- /dev/null
 +++ b/src/ui/overlay/achievement_sound.h
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,158 @@
 +/**
 + * @file        ui/overlay/achievement_sound.h
 + * @brief       Sound played when an achievement toast appears
@@ -207,7 +207,7 @@ new file mode 100644
 + *              See LICENSE file in the project root for full license text.
 + *
 + * ui.achievement_sound turns it on, ui.achievement_sound_file plays a WAV file of the player's
-+ * choice, and without one a short two-part "bloop" is synthesized here (ui.achievement_sound_volume).
++ * choice, and without one a short two-note octave chime is synthesized here (ui.achievement_sound_volume).
 + */
 +
 +#pragma once
@@ -238,31 +238,46 @@ new file mode 100644
 +}
 +
 +/**
-+ * A 16-bit mono WAV image of the built-in sound: two short rounded "bloops" whose pitch glides up,
-+ * the second higher and ringing longer (tools/achievement_sounds.py, variant 14_bloop_bright).
++ * A 16-bit mono WAV image of the built-in sound: a quiet short note, then 75 ms later a louder one
++ * an octave up with a fast decay and a soft tail (tools/achievement_sounds.py, variant
++ * 20_octave_plastic_soft).
 + */
 +inline std::vector<uint8_t> SynthesizeChime(double volume) {
 +  constexpr uint32_t kRate = 44100;
-+  constexpr double kSeconds = 0.9;
++  constexpr double kSeconds = 0.45;
 +  const uint32_t frames = static_cast<uint32_t>(kRate * kSeconds);
-+  struct Sweep {
-+    double start, f0, f1, sweep_time, amp, decay, length, h2;
++  struct Partial {
++    double ratio, gain;
 +  };
-+  constexpr Sweep kSweeps[] = {{0.00, 260.0, 620.0, 0.06, 1.0, 0.14, 0.6, 0.15},
-+                               {0.12, 520.0, 930.0, 0.05, 0.8, 0.30, 0.8, 0.10}};
++  struct Note {
++    double start, freq, amp, attack, decay, tail_level, tail_decay, length, cut;
++    const Partial* partials;
++    int partial_count;
++  };
++  static constexpr Partial kFirst[] = {{1.0, 1.0}, {2.0, 0.06}, {3.0, 0.12}, {5.0, 0.04}};
++  static constexpr Partial kSecond[] = {{1.0, 1.0}, {2.0, 0.05}, {3.0, 0.05}};
++  const Note notes[] = {
++      {0.000, 562.0, 0.35, 0.004, 0.035, 0.00, 1.00, 0.075, 0.075, kFirst, 4},
++      {0.075, 1148.0, 1.00, 0.005, 0.028, 0.08, 0.07, 0.370, -1.0, kSecond, 3},
++  };
 +  constexpr double kPi = 3.14159265358979323846;
 +  std::vector<double> mix(frames, 0.0);
-+  for (const Sweep& sw : kSweeps) {
-+    const uint32_t s0 = static_cast<uint32_t>(sw.start * kRate);
-+    const uint32_t n = static_cast<uint32_t>(sw.length * kRate);
-+    double phase = 0.0;
++  for (const Note& note : notes) {
++    const uint32_t s0 = static_cast<uint32_t>(note.start * kRate);
++    const uint32_t n = static_cast<uint32_t>(note.length * kRate);
 +    for (uint32_t i = 0; i < n && s0 + i < frames; ++i) {
 +      const double t = static_cast<double>(i) / kRate;
-+      const double k = std::min(1.0, t / sw.sweep_time);
-+      const double f = sw.f0 * std::pow(sw.f1 / sw.f0, 1.0 - (1.0 - k) * (1.0 - k));
-+      phase += 2 * kPi * f / kRate;
-+      const double env = std::min(1.0, t / 0.003) * std::exp(-t / sw.decay);
-+      mix[s0 + i] += sw.amp * env * (std::sin(phase) + sw.h2 * std::sin(2 * phase));
++      double env = std::min(1.0, t / note.attack) *
++                   ((1.0 - note.tail_level) * std::exp(-t / note.decay) +
++                    note.tail_level * std::exp(-t / note.tail_decay));
++      if (note.cut > 0.0) {
++        env *= std::clamp((note.cut - t) / 0.01, 0.0, 1.0);
++      }
++      double v = 0.0;
++      for (int p = 0; p < note.partial_count; ++p) {
++        v += note.partials[p].gain * std::sin(2 * kPi * note.freq * note.partials[p].ratio * t);
++      }
++      mix[s0 + i] += note.amp * env * v;
 +    }
 +  }
 +  double peak = 1e-9;
