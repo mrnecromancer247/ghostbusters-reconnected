@@ -1,0 +1,1380 @@
+2026-11-25 03:53:37.865 I core       t04396 module 'rexfilesystem' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexfilesystem.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.866 I core       t04396 module 'rexhid' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.866 I core       t04396 module 'rexapu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.867 I core       t04396 module 'rexui' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.867 I core       t04396 module 'rexgpu' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.867 I core       t04396 module 'rexxam' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxam.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.867 I core       t04396 module 'rexxbdm' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexxbdm.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.867 I core       t04396 module 'rexkernel' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexkernel.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.871 I core       t04396 module 'rexapu-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexapu-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.871 I core       t04396 module 'rexhid-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexhid-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.872 I core       t04396 module 'rexui-sdl3' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexui-sdl3.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.873 I core       t04396 module 'rexgpu-xenos-d3d12' loaded from 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\gbmp\out\build\win-amd64-sdk\Release\rexgpu-xenos-d3d12.dll', SDK build 0.11.0.0-dev.unknown
+2026-11-25 03:53:37.961 W hid        t04396 SDL GameControllerDB: file 'D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/out/build/win-amd64-sdk/Release/gamecontrollerdb.txt' does not exist.
+2026-11-25 03:53:37.961 I hid        t04396 SDL input driver initialized
+2026-11-25 03:53:38.024 I ui         t04396 SDL video driver: windows
+2026-11-25 03:53:38.176 I gpu        t04396 DXGI adapter: NVIDIA GeForce RTX 3070 Laptop GPU (vendor 0x10DE, device 0x249D)
+2026-11-25 03:53:38.415 I gpu        t04396 Direct3D 12 device and OS features:
+* Max GPU virtual address bits per resource: 40
+* Non-zeroed heap creation: yes
+* Pixel shader specified stencil reference: no
+* Programmable sample positions: tier 2
+* Rasterizer ordered views: yes
+* Resource binding: tier 3
+* Tiled resources: tier 4
+* Unaligned block-compressed textures: yes
+2026-11-25 03:53:38.421 I system     t04396 Guest memory mapped at virtual base 0x0000000200000000, physical base 0x0000000300000000
+2026-11-25 03:53:38.427 D filesystem t04396 mounted 'D:\DEV\GB360_MP_recompilation_ReXGlue\work\game' at '\Device\Harddisk0\Partition1'
+2026-11-25 03:53:38.427 D filesystem t04396 linked 'game:' to '\Device\Harddisk0\Partition1'
+2026-11-25 03:53:38.427 D filesystem t04396 linked 'd:' to '\Device\Harddisk0\Partition1'
+2026-11-25 03:53:38.427 D filesystem t04396 mounted '' at '\Device\Harddisk0'
+2026-11-25 03:53:38.477 D filesystem t04396 '\Device\Harddisk0\Partition1\default.xexp' is not on mount '\Device\Harddisk0\Partition1'
+2026-11-25 03:53:38.560 D xam        t13164 XamNotifyCreateListener(mask=0x0000000000000021, is_system=0, max_version=4) -> handle=F800003C
+2026-11-25 03:53:38.560 D xam        t13164 XamNotifyCreateListener(mask=0x0000000000000003, is_system=0, max_version=4) -> handle=F8000040
+2026-11-25 03:53:38.560 D kernel     t13164 SetThreadName(5, main)
+2026-11-25 03:53:38.562 D kernel     t13164 SetThreadName(7, asyncLoad)
+2026-11-25 03:53:38.564 W hid        t13164 SDL JoystickAdded: "Controller (8BitDo UM 2 Receiver)" has no gamepad mapping, so it will not be usable. Add one to the file named by hid.sdl.mappings_file.
+2026-11-25 03:53:38.564 W hid        t13164 SDL JoystickAdded: "Controller (8BitDo UM 2 Receiver)" has no gamepad mapping, so it will not be usable. Add one to the file named by hid.sdl.mappings_file.
+2026-11-25 03:53:38.564 I hid        t13164 New controller connected to user 0.
+2026-11-25 03:53:38.655 D kernel     t13164 SetThreadName(10, startup message)
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=4232
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.656 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000A0
+2026-11-25 03:53:38.657 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000A4
+2026-11-25 03:53:38.658 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.658 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000AC
+2026-11-25 03:53:38.658 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000B0
+2026-11-25 03:53:38.658 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.659 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80000B8
+2026-11-25 03:53:38.659 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.665 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000C0
+2026-11-25 03:53:38.665 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000C0
+2026-11-25 03:53:38.665 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000C0
+2026-11-25 03:53:38.666 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000C4
+2026-11-25 03:53:38.666 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.666 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80000CC
+2026-11-25 03:53:38.666 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000CC
+2026-11-25 03:53:38.666 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000D0
+2026-11-25 03:53:38.666 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.666 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80000D8
+2026-11-25 03:53:38.666 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80000D8
+2026-11-25 03:53:38.666 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80000E0
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000E0
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000E4
+2026-11-25 03:53:38.667 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENPKG.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80000EC
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000EC
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000F0
+2026-11-25 03:53:38.667 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.667 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80000F8
+2026-11-25 03:53:38.668 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80000FC
+2026-11-25 03:53:38.668 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.668 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000104
+2026-11-25 03:53:38.668 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.671 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800010C
+2026-11-25 03:53:38.671 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800010C
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800010C
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000110
+2026-11-25 03:53:38.672 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000118
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000118
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F800011C
+2026-11-25 03:53:38.672 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000124
+2026-11-25 03:53:38.672 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000124
+2026-11-25 03:53:38.672 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.673 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F800012C
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F800012C
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000130
+2026-11-25 03:53:38.674 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2ENSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000138
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000138
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000138
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F800013C
+2026-11-25 03:53:38.674 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000144
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000144
+2026-11-25 03:53:38.674 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000148
+2026-11-25 03:53:38.674 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000150
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000150
+2026-11-25 03:53:38.675 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F8000158
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000158
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F800015C
+2026-11-25 03:53:38.675 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F8000164
+2026-11-25 03:53:38.675 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000164
+2026-11-25 03:53:38.676 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SET.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000168
+2026-11-25 03:53:38.676 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.676 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000170
+2026-11-25 03:53:38.676 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SET.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000174
+2026-11-25 03:53:38.676 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.676 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2SET.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800017C
+2026-11-25 03:53:38.676 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.679 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000184
+2026-11-25 03:53:38.680 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000184
+2026-11-25 03:53:38.680 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MODEL.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000188
+2026-11-25 03:53:38.680 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.680 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000190
+2026-11-25 03:53:38.680 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2MODEL.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000194
+2026-11-25 03:53:38.680 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.680 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2MODEL.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800019C
+2026-11-25 03:53:38.680 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.683 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001A4
+2026-11-25 03:53:38.683 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001A4
+2026-11-25 03:53:38.683 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001A4
+2026-11-25 03:53:38.683 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001A8
+2026-11-25 03:53:38.683 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.683 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80001B0
+2026-11-25 03:53:38.684 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001B0
+2026-11-25 03:53:38.684 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001B4
+2026-11-25 03:53:38.684 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.684 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80001BC
+2026-11-25 03:53:38.684 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80001BC
+2026-11-25 03:53:38.684 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.684 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80001C4
+2026-11-25 03:53:38.686 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001C4
+2026-11-25 03:53:38.686 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001C8
+2026-11-25 03:53:38.686 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.686 I core       t13164 gbmp-trace: NtCreateFile('MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80001D0
+2026-11-25 03:53:38.687 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001D0
+2026-11-25 03:53:38.687 I core       t13164 gbmp-trace: NtCreateFile('MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001D4
+2026-11-25 03:53:38.687 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.687 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001DC
+2026-11-25 03:53:38.687 I core       t13164 gbmp-trace: NtCreateFile('MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001E0
+2026-11-25 03:53:38.687 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.687 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80001E8
+2026-11-25 03:53:38.688 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.689 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001F0
+2026-11-25 03:53:38.689 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001F0
+2026-11-25 03:53:38.689 I core       t13164 gbmp-trace: NtCreateFile('MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80001F4
+2026-11-25 03:53:38.689 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.690 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F80001FC
+2026-11-25 03:53:38.690 I core       t13164 gbmp-trace: NtCreateFile('MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F8000200
+2026-11-25 03:53:38.690 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.690 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000208
+2026-11-25 03:53:38.690 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.699 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000210
+2026-11-25 03:53:38.699 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_LANGUAGE.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000210
+2026-11-25 03:53:38.699 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.738 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2PKGART.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800021C
+2026-11-25 03:53:38.738 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.773 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000228
+2026-11-25 03:53:38.774 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000228
+2026-11-25 03:53:38.774 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000228
+2026-11-25 03:53:38.774 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.779 D kernel     t13164 SetThreadName(11, jobQueueWorker0)
+2026-11-25 03:53:38.781 D kernel     t13164 SetThreadName(12, jobQueueWorker1)
+2026-11-25 03:53:38.783 I core       t13164 gbmp-net: transport started: mode=join instance=1 public_ip=127.0.0.1 bind_ip=127.0.0.1 vdp_port=1010 dir_port=3110 (bind ok) join=127.0.0.1:3100
+2026-11-25 03:53:38.783 I core       t13164 gbmp-trace: XNetStartup(params=7023BC78 [0D010000000000000000000000000000]) -> 00000000
+2026-11-25 03:53:38.783 I core       t13164 gbmp-trace: WSAStartup(version=0002) -> 00000000
+2026-11-25 03:53:38.784 I core       t13164 gbmp-trace: NtCreateFile('game:\xbox_banner.tga', access=80120089, disp=1, opts=0000004C) -> 00000000 handle=F800023C
+2026-11-25 03:53:38.784 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.784 I core       t13164 gbmp-trace: NtCreateFile('game:\xbox_banner.tga', access=80120089, disp=1, opts=00000064) -> 00000000 handle=F8000244
+2026-11-25 03:53:38.794 D xam        t13164 XAMApp(0x00021012)
+2026-11-25 03:53:38.794 I core       t13164 gbmp-trace: XMsgInProcessCall(app=000000FE, msg=00021012 , arg1=7023BBE0, arg2=00000000) -> 00000000
+2026-11-25 03:53:38.794 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:38.794 D core       t13164 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-25 03:53:38.794 D core       t13164 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-25 03:53:38.794 D core       t13164 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-25 03:53:38.794 D xam        t13164 XMPGetPlaybackController(00000002, 7023BBD0, 7023BBD4)
+2026-11-25 03:53:38.794 I core       t13164 gbmp-trace: XMsgInProcessCall(app=000000FA, msg=0007001B , arg1=7023BB60, arg2=00000000) -> 00000000
+2026-11-25 03:53:38.804 I core       t13164 gbmp-trace: XamEnumerate(handle=F8000244, buf=70235AD8, len=25000, ovl=00000000) -> 00000000, ovl.result=00000000, items=50
+2026-11-25 03:53:38.822 D kernel     t13164 XAudioRegisterRenderDriverClient called! callback_ptr=7023B918 driver_ptr=4007EED8
+2026-11-25 03:53:38.822 W apu        t08844 XMA: Write to unknown register (0601) value 00000002
+2026-11-25 03:53:38.822 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.822 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.822 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.822 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.823 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.823 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.823 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.823 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.824 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000248
+2026-11-25 03:53:38.824 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.824 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F8000250
+2026-11-25 03:53:38.830 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.830 D kernel     t16872 XAudioSubmitRenderDriverFrame: driver=41550000 samples=7009AAD0
+2026-11-25 03:53:38.841 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-25 03:53:38.841 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-25 03:53:38.841 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-25 03:53:38.841 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=255, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=128
+2026-11-25 03:53:38.841 D xam        t13164 XamNotifyCreateListener(mask=0x0000000000000005, is_system=0, max_version=4) -> handle=F8000258
+2026-11-25 03:53:38.886 I core       t13164 gbmp-trace: XNetStartup(params=838E1644 [0D000000000000000000000000000100]) -> 00000000
+2026-11-25 03:53:38.886 I core       t13164 gbmp-trace: WSAStartup(version=0002) -> 00000000
+2026-11-25 03:53:38.886 I core       t13164 gbmp-trace: WSAStartup(version=0202) -> 00000000
+2026-11-25 03:53:38.897 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:38.897 I core       t13164 gbmp: instance=1 xuid=0009000047420002 gamertag='GBPlayer2'
+2026-11-25 03:53:38.897 D core       t13164 gbmp: XamUserGetName(0, len=16) -> 00000000 'GBPlayer2'
+2026-11-25 03:53:38.897 D core       t13164 gbmp: XamUserGetXUID(0, mask=7) -> 00000000 xuid=0009000047420002
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000290
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.946 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:38.947 I core       t13164 gbmp-trace: NtCreateFile('d:\MP_XB2PKG.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000290
+2026-11-25 03:53:38.947 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:38.999 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:38.999 D core       t13164 gbmp: XamUserCheckPrivilege(0, 254) -> 1
+2026-11-25 03:53:39.002 I core       t13164 gbmp-trace:   in  msg=000B0006 arg+04=E82C6FF8 -> 820B6B9800000061838DEE5CE82C8A1000000001000000000100594F00000000000000003E99999A000001010000000000000000727374438000016800001858
+2026-11-25 03:53:39.003 D xam        t13164 XGIUserSetContextEx(00000000, 00008001, 00000003)
+2026-11-25 03:53:39.003 I core       t13164 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=7023B8E0, len=24) -> 00000000 in=[00000000E82C6FF800000000000000000000800100000003] out=[00000000E82C6FF800000000000000000000800100000003]
+2026-11-25 03:53:39.004 I core       t13164 gbmp-trace:   out msg=000B0006 arg+04=E82C6FF8 -> 820B6B9800000061838DEE5CE82C8A1000000001000000000100594F00000000000000003E99999A000001010000000000000000727374438000016800001858
+2026-11-25 03:53:39.006 I core       t13164 gbmp-trace: NtOpenFile('d:\video\', access=00100001) -> 00000000 handle=F800029C
+2026-11-25 03:53:39.006 I core       t13164 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80002A0
+2026-11-25 03:53:39.006 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.007 I core       t13164 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80002A8
+2026-11-25 03:53:39.007 I core       t13164 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002A8
+2026-11-25 03:53:39.007 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.007 I core       t13164 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80002B0
+2026-11-25 03:53:39.072 D kernel     t13164 SetThreadName(17, TheoraFileThread1)
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.089 D xam        t13164 XGIUserSetContextEx(00000000, 00000009, 00000000)
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=7023BD50, len=24) -> 00000000 in=[0000000000095DF000000000000000000000000900000000] out=[0000000000095DF000000000000000000000000900000000]
+2026-11-25 03:53:39.089 D xam        t13164 XGIUserSetContextEx(00000000, 00008001, 00000000)
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=7023BD50, len=24) -> 00000000 in=[0000000000095DF000000000000000000000800100000000] out=[0000000000095DF000000000000000000000800100000000]
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace: XMsgStartIORequest(app=FC, msg=00058009 XContentGetMarketplaceCounts, user=0, title=494707F4, categories=00000004, results=847B4574) -> 0 (gbmp: zero counts)
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=9, ids=[10040018 10040015 10040022 10040003 10040024 10040002 63E83FFF 63E83FFE 63E83FFD ], size_in=0, buf=00000000, ovl=00000000) -> 0000007A, size_out=3368
+2026-11-25 03:53:39.089 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=9, ids=[10040018 10040015 10040022 10040003 10040024 10040002 63E83FFF 63E83FFE 63E83FFD ], size_in=3368, buf=F16A60C8, ovl=00000000) -> 00000000, size_out=3368
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.089 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamEnumerate(handle=F80002B4, buf=70235358, len=25000, ovl=00000000) -> 00000000, ovl.result=00000000, items=50
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040013 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040006 from=1 -> i32 250
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 402C0011 from=1 -> unicode size=0 ''
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040005 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 5004000B from=1 -> f32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040012 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040004 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040018 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040015 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040022 from=1 -> i32 1
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040023 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040024 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040002 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040026 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040027 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040028 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040029 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040039 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040038 from=1 -> i32 0
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 10040003 from=1 -> i32 3
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 4064000F from=1 -> unicode size=44 'gamercard_picture_key'
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFF from=2 -> binary size=360 data=00000024010000003F00000000000001000000013F8000000000000100000001000000003F8000003F8000003F8000003F8000003F800000000000003F800000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFE from=2 -> binary size=880 data=0000000B01000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace:   setting 63E83FFD from=2 -> binary size=952 data=0000000B010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000...
+2026-11-25 03:53:39.098 I core       t13164 gbmp-trace: XamContentGetDeviceData(dev=00000001) -> 00000000, data=0000000100000001000000050000000000000000C000000000440075006D006D007900200048004400440000000000000000000000000000000000000000000000000000000000000000000000000000
+2026-11-25 03:53:39.098 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.102 I core       t13164 gbmp-trace: XamEnumerate(handle=F80002B4, buf=702358A8, len=25000, ovl=00000000) -> 00000000, ovl.result=00000000, items=50
+2026-11-25 03:53:39.102 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:53:39.103 D xam        t13164 XamContentCreateEnumerator: added 0 items to enumerator
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: XamContentCreateEnumerator(user=0, dev=00000000, type=00000002, flags=00000000, items=10) -> 00000000, size=3080, handle=F80002B4
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: XamEnumerate(handle=F80002B4, buf=847B396C, len=3080, ovl=00000000) -> 00000012, ovl.result=00000000, items=0
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: NtOpenFile('d:\video\', access=00100001) -> 00000000 handle=F80002B4
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: NtCreateFile('home.ogv', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80002B8
+2026-11-25 03:53:39.103 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: NtCreateFile('home.ogv', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80002C0
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: NtCreateFile('d:\video\home.ogv', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002C0
+2026-11-25 03:53:39.103 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.103 I core       t13164 gbmp-trace: NtCreateFile('d:\video\home.ogv', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80002C8
+2026-11-25 03:53:39.168 D kernel     t13164 SetThreadName(18, TheoraFileThread2)
+2026-11-25 03:53:39.285 I core       t13164 gbmp-trace:   in  msg=000B0006 arg+04=E82C6FF8 -> 820B6B9800000061838DEE5CEC4F4C9800000001000000000100594F00000000000000003E99999A000001010000000000000000727374438000016800001858
+2026-11-25 03:53:39.286 D xam        t13164 XGIUserSetContextEx(00000000, 00008001, 00000003)
+2026-11-25 03:53:39.286 I core       t13164 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=7023B8E0, len=24) -> 00000000 in=[00000000E82C6FF800000000000000000000800100000003] out=[00000000E82C6FF800000000000000000000800100000003]
+2026-11-25 03:53:39.288 I core       t13164 gbmp-trace:   out msg=000B0006 arg+04=E82C6FF8 -> 820B6B9800000061838DEE5CEC4F4C9800000001000000000100594F00000000000000003E99999A000001010000000000000000727374438000016800001858
+2026-11-25 03:53:39.289 I core       t13164 gbmp-trace: NtOpenFile('d:\video\', access=00100001) -> 00000000 handle=F80002CC
+2026-11-25 03:53:39.290 I core       t13164 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000008) -> 00000000 handle=F80002D0
+2026-11-25 03:53:39.290 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.290 I core       t13164 gbmp-trace: NtCreateFile('options.ogv', access=80120089, disp=1, opts=00000000) -> 00000000 handle=F80002D8
+2026-11-25 03:53:39.290 I core       t13164 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002D8
+2026-11-25 03:53:39.290 W kernel     t13164 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.290 I core       t13164 gbmp-trace: NtCreateFile('d:\video\options.ogv', access=80120089, disp=1, opts=00000068) -> 00000000 handle=F80002E0
+2026-11-25 03:53:39.350 D kernel     t13164 SetThreadName(19, TheoraFileThread3)
+2026-11-25 03:53:39.368 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002E4
+2026-11-25 03:53:39.368 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.368 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80002EC
+2026-11-25 03:53:39.370 I core       t13164 gbmp-trace:   in  msg=000B0006 arg+04=E82C6FF8 -> 820B6B9800000061838DEE5CE82C883800000001000000000100594F00000000000000003E99999A000001010000000000000000727374438000016800001858
+2026-11-25 03:53:39.371 D xam        t13164 XGIUserSetContextEx(00000000, 00008001, 00000003)
+2026-11-25 03:53:39.371 I core       t13164 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=7023BB90, len=24) -> 00000000 in=[00000000E82C6FF800000000000000000000800100000003] out=[00000000E82C6FF800000000000000000000800100000003]
+2026-11-25 03:53:39.372 I core       t13164 gbmp-trace:   out msg=000B0006 arg+04=E82C6FF8 -> 820B6B9800000061838DEE5CE82C883800000001000000000100594F00000000000000003E99999A000001010000000000000000727374438000016800001858
+2026-11-25 03:53:39.490 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002EC
+2026-11-25 03:53:39.490 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.491 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80002F4
+2026-11-25 03:53:39.604 I core       t13164 gbmp-frame: draw 23.6 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 44.29 max 52.18, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:39.738 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002F4
+2026-11-25 03:53:39.738 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.739 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80002FC
+2026-11-25 03:53:39.772 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80002FC
+2026-11-25 03:53:39.772 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:39.772 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000304
+2026-11-25 03:53:40.038 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000304
+2026-11-25 03:53:40.038 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:40.039 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800030C
+2026-11-25 03:53:40.072 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800030C
+2026-11-25 03:53:40.072 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:40.072 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000314
+2026-11-25 03:53:40.605 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.40, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:41.373 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000314
+2026-11-25 03:53:41.373 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:41.373 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800031C
+2026-11-25 03:53:41.540 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800031C
+2026-11-25 03:53:41.540 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:41.540 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000324
+2026-11-25 03:53:41.606 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.37, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:42.606 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.37, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:43.007 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000324
+2026-11-25 03:53:43.007 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:43.007 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800032C
+2026-11-25 03:53:43.374 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800032C
+2026-11-25 03:53:43.374 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:43.374 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000334
+2026-11-25 03:53:43.607 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.36, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:44.608 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:44.641 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000334
+2026-11-25 03:53:44.641 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:44.642 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800033C
+2026-11-25 03:53:45.175 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800033C
+2026-11-25 03:53:45.175 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:45.175 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000344
+2026-11-25 03:53:45.608 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:46.309 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000344
+2026-11-25 03:53:46.309 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:46.309 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800034C
+2026-11-25 03:53:46.609 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.41, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:47.043 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800034C
+2026-11-25 03:53:47.043 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:47.043 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000354
+2026-11-25 03:53:47.610 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.37, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:47.777 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000354
+2026-11-25 03:53:47.777 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:47.777 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800035C
+2026-11-25 03:53:48.610 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:48.944 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800035C
+2026-11-25 03:53:48.944 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:48.945 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000364
+2026-11-25 03:53:49.278 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000364
+2026-11-25 03:53:49.278 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:49.278 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800036C
+2026-11-25 03:53:49.611 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:50.612 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:50.812 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800036C
+2026-11-25 03:53:50.812 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:50.813 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000374
+2026-11-25 03:53:50.879 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000374
+2026-11-25 03:53:50.879 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:50.879 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800037C
+2026-11-25 03:53:51.612 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:52.447 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800037C
+2026-11-25 03:53:52.447 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:52.447 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000384
+2026-11-25 03:53:52.613 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.45, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:52.647 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000384
+2026-11-25 03:53:52.647 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:52.647 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800038C
+2026-11-25 03:53:53.614 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.40, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:53.981 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800038C
+2026-11-25 03:53:53.981 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:53.981 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000394
+2026-11-25 03:53:54.415 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000394
+2026-11-25 03:53:54.415 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:54.415 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800039C
+2026-11-25 03:53:54.614 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:55.615 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.53, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:55.649 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800039C
+2026-11-25 03:53:55.649 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:55.649 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003A4
+2026-11-25 03:53:56.183 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003A4
+2026-11-25 03:53:56.183 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:56.183 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003AC
+2026-11-25 03:53:56.616 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:57.283 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003AC
+2026-11-25 03:53:57.283 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:57.284 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003B4
+2026-11-25 03:53:57.616 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.45, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:58.117 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003B4
+2026-11-25 03:53:58.117 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:58.118 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003BC
+2026-11-25 03:53:58.617 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:53:58.885 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003BC
+2026-11-25 03:53:58.885 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:53:58.885 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003C4
+2026-11-25 03:53:59.618 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.43, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:00.019 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003C4
+2026-11-25 03:54:00.019 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:00.019 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003CC
+2026-11-25 03:54:00.452 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003CC
+2026-11-25 03:54:00.452 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:00.453 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003D4
+2026-11-25 03:54:00.619 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.54, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:01.619 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.35 max 33.47, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:01.953 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003D4
+2026-11-25 03:54:01.953 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:01.953 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003DC
+2026-11-25 03:54:02.087 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003DC
+2026-11-25 03:54:02.087 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:02.087 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003E4
+2026-11-25 03:54:02.620 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.35 max 33.40, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:03.620 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.40, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:03.654 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003E4
+2026-11-25 03:54:03.654 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:03.654 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003EC
+2026-11-25 03:54:03.788 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003EC
+2026-11-25 03:54:03.788 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:03.788 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003F4
+2026-11-25 03:54:04.621 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:05.289 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003F4
+2026-11-25 03:54:05.289 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:05.289 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80003FC
+2026-11-25 03:54:05.555 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80003FC
+2026-11-25 03:54:05.556 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:05.556 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000404
+2026-11-25 03:54:05.622 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.49, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:06.523 I core       t27984 gbmp-net: directory 127.0.0.1:3100 answered: session of GBPlayer1 (0009000047420001), filled 1/4
+2026-11-25 03:54:06.523 I core       t27984 gbmp-net: peer 10.255.0.1 = 127.0.0.1:1000 (dir 3100) xnaddr.abOnline=GBMP
+2026-11-25 03:54:06.523 I core       t27984 gbmp-net:   search result: open 3/4 filled 1 contexts 8 properties 4 info=[8043DAAC731F212F7F0000017F00000103E802474200000147424D5001000C1C000900004742000103E80000763197AC9E475F622026C6EE701F85E4]
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace:   in  msg=000B001C arg+14=40357110 -> 0000800A000000010000800B0000000108EE0002000000000000A7DA400F7F14000000000000000000000000000000000003001402011C004000018040000180
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace:   in  msg=000B001C arg+1C=40357338 -> 00000001403573408043DAAC731F212F7F0000017F00000103E802474200000147424D5001000C1C000900004742000103E80000763197AC9E475F622026C6EE
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace:   in  msg=000B001C XUIDs: online@40357338+28=0009000047420001
+2026-11-25 03:54:06.523 D xam        t27984 XSessionSearchEx(4, 0, 5, 0, 2, 00000000, 40357110, 6638, 40357338, 1)
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B001C XSessionSearchEx, ovl=40358D44, buf=709BBBB0, len=36) -> 000003E5 in=[000000040000000000000005000000020000000040357110000019EE4035733800000001] out=[000000040000000000000005000000020000000040357110000019EE4035733800000001]
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace:   out msg=000B001C arg+14=40357110 -> 0000800A000000010000800B0000000108EE0002000000000000A7DA400F7F14000000000000000000000000000000000003001402011C004000018040000180
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace:   out msg=000B001C arg+1C=40357338 -> 00000001403573408043DAAC731F212F7F0000017F00000103E802474200000147424D5001000C1C000900004742000103E80000763197AC9E475F622026C6EE
+2026-11-25 03:54:06.523 I core       t27984 gbmp-trace:   out msg=000B001C XUIDs: online@40357338+28=0009000047420001
+2026-11-25 03:54:06.623 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 0 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:06.623 I core       t27984 gbmp-net: XNetQosLookup(cxna=1, event=00000000) -> 0, xnqos=30049000 [00000001000000000B0000040004000E30048000001400190098968000989680]
+2026-11-25 03:54:06.757 I core       t27984 gbmp-net: XNetQosLookup(cxna=1, event=00000000) -> 0, xnqos=3007D000 [00000001000000000B0000040004000E3004A000001400190098968000989680]
+2026-11-25 03:54:06.856 I core       t25232 gbmp-trace: DONE XMsgStartIORequest(msg=000B001C XSessionSearchEx) overlapped=40358D44 result=00000038 length=FFFFFFF8 ext=400001E8
+2026-11-25 03:54:06.857 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000404
+2026-11-25 03:54:06.857 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:06.857 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800040C
+2026-11-25 03:54:06.889 I core       t27984 gbmp-trace:   in  msg=000B0006 arg+04=709BBCD8 -> FFFFFFFF838E1114000000004035975482554C4000000000709BBD700000000000000000400F22D40000000000006F2F00000000000000010000000000006EB1
+2026-11-25 03:54:06.890 D xam        t27984 XGIUserSetContextEx(00000000, 0000800A, 00000001)
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=709BBC00, len=24) -> 00000000 in=[00000000709BBCD800000000000000000000800A00000001] out=[00000000709BBCD800000000000000000000800A00000001]
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   out msg=000B0006 arg+04=709BBCD8 -> FFFFFFFF838E1114000000004035975482554C4000000000709BBD700000000000000000400F22D40000000000006F2F00000000000000010000000000006EB1
+2026-11-25 03:54:06.890 D xam        t27984 XGIUserSetContextEx(00000000, 0000800B, 00000000)
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=709BBC00, len=24) -> 00000000 in=[000000000000000100000000000000000000800B00000000] out=[000000000000000100000000000000000000800B00000000]
+2026-11-25 03:54:06.890 I core       t27984 gbmp-net: XSessionCreate CLIENT flags=0000002E info=[8043DAAC731F212F7F0000017F00000103E802474200000147424D5001000C1C000900004742000103E80000763197AC9E475F622026C6EE701F85E4] nonce=0000000006700004
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   in  msg=000B0010 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   in  msg=000B0010 arg+14=4035983C -> 8043DAAC731F212F7F0000017F00000103E802474200000147424D5001000C1C000900004742000103E80000763197AC9E475F622026C6EE701F85E440310758
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   in  msg=000B0010 arg+18=403598FC -> 0000000006700004021000003007D0004031A5F8403106F84031A6380000000100000004000000000000000000000000000000000003001F02011C0040000180
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   in  msg=000B0010 XUIDs: online@4035983C+20=0009000047420001
+2026-11-25 03:54:06.890 D xam        t27984 XGISessionCreate(3007E010, 0000002E, 4, 0, 00000000, 4035983C, 403598FC)
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0010 XSessionCreate, ovl=400F37E4, buf=709BBBB0, len=28) -> 000003E5 in=[3007E0100000002E0000000400000000000000004035983C403598FC] out=[3007E0100000002E0000000400000000000000004035983C403598FC]
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   out msg=000B0010 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   out msg=000B0010 arg+14=4035983C -> 8043DAAC731F212F7F0000017F00000103E802474200000147424D5001000C1C000900004742000103E80000763197AC9E475F622026C6EE701F85E440310758
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   out msg=000B0010 arg+18=403598FC -> 0000000006700004021000003007D0004031A5F8403106F84031A6380000000100000004000000000000000000000000000000000003001F02011C0040000180
+2026-11-25 03:54:06.890 I core       t27984 gbmp-trace:   out msg=000B0010 XUIDs: online@4035983C+20=0009000047420001
+2026-11-25 03:54:07.027 I core       t27984 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
+2026-11-25 03:54:07.027 I core       t27984 gbmp-trace: DONE XMsgStartIORequest(msg=000B0010 XSessionCreate) overlapped=400F37E4 result=82149F0C length=00000000 ext=01000190
+2026-11-25 03:54:07.027 I core       t27984 gbmp-trace: socket(af=2, type=2(DGRAM), proto=254(VDP)) -> F8000410
+2026-11-25 03:54:07.027 I core       t27984 gbmp-trace: ioctlsocket(F8000410, cmd=8004667E, arg=[00000001]) -> 00000000
+2026-11-25 03:54:07.027 I core       t27984 gbmp-net: bind 0.0.0.0:1000 -> 127.0.0.1:1010 (proto 254)
+2026-11-25 03:54:07.027 I core       t27984 gbmp-trace: bind(F8000410, fam=2 0.0.0.0:1000, len=16) -> 00000000
+2026-11-25 03:54:07.027 I core       t27984 gbmp-trace: getsockname(F8000410) -> 00000000 fam=2 0.0.0.0:1000
+2026-11-25 03:54:07.027 I core       t27984 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 0.0.0.0:0 (call 1)
+2026-11-25 03:54:07.027 I core       t27984 gbmp-net: XNetGetTitleXnAddr -> E4 ina=127.0.0.1 online=127.0.0.1:1010 enet=024742010002 abOnline=47424D5001010C26000900004742000203F20000
+2026-11-25 03:54:07.027 I core       t27984 gbmp-net: XNetXnAddrToInAddr(ina=127.0.0.1 online=127.0.0.1:1000 enet=024742000001 abOnline=47424D5001000C1C000900004742000103E80000) -> 0 ina=10.255.0.1
+2026-11-25 03:54:07.077 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 11 ms (call 1)
+2026-11-25 03:54:07.090 I core       t16348 gbmp-net: send #1 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.090 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=19 00111111600000000000000000000000000082 (call 1)
+2026-11-25 03:54:07.090 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000000 after 0 ms (call 2)
+2026-11-25 03:54:07.090 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 3)
+2026-11-25 03:54:07.090 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 4)
+2026-11-25 03:54:07.114 I core       t14096 gbmp-net: recv #1 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.123 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000001 after 0 ms (call 5)
+2026-11-25 03:54:07.123 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 6)
+2026-11-25 03:54:07.123 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 7)
+2026-11-25 03:54:07.156 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 2)
+2026-11-25 03:54:07.157 I core       t16348 gbmp-net: send #2 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.157 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=31 001D1111713BBEFE469C0100F5A93DD60C0002789CE36040 (call 2)
+2026-11-25 03:54:07.157 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000000 after 0 ms (call 8)
+2026-11-25 03:54:07.157 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 9)
+2026-11-25 03:54:07.157 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 10)
+2026-11-25 03:54:07.200 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 11)
+2026-11-25 03:54:07.214 I core       t18736 gbmp-net: recv #2 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.223 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000001 after 0 ms (call 12)
+2026-11-25 03:54:07.223 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 13)
+2026-11-25 03:54:07.223 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 14)
+2026-11-25 03:54:07.257 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 3)
+2026-11-25 03:54:07.268 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 15)
+2026-11-25 03:54:07.300 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 16)
+2026-11-25 03:54:07.323 I core       t16348 gbmp-net: send #3 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.323 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=104 00661111723BBEFE469C020000580002789CCB6060601061 (call 3)
+2026-11-25 03:54:07.324 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000000 after 0 ms (call 17)
+2026-11-25 03:54:07.324 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 18)
+2026-11-25 03:54:07.324 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 19)
+2026-11-25 03:54:07.357 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000414
+2026-11-25 03:54:07.357 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:07.357 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800041C
+2026-11-25 03:54:07.368 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 20)
+2026-11-25 03:54:07.381 I core       t29020 gbmp-net: recv #3 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.390 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000001 after 0 ms (call 21)
+2026-11-25 03:54:07.390 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 22)
+2026-11-25 03:54:07.390 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 23)
+2026-11-25 03:54:07.423 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 4)
+2026-11-25 03:54:07.423 I core       t16348 gbmp-net: send #4 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.424 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C010000000047 (call 4)
+2026-11-25 03:54:07.424 I core       t16348 gbmp-net: send #5 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.424 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=57 00371111723BBEFE469C030000290002789CD36000022626 (call 5)
+2026-11-25 03:54:07.424 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000000 after 0 ms (call 24)
+2026-11-25 03:54:07.424 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 25)
+2026-11-25 03:54:07.424 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 26)
+2026-11-25 03:54:07.468 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 27)
+2026-11-25 03:54:07.481 I core       t27988 gbmp-net: recv #4 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.490 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000001 after 0 ms (call 28)
+2026-11-25 03:54:07.490 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 29)
+2026-11-25 03:54:07.490 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 30)
+2026-11-25 03:54:07.523 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 5)
+2026-11-25 03:54:07.524 I core       t16348 gbmp-net: send #6 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.524 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=19 001111114800000000000000F5A93DD600001C (call 6)
+2026-11-25 03:54:07.524 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000000 after 0 ms (call 31)
+2026-11-25 03:54:07.524 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 32)
+2026-11-25 03:54:07.524 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 33)
+2026-11-25 03:54:07.568 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 11 ms (call 34)
+2026-11-25 03:54:07.581 I core       t28052 gbmp-net: recv #5 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.590 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000001 after 0 ms (call 35)
+2026-11-25 03:54:07.590 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 36)
+2026-11-25 03:54:07.590 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 37)
+2026-11-25 03:54:07.623 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 6 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:07.623 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 6)
+2026-11-25 03:54:07.624 I core       t16348 gbmp-net: send #7 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.624 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=20 00121111493BBEFE469C02000000000001000048 (call 7)
+2026-11-25 03:54:07.624 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000000 after 0 ms (call 38)
+2026-11-25 03:54:07.624 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 39)
+2026-11-25 03:54:07.624 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000102 after 0 ms (call 40)
+2026-11-25 03:54:07.681 I core       t15992 gbmp-net: recv #6 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.723 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 7)
+2026-11-25 03:54:07.724 I core       t16348 gbmp-net: send #8 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.724 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C030000000049 (call 8)
+2026-11-25 03:54:07.724 I core       t27984 gbmp-net: XNetGetTitleXnAddr -> E4 ina=127.0.0.1 online=127.0.0.1:1010 enet=024742010002 abOnline=47424D5001010C26000900004742000203F20000
+2026-11-25 03:54:07.724 I core       t16348 gbmp-net: send #9 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.724 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=87 00551111723BBEFE469C0400001100000B0000000D010001 (call 9)
+2026-11-25 03:54:07.781 I core       t08328 gbmp-net: recv #7 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.824 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 8)
+2026-11-25 03:54:07.824 I core       t16348 gbmp-net: send #10 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.824 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C04000000004A (call 10)
+2026-11-25 03:54:07.825 I core       t16348 gbmp-net: send #11 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.825 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=84 00521111723BBEFE469C0700001B0000150000000A020000 (call 11)
+2026-11-25 03:54:07.857 I core       t16348 gbmp-net: send #12 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.857 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=125 007B1111723BBEFE469C0900001B0000150000000A040000 (call 12)
+2026-11-25 03:54:07.858 I core       t16348 gbmp-net: send #13 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.858 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=125 007B1111723BBEFE469C0C00001B0000150000000A070000 (call 13)
+2026-11-25 03:54:07.881 I core       t26484 gbmp-net: recv #8 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-net: recv #9 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000086] from fam=2 10.255.0.1:1000 (call 9)
+2026-11-25 03:54:07.891 D kernel     t13164 SetThreadName(20, voiceMain)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-net: send #14 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=143 008D1111423BBEFE469C0000001F0000190000000A0C003C (call 14)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 10)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-net: send #15 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.891 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C06000000004C (call 15)
+2026-11-25 03:54:07.892 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:54:07.892 D core       t13164 gbmp: XamUserGetSigninState(1) -> 0
+2026-11-25 03:54:07.892 D core       t13164 gbmp: XamUserGetSigninState(2) -> 0
+2026-11-25 03:54:07.892 D core       t13164 gbmp: XamUserGetSigninState(3) -> 0
+2026-11-25 03:54:07.914 I core       t04224 gbmp-net: recv #10 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-net: recv #11 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[0000001E] from fam=2 10.255.0.1:1000 (call 11)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-net: send #16 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=61 003B1111423BBEFE469C0100001F0000190000000A0D003C (call 16)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-net: recv #12 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000037] from fam=2 10.255.0.1:1000 (call 12)
+2026-11-25 03:54:07.957 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 13)
+2026-11-25 03:54:07.958 I core       t16348 gbmp-net: send #17 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:07.958 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0200001F0000190000000A0E003C (call 17)
+2026-11-25 03:54:07.981 I core       t10880 gbmp-net: recv #13 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-net: recv #14 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000038] from fam=2 10.255.0.1:1000 (call 14)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-net: send #18 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=61 003B1111423BBEFE469C0300001F0000190000000A0F003C (call 18)
+2026-11-25 03:54:08.024 I core       t12812 gbmp-net: traffic/s out 18 pkt 1047 B, in 14 pkt 1254 B, max in-gap 167 ms (totals out 18 pkt 1047 B, in 14 pkt 1254 B)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-net: recv #15 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000038] from fam=2 10.255.0.1:1000 (call 15)
+2026-11-25 03:54:08.024 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 16)
+2026-11-25 03:54:08.057 I core       t16348 gbmp-net: send #19 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.057 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0400001F0000190000000A10003C (call 19)
+2026-11-25 03:54:08.057 I core       t16348 gbmp-net: send #20 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.057 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0500001F0000190000000A11003C (call 20)
+2026-11-25 03:54:08.081 I core       t22352 gbmp-net: recv #16 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.091 I core       t16348 gbmp-net: recv #17 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.091 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000038] from fam=2 10.255.0.1:1000 (call 17)
+2026-11-25 03:54:08.091 I core       t16348 gbmp-net: send #21 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.091 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0600001F0000190000000A12003C (call 21)
+2026-11-25 03:54:08.091 I core       t16348 gbmp-net: recv #18 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.091 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000038] from fam=2 10.255.0.1:1000 (call 18)
+2026-11-25 03:54:08.124 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 19)
+2026-11-25 03:54:08.124 I core       t16348 gbmp-net: send #22 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.124 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0700001F0000190000000A13003C (call 22)
+2026-11-25 03:54:08.148 I core       t10276 gbmp-net: recv #19 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.190 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 20)
+2026-11-25 03:54:08.191 I core       t16348 gbmp-net: send #23 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.191 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0800001F0000190000000A14003C (call 23)
+2026-11-25 03:54:08.191 I core       t16348 gbmp-net: send #24 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.191 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0900001F0000190000000A15003C (call 24)
+2026-11-25 03:54:08.215 I core       t18208 gbmp-net: recv #20 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.257 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 21)
+2026-11-25 03:54:08.257 I core       t16348 gbmp-net: send #25 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.258 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0A00001F0000190000000A16003C (call 25)
+2026-11-25 03:54:08.258 I core       t16348 gbmp-net: send #26 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.258 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0B00001F0000190000000A17003C (call 26)
+2026-11-25 03:54:08.281 I core       t28144 gbmp-net: recv #21 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.291 I core       t16348 gbmp-net: send #27 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.291 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=141 008B1111723BBEFE469C110000610002789C6B6360606062 (call 27)
+2026-11-25 03:54:08.291 I core       t27984 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
+2026-11-25 03:54:08.291 D core       t27984 gbmp: XamUserGetXUID(0, mask=7) -> 00000000 xuid=0009000047420002
+2026-11-25 03:54:08.291 D core       t27984 gbmp: XamUserGetName(0, len=16) -> 00000000 'GBPlayer2'
+2026-11-25 03:54:08.291 I core       t27984 gbmp-net: XSessionJoinLocal session=3007E010 count=1 xuids: 0009000047420002 -> members: 0009000047420002
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   in  msg=000B0012 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   in  msg=000B0012 arg+0C=709BB784 -> 0000000000090000474200020000000040310724825E30D04035F0A0709BB8304035F0B000000000000000010000000200000001000000014000000000090000
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   in  msg=000B0012 arg+10=709BB780 -> 000000000000000000090000474200020000000040310724825E30D04035F0A0709BB8304035F0B0000000000000000100000002000000010000000140000000
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   in  msg=000B0012 XUIDs: online@709BB784+4=0009000047420002 online@709BB780+8=0009000047420002
+2026-11-25 03:54:08.291 D xam        t27984 XGISessionJoinLocal(3007E010, 1, 0, 709BB784, 709BB780)
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0012 XSessionJoin, ovl=00000000, buf=709BB6E0, len=20) -> 00000000 in=[3007E0100000000100000000709BB784709BB780] out=[3007E0100000000100000000709BB784709BB780]
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   out msg=000B0012 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   out msg=000B0012 arg+0C=709BB784 -> 0000000000090000474200020000000040310724825E30D04035F0A0709BB8304035F0B000000000000000010000000200000001000000014000000000090000
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   out msg=000B0012 arg+10=709BB780 -> 000000000000000000090000474200020000000040310724825E30D04035F0A0709BB8304035F0B0000000000000000100000002000000010000000140000000
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace:   out msg=000B0012 XUIDs: online@709BB784+4=0009000047420002 online@709BB780+8=0009000047420002
+2026-11-25 03:54:08.291 I core       t27984 gbmp-trace: XNetQosRelease(30049000) -> 00000000
+2026-11-25 03:54:08.291 I core       t16348 gbmp-net: send #28 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.291 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=71 00451111723BBEFE469C1300003700003100000010090000 (call 28)
+2026-11-25 03:54:08.324 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 22)
+2026-11-25 03:54:08.358 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:54:08.358 D core       t13164 gbmp: XamUserCheckPrivilege(0, 252) -> 1
+2026-11-25 03:54:08.358 D core       t13164 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:54:08.358 D core       t13164 gbmp: XamUserCheckPrivilege(0, 252) -> 1
+2026-11-25 03:54:08.358 I core       t13164 gbmp-trace:   in  msg=000B0006 arg+04=4035F0B4 -> 4035F0B44035F0B4709BBAE0000C000202011000400001E0400001E000000000820C2FE04035F1F84035F2240000000000000000000000000000000000000000
+2026-11-25 03:54:08.358 D xam        t13164 XGIUserSetContextEx(00000000, 00008001, 00000002)
+2026-11-25 03:54:08.358 I core       t13164 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0006 XGIUserSetContextEx, ovl=00000000, buf=7023BB40, len=24) -> 00000000 in=[000000004035F0B400000000000000000000800100000002] out=[000000004035F0B400000000000000000000800100000002]
+2026-11-25 03:54:08.358 I core       t13164 gbmp-trace:   out msg=000B0006 arg+04=4035F0B4 -> 4035F0B44035F0B4709BBAE0000C000202011000400001E0400001E000000000820C2FE04035F1F84035F2240000000000000000000000000000000000000000
+2026-11-25 03:54:08.381 I core       t21100 gbmp-net: recv #22 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.392 D core       t08808 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:54:08.392 I core       t08808 gbmp-trace: XamUserReadProfileSettings(title=FFFE07D1, user=0, xuids=0, n=3, ids=[1004000C 1004000D 1004000E ], size_in=128, buf=402FF580, ovl=402FF42C) -> 000003E5, size_out=128
+2026-11-25 03:54:08.392 I core       t08808 gbmp-trace:   setting 1004000C from=1 -> i32 0
+2026-11-25 03:54:08.392 I core       t08808 gbmp-trace:   setting 1004000D from=1 -> i32 0
+2026-11-25 03:54:08.392 I core       t08808 gbmp-trace:   setting 1004000E from=1 -> i32 100
+2026-11-25 03:54:08.392 D core       t08808 gbmp: XamUserCheckPrivilege(0, 252) -> 1
+2026-11-25 03:54:08.402 D core       t08808 gbmp: XamUserGetSigninState(0) -> 2
+2026-11-25 03:54:08.424 I core       t16348 gbmp-trace: DONE XamUserReadProfileSettings overlapped=402FF42C result=00000000 length=00000000 ext=00000000
+2026-11-25 03:54:08.424 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 23)
+2026-11-25 03:54:08.424 I core       t16348 gbmp-net: send #29 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.424 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=109 006B1111723BBEFE469C1400004F0002789C8B616060E00F (call 29)
+2026-11-25 03:54:08.424 I core       t27984 gbmp-net: XSessionJoinRemote session=3007E010 count=1 xuids: 0009000047420001 -> members: 0009000047420002 0009000047420001
+2026-11-25 03:54:08.424 I core       t27984 gbmp-trace:   in  msg=000B0012 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:08.424 I core       t27984 gbmp-trace:   in  msg=000B0012 arg+08=709BB300 -> 0009000047420001824E738440000000709BB370009BB49000006FC4709BB430820C069400360DCC00026FC44036531400C000014036020440362AB400C00001
+2026-11-25 03:54:08.424 I core       t27984 gbmp-trace:   in  msg=000B0012 arg+10=709BB2C0 -> 000000004035E33400090000474200010000000040310724825E30D04035E3F4709BB370709BB63000000000403602040000000040360204824D16E802040018
+2026-11-25 03:54:08.424 I core       t27984 gbmp-trace:   in  msg=000B0012 XUIDs: online@709BB300+0=0009000047420001 online@709BB2C0+8=0009000047420001
+2026-11-25 03:54:08.424 D xam        t27984 XGISessionJoinRemote(3007E010, 1, 1889252096, 00000000, 709BB2C0)
+2026-11-25 03:54:08.425 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0012 XSessionJoin, ovl=00000000, buf=709BB220, len=20) -> 00000000 in=[3007E01000000001709BB30000000000709BB2C0] out=[3007E01000000001709BB30000000000709BB2C0]
+2026-11-25 03:54:08.425 I core       t27984 gbmp-trace:   out msg=000B0012 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:08.425 I core       t27984 gbmp-trace:   out msg=000B0012 arg+08=709BB300 -> 0009000047420001824E738440000000709BB370009BB49000006FC4709BB430820C069400360DCC00026FC44036531400C000014036020440362AB400C00001
+2026-11-25 03:54:08.425 I core       t27984 gbmp-trace:   out msg=000B0012 arg+10=709BB2C0 -> 000000004035E33400090000474200010000000040310724825E30D04035E3F4709BB370709BB63000000000403602040000000040360204824D16E802040018
+2026-11-25 03:54:08.425 I core       t27984 gbmp-trace:   out msg=000B0012 XUIDs: online@709BB300+0=0009000047420001 online@709BB2C0+8=0009000047420001
+2026-11-25 03:54:08.425 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800044C
+2026-11-25 03:54:08.425 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:08.426 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000454
+2026-11-25 03:54:08.448 I core       t22384 gbmp-net: recv #23 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.491 I core       t16348 gbmp-net: recv #24 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:08.491 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> 00000000 recvd=[00000077] from fam=2 10.255.0.1:1000 (call 24)
+2026-11-25 03:54:08.491 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 25)
+2026-11-25 03:54:08.491 I core       t16348 gbmp-net: send #30 10.255.0.1:1000 -> 127.0.0.1:1000 (proto 254)
+2026-11-25 03:54:08.491 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C0A0000000050 (call 30)
+2026-11-25 03:54:08.491 E xam        t13164 Unimplemented XLIVEBASE message app=000000FC, msg=0005800E, arg1=7023B740, arg2=7023B7B0
+2026-11-25 03:54:08.491 I core       t13164 gbmp-trace: XMsgInProcessCall(app=000000FC, msg=0005800E , arg1=7023B740, arg2=7023B7B0) -> 80004005
+2026-11-25 03:54:08.624 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 24 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:09.024 I core       t12812 gbmp-net: traffic/s out 12 pkt 712 B, in 10 pkt 851 B, max in-gap 100 ms (totals out 30 pkt 1760 B, in 24 pkt 2106 B)
+2026-11-25 03:54:09.158 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000454
+2026-11-25 03:54:09.158 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:09.159 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800045C
+2026-11-25 03:54:09.491 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=46 002C1111723BBEFE469C1500001E0000180000000F0F0000 (call 31)
+2026-11-25 03:54:09.549 I core       t17144 gbmp-net: recv #25 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:09.591 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 26)
+2026-11-25 03:54:09.625 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.44, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 1 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:09.959 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800045C
+2026-11-25 03:54:09.959 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:09.959 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000464
+2026-11-25 03:54:10.025 I core       t12812 gbmp-net: traffic/s out 1 pkt 46 B, in 1 pkt 16 B, max in-gap 1058 ms (totals out 31 pkt 1806 B, in 25 pkt 2122 B)
+2026-11-25 03:54:10.249 I core       t03964 gbmp-net: recv #26 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:10.259 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 27)
+2026-11-25 03:54:10.259 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=60 003A1111423BBEFE469C0C00001F0000190000000A18003C (call 32)
+2026-11-25 03:54:10.316 I core       t28764 gbmp-net: recv #27 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:10.359 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 28)
+2026-11-25 03:54:10.625 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.41, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 1 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:11.026 I core       t12812 gbmp-net: traffic/s out 1 pkt 60 B, in 2 pkt 71 B, max in-gap 700 ms (totals out 32 pkt 1866 B, in 27 pkt 2193 B)
+2026-11-25 03:54:11.026 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000464
+2026-11-25 03:54:11.026 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:11.026 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800046C
+2026-11-25 03:54:11.283 I core       t20456 gbmp-net: recv #28 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:11.326 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 29)
+2026-11-25 03:54:11.359 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=15 000D11114C3BBEFE469C020000004A (call 33)
+2026-11-25 03:54:11.426 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=15 000D1111643BBEFE469C0100000061 (call 34)
+2026-11-25 03:54:11.483 I core       t29492 gbmp-net: recv #29 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:11.493 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800046C
+2026-11-25 03:54:11.493 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:11.493 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000474
+2026-11-25 03:54:11.526 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 30)
+2026-11-25 03:54:11.626 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.42, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 2 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:11.817 I core       t21780 gbmp-net: recv #30 127.0.0.1:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-25 03:54:11.860 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 31)
+2026-11-25 03:54:11.893 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C0B0000000051 (call 35)
+2026-11-25 03:54:12.026 I core       t12812 gbmp-net: traffic/s out 3 pkt 46 B, in 3 pkt 76 B, max in-gap 967 ms (totals out 35 pkt 1912 B, in 30 pkt 2269 B)
+2026-11-25 03:54:12.293 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0D00001F0000190000000A19003C (call 36)
+2026-11-25 03:54:12.393 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 32)
+2026-11-25 03:54:12.460 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=15 000D1111643BBEFE469C0200000062 (call 37)
+2026-11-25 03:54:12.527 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 33)
+2026-11-25 03:54:12.527 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=16 000E11114A3BBEFE469C0C0000000052 (call 38)
+2026-11-25 03:54:12.627 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 4 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:12.861 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000474
+2026-11-25 03:54:12.861 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:12.861 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800047C
+2026-11-25 03:54:12.994 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800047C
+2026-11-25 03:54:12.994 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:12.994 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000484
+2026-11-25 03:54:13.027 I core       t12812 gbmp-net: traffic/s out 3 pkt 78 B, in 2 pkt 136 B, max in-gap 534 ms (totals out 38 pkt 1990 B, in 32 pkt 2405 B)
+2026-11-25 03:54:13.494 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=15 000D1111643BBEFE469C0300000063 (call 39)
+2026-11-25 03:54:13.594 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 34)
+2026-11-25 03:54:13.627 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 1 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:14.028 I core       t12812 gbmp-net: traffic/s out 1 pkt 15 B, in 1 pkt 15 B, max in-gap 1034 ms (totals out 39 pkt 2005 B, in 33 pkt 2420 B)
+2026-11-25 03:54:14.162 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000484
+2026-11-25 03:54:14.162 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:14.162 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800048C
+2026-11-25 03:54:14.295 I core       t16348 gbmp-trace: WSASendTo(F8000410, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=403608F0) -> 00000000 [0]len=47 002D1111423BBEFE469C0E00001F0000190000000A1A003C (call 40)
+2026-11-25 03:54:14.395 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 35)
+2026-11-25 03:54:14.628 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.41, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 3 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:14.628 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 36)
+2026-11-25 03:54:14.762 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800048C
+2026-11-25 03:54:14.762 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:14.762 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000494
+2026-11-25 03:54:15.028 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 800 ms (totals out 42 pkt 2082 B, in 35 pkt 2504 B)
+2026-11-25 03:54:15.429 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 37)
+2026-11-25 03:54:15.629 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.41, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 2 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:15.629 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 38)
+2026-11-25 03:54:15.763 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000494
+2026-11-25 03:54:15.763 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:15.763 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800049C
+2026-11-25 03:54:16.029 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 800 ms (totals out 44 pkt 2112 B, in 37 pkt 2534 B)
+2026-11-25 03:54:16.363 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 39)
+2026-11-25 03:54:16.430 I core       t16348 gbmp-trace: WSARecvFrom(F8000410, bufs=1, ovl=40360940) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 40)
+2026-11-25 03:54:16.597 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800049C
+2026-11-25 03:54:16.597 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:16.597 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004A4
+2026-11-25 03:54:16.629 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.39, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 3 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:17.030 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 700 ms (totals out 47 pkt 2189 B, in 40 pkt 2620 B)
+2026-11-25 03:54:17.364 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004A4
+2026-11-25 03:54:17.364 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:17.364 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004AC
+2026-11-25 03:54:17.630 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.43, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 1 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:18.030 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 800 ms (totals out 49 pkt 2219 B, in 42 pkt 2650 B)
+2026-11-25 03:54:18.498 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004AC
+2026-11-25 03:54:18.498 W kernel     t25232 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
+2026-11-25 03:54:18.498 I core       t25232 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004B4
+2026-11-25 03:54:18.598 I core       t27984 gbmp-trace:   in  msg=000B0014 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:18.598 D xam        t27984 XSessionStart(3007E010, 00000000, 0000000000000000)
+2026-11-25 03:54:18.598 I core       t27984 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0014 XSessionStart, ovl=40367024, buf=709BBC10, len=16) -> 000003E5 in=[3007E010000000000000000000000000] out=[3007E010000000000000000000000000]
+2026-11-25 03:54:18.598 I core       t27984 gbmp-trace:   out msg=000B0014 arg+00=3007E010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF01000000000000003007E0403007E0400000000000000001
+2026-11-25 03:54:18.631 I core       t13164 gbmp-frame: draw 30.0 fps (0 render-only), sim 0.00 ticks/s, frame ms avg 33.36 max 33.38, render-only ms avg 0.00, tick late max 0.00 ms, clock restarts 0, packets out 3 (from render-only frames 0), render_fps 60
+2026-11-25 03:54:18.631 I core       t16348 gbmp-trace: DONE XMsgStartIORequest(msg=000B0014 XSessionStart) overlapped=40367024 result=40367B14 length=403641A4 ext=00000000
+2026-11-25 03:54:19.030 I core       t12812 gbmp-net: traffic/s out 3 pkt 91 B, in 4 pkt 136 B, max in-gap 667 ms (totals out 52 pkt 2310 B, in 46 pkt 2786 B)
+2026-11-25 03:54:20.031 I core       t12812 gbmp-net: traffic/s out 1 pkt 15 B, in 1 pkt 15 B, max in-gap 1034 ms (totals out 53 pkt 2325 B, in 47 pkt 2801 B)
+2026-11-25 03:54:21.032 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 601 ms (totals out 56 pkt 2402 B, in 50 pkt 2887 B)
+2026-11-25 03:54:22.033 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 834 ms (totals out 58 pkt 2432 B, in 52 pkt 2917 B)
+2026-11-25 03:54:23.034 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 567 ms (totals out 61 pkt 2509 B, in 55 pkt 3003 B)
+2026-11-25 03:54:23.442 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 1000)
+2026-11-25 03:54:24.034 I core       t12812 gbmp-net: traffic/s out 1 pkt 28 B, in 2 pkt 30 B, max in-gap 900 ms (totals out 62 pkt 2537 B, in 57 pkt 3033 B)
+2026-11-25 03:54:25.036 I core       t12812 gbmp-net: traffic/s out 2 pkt 75 B, in 3 pkt 86 B, max in-gap 534 ms (totals out 64 pkt 2612 B, in 60 pkt 3119 B)
+2026-11-25 03:54:26.036 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 900 ms (totals out 66 pkt 2642 B, in 62 pkt 3149 B)
+2026-11-25 03:54:27.037 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 434 ms (totals out 69 pkt 2719 B, in 65 pkt 3235 B)
+2026-11-25 03:54:28.039 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 800 ms (totals out 71 pkt 2749 B, in 67 pkt 3265 B)
+2026-11-25 03:54:29.040 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 467 ms (totals out 74 pkt 2826 B, in 70 pkt 3351 B)
+2026-11-25 03:54:30.040 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 867 ms (totals out 76 pkt 2856 B, in 72 pkt 3381 B)
+2026-11-25 03:54:31.041 I core       t12812 gbmp-net: traffic/s out 2 pkt 75 B, in 3 pkt 88 B, max in-gap 467 ms (totals out 78 pkt 2931 B, in 75 pkt 3469 B)
+2026-11-25 03:54:32.041 I core       t12812 gbmp-net: traffic/s out 1 pkt 28 B, in 2 pkt 30 B, max in-gap 867 ms (totals out 79 pkt 2959 B, in 77 pkt 3499 B)
+2026-11-25 03:54:32.898 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F8000270 ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 2000)
+2026-11-25 03:54:33.042 I core       t12812 gbmp-net: traffic/s out 2 pkt 75 B, in 3 pkt 86 B, max in-gap 500 ms (totals out 81 pkt 3034 B, in 80 pkt 3585 B)
+2026-11-25 03:54:34.042 I core       t12812 gbmp-net: traffic/s out 1 pkt 28 B, in 2 pkt 30 B, max in-gap 967 ms (totals out 82 pkt 3062 B, in 82 pkt 3615 B)
+2026-11-25 03:54:35.043 I core       t12812 gbmp-net: traffic/s out 2 pkt 75 B, in 3 pkt 86 B, max in-gap 567 ms (totals out 84 pkt 3137 B, in 85 pkt 3701 B)
+2026-11-25 03:54:36.044 I core       t12812 gbmp-net: traffic/s out 1 pkt 28 B, in 2 pkt 30 B, max in-gap 901 ms (totals out 85 pkt 3165 B, in 87 pkt 3731 B)
+2026-11-25 03:54:37.046 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 600 ms (totals out 88 pkt 3242 B, in 90 pkt 3817 B)
+2026-11-25 03:54:38.047 I core       t12812 gbmp-net: traffic/s out 1 pkt 28 B, in 2 pkt 30 B, max in-gap 934 ms (totals out 89 pkt 3270 B, in 92 pkt 3847 B)
+2026-11-25 03:54:39.048 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 667 ms (totals out 92 pkt 3347 B, in 94 pkt 3931 B)
+2026-11-25 03:54:40.049 I core       t12812 gbmp-net: traffic/s out 1 pkt 15 B, in 2 pkt 30 B, max in-gap 1000 ms (totals out 93 pkt 3362 B, in 96 pkt 3961 B)
+2026-11-25 03:54:41.050 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 634 ms (totals out 96 pkt 3439 B, in 99 pkt 4047 B)
+2026-11-25 03:54:42.050 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 1 pkt 28 B, max in-gap 1001 ms (totals out 98 pkt 3469 B, in 100 pkt 4075 B)
+2026-11-25 03:54:42.478 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 3000)
+2026-11-25 03:54:43.051 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 71 B, max in-gap 667 ms (totals out 101 pkt 3546 B, in 102 pkt 4146 B)
+2026-11-25 03:54:44.052 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 935 ms (totals out 103 pkt 3576 B, in 104 pkt 4176 B)
+2026-11-25 03:54:45.052 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 99 B, max in-gap 733 ms (totals out 106 pkt 3653 B, in 107 pkt 4275 B)
+2026-11-25 03:54:46.053 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 0 pkt 0 B, max in-gap 0 ms (totals out 108 pkt 3683 B, in 107 pkt 4275 B)
+2026-11-25 03:54:47.053 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 1034 ms (totals out 111 pkt 3760 B, in 109 pkt 4359 B)
+2026-11-25 03:54:48.054 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 43 B, max in-gap 968 ms (totals out 113 pkt 3790 B, in 111 pkt 4402 B)
+2026-11-25 03:54:49.055 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 71 B, max in-gap 167 ms (totals out 116 pkt 3867 B, in 113 pkt 4473 B)
+2026-11-25 03:54:50.056 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 801 ms (totals out 118 pkt 3897 B, in 115 pkt 4503 B)
+2026-11-25 03:54:51.057 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 3 pkt 86 B, max in-gap 934 ms (totals out 121 pkt 3974 B, in 118 pkt 4589 B)
+2026-11-25 03:54:52.057 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=1, [ F800026C ], wait_all=0, timeout=0, alertable=0) -> 00000000 after 0 ms (call 4000)
+2026-11-25 03:54:52.058 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 800 ms (totals out 123 pkt 4004 B, in 120 pkt 4619 B)
+2026-11-25 03:54:53.059 I core       t12812 gbmp-net: traffic/s out 2 pkt 62 B, in 3 pkt 86 B, max in-gap 900 ms (totals out 125 pkt 4066 B, in 123 pkt 4705 B)
+2026-11-25 03:54:54.060 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 801 ms (totals out 127 pkt 4096 B, in 125 pkt 4735 B)
+2026-11-25 03:54:55.061 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 800 ms (totals out 130 pkt 4173 B, in 127 pkt 4819 B)
+2026-11-25 03:54:56.062 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 834 ms (totals out 132 pkt 4203 B, in 129 pkt 4849 B)
+2026-11-25 03:54:57.063 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 868 ms (totals out 135 pkt 4280 B, in 131 pkt 4933 B)
+2026-11-25 03:54:58.065 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 934 ms (totals out 137 pkt 4310 B, in 133 pkt 4963 B)
+2026-11-25 03:54:59.065 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 86 B, max in-gap 901 ms (totals out 140 pkt 4387 B, in 135 pkt 5049 B)
+2026-11-25 03:55:00.066 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 801 ms (totals out 142 pkt 4417 B, in 137 pkt 5079 B)
+2026-11-25 03:55:01.067 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 835 ms (totals out 145 pkt 4494 B, in 139 pkt 5163 B)
+2026-11-25 03:55:01.561 I core       t16348 gbmp-trace: WSAWaitForMultipleEvents(n=8, [ F800026C F8000270 F8000274 F8000278 F800027C F8000280 F8000284 F8000288 ], wait_all=0, timeout=10, alertable=0) -> 00000102 after 10 ms (call 5000)
+2026-11-25 03:55:02.068 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 768 ms (totals out 147 pkt 4524 B, in 141 pkt 5193 B)
+2026-11-25 03:55:03.069 I core       t12812 gbmp-net: traffic/s out 3 pkt 77 B, in 2 pkt 84 B, max in-gap 800 ms (totals out 150 pkt 4601 B, in 143 pkt 5277 B)
+2026-11-25 03:55:04.071 I core       t12812 gbmp-net: traffic/s out 2 pkt 30 B, in 2 pkt 30 B, max in-gap 768 ms (totals out 152 pkt 4631 B, in 145 pkt 5307 B)
