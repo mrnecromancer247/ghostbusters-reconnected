@@ -1,0 +1,26 @@
+diff --git a/src/gpu/xenos/d3d12/pipeline_cache.cpp b/src/gpu/xenos/d3d12/pipeline_cache.cpp
+index c65641d..a1e5aba 100644
+--- a/src/gpu/xenos/d3d12/pipeline_cache.cpp
++++ b/src/gpu/xenos/d3d12/pipeline_cache.cpp
+@@ -306,7 +306,7 @@ void PipelineCache::InitializeShaderStorage(const std::filesystem::path& cache_r
+ 
+   u64 shader_storage_initialization_start = rex::Clock::GetHostTickCount();
+   auto shader_storage_file_path =
+-      shader_storage_shareable_root / std::format("{:08X}.xsh", title_id);
++      shader_storage_shareable_root / std::format("{:08X}.d3d12.xsh", title_id);
+   storage_.shader_file_path = shader_storage_file_path;
+   if (!platform::OpenStorageFile(storage_.shader_file, shader_storage_file_path)) {
+     REXGPU_ERROR(
+diff --git a/src/gpu/xenos/vulkan/pipeline_cache.cpp b/src/gpu/xenos/vulkan/pipeline_cache.cpp
+index d476c48..6b7aa3d 100644
+--- a/src/gpu/xenos/vulkan/pipeline_cache.cpp
++++ b/src/gpu/xenos/vulkan/pipeline_cache.cpp
+@@ -293,7 +293,7 @@ void VulkanPipelineCache::InitializeShaderStorage(const std::filesystem::path& c
+   }
+ 
+   auto shader_storage_file_path =
+-      shader_storage_shareable_root / std::format("{:08X}.xsh", title_id);
++      shader_storage_shareable_root / std::format("{:08X}.vk.xsh", title_id);
+   storage_.shader_file_path = shader_storage_file_path;
+   if (!platform::OpenStorageFile(storage_.shader_file, shader_storage_file_path)) {
+     REXGPU_ERROR(

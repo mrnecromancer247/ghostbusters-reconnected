@@ -33,7 +33,7 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
   - `gbmp_xnet.inc`: XNet and XSession without a server (search, join, arbitration, stats messages);
   - `gbmp_stats.*`: local LIVE statistics store keyed by the title's XVC2 stats schema;
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
-- `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log). 0004 exists only on branch `fps-wip`.
+- `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log), 0007 separate D3D12 / Vulkan shader storage files. 0004 exists only on branch `fps-wip`.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
 - `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
 - `*.bat`, `run_gbmp.ps1` — build and run. **They hard-code `D:\DEV\GB360_MP_recompilation_ReXGlue` and the Visual Studio 18 Community path**; adjust them for another location.
@@ -55,6 +55,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git apply ..\sdk_changes\0003-socket-traffic-hook\0003.diff
    git apply ..\sdk_changes\0005-cas-present-effect\0005.diff
    git apply ..\sdk_changes\0006-frame-pacing\0006.diff
+   git apply ..\sdk_changes\0007-separate-shader-storage\0007.diff
    cd ..
    ```
 2. **VMA (if missing from the Vulkan SDK)**
@@ -125,8 +126,13 @@ vblank). Measured on one PC (60 Hz monitor, RTX 3070 Laptop), see `reports/smoot
   simulation speeds up (88-104 steps per second measured).
 - `gpu.driver=d3d12` (default) is smoother than `vulkan` on this machine: with warm shader storage
   6 GPU-thread stalls per match against 18; picture identical.
-- The first match after a fresh install, a new GPU driver, or a change of `gpu.driver` stutters while
-  shaders are compiled and stored in `<exe dir>\cache`; later matches load them.
+- The first match after a fresh install or a new GPU driver, and the first match on each of
+  `gpu.driver=d3d12` / `vulkan`, stutters while shaders are compiled and stored in `<exe dir>\cache`
+  (one file per backend since patch 0007); later matches load them.
+- Resolution scale 3 on the test laptop (RTX 3070 Laptop): the GPU is at 100 % already in the menu
+  and the title drops to ~25 FPS (GPU frame ~41 ms); scale 2 runs at 30 FPS with ~60 % GPU load.
+  `gpu.d3d12.render_target_path=rov` made the menu at scale 3 fit (59 %, 30 FPS), but its first match
+  stalled on pipeline compilation and was not evaluated further; `rtv` (default) is kept.
 - Remaining single hitches of 0.15-0.9 s at wave changes ("Wave Complete!") are the title loading
   content (`MP_XB2SET`, `MP_XB2SOUND`) on its own thread, not presentation.
 
