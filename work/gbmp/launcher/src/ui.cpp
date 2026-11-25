@@ -316,6 +316,9 @@ void App::TabGraphics() {
       s_.adapter_luid = 0;
     }
     for (const auto& a : list) {
+      // Software rasterizers (Microsoft Basic Render Driver = WARP, Vulkan CPU devices) draw on
+      // the CPU: far too slow for the game. Hidden unless one is the saved choice.
+      if (a.software && a.index != index) continue;
       std::string label = a.name;
       if (a.vram_mb) label += std::format("  ({} MB)", a.vram_mb);
       if (a.software) label += std::string("  [") + T("software") + "]";
