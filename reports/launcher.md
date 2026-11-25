@@ -232,3 +232,40 @@ the game state (traffic out much larger than in) and the others receive it. Logs
   `d:\world\en\` are common and harmless). Which read failed is not known (no tracing in that run);
   the error did not appear in any earlier log and was not reproduced in three traced runs. Open:
   possibly timing (the moment of the match the host left in, or tracing changing the timing).
+
+## 8. Deferred ideas (2026-11-26, not implemented)
+
+### Several copies of the game on one PC
+
+Today this works by hand: `gbmp_launcher.exe --data player2` (a separate user_data folder with its
+own settings, XUID and gamertag) and Instance = 1 on the Network tab. Without that, a second copy
+started from the same launcher uses the same ports (1000 / 3100: its directory bind fails, the
+match is not found, the Net-Z socket may fail) and the same XUID (joining fails, as seen on two PCs
+with equal XUIDs). Playing two people on one PC is expected to be rare, so the options below were
+put off by the user:
+
+1. **Warning only (smallest)**: on Play, if a gbmp.exe is already running, tell the user that a
+   second copy needs its own profile (`--data`) and instance.
+2. **Automatic instance**: on Play, test UDP ports `port + 10*N` / `dir_port + 10*N` and take the
+   first free N (setting "Instance: Auto (default) / 0-7").
+3. **Automatic second-copy profile** (with 2): copy N gets XUID = main XUID + N and gamertag
+   = main gamertag + "-(N+1)" (cut to 15 characters). Deterministic, so its statistics
+   (`gbmp_stats2\<XUID>.txt`) persist between runs; but the profile follows the start order, not a
+   person, and changes when the main XUID changes. Achievements are shared anyway (one file per
+   title in the SDK).
+4. **Named player profiles** (preferred if this is ever needed): Profile tab gets a player list
+   (Add / Remove); each profile has its own gamertag, random XUID, statistics and optionally its own
+   controller (`hid.user_device`); graphics / display / network stay shared. A second launcher
+   window picks a profile that is not already in game and a free instance. Profiles persist in
+   settings.toml, so each person keeps their identity whatever the start order.
+
+### Other open items
+
+- Launcher warning for integrated Intel GPUs (Iris Xe: 6-7 FPS, GPU TDR during match load,
+  section 6).
+- The unreproduced Player Match migration failure (section 7): clients dropped each other, then
+  `XamShowDirtyDiscErrorUI` from the read-retry loop `sub_82797548`; needs a traced repro.
+- Not tested: joining a Player Match after host migration (the new host does not publish the
+  session; only the creator of a session publishes it).
+- Not tested: choosing a specific controller (`hid.user_device`, SDK patch 0013) in the game itself
+  (no pad was connected when the launcher side was finished; the stick preview works).
