@@ -22,6 +22,7 @@ bool BlockInput() {
 REX_HOOK_RAW(__imp__XamInputGetState) {
   static PPCFunc* const original_fn = Original("__imp__XamInputGetState");
   const u32 state = ctx.r5.u32;
+  rex::pacing::Record(rex::pacing::Event::kTitleInput, ctx.r3.u32, ctx.r4.u32);
   if (original_fn) original_fn(ctx, base);
   if (ctx.r3.u32 == 0 && state && BlockInput()) {
     std::memset(base + state + 4, 0, 12);  // neutral gamepad, packet number kept

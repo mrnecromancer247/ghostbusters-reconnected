@@ -8,5 +8,8 @@ Rule agreed with the project owner (2026-11-24): minimal network-related SDK fix
 | 0001-wsawaitformultipleevents-waitall | src/xam/xam_net.cpp | `fWaitAll` was passed as an NT WAIT_TYPE (WaitAll/WaitAny inverted) |
 | 0002-socket-address-hooks | include/rex/xam/socket_hooks.h (new), src/xam/socket_object.cpp | address/port hooks for bind/send/receive/getsockname (VDP port and peer address translation) |
 | 0003-socket-traffic-hook | include/rex/xam/socket_hooks.h, src/xam/socket_object.cpp | traffic counter hook (size of every datagram sent/received) for statistics; on top of 0002 |
+| 0004-guest-vblank-rate | - | on branch `fps-wip` only (FPS work on hold) |
+| 0005-cas-present-effect | src/gpu/xenos/xenos_settings.h, src/gpu/xenos/host/presenter.h/.cpp, src/gpu/xenos/host/d3d12/d3d12_presenter.h/.cpp, shaders (new) | `gpu.xenos.present_effect = cas`: AMD FidelityFX CAS resampling of the guest output, D3D12 (approved, not network) |
+| 0006-frame-pacing | include/rex/frame_pacing.h, src/base/frame_pacing.cpp (new), src/gpu/xenos/display_vblank.h (new), xenos_graphics_driver_base.h/.cpp, host/presenter.h/.cpp, host/d3d12/d3d12_presenter.h/.cpp, command_processor.cpp, graphics_system.h/.cpp | `gpu.vblank_source=display` (guest vblank from the monitor's vblank), `gpu.vblank_display_offset_ms`, `gpu.max_frame_latency` (D3D12), `gpu.pacing_log` event log; on top of 0005 (approved, smooth-30 task) |
 
 Build/install after changes: `step4_sdk.bat` (Release, `cmake --install` into `rexglue-sdk\out\install\win-amd64`), then `step4_gbmp.bat build`.

@@ -39,6 +39,22 @@ class GbmpSettings : public rex::SettingOwner {
               rex::Range{1, 65000}, rex::kStartupOnly);
   REX_SETTING(rex::i32, dir_port, 3100, "UDP port of the session directory; + 10 * instance",
               rex::Range{1, 65000}, rex::kStartupOnly);
+
+  REX_SETTING(bool, frame_log, false,
+              "Log frame timing once per second and every frame interval over 40 ms (gbmp-frametime lines)");
+  REX_SETTING(std::string, pacing_ab, "",
+              "Frame pacing A/B test: modes separated by ';', each a ','-list of setting=value pairs "
+              "(e.g. gpu.vsync=true,gpu.vblank_source=display), applied in turn every pacing_ab_seconds "
+              "and marked in gpu.pacing_log. Empty = off", rex::kStartupOnly);
+  REX_SETTING(bool, late_frame_start, false,
+              "Lower input latency: after each Flip, wait so the next frame (pad read, simulation, "
+              "render) starts as late as its own recent cost allows before the next Flip is due. "
+              "The title still flips every 2 guest vblanks, so the simulation rate does not change");
+  REX_SETTING(rex::f64, late_frame_margin_ms, 6.0,
+              "late_frame_start: time kept free before the next Flip is due, on top of the slowest "
+              "of the last 60 frames", rex::Range{2.0, 30.0});
+  REX_SETTING(rex::i32, pacing_ab_seconds, 30, "Seconds per pacing_ab mode", rex::Range{5, 3600},
+              rex::kStartupOnly);
 };
 
 /** The settings object (function-local static). */

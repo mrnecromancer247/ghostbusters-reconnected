@@ -11,6 +11,7 @@
 #include "gbmp_transport.h"
 #include "gbmp_stats.h"
 
+#include <rex/frame_pacing.h>
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>
 

@@ -33,7 +33,7 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
   - `gbmp_xnet.inc`: XNet and XSession without a server (search, join, arbitration, stats messages);
   - `gbmp_stats.*`: local LIVE statistics store keyed by the title's XVC2 stats schema;
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
-- `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook.
+- `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log). 0004 exists only on branch `fps-wip`.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
 - `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
 - `*.bat`, `run_gbmp.ps1` — build and run. **They hard-code `D:\DEV\GB360_MP_recompilation_ReXGlue` and the Visual Studio 18 Community path**; adjust them for another location.
@@ -53,6 +53,8 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git apply ..\sdk_changes\0001-wsawaitformultipleevents-waitall\0001.diff
    git apply ..\sdk_changes\0002-socket-address-hooks\0002.diff
    git apply ..\sdk_changes\0003-socket-traffic-hook\0003.diff
+   git apply ..\sdk_changes\0005-cas-present-effect\0005.diff
+   git apply ..\sdk_changes\0006-frame-pacing\0006.diff
    cd ..
    ```
 2. **VMA (if missing from the Vulkan SDK)**
@@ -94,8 +96,39 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
 | `gbmp.port` | 1000 (+10·N) | real port of the title's VDP socket (the title sees 1000) |
 | `gbmp.dir_port` | 3100 (+10·N) | session directory port |
 | `gbmp.focus_input` | true | gamepad input only for the focused window |
+| `gbmp.late_frame_start` | false | start each frame (pad read, simulation, render) as late as its recent cost allows before the next Flip: about 14 ms less input latency, same 30 Hz simulation; less headroom for GPU-thread stalls |
+| `gbmp.late_frame_margin_ms` | 6 | time kept free before the next Flip is due, on top of the slowest of the last 60 frames |
+| `gbmp.frame_log` | false | per-second frame timing lines (`gbmp-frametime`) |
+| `gbmp.pacing_ab` / `gbmp.pacing_ab_seconds` | — / 30 | measurement only: switch settings in turn (`a=b,c=d;e=f`) and mark them in `gpu.pacing_log` |
+
+gbmp also sets two SDK defaults at the title layer (a config file or the command line still wins): `app.cache_root = <exe dir>\cache` (without it the SDK keeps no compiled shaders between runs and every session stutters on each new effect) and `gpu.vblank_source = display` (SDK patch 0006).
 
 Set the environment variable `GBMP_TRACE=0` to silence the `gbmp_trace` logging. LIVE statistics are stored in `<app.user_root>\gbmp_stats2\<XUID>.txt`.
+
+## Display, frame rate and frame pacing
+
+The title runs at 30 FPS, simulation included (one simulation step per Flip, every second guest
+vblank). Measured on one PC (60 Hz monitor, RTX 3070 Laptop), see `reports/smooth30.md`:
+
+- **60 Hz monitor (tested):** keep `gpu.vsync=true` (default) and `gpu.vblank_source=display`
+  (gbmp default). Every frame is then shown for exactly 2 refreshes; with the plain timer source the
+  phase drifts and every few minutes frames are shown for 1 or 3 refreshes for a while (judder).
+- **120 Hz / 240 Hz (not tested):** `display` uses every 2nd / 4th display vblank, so each frame
+  stays 4 / 8 refreshes; expected to be as even as 60 Hz.
+- **144 / 165 Hz and other rates that are not a multiple of 60 (not tested):** 30 FPS cannot be
+  shown evenly (144 / 30 = 4.8 refreshes per frame); `display` falls back to the timer. Switch the
+  monitor to 120 Hz (or 60 Hz) for this game, or use VRR below.
+- **VRR (G-Sync / FreeSync, not tested):** with fullscreen and VRR active, each Present starts a
+  refresh, so `gpu.vblank_source=timer` (steady 33.33 ms on the host clock) should give even frames
+  at any maximum refresh; `display` would tie the frames to the fixed maximum rate instead.
+- **Never use `gpu.vsync=false`**: the SDK then runs the guest vblank at 1 kHz and the title's
+  simulation speeds up (88-104 steps per second measured).
+- `gpu.driver=d3d12` (default) is smoother than `vulkan` on this machine: with warm shader storage
+  6 GPU-thread stalls per match against 18; picture identical.
+- The first match after a fresh install, a new GPU driver, or a change of `gpu.driver` stutters while
+  shaders are compiled and stored in `<exe dir>\cache`; later matches load them.
+- Remaining single hitches of 0.15-0.9 s at wave changes ("Wave Complete!") are the title loading
+  content (`MP_XB2SET`, `MP_XB2SOUND`) on its own thread, not presentation.
 
 ## Legal
 

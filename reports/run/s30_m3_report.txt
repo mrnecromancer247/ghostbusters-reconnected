@@ -1,0 +1,153 @@
+== mode 0 gpu.vblank_source=timer,gbmp.late_frame_start=false  (27.0 s, 8100 events)
+  title Flip             n=  809  30.00 fps  mean  33.33 ms  sd  0.69  p99  34.87  p99.9  35.49  max   35.5  1%low  28.5  0.1%low  28.2  >40ms 0
+  CGame::simulate        -
+  GPU swap (CP thread)   n=  809  30.00 fps  mean  33.33 ms  sd  0.77  p99  34.78  p99.9  40.60  max   40.6  1%low  27.9  0.1%low  24.6  >40ms 1
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.42  p99  17.29  p99.9  19.60  max   25.4  1%low  55.0  0.1%low  39.4  >40ms 0  [timer:1620]
+  guest vblanks per Flip  2:809
+  time inside Flip        mean 29.58 ms  max 33.3 ms
+  display refresh         59.993 Hz (period 16.669 ms)
+  refreshes per frame     1:1 2:807 3:1  -> not 2: 2 of 809 (0.25 %)
+  Present phase in frame  mean 8.31 ms  sd 0.73  min 1.27  max 15.64  within 1.5 ms of a vblank: 3
+  swap -> on screen (est) mean 25.50 ms  sd 0.83  max 42.0  (first vblank after Present + 1 DWM refresh)
+  Flip end -> GPU swap    mean 16.96 ms  max 25.7
+== mode 1 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=false  (27.0 s, 9226 events)
+  title Flip             n=  697  25.85 fps  mean  38.69 ms  sd 115.69  p99  35.85  p99.9 3052.93  max 3052.9  1%low   1.5  0.1%low   0.3  >40ms 5
+  CGame::simulate        n=   53   9.97 fps  mean 100.26 ms  sd 413.50  p99 3052.86  p99.9 3052.86  max 3052.9  1%low   0.3  0.1%low   0.3  >40ms 3
+  GPU swap (CP thread)   n=  697  25.85 fps  mean  38.69 ms  sd 125.15  p99  41.26  p99.9 3314.56  max 3314.6  1%low   1.5  0.1%low   0.3  >40ms 7
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.65  p99  18.05  p99.9  18.56  max   21.0  1%low  54.3  0.1%low  47.5  >40ms 0  [display:1620]
+  display vblank (DXGI)  n= 1619  60.00 fps  mean  16.67 ms  sd  0.61  p99  18.00  p99.9  18.83  max   21.3  1%low  54.3  0.1%low  46.9  >40ms 0
+  guest vblanks per Flip  2:692 4:2 17:1 26:1 183:1
+  display refresh         59.992 Hz (period 16.669 ms)
+  refreshes per frame     1:2 2:686 3:3 6:1 227:1  -> not 2: 7 of 693 (1.01 %)
+  Present phase in frame  mean 5.99 ms  sd 0.84  min 4.30  max 13.11  within 1.5 ms of a vblank: 0
+  swap -> on screen (est) mean 27.34 ms  sd 0.98  max 29.6  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 2.34 ms  max 118.5  (pad reads per sim 12.93)
+  sim begin -> Flip end   mean 100.12 ms  max 3052.8
+  Flip end -> GPU swap    mean 22.57 ms  max 3049.1
+== mode 2 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=true  (27.0 s, 10582 events)
+  title Flip             n=  621  23.01 fps  mean  43.45 ms  sd 55.34  p99 203.94  p99.9 1144.46  max 1144.5  1%low   2.5  0.1%low   0.9  >40ms 62
+  CGame::simulate        n=  620  23.01 fps  mean  43.46 ms  sd 55.33  p99 203.84  p99.9 1143.68  max 1143.7  1%low   2.5  0.1%low   0.9  >40ms 62
+  GPU swap (CP thread)   n=  620  23.01 fps  mean  43.47 ms  sd 57.90  p99 212.84  p99.9 1159.46  max 1159.5  1%low   2.4  0.1%low   0.9  >40ms 68
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.27  p99  17.39  p99.9  17.72  max   17.9  1%low  57.0  0.1%low  55.8  >40ms 0  [display:1620]
+  display vblank (DXGI)  n= 1620  60.00 fps  mean  16.67 ms  sd  0.11  p99  16.94  p99.9  17.38  max   17.6  1%low  58.4  0.1%low  56.8  >40ms 0
+  guest vblanks per Flip  2:561 3:7 4:5 5:7 6:12 7:6 8:6 9:4 10:1 11:3 12:5 13:1 14:1 25:1 68:1
+  display refresh         60.004 Hz (period 16.666 ms)
+  refreshes per frame     1:6 2:487 3:8 4:4 5:3 6:3 7:3 8:11 9:2 10:4 11:3 12:3 13:2 14:2 15:1 16:2 17:2 19:1 20:1 27:1 127:1  -> not 2: 63 of 550 (11.45 %)
+  Present phase in frame  mean 5.84 ms  sd 1.65  min 0.01  max 15.95  within 1.5 ms of a vblank: 11
+  swap -> on screen (est) mean 27.91 ms  sd 1.66  max 33.9  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.13 ms  max 2.1  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 25.76 ms  max 1124.5
+  Flip end -> GPU swap    mean 23.83 ms  max 1143.1
+  late frame start delay  mean 17.56 ms  min 12.14  max 21.36  (621 frames)
+== mode 0 gpu.vblank_source=timer,gbmp.late_frame_start=false  (27.0 s, 9442 events)
+  title Flip             n=  771  28.59 fps  mean  34.98 ms  sd 14.77  p99  90.69  p99.9 208.49  max  208.5  1%low   5.6  0.1%low   4.8  >40ms 16
+  CGame::simulate        n=  771  28.59 fps  mean  34.98 ms  sd 14.77  p99  90.72  p99.9 208.47  max  208.5  1%low   5.6  0.1%low   4.8  >40ms 16
+  GPU swap (CP thread)   n=  771  28.78 fps  mean  34.75 ms  sd 15.53  p99  99.33  p99.9 225.13  max  225.1  1%low   5.7  0.1%low   4.4  >40ms 15
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.25  p99  17.17  p99.9  18.40  max   20.1  1%low  56.9  0.1%low  49.8  >40ms 0  [timer:1620]
+  guest vblanks per Flip  2:755 3:2 4:5 5:2 7:2 11:2 12:3
+  display refresh         59.992 Hz (period 16.669 ms)
+  refreshes per frame     1:1 2:736 3:1 4:1 5:2 6:5 7:3 9:1 13:1 14:2 21:1  -> not 2: 18 of 754 (2.39 %)
+  Present phase in frame  mean 5.55 ms  sd 0.91  min 0.46  max 15.60  within 1.5 ms of a vblank: 5
+  swap -> on screen (est) mean 28.14 ms  sd 0.91  max 33.1  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.14 ms  max 0.6  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 34.84 ms  max 208.3
+  Flip end -> GPU swap    mean 18.33 ms  max 204.8
+== mode 1 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=false  (27.0 s, 11263 events)
+  title Flip             n=  798  29.61 fps  mean  33.77 ms  sd  6.75  p99  35.58  p99.9 142.92  max  142.9  1%low  11.1  0.1%low   7.0  >40ms 6
+  CGame::simulate        n=  798  29.61 fps  mean  33.77 ms  sd  6.76  p99  35.59  p99.9 142.97  max  143.0  1%low  11.1  0.1%low   7.0  >40ms 6
+  GPU swap (CP thread)   n=  799  29.61 fps  mean  33.77 ms  sd  7.87  p99  40.15  p99.9 157.69  max  157.7  1%low   9.7  0.1%low   6.3  >40ms 8
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.27  p99  17.33  p99.9  17.76  max   17.9  1%low  57.0  0.1%low  55.9  >40ms 0  [display:1620]
+  display vblank (DXGI)  n= 1619  60.00 fps  mean  16.67 ms  sd  0.13  p99  16.99  p99.9  17.44  max   17.5  1%low  58.5  0.1%low  57.2  >40ms 0
+  guest vblanks per Flip  2:794 6:1 7:1 8:2
+  display refresh         60.011 Hz (period 16.663 ms)
+  refreshes per frame     1:2 2:778 3:2 4:3 5:1 9:1 10:1 17:1  -> not 2: 11 of 789 (1.39 %)
+  Present phase in frame  mean 5.47 ms  sd 0.68  min 1.31  max 15.19  within 1.5 ms of a vblank: 2
+  swap -> on screen (est) mean 28.24 ms  sd 0.68  max 32.3  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.14 ms  max 0.3  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 33.63 ms  max 142.8
+  Flip end -> GPU swap    mean 17.26 ms  max 141.8
+== mode 2 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=true  (27.0 s, 11580 events)
+  title Flip             n=  741  27.46 fps  mean  36.41 ms  sd 26.49  p99 198.50  p99.9 345.34  max  345.3  1%low   3.5  0.1%low   2.9  >40ms 15
+  CGame::simulate        n=  740  27.46 fps  mean  36.42 ms  sd 26.51  p99 198.93  p99.9 345.37  max  345.4  1%low   3.5  0.1%low   2.9  >40ms 15
+  GPU swap (CP thread)   n=  740  27.46 fps  mean  36.42 ms  sd 28.63  p99 213.06  p99.9 360.69  max  360.7  1%low   3.3  0.1%low   2.8  >40ms 19
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.29  p99  17.38  p99.9  17.81  max   17.8  1%low  57.0  0.1%low  56.1  >40ms 0  [display:1620]
+  display vblank (DXGI)  n= 1619  60.00 fps  mean  16.67 ms  sd  0.13  p99  16.99  p99.9  17.24  max   17.4  1%low  58.6  0.1%low  57.5  >40ms 0
+  guest vblanks per Flip  2:726 4:2 6:3 7:1 8:1 11:1 12:1 13:2 18:1 19:1 20:2
+  display refresh         60.000 Hz (period 16.667 ms)
+  refreshes per frame     1:1 2:705 3:5 5:2 8:3 9:1 13:1 14:1 15:2 20:1 21:2 29:1  -> not 2: 20 of 725 (2.76 %)
+  Present phase in frame  mean 5.80 ms  sd 0.99  min 2.05  max 15.98  within 1.5 ms of a vblank: 1
+  swap -> on screen (est) mean 27.96 ms  sd 1.00  max 31.7  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.15 ms  max 3.5  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 17.51 ms  max 324.9
+  Flip end -> GPU swap    mean 20.24 ms  max 345.0
+  late frame start delay  mean 18.74 ms  min 15.11  max 21.85  (741 frames)
+== mode 0 gpu.vblank_source=timer,gbmp.late_frame_start=false  (27.0 s, 9624 events)
+  title Flip             n=  796  29.52 fps  mean  33.88 ms  sd  9.82  p99  34.97  p99.9 248.39  max  248.4  1%low  10.0  0.1%low   4.0  >40ms 3
+  CGame::simulate        n=  796  29.52 fps  mean  33.88 ms  sd  9.83  p99  34.93  p99.9 248.53  max  248.5  1%low  10.0  0.1%low   4.0  >40ms 3
+  GPU swap (CP thread)   n=  796  29.52 fps  mean  33.88 ms  sd 10.75  p99  34.75  p99.9 263.53  max  263.5  1%low   9.4  0.1%low   3.8  >40ms 3
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.27  p99  17.37  p99.9  17.83  max   17.8  1%low  56.9  0.1%low  56.1  >40ms 0  [timer:1620]
+  guest vblanks per Flip  2:793 8:1 10:1 14:1
+  display refresh         59.994 Hz (period 16.668 ms)
+  refreshes per frame     2:790 10:1 12:1 16:1  -> not 2: 3 of 793 (0.38 %)
+  Present phase in frame  mean 5.16 ms  sd 0.69  min 3.89  max 15.17  within 1.5 ms of a vblank: 1
+  swap -> on screen (est) mean 28.57 ms  sd 0.67  max 29.7  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.16 ms  max 0.5  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 33.72 ms  max 248.3
+  Flip end -> GPU swap    mean 17.39 ms  max 247.2
+== mode 1 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=false  (27.0 s, 11339 events)
+  title Flip             n=  809  29.98 fps  mean  33.35 ms  sd  1.30  p99  34.99  p99.9  58.53  max   58.5  1%low  25.8  0.1%low  17.1  >40ms 2
+  CGame::simulate        n=  809  29.98 fps  mean  33.35 ms  sd  1.31  p99  35.04  p99.9  58.54  max   58.5  1%low  25.8  0.1%low  17.1  >40ms 2
+  GPU swap (CP thread)   n=  808  29.98 fps  mean  33.35 ms  sd  1.85  p99  35.01  p99.9  74.05  max   74.1  1%low  24.6  0.1%low  13.5  >40ms 2
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.32  p99  17.42  p99.9  18.08  max   18.1  1%low  56.5  0.1%low  55.3  >40ms 0  [display:1620]
+  display vblank (DXGI)  n= 1620  60.00 fps  mean  16.67 ms  sd  0.14  p99  17.00  p99.9  17.22  max   17.4  1%low  58.6  0.1%low  57.5  >40ms 0
+  guest vblanks per Flip  2:808 3:1
+  display refresh         60.007 Hz (period 16.665 ms)
+  refreshes per frame     2:805 7:1  -> not 2: 1 of 806 (0.12 %)
+  Present phase in frame  mean 5.53 ms  sd 0.62  min 4.47  max 12.42  within 1.5 ms of a vblank: 0
+  swap -> on screen (est) mean 28.20 ms  sd 0.58  max 29.6  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.15 ms  max 1.2  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 33.20 ms  max 58.4
+  Flip end -> GPU swap    mean 16.96 ms  max 58.1
+== mode 2 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=true  (27.0 s, 12150 events)
+  title Flip             n=  809  30.00 fps  mean  33.33 ms  sd  0.67  p99  34.87  p99.9  35.24  max   35.2  1%low  28.6  0.1%low  28.4  >40ms 0
+  CGame::simulate        n=  809  30.00 fps  mean  33.33 ms  sd  0.74  p99  35.06  p99.9  35.99  max   36.0  1%low  28.3  0.1%low  27.8  >40ms 0
+  GPU swap (CP thread)   n=  809  30.00 fps  mean  33.33 ms  sd  0.74  p99  35.03  p99.9  35.90  max   35.9  1%low  28.3  0.1%low  27.9  >40ms 0
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.31  p99  17.51  p99.9  18.14  max   18.2  1%low  56.4  0.1%low  55.0  >40ms 0  [display:1620]
+  display vblank (DXGI)  n= 1619  60.00 fps  mean  16.67 ms  sd  0.15  p99  17.05  p99.9  17.21  max   17.5  1%low  58.3  0.1%low  57.2  >40ms 0
+  guest vblanks per Flip  2:809
+  time inside Flip        mean 8.23 ms  max 14.1 ms
+  display refresh         60.015 Hz (period 16.663 ms)
+  refreshes per frame     2:808  -> not 2: 0 of 808 (0.00 %)
+  Present phase in frame  mean 5.88 ms  sd 0.68  min 4.45  max 8.62  within 1.5 ms of a vblank: 0
+  swap -> on screen (est) mean 27.86 ms  sd 0.65  max 29.3  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.15 ms  max 0.5  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 15.38 ms  max 20.7
+  Flip end -> GPU swap    mean 17.41 ms  max 20.1
+  late frame start delay  mean 17.80 ms  min 14.39  max 21.48  (810 frames)
+== mode 0 gpu.vblank_source=timer,gbmp.late_frame_start=false  (27.0 s, 9676 events)
+  title Flip             n=  803  29.78 fps  mean  33.58 ms  sd  5.64  p99  35.01  p99.9 175.26  max  175.3  1%low  16.3  0.1%low   5.7  >40ms 2
+  CGame::simulate        n=  803  29.78 fps  mean  33.58 ms  sd  5.64  p99  35.02  p99.9 175.28  max  175.3  1%low  16.3  0.1%low   5.7  >40ms 2
+  GPU swap (CP thread)   n=  803  29.78 fps  mean  33.58 ms  sd  6.41  p99  34.65  p99.9 191.03  max  191.0  1%low  15.4  0.1%low   5.2  >40ms 2
+  guest vblank           n= 1619  60.00 fps  mean  16.67 ms  sd  0.23  p99  17.22  p99.9  17.69  max   17.9  1%low  57.4  0.1%low  56.0  >40ms 0  [timer:1620]
+  guest vblanks per Flip  2:801 6:1 10:1
+  display refresh         59.999 Hz (period 16.667 ms)
+  refreshes per frame     2:799 8:1 12:1  -> not 2: 2 of 801 (0.25 %)
+  Present phase in frame  mean 6.32 ms  sd 0.56  min 5.18  max 14.56  within 1.5 ms of a vblank: 0
+  swap -> on screen (est) mean 27.38 ms  sd 0.55  max 28.5  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.13 ms  max 1.5  (pad reads per sim 1.00)
+  sim begin -> Flip end   mean 33.44 ms  max 175.2
+  Flip end -> GPU swap    mean 17.15 ms  max 174.6
+== mode 1 gpu.vblank_source=display,gpu.vblank_display_offset_ms=4,gbmp.late_frame_start=false  (14.7 s, 5399 events)
+  title Flip             n=  431  29.41 fps  mean  34.00 ms  sd  5.91  p99  35.31  p99.9 155.11  max  155.1  1%low  14.5  0.1%low   6.4  >40ms 2
+  CGame::simulate        n=   82  30.00 fps  mean  33.33 ms  sd  0.71  p99  35.29  p99.9  35.29  max   35.3  1%low  28.3  0.1%low  28.3  >40ms 0
+  GPU swap (CP thread)   n=  431  29.45 fps  mean  33.96 ms  sd  4.43  p99  35.33  p99.9 119.17  max  119.2  1%low  15.4  0.1%low   8.4  >40ms 2
+  guest vblank           n=  879  59.99 fps  mean  16.67 ms  sd  0.71  p99  18.64  p99.9  19.69  max   19.7  1%low  52.5  0.1%low  50.8  >40ms 0  [display:880]
+  display vblank (DXGI)  n=  879  59.99 fps  mean  16.67 ms  sd  0.66  p99  18.41  p99.9  19.67  max   19.7  1%low  52.8  0.1%low  50.8  >40ms 0
+  guest vblanks per Flip  2:420 3:10 9:1
+  display refresh         59.982 Hz (period 16.672 ms)
+  refreshes per frame     2:419 3:9 4:1 7:1  -> not 2: 11 of 430 (2.56 %)
+  Present phase in frame  mean 7.66 ms  sd 4.32  min 0.01  max 16.77  within 1.5 ms of a vblank: 54
+  swap -> on screen (est) mean 25.82 ms  sd 4.42  max 34.7  (first vblank after Present + 1 DWM refresh)
+  last pad read -> sim    mean 0.14 ms  max 1.2  (pad reads per sim 5.20)
+  sim begin -> Flip end   mean 33.40 ms  max 50.6
+  Flip end -> GPU swap    mean 3.66 ms  max 50.1
