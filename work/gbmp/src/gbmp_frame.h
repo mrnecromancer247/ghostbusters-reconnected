@@ -3,6 +3,8 @@
 
 #include <rex/types.h>
 
+#include <string>
+
 namespace gbmp::frame {
 
 /** True on the guest main thread while a render-only frame (no simulation tick) is drawn. */
@@ -24,5 +26,8 @@ rex::u64 TickCount();
 
 /** True on the guest main thread inside the decoupled match loop (CGame::loop with gbmp.decouple). */
 bool InMatchLoop();
+
+/** The main thread's last presented frame (kind, age, match loop or not); callable from any thread. */
+std::string DescribeMainFrame();
 
 }  // namespace gbmp::frame

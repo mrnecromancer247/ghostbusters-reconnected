@@ -338,6 +338,26 @@ void MemoryCheck(PPCContext& ctx, u8* base, u32 game) {
   REXLOG_INFO("gbmp-frame-check: {} changing runs ({} shown)", runs.size(), shown);
 }
 
+// ---- main thread frame state, readable from other threads (start trace) ----
+std::atomic<int> g_flip_kind{0};  // 0 none yet, 1 menu/other flip, 2 match tick frame, 3 render-only, 4 native
+std::atomic<double> g_flip_time{0};
+std::atomic<bool> g_main_loop_mode{false};
+
+void NoteFlipKind(int kind) {
+  g_flip_kind.store(kind, std::memory_order_relaxed);
+  g_flip_time.store(Now(), std::memory_order_relaxed);
+  g_main_loop_mode.store(t_loop_mode, std::memory_order_relaxed);
+}
+
+std::string DescribeMainFrame() {
+  static const char* kinds[] = {"no flip yet", "menu/other flip (29.98 Hz host clock)", "match loop: tick frame",
+                                "match loop: render-only frame", "title's own pacing (decouple off)"};
+  const int k = g_flip_kind.load(std::memory_order_relaxed);
+  const double t = g_flip_time.load(std::memory_order_relaxed);
+  return std::format("last flip: {}, {:.0f} ms ago; match loop {}", kinds[k < 0 || k > 4 ? 0 : k],
+                     t > 0 ? (Now() - t) * 1000 : -1.0, g_main_loop_mode.load() ? "yes" : "no");
+}
+
 // ---- statistics ----
 void NoteFlip() {
   const double now = Now();
@@ -431,7 +451,9 @@ using namespace gbmp::frame;
 
 // CGame::loop: flips after it returns are no longer the match loop's.
 REX_HOOK_RAW(sub_823AA9D8) {
+  if (gbmp::Settings().start_trace.Get()) REXLOG_INFO("gbmp-start: CGame::loop enter; {}", DescribeMainFrame());
   __imp__sub_823AA9D8(ctx, base);
+  if (gbmp::Settings().start_trace.Get()) REXLOG_INFO("gbmp-start: CGame::loop exit; {}", DescribeMainFrame());
   t_loop_mode = false;
   g_pacer.started = false;
 }
@@ -461,6 +483,7 @@ REX_HOOK_RAW(sub_823A10D8) {
 
 // Engine Flip: no vblank wait; flips outside the match loop keep the console's 30 Hz on a host clock.
 REX_HOOK_RAW(sub_826F17E0) {
+  NoteFlipKind(!Decouple() ? 4 : t_render_only ? 3 : t_loop_mode ? 2 : 1);
   if (!Decouple()) {
     __imp__sub_826F17E0(ctx, base);
     return;

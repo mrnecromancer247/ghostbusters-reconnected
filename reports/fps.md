@@ -456,3 +456,82 @@ Character and object transforms (then bones) between the last two ticks, the sam
 two ticks' matrices per instance, write the in-between one for the draw, put the tick's back; distance
 threshold for teleports / respawns; CDynamicLightProbe_update kept to tick frames before positions
 move (see `fps_framerate_deps.md`, C2).
+
+## Match start failures: different match types (found and fixed, 2026-11-25)
+
+Several two-instance runs during stages 2-4 did not start: one side went to loading (black screen)
+while the other stayed in the lobby ("game starting 0") and returned to the menu after 60 s.
+
+**Tracing** (`gbmp.start_trace`, `src/gbmp_starttrace.cpp`): Net-Z jobs change step through
+`sub_82554880(job, {fn, 0, name})` and wait through `sub_82531298(job, ms)`; both are logged with
+the main thread's frame state, plus the pre-match wait loop (`sub_823B5D28`) and `CGame::loop`.
+`tools/fps/startab.ps1` launches a pair (or `-Solo`) per configuration, `tools/fps/startrun.py`
+prints the start timeline of a run. The match start is `NetZXStartGameJob`
+(`NetZXSessionManager::StartGame`, `sub_825D3238`): the host waits for the clients' arbitration
+(`StepWaitForClientArbitration`), arbitrates, calls `XSessionStart` (`StepStartXBLSession`); a
+client arbitrates and waits for the host. Its first step depends on the session's arbitration flag.
+
+**A/B**: 15 runs (`gbmp.decouple` 0/1, camera / object interpolation on/off). Frame state at the
+start was always the menu's 29.98 Hz flips on both sides (no match loop yet); the configuration
+made no difference. Failing runs: the client's job started at `StepStartXBLSession` (no
+arbitration), the host's job retried `StepWaitForClientArbitration` 600 times and gave up.
+
+**Cause**: `X_CONTEXT_GAME_TYPE` (0x800A: 0 ranked, 1 player match) differed between the two
+players in all 6 failures and matched in all 9 successful starts. On LIVE a player-match search
+does not find a ranked session; our session directory returned the host's session to any search,
+so the client joined a ranked session as a player match and created its session without the
+arbitration flag (0x2E instead of 0x3E).
+
+**Fix** (`gbmp_xnet.inc`, `gbmp_transport.cpp`): the client's search passes the game type from the
+search contexts of `XSessionSearch(Ex)`; a session of another game type is not returned (log:
+"the host's session is a ranked match, this search is for a player match: not offered").
+Checked: different types - the session is not found; same type - the match starts.
+
+## Stage 4 - characters, objects and bones (2026-11-25)
+
+`src/gbmp_objects.cpp`, settings `gbmp.interp_objects` (default true), `gbmp.interp_bones`,
+`gbmp.interp_rigid` (both default true, for A/B). Scheme as for the camera: per object the values
+of the last two ticks; every drawn frame gets `prev + (last - prev) * Alpha()`; the tick's values
+are put back after rendering, only where memory still holds what was written; jumps over 3 units
+per tick are not interpolated.
+
+What it took to find where the game keeps placement (each step checked in the game):
+
+| step | interpolated | result in the game |
+|---|---|---|
+| 1 | matrix arrays: skinned bones `[inst+9128]`, rigid nodes `[inst+40]` | animation smooth, characters still jerk: the arrays are model space (root bone at (0, 3.27, 0) for every character) |
+| 2 | + actors: position `+120`, rotation `+144` (process list `game+0x167EC`) | character smooth, proton pack jerks |
+| 3 | + Euler angles `+132` (the rotation matrix is built from them), attached actors (`+312` / `+316`) | pack still jerks (the pack is not an actor) |
+| 4 | + mount matrices in the character (`sub_82278E58` draws the pack parts with `[obj+0x1A6C0]`, further gear with `[obj+0x1A700]`, `[obj+0x1A740]`, all set by the simulation on ticks) | pack and hose smooth, the trap on the belt jerks |
+| 5 | actors from the full actor list (`[game+0x1D910]`, next `[actor+596]`) instead of the process list | trap smooth (carried objects are actors outside the process list) |
+
+Also kept: `CDynamicLightProbe_update` is not run in render-only frames (its light moves by a fixed
+step per call, `fps_framerate_deps.md` C2).
+
+### Measurements (one PC, `render_fps=60`)
+
+| | value |
+|---|---|
+| frame rate | 60.0 frames/s, simulation 29.98 ticks/s |
+| render-only frame | 3.0-5.5 ms (3.6 ms without interpolation) |
+| actors walked per frame / moving | ~1900 / a few (still ones are skipped) |
+| bone / node matrices blended | ~25 000 per second |
+| values not put back (changed in between) | actors 0, bone arrays 0; rigid draws recomputed inside the draw call: those already hold the recomputed tick value |
+| outbound packets from render-only frames | 0 |
+
+User: the own character, the second player, the proton pack, the hose and the trap move smoothly.
+
+### Left for stage 5 (effects)
+
+- **Proton beam**: drawn from points the simulation sets on ticks; it runs at 30 Hz and lags
+  behind the smoothly moving gun while running.
+- **Meson collider arc** on the pack's antenna (`pack_railgun_spark`) and other particles: the same.
+- Camera turn from fresh input (stage 3 note) is still open.
+
+### Found on the way
+
+- An `interp_debug` scan kept pointers to model instances across a map change and read freed
+  memory (crash at `DebugScan`); the diagnostics were removed. The interpolation itself only reads
+  objects from the live lists of the frame.
+- On the client of one `decouple=0` run Venkman's hair was blue (seen once, not reproduced; looks
+  like a texture / shader issue of the GPU emulation, unrelated to frame pacing).
