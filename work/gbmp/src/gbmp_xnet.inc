@@ -547,13 +547,7 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
     case 0x000B001C: {  // XSessionSearchEx  same + num_users
       if (!net::IsJoin() || len < 32) return false;
       const u32 size = Rd32(base, buf + 24), results = Rd32(base, buf + 28);
-      // Search contexts {id, value}: count = u16 at +14, array at +20. X_CONTEXT_GAME_TYPE = 0x800A.
-      std::optional<u32> game_type;
-      const u32 nctx = Rd32(base, buf + 12) & 0xFFFF, ctxs = Rd32(base, buf + 20);
-      if (ctxs && nctx <= 16 && Readable(base, ctxs, nctx * 8))
-        for (u32 i = 0; i < nctx; ++i)
-          if (Rd32(base, ctxs + 8 * i) == 0x0000800A) game_type = Rd32(base, ctxs + 8 * i + 4);
-      WriteSearchResults(base, results, size, net::QueryHost(1000, game_type));
+      WriteSearchResults(base, results, size, net::QueryHost(1000));
       return false;
     }
     default:

@@ -39,30 +39,6 @@ class GbmpSettings : public rex::SettingOwner {
               rex::Range{1, 65000}, rex::kStartupOnly);
   REX_SETTING(rex::i32, dir_port, 3100, "UDP port of the session directory; + 10 * instance",
               rex::Range{1, 65000}, rex::kStartupOnly);
-
-  // ---- FPS stage 2: rendering decoupled from the 30 Hz simulation (gbmp_frame.cpp) ----
-  REX_SETTING(bool, decouple, true,
-              "Simulation on a fixed 29.98 Hz clock with the engine's fixed step; frames drawn in between "
-              "at gbmp.render_fps. false = the title's own pacing (two vblanks per frame)",
-              rex::kStartupOnly);
-  REX_SETTING(rex::i32, render_fps, 60,
-              "Frames drawn per second in a match with gbmp.decouple (0 = no limit). Vsync is gpu.vsync",
-              rex::Range{0, 1000});
-  REX_SETTING(bool, interp_camera, true,
-              "FPS stage 3: the camera of each drawn frame is interpolated between the last two simulation ticks "
-              "(only what is drawn; the simulation keeps the tick's camera)");
-  REX_SETTING(bool, interp_objects, true,
-              "FPS stage 4: character, object and bone matrices of each drawn frame are interpolated between the "
-              "last two simulation ticks (only what is drawn)");
-  REX_SETTING(bool, interp_bones, true, "With interp_objects: blend skinned bone matrices between ticks");
-  REX_SETTING(bool, interp_rigid, true, "With interp_objects: blend rigid model node matrices between ticks");
-  REX_SETTING(bool, start_trace, false,
-              "Diagnostics: log Net-Z job steps (session start / arbitration), their retries, the pre-match wait "
-              "loop and CGame::loop with the main thread's frame state (gbmp-start lines)");
-  REX_SETTING(bool, frame_log, true, "Log frame pacing statistics once per second (gbmp-frame lines)");
-  REX_SETTING(rex::i32, decouple_check, 0,
-              "Diagnostics: number of memory comparisons around render-only frames to log (0 = off)",
-              rex::Range{0, 100});
 };
 
 /** The settings object (function-local static). */

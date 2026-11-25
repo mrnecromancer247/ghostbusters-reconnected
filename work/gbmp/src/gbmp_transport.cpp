@@ -1,6 +1,5 @@
 // gbmp - transport layer for direct play without Xbox LIVE servers (see gbmp_transport.h).
 
-#include "gbmp_frame.h"
 #include "gbmp_transport.h"
 
 #include "gbmp_settings.h"
@@ -269,7 +268,6 @@ std::int64_t NowMs() {
 void TrafficHook(u32 type, u32 /*protocol*/, bool outbound, u32 bytes) {
   if (type != 2) return;
   if (outbound) {
-    gbmp::frame::NoteOutboundPacket();
     g_out_pkts.fetch_add(1, std::memory_order_relaxed);
     g_out_bytes.fetch_add(bytes, std::memory_order_relaxed);
     return;
@@ -581,7 +579,7 @@ void AddFilled(int public_delta) {
   REXLOG_INFO("gbmp-net: session filled public slots = {}", g_session->filled_public);
 }
 
-std::optional<SessionAd> QueryHost(u32 timeout_ms, std::optional<u32> game_type) {
+std::optional<SessionAd> QueryHost(u32 timeout_ms) {
   const Config& c = Cfg();
   if (!c.join || !c.join_ip || g_dir == INVALID_SOCKET) return std::nullopt;
   {
@@ -597,22 +595,6 @@ std::optional<SessionAd> QueryHost(u32 timeout_ms, std::optional<u32> game_type)
     return std::nullopt;
   }
   auto ad = Deserialize(*g_reply);
-  if (ad) {
-    // Like a LIVE search: a session of another game type (X_CONTEXT_GAME_TYPE 0x800A: 0 = ranked,
-    // 1 = standard) is not found. Joining one anyway makes the client create its session with the
-    // wrong arbitration flag; the host then waits for the client's arbitration until it gives up.
-    constexpr u32 kGameType = 0x0000800A;
-    const std::optional<u32> own = game_type;  // what the title searches for
-    std::optional<u32> host;
-    for (auto& [id, v] : ad->contexts)
-      if (id == kGameType) host = v;
-    if (own && host && *own != *host) {
-      REXLOG_WARN("gbmp-net: directory {}:{}: the host's session is {}, this search is for {}: not offered "
-                  "(choose the same match type on both)", IpStr(c.join_ip), c.join_dir_port,
-                  *host == 0 ? "a ranked match" : "a player match", *own == 0 ? "a ranked match" : "a player match");
-      return std::nullopt;
-    }
-  }
   if (ad) {
     std::lock_guard slock(g_session_mutex);
     g_last_host_qos = ad->qos_data;

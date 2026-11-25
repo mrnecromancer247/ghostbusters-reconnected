@@ -74,11 +74,8 @@ void SetUserProperty(u32 id, const std::array<u8, 16>& data);
 void PublishSession(const SessionAd& ad);
 void UnpublishSession();
 void AddFilled(int public_delta);
-/**
- * join mode: asks the host directory (gbmp.join) for its session; empty when none / no answer, or
- * when `game_type` (X_CONTEXT_GAME_TYPE of the search: 0 ranked, 1 standard) differs from the host's.
- */
-std::optional<SessionAd> QueryHost(u32 timeout_ms, std::optional<u32> game_type = std::nullopt);
+/** join mode: asks the host directory (gbmp.join) for its session; empty when none / no answer. */
+std::optional<SessionAd> QueryHost(u32 timeout_ms);
 
 /** Random 64-bit value, never 0. */
 u64 Random64();
