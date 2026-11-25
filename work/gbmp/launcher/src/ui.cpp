@@ -12,6 +12,7 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <format>
 #include <fstream>
@@ -156,6 +157,7 @@ App::~App() {
   SaveIfChanged();
   for (auto& [k, t] : icons_)
     if (t) DestroyTexture(t);
+  if (preview_pad_) SDL_CloseGamepad(preview_pad_);
   if (game_process_) CloseHandle(game_process_);
 }
 
@@ -798,6 +800,7 @@ void App::RefreshControllers() {
     }
     const int rank = ++same_name[name];
     Controller c;
+    c.id = ids[i];
     if (path && std::string_view(path).starts_with("XInput#") && player >= 0 && player < 4) {
       c.spec = std::format("xinput:{}", player);
       c.label = std::format("{}  (XInput, player {})", name, player + 1);
@@ -851,6 +854,102 @@ void App::TabInput() {
   ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16);
   if (ImGui::SliderFloat(T("Right stick deadzone"), &r, 0, 50, "%.0f %%")) s_.right_deadzone = r / 100.0;
   ImGui::TextColored(kDim, "%s", T("0 % = the game's own deadzone only (hid.left_stick_deadzone / right_stick_deadzone)."));
+  StickPreview();
+}
+
+namespace {
+
+// SDK deadzone (src/hid/merge.cpp ApplyRadial): an axis inside the radial cutoff is set to 0; the
+// rest is passed unchanged (no rescaling).
+void ApplyRadial(double percentage, double& x, double& y) {
+  if (percentage <= 0.0 || percentage >= 1.0) return;
+  const double theta = std::atan2(y, x);
+  const double cx = std::cos(theta) * percentage, cy = std::sin(theta) * percentage;
+  if (x > -cx && x < cx) x = 0;
+  if (y > -cy && y < cy) y = 0;
+}
+
+// One stick: outer circle = full range, dashed circle = deadzone, grey dot = the stick as the pad
+// reports it, green dot = what the game gets after the deadzone.
+void DrawStick(const char* id, const char* title, double raw_x, double raw_y, double deadzone, float size,
+               const std::deque<ImVec2>& trail, float max_reach) {
+  ImGui::BeginGroup();
+  ImGui::TextUnformatted(title);
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  ImGui::InvisibleButton(id, ImVec2(size, size));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 c(p.x + size / 2, p.y + size / 2);
+  const float r = size / 2 - 4;
+  dl->AddRectFilled(p, ImVec2(p.x + size, p.y + size), IM_COL32(24, 27, 30, 255), 6);
+  dl->AddCircle(c, r, IM_COL32(110, 115, 120, 255), 64, 1.5f);
+  dl->AddLine(ImVec2(c.x - r, c.y), ImVec2(c.x + r, c.y), IM_COL32(60, 64, 68, 255));
+  dl->AddLine(ImVec2(c.x, c.y - r), ImVec2(c.x, c.y + r), IM_COL32(60, 64, 68, 255));
+  if (deadzone > 0) {
+    const float dr = static_cast<float>(r * deadzone);
+    dl->AddCircleFilled(c, dr, IM_COL32(230, 160, 60, 40), 64);
+    for (int i = 0; i < 48; i += 2) {  // dashed edge
+      const float a0 = i * 6.2831853f / 48, a1 = (i + 1) * 6.2831853f / 48;
+      dl->AddLine(ImVec2(c.x + std::cos(a0) * dr, c.y + std::sin(a0) * dr),
+                  ImVec2(c.x + std::cos(a1) * dr, c.y + std::sin(a1) * dr), IM_COL32(230, 160, 60, 220), 1.5f);
+    }
+  }
+  // Trail of the last positions (as in gamepad testers): rotating the stick draws its range.
+  for (size_t i = 1; i < trail.size(); ++i) {
+    const int alpha = static_cast<int>(30 + 200.0 * i / trail.size());
+    dl->AddLine(ImVec2(c.x + trail[i - 1].x * r, c.y + trail[i - 1].y * r),
+                ImVec2(c.x + trail[i].x * r, c.y + trail[i].y * r), IM_COL32(90, 170, 255, alpha), 2.0f);
+  }
+  double x = raw_x, y = raw_y;
+  ApplyRadial(deadzone, x, y);
+  const ImVec2 raw(c.x + static_cast<float>(raw_x) * r, c.y + static_cast<float>(raw_y) * r);
+  const ImVec2 out(c.x + static_cast<float>(x) * r, c.y + static_cast<float>(y) * r);
+  dl->AddCircleFilled(raw, 7, IM_COL32(170, 170, 175, 255));
+  dl->AddCircleFilled(out, 5, IM_COL32(110, 220, 110, 255));
+  ImGui::Text("%+.2f %+.2f  ->  %+.2f %+.2f", raw_x, -raw_y, x, -y);
+  ImGui::TextColored(ImVec4(0.62f, 0.62f, 0.66f, 1), "max %.2f", max_reach);
+  ImGui::EndGroup();
+}
+
+}  // namespace
+
+void App::StickPreview() {
+  Section(T("Sticks"));
+  // The selected pad, else the first one connected.
+  SDL_JoystickID want = 0;
+  for (const auto& c : controllers_)
+    if (c.spec == s_.controller) want = c.id;
+  if (!want && !controllers_.empty()) want = controllers_.front().id;
+  if (want != preview_id_) {
+    if (preview_pad_) SDL_CloseGamepad(preview_pad_);
+    preview_pad_ = want ? SDL_OpenGamepad(want) : nullptr;
+    preview_id_ = want;
+    trail_[0].clear();
+    trail_[1].clear();
+    max_reach_[0] = max_reach_[1] = 0;
+  }
+  if (!preview_pad_) {
+    ImGui::TextColored(kDim, "%s", T("Connect a controller to see its sticks here."));
+    return;
+  }
+  auto axis = [&](SDL_GamepadAxis a) {
+    return std::clamp(SDL_GetGamepadAxis(preview_pad_, a) / 32767.0, -1.0, 1.0);
+  };
+  const float size = ImGui::GetFontSize() * 11;
+  const double lx = axis(SDL_GAMEPAD_AXIS_LEFTX), ly = axis(SDL_GAMEPAD_AXIS_LEFTY);
+  const double rx = axis(SDL_GAMEPAD_AXIS_RIGHTX), ry = axis(SDL_GAMEPAD_AXIS_RIGHTY);
+  const double pos[2][2] = {{lx, ly}, {rx, ry}};
+  for (int s = 0; s < 2; ++s) {
+    trail_[s].push_back(ImVec2(static_cast<float>(pos[s][0]), static_cast<float>(pos[s][1])));
+    while (trail_[s].size() > 90) trail_[s].pop_front();  // ~1.5 s at 60 FPS
+    max_reach_[s] = std::max(max_reach_[s], static_cast<float>(std::hypot(pos[s][0], pos[s][1])));
+  }
+  DrawStick("##ls", T("Left stick"), lx, ly, s_.left_deadzone, size, trail_[0], max_reach_[0]);
+  ImGui::SameLine(0, ImGui::GetFontSize() * 3);
+  DrawStick("##rs", T("Right stick"), rx, ry, s_.right_deadzone, size, trail_[1], max_reach_[1]);
+  if (ImGui::SmallButton(T("Reset max"))) max_reach_[0] = max_reach_[1] = 0;
+  ImGui::TextColored(kDim, "%s",
+                     T("Grey: the stick as the controller reports it. Green: what the game gets after the deadzone "
+                       "(orange circle). The game adds its own small deadzone on top."));
 }
 
 // ---------------------------------------------------------------- bottom bar, launching

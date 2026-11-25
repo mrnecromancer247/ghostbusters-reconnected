@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include <windows.h>
 
+#include <deque>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -62,7 +63,13 @@ class App {
   struct Controller {
     std::string label;
     std::string spec;  // hid.user_device value
+    SDL_JoystickID id = 0;
   };
+  void StickPreview();
+  SDL_Gamepad* preview_pad_ = nullptr;
+  std::deque<ImVec2> trail_[2];  // recent raw positions of the left / right stick (-1..1)
+  float max_reach_[2] = {};      // largest distance from the centre seen, per stick
+  SDL_JoystickID preview_id_ = 0;
   std::vector<Controller> controllers_;
   uint64_t controllers_ms_ = 0;
   std::optional<FirewallStatus> firewall_;
