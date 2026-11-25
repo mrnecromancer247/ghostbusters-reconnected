@@ -157,7 +157,7 @@ App::~App() {
   SaveIfChanged();
   for (auto& [k, t] : icons_)
     if (t) DestroyTexture(t);
-  if (preview_pad_) SDL_CloseGamepad(preview_pad_);
+  for (SDL_Gamepad* g : preview_pads_) SDL_CloseGamepad(g);
   if (game_process_) CloseHandle(game_process_);
 }
 
@@ -914,25 +914,39 @@ void DrawStick(const char* id, const char* title, double raw_x, double raw_y, do
 
 void App::StickPreview() {
   Section(T("Sticks"));
-  // The selected pad, else the first one connected.
-  SDL_JoystickID want = 0;
-  for (const auto& c : controllers_)
-    if (c.spec == s_.controller) want = c.id;
-  if (!want && !controllers_.empty()) want = controllers_.front().id;
-  if (want != preview_id_) {
-    if (preview_pad_) SDL_CloseGamepad(preview_pad_);
-    preview_pad_ = want ? SDL_OpenGamepad(want) : nullptr;
-    preview_id_ = want;
+  // The pads the game will read: all of them for "Any controller" (hid.shared_pads), else the
+  // selected pad, else (first controller) the first one connected.
+  std::vector<SDL_JoystickID> want;
+  if (s_.controller == "any") {
+    for (const auto& c : controllers_) want.push_back(c.id);
+  } else {
+    for (const auto& c : controllers_)
+      if (c.spec == s_.controller) want.push_back(c.id);
+    if (want.empty() && s_.controller.empty() && !controllers_.empty()) want.push_back(controllers_.front().id);
+  }
+  if (want != preview_ids_) {
+    for (SDL_Gamepad* g : preview_pads_) SDL_CloseGamepad(g);
+    preview_pads_.clear();
+    for (SDL_JoystickID id : want)
+      if (SDL_Gamepad* g = SDL_OpenGamepad(id)) preview_pads_.push_back(g);
+    preview_ids_ = want;
     trail_[0].clear();
     trail_[1].clear();
     max_reach_[0] = max_reach_[1] = 0;
   }
-  if (!preview_pad_) {
-    ImGui::TextColored(kDim, "%s", T("Connect a controller to see its sticks here."));
+  if (preview_pads_.empty()) {
+    ImGui::TextColored(kDim, "%s", controllers_.empty() ? T("Connect a controller to see its sticks here.")
+                                                        : T("The chosen controller is not connected."));
     return;
   }
+  // Several pads (Any controller): per axis the larger deflection wins, as the SDK merges them.
   auto axis = [&](SDL_GamepadAxis a) {
-    return std::clamp(SDL_GetGamepadAxis(preview_pad_, a) / 32767.0, -1.0, 1.0);
+    int best = 0;
+    for (SDL_Gamepad* g : preview_pads_) {
+      const int v = SDL_GetGamepadAxis(g, a);
+      if (std::abs(v) > std::abs(best)) best = v;
+    }
+    return std::clamp(best / 32767.0, -1.0, 1.0);
   };
   const float size = ImGui::GetFontSize() * 11;
   const double lx = axis(SDL_GAMEPAD_AXIS_LEFTX), ly = axis(SDL_GAMEPAD_AXIS_LEFTY);
@@ -947,6 +961,10 @@ void App::StickPreview() {
   ImGui::SameLine(0, ImGui::GetFontSize() * 3);
   DrawStick("##rs", T("Right stick"), rx, ry, s_.right_deadzone, size, trail_[1], max_reach_[1]);
   if (ImGui::SmallButton(T("Reset max"))) max_reach_[0] = max_reach_[1] = 0;
+  if (preview_pads_.size() > 1) {
+    ImGui::SameLine();
+    ImGui::TextColored(kDim, "%s %zu", T("controllers combined:"), preview_pads_.size());
+  }
   ImGui::TextColored(kDim, "%s",
                      T("Grey: the stick as the controller reports it. Green: what the game gets after the deadzone "
                        "(orange circle). The game adds its own small deadzone on top."));

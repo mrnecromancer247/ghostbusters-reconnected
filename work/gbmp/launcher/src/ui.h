@@ -66,10 +66,10 @@ class App {
     SDL_JoystickID id = 0;
   };
   void StickPreview();
-  SDL_Gamepad* preview_pad_ = nullptr;
+  std::vector<SDL_Gamepad*> preview_pads_;  // pads shown (all of them for "Any controller")
   std::deque<ImVec2> trail_[2];  // recent raw positions of the left / right stick (-1..1)
   float max_reach_[2] = {};      // largest distance from the centre seen, per stick
-  SDL_JoystickID preview_id_ = 0;
+  std::vector<SDL_JoystickID> preview_ids_;
   std::vector<Controller> controllers_;
   uint64_t controllers_ms_ = 0;
   std::optional<FirewallStatus> firewall_;
