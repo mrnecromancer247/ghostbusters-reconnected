@@ -20,7 +20,14 @@ diff --git a/include/rex/ui/ui_system.h b/include/rex/ui/ui_system.h
 diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_toast.cpp
 --- a/src/ui/overlay/achievement_toast.cpp
 +++ b/src/ui/overlay/achievement_toast.cpp
-@@ -5,10 +5,15 @@
+@@ -2,13 +2,22 @@
+ #include <imgui.h>
+ 
+ #include <algorithm>
++#include <cfloat>
++#include <cmath>
++#include <format>
++#include <string>
  
  #include <rex/ui/style.h>
  
@@ -37,7 +44,7 @@ diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_t
  
  AchievementToastDialog::~AchievementToastDialog() {}
  
-@@ -33,6 +38,7 @@
+@@ -33,6 +42,7 @@ bool AchievementToastDialog::Draw(ImGuiIO& io) {
        auto& visible_since = queue_.front().visible_since;
        if (!visible_since) {
          visible_since = now;
@@ -45,18 +52,18 @@ diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_t
        }
        age = std::chrono::duration<f32>(now - *visible_since).count();
        if (age >= kDisplaySeconds) {
-@@ -45,6 +51,10 @@
-       return true;
-     }
+@@ -47,6 +57,10 @@ bool AchievementToastDialog::Draw(ImGuiIO& io) {
      toast = queue_.front();
-+  }
-+
-+  if (achievement_sound_detail::SettingText(settings_, "ui.achievement_toast_style") != "classic") {
-+    return DrawSlide(io, toast, age);
    }
  
++  if (achievement_sound_detail::SettingText(settings_, "ui.achievement_toast_style") != "classic") {
++    return DrawSlide(io, toast, age);
++  }
++
    f32 alpha = 1.0f;
-@@ -94,4 +104,103 @@
+   if (age < 0.3f)
+     alpha = age / 0.3f;
+@@ -94,4 +108,117 @@ bool AchievementToastDialog::Draw(ImGuiIO& io) {
    return true;
  }
  
@@ -93,8 +100,22 @@ diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_t
 +  const Metrics& metrics = style.metrics;
 +  const ToastStyle& s = style.toast;
 +  const f32 pad = metrics.toast_padding;
-+  const f32 w = metrics.toast_width + 40.0f;
-+  const f32 h = metrics.toast_height;
++  // Large layout: a 72 px icon on the left, two lines of double-size text centred in the pill.
++  constexpr f32 kTextSize = 20.0f;
++  constexpr f32 kLineGap = 6.0f;
++  const f32 h = metrics.toast_height + 30.0f;
++  const f32 inset = h * 0.125f;
++  const f32 icon = h - 2.0f * inset;
++  ImFont* font = ImGui::GetFont();
++  const char* kTitle = "Achievement Unlocked";
++  const std::string label = toast.achievement.label;
++  const std::string score = std::format("  {}G", static_cast<int>(toast.achievement.gamerscore));
++  const f32 title_w = font->CalcTextSizeA(kTextSize, FLT_MAX, 0.0f, kTitle).x;
++  const f32 label_w = font->CalcTextSizeA(kTextSize, FLT_MAX, 0.0f, label.c_str()).x;
++  const f32 score_w = font->CalcTextSizeA(kTextSize, FLT_MAX, 0.0f, score.c_str()).x;
++  const f32 text_w = std::max(title_w, label_w + score_w);
++  // Room for the icon on both sides keeps centred text clear of it.
++  const f32 w = std::max(metrics.toast_width + 140.0f, text_w + 2.0f * (inset + icon + h * 0.2f));
 +  const f32 x = (io.DisplaySize.x - w) * 0.5f;
 +  const f32 rest_y = io.DisplaySize.y - h - pad - 24.0f;
 +  const f32 y = rest_y + (io.DisplaySize.y - rest_y) * (1.0f - shown);
@@ -111,13 +132,12 @@ diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_t
 +  if (ImGui::Begin("##ach_toast_slide", nullptr, flags)) {
 +    ImDrawList* draw = ImGui::GetWindowDrawList();
 +    const ImVec2 wp = ImGui::GetWindowPos();
++    ImGui::Dummy(ImVec2(1.0f, 1.0f));
 +
 +    // Icon: a short pop (grows and settles) right after the slide-in.
-+    const f32 icon = metrics.icon_size;
-+    const ImVec2 cursor = ImGui::GetCursorScreenPos();
 +    const f32 pop_t = std::clamp((age - 0.3f) / 0.35f, 0.0f, 1.0f);
-+    const f32 scale = 1.0f + 0.18f * std::sin(kPi * pop_t);
-+    const ImVec2 c(cursor.x + icon * 0.5f, cursor.y + icon * 0.5f);
++    const f32 scale = 1.0f + 0.12f * std::sin(kPi * pop_t);
++    const ImVec2 c(wp.x + inset + icon * 0.5f, wp.y + h * 0.5f);
 +    const f32 half = icon * 0.5f * scale;
 +    if (ImTextureData* tex = icon_cache_.GetIcon(toast.achievement)) {
 +      draw->AddImageRounded(ImTextureRef(tex), ImVec2(c.x - half, c.y - half),
@@ -126,17 +146,18 @@ diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_t
 +    } else {
 +      draw->AddCircleFilled(c, half, IM_COL32(205, 160, 60, 255));
 +    }
-+    ImGui::Dummy(ImVec2(icon, icon));
-+    ImGui::SameLine(0.0f, h * 0.2f);
 +
-+    ImGui::BeginGroup();
-+    ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(s.title));
-+    ImGui::TextUnformatted("Achievement Unlocked");
-+    ImGui::PopStyleColor();
-+    ImGui::TextUnformatted(toast.achievement.label.c_str());
-+    ImGui::SameLine();
-+    ImGui::TextDisabled(" %dG", static_cast<int>(toast.achievement.gamerscore));
-+    ImGui::EndGroup();
++    // Two lines centred in the pill, horizontally and vertically.
++    const f32 mid_x = wp.x + w * 0.5f;
++    const f32 top = wp.y + (h - (2.0f * kTextSize + kLineGap)) * 0.5f;
++    draw->AddText(font, kTextSize, ImVec2(std::floor(mid_x - title_w * 0.5f), std::floor(top)),
++                  ImGui::ColorConvertFloat4ToU32(ToImVec4(s.title)), kTitle);
++    const f32 line2_x = std::floor(mid_x - (label_w + score_w) * 0.5f);
++    const f32 line2_y = std::floor(top + kTextSize + kLineGap);
++    draw->AddText(font, kTextSize, ImVec2(line2_x, line2_y),
++                  ImGui::ColorConvertFloat4ToU32(ToImVec4(s.text)), label.c_str());
++    draw->AddText(font, kTextSize, ImVec2(line2_x + label_w, line2_y),
++                  ImGui::GetColorU32(ImGuiCol_TextDisabled), score.c_str());
 +
 +    // A light band sweeping across once the toast has arrived.
 +    const f32 shine_t = (age - kIn) / 0.8f;

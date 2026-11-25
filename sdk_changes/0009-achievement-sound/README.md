@@ -8,7 +8,9 @@ synthesized sound:
 
 - `ui.achievement_toast_style`: `slide` (default) - a rounded bar rises from the bottom edge at the
   bottom centre, the achievement icon pops, a light band sweeps across it once, and after 5 s it
-  sinks out again; `classic` - the previous box fading in at the bottom right.
+  sinks out again; `classic` - the previous box fading in at the bottom right. The slide bar is
+  100 px high with a 75 px round icon on the left; "Achievement Unlocked" and the name with its
+  gamerscore are drawn at double size (20 px), centred in the bar, which widens for long names.
 - `ui.achievement_sound` (bool, default true): plays a sound when a toast appears.
 - `ui.achievement_sound_volume` (0..1, default 0.6): volume of the built-in sound: a quiet short
   note (~562 Hz), then 75 ms later a louder one an octave up (~1148 Hz) with a fast decay and a soft
