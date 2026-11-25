@@ -1,10 +1,14 @@
 diff --git a/include/rex/ui/ui_system.h b/include/rex/ui/ui_system.h
 --- a/include/rex/ui/ui_system.h
 +++ b/include/rex/ui/ui_system.h
-@@ -141,6 +141,11 @@
+@@ -141,6 +141,15 @@
                kRestart);
    REX_SETTING(f64, cursor_timeout, 0.0, "Seconds before an idle cursor hides, 0 never hides",
                Range{0.0, 3600.0});
++  REX_SETTING(std::string, achievement_toast_style, "slide",
++              "Achievement toast: slide (rises at the bottom centre with a shine) or classic (fades in "
++              "at the bottom right)",
++              Allowed("slide", "classic"));
 +  REX_SETTING(bool, achievement_sound, true, "Play a sound when an achievement unlocks");
 +  REX_SETTING(f64, achievement_sound_volume, 0.6, "Volume of the built-in achievement sound",
 +              Range{0.0, 1.0});
@@ -41,6 +45,121 @@ diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_t
        }
        age = std::chrono::duration<f32>(now - *visible_since).count();
        if (age >= kDisplaySeconds) {
+@@ -45,6 +51,10 @@
+       return true;
+     }
+     toast = queue_.front();
++  }
++
++  if (achievement_sound_detail::SettingText(settings_, "ui.achievement_toast_style") != "classic") {
++    return DrawSlide(io, toast, age);
+   }
+ 
+   f32 alpha = 1.0f;
+@@ -94,4 +104,103 @@
+   return true;
+ }
+ 
++namespace {
++
++f32 EaseOutCubic(f32 t) {
++  t = std::clamp(t, 0.0f, 1.0f);
++  const f32 u = 1.0f - t;
++  return 1.0f - u * u * u;
++}
++
++f32 EaseInCubic(f32 t) {
++  t = std::clamp(t, 0.0f, 1.0f);
++  return t * t * t;
++}
++
++}  // namespace
++
++// Rises from the bottom edge at the bottom centre, a light band sweeps across it, the icon pops,
++// then it sinks back out.
++bool AchievementToastDialog::DrawSlide(ImGuiIO& io, const PendingToast& toast,
++                                       f32 age) {
++  constexpr f32 kIn = 0.45f;
++  constexpr f32 kOut = 0.4f;
++  constexpr f32 kPi = 3.14159265f;
++  f32 shown = 1.0f;
++  if (age < kIn) {
++    shown = EaseOutCubic(age / kIn);
++  } else if (age > kDisplaySeconds - kOut) {
++    shown = 1.0f - EaseInCubic((age - (kDisplaySeconds - kOut)) / kOut);
++  }
++
++  const Style& style = ui_.GetStyle();
++  const Metrics& metrics = style.metrics;
++  const ToastStyle& s = style.toast;
++  const f32 pad = metrics.toast_padding;
++  const f32 w = metrics.toast_width + 40.0f;
++  const f32 h = metrics.toast_height;
++  const f32 x = (io.DisplaySize.x - w) * 0.5f;
++  const f32 rest_y = io.DisplaySize.y - h - pad - 24.0f;
++  const f32 y = rest_y + (io.DisplaySize.y - rest_y) * (1.0f - shown);
++  ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always);
++  ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_Always);
++  ImGui::SetNextWindowBgAlpha(metrics.window_alpha.toast);
++
++  ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav |
++                           ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
++                           ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing;
++  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, h * 0.5f);
++  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(h * 0.18f, h * 0.18f));
++  ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(s.text));
++  if (ImGui::Begin("##ach_toast_slide", nullptr, flags)) {
++    ImDrawList* draw = ImGui::GetWindowDrawList();
++    const ImVec2 wp = ImGui::GetWindowPos();
++
++    // Icon: a short pop (grows and settles) right after the slide-in.
++    const f32 icon = metrics.icon_size;
++    const ImVec2 cursor = ImGui::GetCursorScreenPos();
++    const f32 pop_t = std::clamp((age - 0.3f) / 0.35f, 0.0f, 1.0f);
++    const f32 scale = 1.0f + 0.18f * std::sin(kPi * pop_t);
++    const ImVec2 c(cursor.x + icon * 0.5f, cursor.y + icon * 0.5f);
++    const f32 half = icon * 0.5f * scale;
++    if (ImTextureData* tex = icon_cache_.GetIcon(toast.achievement)) {
++      draw->AddImageRounded(ImTextureRef(tex), ImVec2(c.x - half, c.y - half),
++                            ImVec2(c.x + half, c.y + half), ImVec2(0, 0), ImVec2(1, 1),
++                            IM_COL32_WHITE, half);
++    } else {
++      draw->AddCircleFilled(c, half, IM_COL32(205, 160, 60, 255));
++    }
++    ImGui::Dummy(ImVec2(icon, icon));
++    ImGui::SameLine(0.0f, h * 0.2f);
++
++    ImGui::BeginGroup();
++    ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(s.title));
++    ImGui::TextUnformatted("Achievement Unlocked");
++    ImGui::PopStyleColor();
++    ImGui::TextUnformatted(toast.achievement.label.c_str());
++    ImGui::SameLine();
++    ImGui::TextDisabled(" %dG", static_cast<int>(toast.achievement.gamerscore));
++    ImGui::EndGroup();
++
++    // A light band sweeping across once the toast has arrived.
++    const f32 shine_t = (age - kIn) / 0.8f;
++    if (shine_t > 0.0f && shine_t < 1.0f) {
++      const f32 band = w * 0.25f;
++      const f32 bx = wp.x - band + (w + band) * shine_t;
++      draw->PushClipRect(wp, ImVec2(wp.x + w, wp.y + h), true);
++      const ImU32 clear = IM_COL32(255, 255, 255, 0);
++      const ImU32 light = IM_COL32(255, 255, 255, 70);
++      draw->AddRectFilledMultiColor(ImVec2(bx, wp.y), ImVec2(bx + band * 0.5f, wp.y + h), clear,
++                                    light, light, clear);
++      draw->AddRectFilledMultiColor(ImVec2(bx + band * 0.5f, wp.y), ImVec2(bx + band, wp.y + h),
++                                    light, clear, clear, light);
++      draw->PopClipRect();
++    }
++  }
++  ImGui::End();
++  ImGui::PopStyleColor();
++  ImGui::PopStyleVar(2);
++  return true;
++}
++
+ }  // namespace rex::ui
 diff --git a/src/ui/overlay/achievement_toast.h b/src/ui/overlay/achievement_toast.h
 --- a/src/ui/overlay/achievement_toast.h
 +++ b/src/ui/overlay/achievement_toast.h
@@ -52,7 +171,22 @@ diff --git a/src/ui/overlay/achievement_toast.h b/src/ui/overlay/achievement_toa
  #include <rex/types.h>
  #include "ui/overlay/achievement_notification.h"
  #include "ui/overlay/achievement_icon_cache.h"
-@@ -46,6 +47,7 @@
+@@ -34,7 +35,7 @@
+   bool Draw(ImGuiIO& io) override;
+ 
+  private:
+-  static constexpr f32 kDisplaySeconds = 4.5f;
++  static constexpr f32 kDisplaySeconds = 5.0f;
+ 
+   struct PendingToast {
+     Achievement achievement;
+@@ -43,9 +44,13 @@
+     std::optional<std::chrono::steady_clock::time_point> visible_since = {};
+   };
+ 
++  /** The slide style: rises at the bottom centre, a shine, sinks out again. */
++  bool DrawSlide(ImGuiIO& io, const PendingToast& toast, f32 age);
++
    mutable std::mutex mutex_;
    std::deque<PendingToast> queue_;
    AchievementIconCache icon_cache_;
@@ -64,7 +198,7 @@ diff --git a/src/ui/overlay/achievement_sound.h b/src/ui/overlay/achievement_sou
 new file mode 100644
 --- /dev/null
 +++ b/src/ui/overlay/achievement_sound.h
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,143 @@
 +/**
 + * @file        ui/overlay/achievement_sound.h
 + * @brief       Sound played when an achievement toast appears
@@ -73,7 +207,7 @@ new file mode 100644
 + *              See LICENSE file in the project root for full license text.
 + *
 + * ui.achievement_sound turns it on, ui.achievement_sound_file plays a WAV file of the player's
-+ * choice, and without one a short two-note chime is synthesized here (ui.achievement_sound_volume).
++ * choice, and without one a short two-part "bloop" is synthesized here (ui.achievement_sound_volume).
 + */
 +
 +#pragma once
@@ -103,36 +237,39 @@ new file mode 100644
 +  return setting ? (*setting)->GetText() : std::string();
 +}
 +
-+/** A 16-bit mono WAV image of a soft rising two-note chime. */
++/**
++ * A 16-bit mono WAV image of the built-in sound: two short rounded "bloops" whose pitch glides up,
++ * the second higher and ringing longer (tools/achievement_sounds.py, variant 14_bloop_bright).
++ */
 +inline std::vector<uint8_t> SynthesizeChime(double volume) {
 +  constexpr uint32_t kRate = 44100;
-+  constexpr double kSeconds = 0.6;
++  constexpr double kSeconds = 0.9;
 +  const uint32_t frames = static_cast<uint32_t>(kRate * kSeconds);
-+  struct Note {
-+    double start, freq, decay;
++  struct Sweep {
++    double start, f0, f1, sweep_time, amp, decay, length, h2;
 +  };
-+  constexpr Note kNotes[] = {{0.0, 784.0, 0.10}, {0.085, 1174.7, 0.22}};
++  constexpr Sweep kSweeps[] = {{0.00, 260.0, 620.0, 0.06, 1.0, 0.14, 0.6, 0.15},
++                               {0.12, 520.0, 930.0, 0.05, 0.8, 0.30, 0.8, 0.10}};
 +  constexpr double kPi = 3.14159265358979323846;
 +  std::vector<double> mix(frames, 0.0);
-+  for (const Note& note : kNotes) {
-+    for (uint32_t i = 0; i < frames; ++i) {
-+      const double t = static_cast<double>(i) / kRate - note.start;
-+      if (t < 0.0) {
-+        continue;
-+      }
-+      const double attack = std::min(1.0, t / 0.006);
-+      const double env = attack * std::exp(-t / note.decay);
-+      // A slight upward glide at the start and a little body below and above the fundamental.
-+      const double f = note.freq * (1.0 + 0.04 * std::exp(-t / 0.02));
-+      mix[i] += env * (std::sin(2 * kPi * f * t) + 0.35 * std::sin(2 * kPi * 2 * f * t) +
-+                       0.25 * std::sin(2 * kPi * 0.5 * f * t));
++  for (const Sweep& sw : kSweeps) {
++    const uint32_t s0 = static_cast<uint32_t>(sw.start * kRate);
++    const uint32_t n = static_cast<uint32_t>(sw.length * kRate);
++    double phase = 0.0;
++    for (uint32_t i = 0; i < n && s0 + i < frames; ++i) {
++      const double t = static_cast<double>(i) / kRate;
++      const double k = std::min(1.0, t / sw.sweep_time);
++      const double f = sw.f0 * std::pow(sw.f1 / sw.f0, 1.0 - (1.0 - k) * (1.0 - k));
++      phase += 2 * kPi * f / kRate;
++      const double env = std::min(1.0, t / 0.003) * std::exp(-t / sw.decay);
++      mix[s0 + i] += sw.amp * env * (std::sin(phase) + sw.h2 * std::sin(2 * phase));
 +    }
 +  }
 +  double peak = 1e-9;
 +  for (double v : mix) {
 +    peak = std::max(peak, std::abs(v));
 +  }
-+  const double gain = 0.85 * std::clamp(volume, 0.0, 1.0) / peak;
++  const double gain = 0.8 * std::clamp(volume, 0.0, 1.0) / peak;
 +
 +  std::vector<uint8_t> wav(44 + frames * 2);
 +  auto put32 = [&](size_t at, uint32_t v) { std::memcpy(&wav[at], &v, 4); };
