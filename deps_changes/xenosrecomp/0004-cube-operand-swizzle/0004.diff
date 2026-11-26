@@ -1,0 +1,25 @@
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -934,7 +934,10 @@
+             break;
+ 
+         case AluVectorOpcode::Cube:
+-            print("cube(r{}, cubeMapData)", instr.src1Register);
++            // gbmp: the first operand with its swizzle (the compiler writes "cube rD, rS.zzxy, rS.yxzz"):
++            // the direction is (operand.z, operand.w, operand.x), as Xenia reads it; the bare register
++            // read the wrong direction wherever rS did not hold it in .xyz (light probes).
++            print("cube({}, cubeMapData)", op(VECTOR_0));
+             break;
+ 
+         case AluVectorOpcode::Max4:
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -265,7 +265,7 @@
+ float4 cube(float4 value, inout CubeMapData cubeMapData)
+ {
+     uint index = cubeMapData.cubeMapIndex;
+-    cubeMapData.cubeMapDirections[index] = value.xyz;
++    cubeMapData.cubeMapDirections[index] = value.zwx;  // gbmp: value = the operand (rS.zzxy)
+     ++cubeMapData.cubeMapIndex;
+     
+     return float4(0.0, 0.0, 0.0, index);

@@ -5859,6 +5859,19 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                               {0x4000u | slot, descriptor, uint32_t(h), uint32_t(h >> 32), texBase});
       }
     }
+    if (fetch.size_2d.width + 1 == 16 && fetch.size_2d.height + 1 == 16) {  // gbmp: light probes are 16x16
+      static std::unordered_set<uint32_t> seen16;
+      uint32_t kind = uint32_t(fetch.format) | uint32_t(fetch.tiled) << 8 | uint32_t(fetch.endianness) << 9 |
+                      uint32_t(fetch.dimension) << 12 | uint32_t(fetch.swizzle) << 16;
+      if (seen16.insert(kind).second && seen16.size() < 32) {
+        REXLOG_INFO("video: 16x16 texture: format {} tiled {} endian {} dim {} swizzle {:#o} exp {} base {:#x} "
+                    "mips {}-{} packed {} slot {} ps {}",
+                    uint32_t(fetch.format), uint32_t(fetch.tiled), uint32_t(fetch.endianness),
+                    uint32_t(fetch.dimension), uint32_t(fetch.swizzle), int32_t(fetch.exp_adjust),
+                    uint32_t(fetch.base_address) << 12, uint32_t(fetch.mip_min_level),
+                    uint32_t(fetch.mip_max_level), uint32_t(fetch.packed_mips), slot, ps ? 1 : 0);
+      }
+    }
     {  // gbmp: each format / sign combination the game binds, once (signed fetches are ignored here)
       static std::unordered_set<uint32_t> seenSigns;
       uint32_t signs = uint32_t(fetch.sign_x) | uint32_t(fetch.sign_y) << 2 | uint32_t(fetch.sign_z) << 4 |

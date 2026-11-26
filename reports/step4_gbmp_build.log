@@ -458,8 +458,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6082:41: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6082 |   static const bool allConstants = std::getenv("GBMP_NR_ALLCONSTANTS") != nullptr;
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6095:41: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6095 |   static const bool allConstants = std::getenv("GBMP_NR_ALLCONSTANTS") != nullptr;
       |                                         ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -470,8 +470,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6113:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6113 |     const char* v = std::getenv("NG2_TEST_TOGGLE_LOG");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6126:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6126 |     const char* v = std::getenv("NG2_TEST_TOGGLE_LOG");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -482,8 +482,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6304:39: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6304 |   static const char* highlight = std::getenv("NG2_DEBUG_HIGHLIGHT");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6317:39: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6317 |   static const char* highlight = std::getenv("NG2_DEBUG_HIGHLIGHT");
       |                                       ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -494,8 +494,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6310:43: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6310 |         static const char* exclude = std::getenv("NG2_DEBUG_EXCLUDE");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6323:43: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6323 |         static const char* exclude = std::getenv("NG2_DEBUG_EXCLUDE");
       |                                           ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -506,8 +506,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6319:38: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6319 |   if (static const char* skip = std::getenv("NG2_DEBUG_SKIP"); skip && [&] {
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6332:38: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6332 |   if (static const char* skip = std::getenv("NG2_DEBUG_SKIP"); skip && [&] {
       |                                      ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -518,8 +518,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6320:40: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6320 |         static const bool blink = std::getenv("NG2_DEBUG_SKIP_BLINK") != nullptr;
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6333:40: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6333 |         static const bool blink = std::getenv("NG2_DEBUG_SKIP_BLINK") != nullptr;
       |                                        ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -530,8 +530,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6489:28: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6489 |   FILE* file = data ? std::fopen(picture.path.c_str(), "wb") : nullptr;
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6502:28: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6502 |   FILE* file = data ? std::fopen(picture.path.c_str(), "wb") : nullptr;
       |                            ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -542,8 +542,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6493:28: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6493 |       const char* v = std::getenv("NG2_TRACE_PICTURE_STEP");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6506:28: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6506 |       const char* v = std::getenv("NG2_TRACE_PICTURE_STEP");
       |                            ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -554,8 +554,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6522:21: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6522 |   FILE* file = std::fopen(path.c_str(), "wb");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6535:21: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6535 |   FILE* file = std::fopen(path.c_str(), "wb");
       |                     ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -566,8 +566,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6590:29: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6590 |     const char* home = std::getenv("HOME");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6603:29: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6603 |     const char* home = std::getenv("HOME");
       |                             ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -578,8 +578,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6593:19: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6593 |       home = std::getenv("USERPROFILE");  // (C:\Users\<you>; HOME is rarely set there)
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6606:19: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6606 |       home = std::getenv("USERPROFILE");  // (C:\Users\<you>; HOME is rarely set there)
       |                   ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -590,8 +590,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6600:28: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6600 |         g_traceFile = std::fopen((g_traceDir + "/draws.txt").c_str(), "w");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6613:28: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6613 |         g_traceFile = std::fopen((g_traceDir + "/draws.txt").c_str(), "w");
       |                            ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -602,8 +602,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6603:31: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6603 |     const char* frames = std::getenv("NG2_TRACE_FRAMES");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6616:31: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6616 |     const char* frames = std::getenv("NG2_TRACE_FRAMES");
       |                               ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -614,8 +614,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6607:30: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6607 |     if (g_traceFile && !std::getenv("NG2_TRACE_NOMEMORY") && !TracePicturesOnly()) {
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6620:30: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6620 |     if (g_traceFile && !std::getenv("NG2_TRACE_NOMEMORY") && !TracePicturesOnly()) {
       |                              ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -626,8 +626,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6609:31: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6609 |       g_traceConstants = std::fopen(fmt::format("{}/vs-constants-{}.bin", g_traceDir, g_frameCount).c_str(), "wb");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6622:31: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6622 |       g_traceConstants = std::fopen(fmt::format("{}/vs-constants-{}.bin", g_traceDir, g_frameCount).c_str(), "wb");
       |                               ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -638,8 +638,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6611:35: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6611 |         g_tracePsConstants = std::fopen(fmt::format("{}/ps-constants-{}.bin", g_traceDir, g_frameCount).c_str(), "wb");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6624:35: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6624 |         g_tracePsConstants = std::fopen(fmt::format("{}/ps-constants-{}.bin", g_traceDir, g_frameCount).c_str(), "wb");
       |                                   ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -650,8 +650,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6624:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6624 |     const char* v = std::getenv("NG2_TRACE_PICTURES");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6637:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6637 |     const char* v = std::getenv("NG2_TRACE_PICTURES");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -662,8 +662,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6738:33: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6738 |   static const char* dir = std::getenv("NG2_INTERP_SHOTS");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6751:33: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6751 |   static const char* dir = std::getenv("NG2_INTERP_SHOTS");
       |                                 ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -674,8 +674,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6770:30: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6770 |     FILE* file = data ? std::fopen(shot.path.c_str(), "wb") : nullptr;
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6783:30: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6783 |     FILE* file = data ? std::fopen(shot.path.c_str(), "wb") : nullptr;
       |                              ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -686,8 +686,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6813:39: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6813 |   static const char* traceFile = std::getenv("NG2_TRACE_FILE");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6826:39: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6826 |   static const char* traceFile = std::getenv("NG2_TRACE_FILE");
       |                                       ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -698,8 +698,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6832:30: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6832 |         const char* v = std::getenv("NG2_INTERP_SHOTS_EVERY");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6845:30: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6845 |         const char* v = std::getenv("NG2_INTERP_SHOTS_EVERY");
       |                              ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -710,8 +710,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6838:35: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6838 |         const char* frames = std::getenv("NG2_INTERP_SHOTS_FRAMES");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6851:35: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6851 |         const char* frames = std::getenv("NG2_INTERP_SHOTS_FRAMES");
       |                                   ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -722,8 +722,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6846:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 6846 |     const char* v = std::getenv("NG2_TEST_WAIT_GPU");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:6859:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 6859 |     const char* v = std::getenv("NG2_TEST_WAIT_GPU");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -734,8 +734,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7514:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 7514 |     const char* v = std::getenv("NG2_READBACK_SYNC");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7527:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 7527 |     const char* v = std::getenv("NG2_READBACK_SYNC");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -746,8 +746,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7544:28: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 7544 |   if (const char* v = std::getenv("NG2_INTERP_REFRESH"); v && std::atof(v) > 20.0) {
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7557:28: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 7557 |   if (const char* v = std::getenv("NG2_INTERP_REFRESH"); v && std::atof(v) > 20.0) {
       |                            ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -758,8 +758,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7673:28: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 7673 |       const char* v = std::getenv("NG2_DEBUG_WHITE_TEXTURES");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7686:28: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 7686 |       const char* v = std::getenv("NG2_DEBUG_WHITE_TEXTURES");
       |                            ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -770,8 +770,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7756:33: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 7756 |     const char* renderer = std::getenv("NG2_RENDERER");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7769:33: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 7769 |     const char* renderer = std::getenv("NG2_RENDERER");
       |                                 ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -782,8 +782,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7785:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 7785 |     const char* v = std::getenv("NG2_LATENCY_LOG");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:7798:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 7798 |     const char* v = std::getenv("NG2_LATENCY_LOG");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -794,8 +794,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8095:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 8095 |     const char* v = std::getenv("GAMESCOPE_WAYLAND_DISPLAY");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8108:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 8108 |     const char* v = std::getenv("GAMESCOPE_WAYLAND_DISPLAY");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -806,8 +806,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8186:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 8186 |     const char* v = std::getenv("NG2_PROLOGUE");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8199:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 8199 |     const char* v = std::getenv("NG2_PROLOGUE");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -818,8 +818,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8208:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 8208 |     const char* v = std::getenv("NG2_PRESENT_TIMING");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8221:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 8221 |     const char* v = std::getenv("NG2_PRESENT_TIMING");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -830,8 +830,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8226:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 8226 |     const char* v = std::getenv("NG2_TEST_DXGI_CLOCK");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8239:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 8239 |     const char* v = std::getenv("NG2_TEST_DXGI_CLOCK");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -842,8 +842,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8560:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 8560 |     const char* v = std::getenv("NG2_TRACE_RESOLVE_MAX");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8573:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 8573 |     const char* v = std::getenv("NG2_TRACE_RESOLVE_MAX");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
@@ -854,8 +854,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8712:28: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 8712 |         if (FILE* f = std::fopen(item.dumpPath.c_str(), "wb")) {
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:8725:28: warning: 'fopen' is deprecated: This function or variable may be unsafe. Consider using fopen_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 8725 |         if (FILE* f = std::fopen(item.dumpPath.c_str(), "wb")) {
       |                            ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdio.h:212:20: note: 'fopen' has been explicitly marked deprecated here
   212 |     _Check_return_ _CRT_INSECURE_DEPRECATE(fopen_s)
@@ -866,8 +866,8 @@ C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\
 C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
   348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
       |                                               ^
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:9465:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
- 9465 |     const char* v = std::getenv("NG2_DRAW_WORKER");
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/nr/ng2/gpu/video.cpp:9478:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+ 9478 |     const char* v = std::getenv("NG2_DRAW_WORKER");
       |                          ^
 C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
  1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)

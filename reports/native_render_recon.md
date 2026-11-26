@@ -1106,7 +1106,17 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
   `GBMP_NR_NOCOLORSWAP=1` (no BGRA swap of `D3DCOLOR` vertex colours): the torch light baked into
   the walls' vertex colours turned blue (red in the emulated picture), so the swap is right and
   ordinary vertex colours are read correctly; the objects that differ are lit another way (per
-  object, e.g. light probes set by the CPU), next to trace. Which
+  object, e.g. light probes set by the CPU), next to trace.
+- **Found and fixed: the light probe cube maps were sampled in the wrong direction.**
+  `CDynamicLightProbe::setup` (`sub_826C1E28`) gives each object a 16x16 texture the CPU keeps
+  updating (`CDynamicLightProbe_update`); bound, it is a **cube** (`8_8_8_8`, tiled, 8in32, swizzle
+  BGRA, PS slot 1; a log of every 16x16 binding, Lost Island). Objects and characters take their
+  light from it, walls and floors from vertex colours. XenosRecomp translated `cube rD, rS.zzxy,
+  rS.yxzz` as `cube(rS)` and sampled with `rS.xyz`, ignoring the operand's swizzle: wherever the
+  shader did not keep the direction in `.xyz` the cube was read in another direction (the barrel lit
+  on its end instead of its side). `deps_changes/xenosrecomp/0004-cube-operand-swizzle`: the first
+  operand with its swizzle, direction `(z, w, x)` of it, as Xenia reads it. Cache rebuilt (11,982
+  shaders, 7.5 min). Owner, side by side: "fixed". Which
   renderer matches the console is still open (a console screenshot of the same spot settles it).
 - Pipelines on a map never played before are made in the background: thousands of draws a second
   left out for the first few seconds (Iris Xe); they are kept in `cache/gbmp_pipelines.bin` for the
