@@ -1102,7 +1102,11 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
   `D3DCOLOR`, swizzles in the declaration type bits 10-21 all identity apart from D3DCOLOR's BGRA,
   which `ElementFlags` handles). Hypothesis for next time: lighting baked into vertex colours (many
   declarations carry `COLOR0..3`; one skinned declaration reads `COLOR1` from stream 1) read from
-  the wrong place or stale memory; check the white pedestal's draw in the native trace. Which
+  the wrong place or stale memory; check the white pedestal's draw in the native trace.
+  `GBMP_NR_NOCOLORSWAP=1` (no BGRA swap of `D3DCOLOR` vertex colours): the torch light baked into
+  the walls' vertex colours turned blue (red in the emulated picture), so the swap is right and
+  ordinary vertex colours are read correctly; the objects that differ are lit another way (per
+  object, e.g. light probes set by the CPU), next to trace. Which
   renderer matches the console is still open (a console screenshot of the same spot settles it).
 - Pipelines on a map never played before are made in the background: thousands of draws a second
   left out for the first few seconds (Iris Xe); they are kept in `cache/gbmp_pipelines.bin` for the

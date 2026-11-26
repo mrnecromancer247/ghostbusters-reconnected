@@ -4771,7 +4771,8 @@ RenderStencilOp ConvertStencilOp(xenos::StencilOp op) {
 uint32_t ElementFlags(uint32_t declType) {
   uint32_t format = declType & 0x3F;
   uint32_t flags = format | (declType & 0x300);
-  if (declType == 0x182886) {  // D3DDECLTYPE_D3DCOLOR: BGRA in memory
+  static const bool noColorSwap = std::getenv("GBMP_NR_NOCOLORSWAP") != nullptr;  // gbmp test switch
+  if (declType == 0x182886 && !noColorSwap) {  // D3DDECLTYPE_D3DCOLOR: BGRA in memory
     flags |= 0x800;
   }
   return flags;
