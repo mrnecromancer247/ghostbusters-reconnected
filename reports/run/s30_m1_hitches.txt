@@ -1,0 +1,8 @@
+14:07:44.483 flip interval   56.5 ms  work(before Flip)   56.5  inside Flip    0.0  prev flip->swap   17.3
+14:09:22.877 flip interval  164.4 ms  work(before Flip)  164.4  inside Flip    0.0  prev flip->swap    2.6
+14:09:23.109 flip interval  231.6 ms  work(before Flip)  231.6  inside Flip    0.0  prev flip->swap  227.5
+14:11:42.096 flip interval  165.0 ms  work(before Flip)  164.9  inside Flip    0.0  prev flip->swap   11.3
+14:12:02.567 flip interval  504.7 ms  work(before Flip)  504.6  inside Flip    0.0  prev flip->swap    0.8
+14:12:03.064 flip interval  496.7 ms  work(before Flip)  496.6  inside Flip    0.0  prev flip->swap  492.4
+14:12:03.174 flip interval   81.2 ms  work(before Flip)   81.2  inside Flip    0.0  prev flip->swap   32.2
+14:14:13.609 flip interval   47.2 ms  work(before Flip)    7.9  inside Flip   39.3  prev flip->swap   16.9

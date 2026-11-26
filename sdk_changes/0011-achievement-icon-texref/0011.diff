@@ -1,0 +1,34 @@
+diff --git a/src/ui/overlay/achievement_overlay.cpp b/src/ui/overlay/achievement_overlay.cpp
+index 507d434..e1ba6d7 100644
+--- a/src/ui/overlay/achievement_overlay.cpp
++++ b/src/ui/overlay/achievement_overlay.cpp
+@@ -93,7 +93,7 @@ bool AchievementsOverlayDialog::Draw(ImGuiIO& io) {
+       ImTextureData* icon = GetIcon(a);
+       if (icon) {
+         const Color tint = is_unlocked ? style.unlocked_icon_tint : style.locked_icon_tint;
+-        ImGui::ImageWithBg(ImTextureRef(icon), ImVec2(metrics.icon_size, metrics.icon_size),
++        ImGui::ImageWithBg(icon->GetTexRef(), ImVec2(metrics.icon_size, metrics.icon_size),
+                            ImVec2(0, 0), ImVec2(1, 1), ToImVec4(colors::kTransparent),
+                            ToImVec4(tint));
+       } else {
+diff --git a/src/ui/overlay/achievement_toast.cpp b/src/ui/overlay/achievement_toast.cpp
+--- a/src/ui/overlay/achievement_toast.cpp
++++ b/src/ui/overlay/achievement_toast.cpp
+@@ -89,7 +89,7 @@ bool AchievementToastDialog::Draw(ImGuiIO& io) {
+   if (ImGui::Begin("##ach_toast", nullptr, flags)) {
+     ImTextureData* icon = icon_cache_.GetIcon(toast.achievement);
+     if (icon) {
+-      ImGui::Image(ImTextureRef(icon), ImVec2(metrics.icon_size, metrics.icon_size));
++      ImGui::Image(icon->GetTexRef(), ImVec2(metrics.icon_size, metrics.icon_size));
+       ImGui::SameLine();
+     }
+ 
+@@ -181,7 +181,7 @@ bool AchievementToastDialog::DrawSlide(ImGuiIO& io, const PendingToast& toast,
+     const ImVec2 c(wp.x + inset + icon * 0.5f, wp.y + h * 0.5f);
+     const f32 half = icon * 0.5f * scale;
+     if (ImTextureData* tex = icon_cache_.GetIcon(toast.achievement)) {
+-      draw->AddImageRounded(ImTextureRef(tex), ImVec2(c.x - half, c.y - half),
++      draw->AddImageRounded(tex->GetTexRef(), ImVec2(c.x - half, c.y - half),
+                             ImVec2(c.x + half, c.y + half), ImVec2(0, 0), ImVec2(1, 1),
+                             IM_COL32_WHITE, half);
+     } else {

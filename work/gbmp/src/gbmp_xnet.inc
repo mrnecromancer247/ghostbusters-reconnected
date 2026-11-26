@@ -1,5 +1,5 @@
 // gbmp - 5.2 XNet and XSession for direct play (included by gbmp_nettrace.inc, after its helpers).
-// Active only with gbmp.net_mode = host | join; addresses and sessions come from gbmp_transport.
+// Active with gbmp.net_mode = auto | host | join; addresses and sessions come from gbmp_transport.
 
 namespace gbmp::xnet {
 
@@ -124,40 +124,99 @@ void QosListen(PPCContext& ctx, u8* base) {
   ctx.r3.u64 = 0;
 }
 
-// XNQOS { count; count_pending; XNQOSINFO info[1] }, allocated by the SDK body of
-// XNetQosServiceLookup so that the SDK XNetQosRelease frees it. One target is answered.
+// XNQOS { count; count_pending; XNQOSINFO info[cxna] (24 bytes each) } and the hosts' QoS data
+// live in a block of guest memory from XamAlloc: the SDK XNQOS (from XNetQosServiceLookup) has room
+// for one target only, and a search can return several hosts. Blocks are allocated on demand and
+// reused; XNetQosRelease of such a block only marks it free (QosReleaseOwn). The title keeps one
+// lookup result per joined session and releases the other (old traces), so the pool stays small.
+constexpr u32 kQosMaxTargets = 16;
+constexpr u32 kQosDataMax = 32;
+constexpr u32 kQosBlockSize = 8 + 24 * kQosMaxTargets + kQosDataMax * kQosMaxTargets;
+struct QosBlock {
+  u32 addr = 0;
+  bool busy = false;
+};
+std::mutex g_qos_mutex;
+std::vector<QosBlock> g_qos_blocks;
+
+u32 AcquireQosBlock(PPCContext& ctx, u8* base, u32 caller, u32 scratch_pp) {
+  std::lock_guard lock(g_qos_mutex);
+  for (QosBlock& b : g_qos_blocks) {
+    if (b.busy) continue;
+    b.busy = true;
+    return b.addr;
+  }
+  // XamAlloc(flags 0 = title workspace, size, u32* out): `scratch_pp` is a guest u32 we may
+  // overwrite (the title's XNQOS* out pointer, written again afterwards).
+  Call(ctx, base, "__imp__XamAlloc", {0, kQosBlockSize, scratch_pp});
+  const u32 addr = Readable(base, scratch_pp, 4) ? Rd32(base, scratch_pp) : 0;
+  if (!addr || !Readable(base, addr, kQosBlockSize)) {
+    REXLOG_WARN("gbmp-net: XamAlloc of a QoS block failed; one target without QoS data");
+    return 0;
+  }
+  g_qos_blocks.push_back(QosBlock{addr, true});
+  REXLOG_INFO("gbmp-net: QoS block {} at {:08X}", g_qos_blocks.size(), addr);
+  return addr;
+}
+
+/** True when q is one of our XNQOS blocks (then it is marked free). */
+bool QosReleaseOwn(u32 q) {
+  std::lock_guard lock(g_qos_mutex);
+  for (QosBlock& b : g_qos_blocks)
+    if (b.addr && b.addr == q) {
+      b.busy = false;
+      return true;
+    }
+  return false;
+}
+
+// XNetQosLookup(caller, cxna, apxna, apxnkid, apxnkey, cina, aina, adwServiceId, cProbes, bps,
+//               flags, hEvent, XNQOS** ppxnqos)
 void QosLookup(PPCContext& ctx, u8* base) {
-  const u32 caller = Arg(ctx, base, 0), cxna = Arg(ctx, base, 1), ev = Arg(ctx, base, 11);
-  const u32 ppq = Arg(ctx, base, 12);
-  // Host QoS data (from the directory) needs guest memory: a second SDK XNQOS block (32 bytes)
-  // holds it. It is not freed by the title (small leak per lookup).
-  const std::vector<u8> qos = net::LastHostQosData();
-  u32 data_ptr = 0;
-  if (!qos.empty() && qos.size() <= 32) {
+  const u32 caller = Arg(ctx, base, 0), cxna = Arg(ctx, base, 1), apxna = Arg(ctx, base, 2);
+  const u32 ev = Arg(ctx, base, 11), ppq = Arg(ctx, base, 12);
+  const u32 n = cxna < kQosMaxTargets ? cxna : kQosMaxTargets;
+  u32 q = Readable(base, ppq, 4) ? AcquireQosBlock(ctx, base, caller, ppq) : 0;
+  const bool own = q != 0;
+  if (own) {
+    std::memset(base + q, 0, kQosBlockSize);
+  } else {  // no block: the SDK one-target XNQOS, without QoS data
     Call(ctx, base, "__imp__NetDll_XNetQosServiceLookup", {caller, 0, 0, ppq});
-    data_ptr = Readable(base, ppq, 4) ? Rd32(base, ppq) : 0;
-    if (data_ptr && Readable(base, data_ptr, 32)) std::memcpy(base + data_ptr, qos.data(), qos.size());
+    q = Readable(base, ppq, 4) ? Rd32(base, ppq) : 0;
   }
-  Call(ctx, base, "__imp__NetDll_XNetQosServiceLookup", {caller, 0, 0, ppq});
-  const u32 q = Readable(base, ppq, 4) ? Rd32(base, ppq) : 0;
-  if (q && Readable(base, q, 32)) {
-    Wr32(base, q, cxna ? 1 : 0);  // count
-    Wr32(base, q + 4, 0);         // count_pending
-    const u32 i = q + 8;
-    base[i] = 0x01 | 0x02 | (data_ptr ? 0x08 : 0);  // COMPLETE | TARGET_CONTACTED | DATA_RECEIVED
-    base[i + 1] = 0;
-    Wr16(base, i + 2, 4);         // probes sent
-    Wr16(base, i + 4, 4);         // probes received
-    Wr16(base, i + 6, data_ptr ? static_cast<u32>(qos.size()) : 0);  // data length
-    Wr32(base, i + 8, data_ptr);  // data pointer
-    Wr16(base, i + 12, 20);       // rtt min (ms)
-    Wr16(base, i + 14, 25);       // rtt median (ms)
-    Wr32(base, i + 16, 10000000); // up bits/s
-    Wr32(base, i + 20, 10000000); // down bits/s
+  const u32 targets = own ? n : (n ? 1u : 0u);
+  std::string log;
+  if (q && Readable(base, q, 8 + 24 * targets)) {
+    Wr32(base, q, targets);  // count
+    Wr32(base, q + 4, 0);    // count_pending
+    for (u32 t = 0; t < targets; ++t) {
+      const u32 xp = Readable(base, apxna + 4 * t, 4) ? Rd32(base, apxna + 4 * t) : 0;
+      std::vector<u8> qos = xp ? net::HostQosData(ReadXnAddr(base, xp)) : std::vector<u8>{};
+      if (qos.size() > kQosDataMax) qos.clear();
+      u32 data_ptr = 0;
+      if (own && !qos.empty()) {
+        data_ptr = q + 8 + 24 * kQosMaxTargets + kQosDataMax * t;
+        std::memcpy(base + data_ptr, qos.data(), qos.size());
+      }
+      const u32 i = q + 8 + 24 * t;
+      base[i] = 0x01 | 0x02 | (data_ptr ? 0x08 : 0);  // COMPLETE | TARGET_CONTACTED | DATA_RECEIVED
+      base[i + 1] = 0;
+      Wr16(base, i + 2, 4);          // probes sent
+      Wr16(base, i + 4, 4);          // probes received
+      Wr16(base, i + 6, data_ptr ? static_cast<u32>(qos.size()) : 0);  // data length
+      Wr32(base, i + 8, data_ptr);   // data pointer
+      Wr16(base, i + 12, 20);        // rtt min (ms)
+      Wr16(base, i + 14, 25);        // rtt median (ms)
+      Wr32(base, i + 16, 10000000);  // up bits/s
+      Wr32(base, i + 20, 10000000);  // down bits/s
+      log += std::format(" [{}: data {}]", t, qos.size());
+    }
   }
+  if (Readable(base, ppq, 4)) Wr32(base, ppq, q);
   if (ev) Call(ctx, base, "__imp__NetDll_WSASetEvent", {ev});
   ctx.r3.u64 = 0;
-  REXLOG_INFO("gbmp-net: XNetQosLookup(cxna={}, event={:08X}) -> 0, xnqos={:08X} [{}]", cxna, ev, q, SafeHex(base, q, 32));
+  REXLOG_INFO("gbmp-net: XNetQosLookup(cxna={}, event={:08X}) -> 0, xnqos={:08X} targets {}{}", cxna, ev, q, targets,
+              log);
 }
 
 // ---- XSession (XMsg app 0xFB) ----
@@ -166,19 +225,39 @@ u32 Align8(u32 v) { return (v + 7) & ~7u; }
 
 // XSESSION_SEARCHRESULT_HEADER { count; results_ptr } + XSESSION_SEARCHRESULT (0x5C) + contexts
 // (XUSER_CONTEXT 8 bytes) + properties (XUSER_PROPERTY 24 bytes: id, pad, XUSER_DATA 16).
-void WriteSearchResults(u8* base, u32 ptr, u32 size, const std::optional<net::SessionAd>& ad) {
+void WriteSearchEntry(u8* base, u32 entry, u32 ctx_ptr, u32 nctx, u32 props_ptr, u32 nprops,
+                      const net::SessionAd& session);
+
+// Results are an array of entries right after the header; each entry's contexts and properties
+// follow the array. Entries that do not fit in `size` are dropped.
+void WriteSearchResults(u8* base, u32 ptr, u32 size, const std::vector<net::SessionAd>& ads) {
   if (!Readable(base, ptr, size) || size < 8) return;
   Wr32(base, ptr, 0);
   Wr32(base, ptr + 4, ptr + 8);
-  if (!ad) return;
-  const u32 entry = ptr + 8;
-  u32 ctx_ptr = Align8(entry + 0x5C);
-  u32 nctx = static_cast<u32>(ad->contexts.size());
-  u32 props_ptr = Align8(ctx_ptr + 8 * nctx);
-  u32 nprops = static_cast<u32>(ad->properties.size());
-  if (props_ptr + 24 * nprops > ptr + size) nprops = 0;
-  if (ctx_ptr + 8 * nctx > ptr + size) nctx = 0;
-  if (entry + 0x5C > ptr + size) return;
+  const u32 end = ptr + size;
+  u32 count = static_cast<u32>(ads.size());
+  while (count && ptr + 8 + 0x5C * count > end) --count;
+  u32 extra = Align8(ptr + 8 + 0x5C * count);  // contexts / properties area
+  u32 written = 0;
+  for (u32 i = 0; i < count; ++i) {
+    const net::SessionAd* ad = &ads[i];
+    const u32 entry = ptr + 8 + 0x5C * i;
+    u32 ctx_ptr = extra;
+    u32 nctx = static_cast<u32>(ad->contexts.size());
+    if (ctx_ptr + 8 * nctx > end) nctx = 0;
+    u32 props_ptr = Align8(ctx_ptr + 8 * nctx);
+    u32 nprops = static_cast<u32>(ad->properties.size());
+    if (props_ptr + 24 * nprops > end) nprops = 0;
+    extra = Align8(props_ptr + 24 * nprops);
+    WriteSearchEntry(base, entry, ctx_ptr, nctx, props_ptr, nprops, *ad);
+    ++written;
+  }
+  Wr32(base, ptr, written);
+}
+
+void WriteSearchEntry(u8* base, u32 entry, u32 ctx_ptr, u32 nctx, u32 props_ptr, u32 nprops,
+                      const net::SessionAd& session) {
+  const net::SessionAd* ad = &session;
   std::memcpy(base + entry, ad->info.data(), 60);
   const u32 open_pub = ad->public_slots > ad->filled_public ? ad->public_slots - ad->filled_public : 0;
   const u32 open_priv = ad->private_slots > ad->filled_private ? ad->private_slots - ad->filled_private : 0;
@@ -200,9 +279,8 @@ void WriteSearchResults(u8* base, u32 ptr, u32 size, const std::optional<net::Se
     Wr32(base, p + 4, 0);
     std::memcpy(base + p + 8, ad->properties[i].second.data(), 16);
   }
-  Wr32(base, ptr, 1);
-  REXLOG_INFO("gbmp-net:   search result: open {}/{} filled {} contexts {} properties {} info=[{}]", open_pub,
-              ad->public_slots, ad->filled_public, nctx, nprops, Hex(base, entry, 60));
+  REXLOG_INFO("gbmp-net:   search result {}: open {}/{} filled {} contexts {} properties {} info=[{}]",
+              ad->host_gamertag, open_pub, ad->public_slots, ad->filled_public, nctx, nprops, Hex(base, entry, 60));
 }
 
 // ---- session members and arbitration (Ranked: XSessionArbitrationRegister) ----
@@ -478,7 +556,7 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
         ad.private_slots = priv;
         ad.host_xuid = gbmp::UserXuid();
         ad.host_gamertag = gbmp::UserGamertag();
-        if (net::IsHost()) net::PublishSession(ad);
+        if (net::CanHost()) net::PublishSession(ad);
         REXLOG_INFO("gbmp-net: XSessionCreate HOST flags={:08X} slots {}+{} kid={:016X} nonce={:016X}", flags, pub,
                     priv, kid, Readable(base, nonce, 8) ? Rd64(base, nonce) : 0);
       } else {
@@ -490,11 +568,11 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
       return false;
     }
     case 0x000B0011:  // XSessionDelete
-      if (net::IsHost()) net::UnpublishSession();
+      if (net::CanHost()) net::UnpublishSession();
       return false;
     case 0x000B0012: {  // XSessionJoin {session_ptr, count, xuids, user_indices, private_slots}
       const u32 count = Rd32(base, buf + 4);
-      if (net::IsHost()) net::AddFilled(static_cast<int>(count));
+      if (net::CanHost()) net::AddFilled(static_cast<int>(count));
       std::string xl;
       for (u64 x : MembersOf(base, buf)) {
         AddMember(Rd32(base, buf), x);
@@ -506,7 +584,7 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
     }
     case 0x000B0013: {  // XSessionLeave: no SDK handler -> complete here with success
       const u32 count = len >= 8 ? Rd32(base, buf + 4) : 0;
-      if (net::IsHost()) net::AddFilled(-static_cast<int>(count));
+      if (net::CanHost()) net::AddFilled(-static_cast<int>(count));
       std::string xl;
       if (len >= 12)
         for (u64 x : MembersOf(base, buf)) {
@@ -545,9 +623,15 @@ bool HandleXSession(PPCContext& ctx, u8* base, u32 msg, u32 buf, u32 len, u32 ov
     }
     case 0x000B0016:    // XSessionSearch    {proc, user, num_results, nprops:16, nctx:16, props, ctx, size, results}
     case 0x000B001C: {  // XSessionSearchEx  same + num_users
-      if (!net::IsJoin() || len < 32) return false;
-      const u32 size = Rd32(base, buf + 24), results = Rd32(base, buf + 28);
-      WriteSearchResults(base, results, size, net::QueryHost(1000));
+      if (!net::CanSearch() || len < 32) return false;
+      const u32 wanted = Rd32(base, buf + 8), size = Rd32(base, buf + 24), results = Rd32(base, buf + 28);
+      // Search contexts {id, value}: count = u16 at +14, array at +20. X_CONTEXT_GAME_TYPE = 0x800A.
+      std::optional<u32> game_type;
+      const u32 nctx = Rd32(base, buf + 12) & 0xFFFF, ctxs = Rd32(base, buf + 20);
+      if (ctxs && nctx <= 16 && Readable(base, ctxs, nctx * 8))
+        for (u32 i = 0; i < nctx; ++i)
+          if (Rd32(base, ctxs + 8 * i) == 0x0000800A) game_type = Rd32(base, ctxs + 8 * i + 4);
+      WriteSearchResults(base, results, size, net::Search(1000, wanted ? wanted : 1, game_type));
       return false;
     }
     default:

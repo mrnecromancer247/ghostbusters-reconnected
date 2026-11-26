@@ -25,20 +25,42 @@ class GbmpSettings : public rex::SettingOwner {
               "Gamepad input reaches the title only while this window has focus (several instances on one PC)");
 
   // ---- 5.2 direct UDP networking (gbmp_transport / gbmp_xnet) ----
-  REX_SETTING(std::string, net_mode, "off", "off | host | join: direct UDP play without Xbox LIVE servers",
-              rex::Allowed("off", "host", "join"), rex::kStartupOnly);
+  REX_SETTING(std::string, net_mode, "auto",
+              "auto | host | join | off: direct UDP play without Xbox LIVE servers. auto: the title decides "
+              "(Create Match publishes the session, a match search asks every network adapter and gbmp.join)",
+              rex::Allowed("auto", "off", "host", "join"), rex::kStartupOnly);
   REX_SETTING(std::string, join, "",
-              "join mode: host address IP[:dir_port] (default dir_port = gbmp.dir_port of instance 0)",
+              "Host addresses IP[:dir_port] separated by ',' that a match search asks directly (for networks "
+              "without broadcast, e.g. Tailscale). join mode without it: broadcast like auto. Default dir_port = "
+              "gbmp.dir_port of instance 0",
               rex::kStartupOnly);
   REX_SETTING(std::string, bind_ip, "0.0.0.0", "Local IPv4 the real sockets bind to", rex::kStartupOnly);
   REX_SETTING(std::string, public_ip, "",
-              "IPv4 put into this instance's XNADDR (what peers send to). Empty = first non-loopback IPv4",
+              "IPv4 put into this instance's XNADDR. Empty = the route to the first gbmp.join address, else the "
+              "first non-loopback IPv4. Peers are reached at the address their packets come from, and a host "
+              "tells each client the address of the adapter its search came in through",
               rex::kStartupOnly);
   REX_SETTING(rex::i32, port, 1000,
               "Real UDP port of the title's VDP socket (the title still sees 1000); + 10 * instance",
               rex::Range{1, 65000}, rex::kStartupOnly);
   REX_SETTING(rex::i32, dir_port, 3100, "UDP port of the session directory; + 10 * instance",
               rex::Range{1, 65000}, rex::kStartupOnly);
+
+  REX_SETTING(bool, frame_log, false,
+              "Log frame timing once per second and every frame interval over 40 ms (gbmp-frametime lines)");
+  REX_SETTING(std::string, pacing_ab, "",
+              "Frame pacing A/B test: modes separated by ';', each a ','-list of setting=value pairs "
+              "(e.g. gpu.vsync=true,gpu.vblank_source=display), applied in turn every pacing_ab_seconds "
+              "and marked in gpu.pacing_log. Empty = off", rex::kStartupOnly);
+  REX_SETTING(bool, late_frame_start, false,
+              "Lower input latency: after each Flip, wait so the next frame (pad read, simulation, "
+              "render) starts as late as its own recent cost allows before the next Flip is due. "
+              "The title still flips every 2 guest vblanks, so the simulation rate does not change");
+  REX_SETTING(rex::f64, late_frame_margin_ms, 6.0,
+              "late_frame_start: time kept free before the next Flip is due, on top of the slowest "
+              "of the last 60 frames", rex::Range{2.0, 30.0});
+  REX_SETTING(rex::i32, pacing_ab_seconds, 30, "Seconds per pacing_ab mode", rex::Range{5, 3600},
+              rex::kStartupOnly);
 };
 
 /** The settings object (function-local static). */

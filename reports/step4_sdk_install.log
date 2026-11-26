@@ -94,6 +94,7 @@
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/driver_context.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/driver_module.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/driver_registration.h
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/frame_pacing.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/guest.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/hash.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/init.h
@@ -156,8 +157,8 @@
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/xenos/state.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/xenos/texture.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/xenos/ucode.h
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/rexkernel.lib
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexkernel.dll
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/rexkernel.lib
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexkernel.dll
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/kernel/export.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/kernel/function_dispatcher.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/kernel/guest_allocator.h
@@ -211,8 +212,8 @@
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/xam/socket_hooks.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/xam/title_lifecycle.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/xam/user_profile.h
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/rexapp.lib
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexapp.dll
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/rexapp.lib
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexapp.dll
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/app/app.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/app/title_app.h
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/rexxbdm.lib
@@ -220,8 +221,8 @@
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/tlsf.lib
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexfilesystem.dll
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexapu.dll
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexhid.dll
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexui.dll
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexhid.dll
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexui.dll
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexgpu.dll
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexui-sdl3.dll
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexapu-sdl3.dll
@@ -231,7 +232,7 @@
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexhid-xinput.dll
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexgpu-xenos-d3d12.dll
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/lib/cmake/rexglue/rexglueModules-Release.cmake
--- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexglue.exe
+-- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/bin/rexglue.exe
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/app
 -- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/app/app.h
@@ -261,6 +262,7 @@
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/filesystem/stfs.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/filesystem/xdbf.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/filesystem/xex.h
+-- Up-to-date: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/frame_pacing.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/gpu
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/gpu/graphics_driver.h
 -- Installing: D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include/rex/gpu/graphics_system.h

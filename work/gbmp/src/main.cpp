@@ -1,9 +1,38 @@
 // gbmp - ReXGlue Recompiled Project
 
 #include <rex/app/title_app.h>
+#include <rex/logging/log_category.h>
+
+#include <windows.h>
+
+#include <filesystem>
 
 #include "generated/default/gbmp_init.h"
+#include "gbmp_framelog.h"
+#include "gbmp_hotkeys.h"
 #include "gbmp_settings.h"
+
+namespace {
+
+// Title-layer defaults: a config file, REX_* environment variables and the command line still win.
+// - app.cache_root: the SDK keeps translated shaders and pipelines on disk only when it is set, and
+//   its default is empty: every session then compiled every shader again on the GPU Commands
+//   thread, one stall per new effect (reports/smooth30.md). Default <exe dir>\cache.
+// - gpu.vblank_source: display, so the title's 30 FPS swaps keep one phase against the monitor
+//   (SDK patch 0006; it falls back to the timer when the refresh is not a multiple of 60 Hz).
+void ApplyTitleDefaults(rex::SettingsRegistry& settings) {
+  if (auto set = settings.SetText(rex::SettingLayer::kTitle, "gpu.vblank_source", "display"); !set) {
+    REXLOG_WARN("gbmp: default gpu.vblank_source not set: {}", set.error().message);
+  }
+  wchar_t exe[MAX_PATH] = {};
+  if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) return;
+  const std::filesystem::path root = std::filesystem::path(exe).parent_path() / "cache";
+  if (auto set = settings.SetText(rex::SettingLayer::kTitle, "app.cache_root", root.string()); !set) {
+    REXLOG_WARN("gbmp: default app.cache_root not set: {}", set.error().message);
+  }
+}
+
+}  // namespace
 
 class GbmpApp : public rex::app::TitleApp {
  public:
@@ -14,7 +43,13 @@ class GbmpApp : public rex::app::TitleApp {
     if (auto base = TitleApp::OnConfigure(settings); !base) {
       return base;
     }
-    return settings.Register(gbmp::Settings());
+    ApplyTitleDefaults(settings);
+    auto registered = settings.Register(gbmp::Settings());
+    if (registered) {
+      gbmp::hotkeys::Start(settings);
+      gbmp::framelog::StartPacingAB(settings);
+    }
+    return registered;
   }
 };
 

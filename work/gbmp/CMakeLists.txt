@@ -16,14 +16,14 @@ endif ()
 rexglue_project(gbmp OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
-set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp)
+set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(gbmp_common OBJECT ${GBMP_HOST_SOURCES})
 rexglue_setup_host_library(gbmp_common)
 if (WIN32)
-  # gbmp_transport: session directory socket (Winsock)
-  target_link_libraries(gbmp_common PUBLIC ws2_32)
+  # gbmp_transport: session directory socket (Winsock), adapter list (IP Helper)
+  target_link_libraries(gbmp_common PUBLIC ws2_32 iphlpapi)
 endif ()
 
 if (WIN32)

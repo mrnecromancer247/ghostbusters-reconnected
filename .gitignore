@@ -38,3 +38,12 @@ reports/run/run15_i0.log
 reports/run/run15_i1.log
 # Periodic window snapshots of test runs (hundreds of MB); key frames are copied to reports/run/*.png
 reports/run/*_snaps/
+# Frame pacing event logs (tools/pacing.py input, tens of MB)
+reports/run/*_pacing.csv
+
+# ---- Local sound references (may include original console audio; never in the repository) ----
+work/sound_samples/
+
+# ---- Analysis caches and guest memory dumps (derived from the game) ----
+tools/fps/
+reports/run/*.bin
