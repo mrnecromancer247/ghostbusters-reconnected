@@ -1,0 +1,58 @@
+diff --git a/XenosRecomp/main.cpp b/XenosRecomp/main.cpp
+index 7d6061b..30ca27c 100644
+--- a/XenosRecomp/main.cpp
++++ b/XenosRecomp/main.cpp
+@@ -216,6 +216,53 @@ int main(int argc, char** argv)
+ 
+         fmt::println("Creating shader cache...");
+ 
++        // gbmp: an output path ending in ".bin" gets a binary cache file instead of C++, so the cache
++        // can be built on the player's machine and loaded at run time. Layout (little-endian):
++        //   "GBSC", u32 version 1, u32 entry count, u32 entry size (84), u64 SPIR-V size,
++        //   u64 compressed size, then the entries (the fields of ShaderCacheEntry in order, DXIL
++        //   offset/size always 0), then the zstd-compressed SPIR-V (smol-v) blob.
++        {
++            std::string_view out(output);
++            if (out.size() > 4 && out.substr(out.size() - 4) == ".bin")
++            {
++                std::vector<uint8_t> blob, table;
++                auto put = [&](auto value) {
++                    const uint8_t* p = reinterpret_cast<const uint8_t*>(&value);
++                    table.insert(table.end(), p, p + sizeof(value));
++                };
++                for (auto& [hash, shader] : shaders)
++                {
++                    put(uint64_t(hash));
++                    put(uint32_t(0)); put(uint32_t(0));
++                    put(uint32_t(blob.size())); put(uint32_t(shader.spirv.size()));
++                    put(uint32_t(shader.specConstantsMask));
++                    for (uint32_t m : shader.vertexFetchMask) put(m);
++                    for (uint64_t m : shader.floatConstantMask) put(m);
++                    put(uint32_t(shader.textureSlotMask));
++                    put(uint32_t(blob.size() + shader.spirv.size()));
++                    put(uint32_t(shader.spirvBarycentric.size()));
++                    blob.insert(blob.end(), shader.spirv.begin(), shader.spirv.end());
++                    blob.insert(blob.end(), shader.spirvBarycentric.begin(), shader.spirvBarycentric.end());
++                }
++                fmt::println("Compressing SPIRV cache...");
++                std::vector<uint8_t> packed(ZSTD_compressBound(blob.size()));
++                packed.resize(ZSTD_compress(packed.data(), packed.size(), blob.data(), blob.size(), 19));
++                std::vector<uint8_t> file;
++                auto head = [&](auto value) {
++                    const uint8_t* p = reinterpret_cast<const uint8_t*>(&value);
++                    file.insert(file.end(), p, p + sizeof(value));
++                };
++                file.insert(file.end(), {'G', 'B', 'S', 'C'});
++                head(uint32_t(1)); head(uint32_t(shaders.size())); head(uint32_t(84));
++                head(uint64_t(blob.size())); head(uint64_t(packed.size()));
++                file.insert(file.end(), table.begin(), table.end());
++                file.insert(file.end(), packed.begin(), packed.end());
++                writeAllBytes(output, file.data(), file.size());
++                fmt::println("{} shaders, {} bytes", shaders.size(), file.size());
++                return 0;
++            }
++        }
++
+         StringBuffer f;
+         f.println("#include \"shader_cache.h\"");
+         f.println("ShaderCacheEntry g_shaderCacheEntries[] = {{");

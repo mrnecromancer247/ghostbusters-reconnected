@@ -103,6 +103,13 @@ def scan(path, blob, base, report):
                 entry = report['unique'].setdefault(h, {'kind': kind, 'size': len(code), 'exports': 3 in allocs,
                                                         'flags': f'{u32(blob, i):08X}', 'files': []})
                 entry['files'].append(where)
+                if report.get('dump'):
+                    # every distinct container (one microcode can come with different headers)
+                    ch = hashlib.sha1(data).hexdigest()[:16]
+                    if ch not in report.setdefault('dumped', set()):
+                        report['dumped'].add(ch)
+                        with open(os.path.join(report['dump'], f'{ch}.{kind}'), 'wb') as f:
+                            f.write(data)
                 report['containers'] += 1
             i += 4
         else:

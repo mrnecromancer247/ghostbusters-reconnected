@@ -21,6 +21,7 @@
 
 #include "generated/default/gbmp_funcs.h"
 #include "gbmp_settings.h"
+#include "nr/nr.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/memory/mapped_ptr.h>
@@ -239,6 +240,7 @@ void OnShaderCreated(u32 record, bool pixel) {
   const u32 size = header + code;
   if (!object || !Readable(container) || size == 0 || size > (1u << 20)) return;
   const u64 hash = Fnv1a(Ptr(container), size);
+  gbmp::nr::OnShaderSeen(pixel, Ptr(container), header, Ptr(container + header), code);
   std::lock_guard lock(g_mutex);
   g_shaderHash[object] = hash;
   ++g_counts.shaders;
@@ -270,6 +272,7 @@ void IdentifyShader(u32 object, bool pixel) {
   }
   const u64 hash = Fnv1a(Ptr(code), psize, Fnv1a(Ptr(header), hsize));
   g_shaderHash[object] = hash;
+  gbmp::nr::OnShaderSeen(pixel, Ptr(header), hsize, Ptr(code), psize);
   ++g_counts.shaders;
   Line("S %s %08X %016llX %u set", pixel ? "ps" : "vs", object, static_cast<unsigned long long>(hash), hsize + psize);
   if (gbmp::Settings().d3d_dump_shaders.Get() && g_dumped.insert(hash).second) {
@@ -312,6 +315,7 @@ REX_HOOK_RAW(sub_82901C50) {
   TextureWords(front, t);
   Line("SWAP front=%08X fmt=%08X,%08X,%08X", front, t[0], t[1], t[2]);
   OnFrame();
+  gbmp::nr::OnSwap(front);
 }
 
 // DrawIndexedVertices(dev, prim, base vertex, start index, index count).

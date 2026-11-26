@@ -70,6 +70,21 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    ```bat
    git clone --depth 1 --branch v3.3.0 https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git deps\VulkanMemoryAllocator
    ```
+2a. **Native renderer dependencies** (branch `native-render`; needed by the gbmp build from stage 1 on):
+   ```bat
+   git clone --branch ng2 https://github.com/gamboozino/plume.git deps\plume
+   git -C deps\plume checkout e1fdf55
+   git -C deps\plume submodule update --init --depth 1
+   git clone --branch ng2 https://github.com/gamboozino/XenosRecomp.git deps\XenosRecomp
+   git -C deps\XenosRecomp checkout a940b38
+   git -C deps\XenosRecomp submodule update --init --depth 1
+   git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0001-binary-cache\0001.diff
+   git clone https://github.com/KhronosGroup/Vulkan-Headers.git deps\Vulkan-Headers
+   git -C deps\Vulkan-Headers checkout e3b1eec08173d6b825cd3ac88c885a63b621504a
+   tools\nr\build_xenosrecomp.bat
+   ```
+   The shader cache is built from your own game files (after step 4):
+   `powershell -ExecutionPolicy Bypass -File tools\nr\build_shader_cache.ps1`.
 3. **Build and install the SDK**: `step2_build.bat` (configure preset `win-amd64` with `-DREXGLUE_VMA_INCLUDE_DIR=...` and build the CLI), then `step4_sdk.bat` (full Release build + `cmake --install` into `rexglue-sdk\out\install\win-amd64`).
 4. **Game files (your own)**:
    - `ghost_360_MP.xex` from the disc + `ghost_360_MP.xexp` from TU2 → v2 XEX. `tools/applyxexp.py ghost_360_MP.xex ghost_360_MP.xexp out.img` applies the patch and produces an image (`.img` + `.hdr`). How the decrypted, uncompressed `ghost_360_MP_v2_decrypted.xex` was rebuilt from that image is **not documented here** (done in step 1 outside this repo). The required file is an XEX2 without encryption or compression, SHA1 `316f5f542fb408c137c4fc66ef734da619bd6e71`.

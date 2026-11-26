@@ -76,6 +76,15 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, d3d_dump_shaders, false,
               "Write every shader container the title creates to <exe dir>\\d3dtrace\\shaders\\<hash>.vs|ps "
               "(game data: never commit or distribute)");
+
+  // ---- native renderer, stage 1 (src/nr) ----
+  REX_SETTING(bool, nr_window, false,
+              "Native renderer: open the comparison window (Vulkan through plume) beside the emulated one",
+              rex::kStartupOnly);
+  REX_SETTING(std::string, nr_shader_cache, "",
+              "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
+              "Empty = <exe dir>\\cache\\gbmp_shaders.bin",
+              rex::kStartupOnly);
 };
 
 /** The settings object (function-local static). */
