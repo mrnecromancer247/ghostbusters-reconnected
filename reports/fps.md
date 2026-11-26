@@ -436,7 +436,16 @@ Setting `gbmp.native_hz` (with `gbmp.decouple=false`). Found by comparing with t
   2 %). Running straight, the best whole seconds: 16.39, 16.53, 16.54 at 60 against 16.27, 16.50,
   16.81 at 30 units a second.
 
-Open: smoke seemed to last longer (not yet traced: `dt` and the physics are right; an emitter
+- **Tried and reverted: one physics step a frame.** The two step jobs of a frame
+  (`sub_8269FD78`, logged: both every frame, one after the other, rate 60, mostly the same thread)
+  are not interchangeable with one: with the second job sent down the engine's "no step" path (rate
+  < 0) and the rate at 60 (one step of 1/60 a frame), running speed halved (8.3 against 16.5 units a
+  second). The game evidently gives the physics a per-frame displacement over two steps, so the two
+  steps a frame stay, at 1/(2 x native_hz) each.
+- **Smoke** (recordings `captures/smoke30b.mp4`, `smoke60.mp4`, not in git): the smoke of an
+  exploding prop stayed about 1.5-2 s at 30 and 3-4 s at 60 (different props and views: rough).
+
+Open: smoke lasts longer at 60 (not physics steps per second, see above: source not found yet) (not yet traced: `dt` and the physics are right; an emitter
 counting frames or spawning per frame); dynamic light probes step +-1/128 per call (C2: twice as fast);
 what `sub_8269CF70` derives from the rate besides storing it; network (both players must run
 the same rate; the session check of the rejected variant is not in yet); menus and loading keep the
