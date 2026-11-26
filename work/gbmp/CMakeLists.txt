@@ -16,7 +16,7 @@ endif ()
 rexglue_project(gbmp OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
-set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp)
+set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(gbmp_common OBJECT ${GBMP_HOST_SOURCES})

@@ -1,6 +1,12 @@
 # Third-party notices
 
-The repository's own code does not include third-party source files. The programs built from it
+**License of this project:** GNU General Public License v3.0 or later (`GPL-3.0-or-later`, text in
+[`LICENSE`](LICENSE)), chosen by the owner on 2026-11-26 so that code of the GPL-3 native renderer
+references (ng2recomp, and also UnleashedRecomp / Xerenge) can be ported with its authorship kept.
+Every file ported from another project keeps a header naming its source, its authors and its
+license, and is listed in the table "Ported or derived code" below.
+
+The repository's own code does not include third-party source files yet. The programs built from it
 (`gbmp.exe`, `gbmp_launcher.exe`) are linked with the components below; their sources are taken
 from the ReXGlue SDK checkout (`rexglue-sdk/`, `rexglue-sdk/thirdparty/`), which is not part of this
 repository.
@@ -17,10 +23,17 @@ repository.
 The full license texts are in the corresponding `LICENSE` files of those projects
 (`rexglue-sdk/LICENSE`, `rexglue-sdk/thirdparty/*/LICENSE*`).
 
+## Ported or derived code
+
+| Source | License | What | Where |
+|---|---|---|---|
+| [ng2recomp](https://github.com/gamboozino/ng2recomp) (c) gamboozino and contributors | GPL-3.0-or-later | facts only so far: the XDK D3D function map method and names (`docs/d3d-map-*.md`), device layout, used to find our functions | `work/gbmp/src/gbmp_d3dtrace.cpp`, `tools/nr/match_ng2.py`, `reports/d3d_map.md` |
+| [pgr4-native](https://github.com/shaunsingh/pgr4-native) | MIT | the D3D register-shadow table and entry-point scan method (`scripts/analysis/scan_d3d_surface.py`), re-implemented | `tools/nr/gen_index.py`, `reports/d3d_map.md` |
+
 ## References consulted, nothing copied
 
 - [crackdown-xbox360-recompiled](https://github.com/saulob/crackdown-xbox360-recompiled)
-  (`src/launcher.cpp`): **GPL-2.0**, not compatible with this project's permissive licensing. It was
+  (`src/launcher.cpp`): **GPL-2.0-only**, which cannot be combined with GPL-3.0 code either. It was
   read as an example of a launcher for a ReXGlue title (which settings such a launcher exposes);
   no code, text or assets were taken from it. `gbmp_launcher` is written independently and differs
   in structure (separate exe, SDL3 + Direct3D 11, own settings file).

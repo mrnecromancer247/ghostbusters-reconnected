@@ -61,6 +61,21 @@ class GbmpSettings : public rex::SettingOwner {
               "of the last 60 frames", rex::Range{2.0, 30.0});
   REX_SETTING(rex::i32, pacing_ab_seconds, 30, "Seconds per pacing_ab mode", rex::Range{5, 3600},
               rex::kStartupOnly);
+
+  // ---- native renderer, stage 0: D3D instrumentation (gbmp_d3dtrace.cpp); measures, changes nothing ----
+  REX_SETTING(bool, d3d_stats, false,
+              "Log D3D call counts once per second (gbmp-d3d lines): frames, draws, clears, resolves, tiling, "
+              "exports, render target changes, shaders created");
+  REX_SETTING(rex::i32, d3d_trace_frames, 0,
+              "D3D trace: on F7 (or d3d_trace_after_s) write every D3D call, draw state and profiler zone of "
+              "this many frames to <exe dir>\\d3dtrace\\trace_<n>.txt (tools/nr/trace_summary.py). 0 = off",
+              rex::Range{0, 600});
+  REX_SETTING(rex::i32, d3d_trace_after_s, 0,
+              "D3D trace: also start one automatically this many seconds after the first frame (0 = only F7)",
+              rex::Range{0, 36000});
+  REX_SETTING(bool, d3d_dump_shaders, false,
+              "Write every shader container the title creates to <exe dir>\\d3dtrace\\shaders\\<hash>.vs|ps "
+              "(game data: never commit or distribute)");
 };
 
 /** The settings object (function-local static). */

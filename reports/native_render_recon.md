@@ -493,7 +493,9 @@ Porting to ours (XDK 2.0.7978, D3D block ~0x828E0000-0x8292FFFF, 139 entry point
   0 can produce `docs/d3d-map.md` for our build in days rather than weeks.
 - **Device layout: probably close.** Spot check in our generated code: `sub_828F1FF8` stores the
   vertex shader at dev+12688 (0x3190), and `sub_828F1298` / `sub_828F1FF8` the pixel shader at
-  dev+12684 (0x318C): the same offsets as NG2's 6683 device. Render targets (dev+0x3090 in NG2)
+  dev+12684 (0x318C): the same offsets as NG2's 6683 device. *Corrected in stage 0
+  (`reports/d3d_map.md`): those are other fields; our VS/PS are at 12704/12700, everything from
+  about 11000 on is 12-16 bytes further than in NG2.* Render targets (dev+0x3090 in NG2)
   were not found with a simple pattern (computed index), so the rest must be verified field by
   field; the register shadow (dev+0x2880) and fetch constants (dev+0x480) follow the hardware
   layout and are the most likely to match.
@@ -528,7 +530,7 @@ Ours, compared:
 
 | | NG2 | Ghostbusters MP |
 |---|---|---|
-| unique shaders | 625 (426 VS / 237 PS containers) | ≈898 VS / ≈627 PS microcode (≈2.4x) |
+| unique shaders | 625 (426 VS / 237 PS containers) | 627 VS / 902 PS microcode (≈2.4x; stage 0 count, the recon had VS and PS swapped) |
 | where | all in the XEX .rdata | 37 VS + 42 PS in the XEX, the rest (3,501 containers) in 210 `.mtb` files inside the POD archives |
 | compiler | XDK 2.0.6683 era | 2.0.6274 (materials) |
 | memexport | vertex shaders (skinning) | **pixel shader** export (`Export_*Xb2ExportFromPixelShader`, `pexport_constant_value`) |
@@ -697,3 +699,119 @@ count (unparsed containers, runtime-built shaders), stencil shadow volumes, a de
 differs more than the spot check suggests, and Vulkan on the owner's GPUs (NG2's Windows users run
 Vulkan too, but our earlier stutter measurements favoured the SDK's D3D12 backend; NG2's pipeline
 list and async creation address that).
+
+## 5. Stage 0: map and instrumentation (2026-11-26)
+
+Branch `native-render` (main merged in first, so the instrumentation builds on the current code).
+The static part is done; the run-time part (traces in the menu and in a match) is built and waits
+for a run by the owner.
+
+### 5.1 License
+
+`LICENSE` (GPL-3.0, the same text ng2recomp and Xerenge ship) added at the repository root;
+`THIRD-PARTY-NOTICES.md` states the project license (GPL-3.0-or-later, owner's choice 2026-11-26)
+and has a "Ported or derived code" table (so far only facts and methods from ng2recomp and
+pgr4-native; no code copied yet).
+
+### 5.2 D3D map of our XDK 2.0.7978
+
+`reports/d3d_map.md` (functions, signatures, evidence, device layout) and `reports/d3d_entries.txt`
+(all 139 entry points, the named ones marked). Same method as NG2, with tooling:
+`tools/nr/gen_index.py` (index of the generated code: assembly, callees, callers; 62,078 functions
+in 5 s), `tools/nr/match_ng2.py` (pairs our entry points with NG2's by size and device offsets),
+`tools/nr/dump.py` (reading), `tools/nr/d3d_entries.py`.
+
+Findings:
+- The device code is 0x828E9000-0x8290C000; 0x828E0000-0x828E9000 are XG texture helpers and
+  0x8290C000-0x82930000 device creation / display / ring buffer.
+- **Device layout:** identical to NG2 and PGR4 below about 11000 bytes (register shadow blocks,
+  constants, fetch constants), **12-16 bytes further on above** (vertex declaration 11824, index
+  buffer 12444, render targets 12448, depth 12464, PS 12700, VS 12704). The spot check in 4.2 was
+  wrong and is corrected there. NG2's `guest.h` constants must be shifted accordingly when ported.
+- About 35 functions named with high confidence, among them everything a renderer hooks:
+  DrawIndexedVertices, Begin/EndVertices, Begin/EndIndexedVertices, Clear, Resolve, Swap,
+  SetRenderTarget, SetDepthStencilSurface, **BeginTiling/EndTiling** (the engine does use predicated
+  tiling: EndTiling resolves per tile), **BeginExport/EndExport**, Set*Shader,
+  SetVertexDeclaration, SetIndices, SetStreamSource, SetViewport, SetClipPlane.
+- Shaders are not created through D3D's CreateVertexShader/CreatePixelShader: the engine builds the
+  objects itself with XG calls (`826F2698` VS / `826F27C0` PS: container at record+68, object at
+  record+84). Those engine functions are the hook points for the shader cache (NG2 hooks D3D's
+  creators instead).
+- Not found yet: DrawVertices (no outside caller), SetTexture/sampler setters (probably inlined in
+  `setRenderStates`), the Z pass, occlusion queries, the gamma ramp setter.
+
+### 5.3 Stage 0a: pixel-shader memexport (the slime)
+
+- Exactly **4 pixel shaders export to memory**, all hand-written engine shaders in the XEX:
+  `pmetaball` (0x820EEF68), `pmetaball_2ndpass` (0x820EF688), `pmetaball_3rdpass` (0x820EF8E8) and
+  `pexport_constant_value` (0x820EFC08) (names from the registration function `826E8A70`). Their
+  container flag is `0x102A1110` (bit 4 set), and their control flow has `alloc` of the memory kind
+  (four of them in `pexport_constant_value`). No vertex shader and no material (`.mtb`) shader
+  exports.
+- Mechanism (`Export_beginXb2ExportFromPixelShader`, `826F24E0`): D3D BeginExport(0, render texture
+  `[0x84665578 + 20*index]`, 1), then PS constant **c66 = the memexport stream descriptor** (base
+  address of that texture's memory, `0x4B...` format words) and **c67 = (w, h, 1/w, 1/h)**; draw;
+  `Export_end...` calls EndExport. The target is an engine render texture, which the engine later
+  binds as a texture (`826EE010` reads the same table): **a GPU-to-GPU path**, as far as static
+  reading shows. A CPU read of the exported memory is not ruled out; the trace records every export
+  with its resource and zone, and the draws after it that sample the same address.
+- What the translator needs: PS memexport in the XenosRecomp fork (NG2 has VS only): `eA`/`eM`
+  exports from a pixel shader, the stream constant in c66, the guest-memory buffer as the target,
+  and the 4 shaders in the build's cache like any other. Xenia's translator handles PS memexport and
+  is the reference.
+
+### 5.4 Stage 0b: the "66 unparsed containers"
+
+`tools/nr/mtb_extract.py` takes the 210 `.mtb` files out of `MP_XB2PKGART` / `XB2PKGART` (4.3 MB,
+to a folder outside the repository); `tools/nr/mtb_shaders.py` checks every container the way
+XenosRecomp reads it (header sizes, constant/definition/shader offsets, microcode bounds and
+alignment, control flow):
+
+| | count |
+|---|---|
+| containers found (`.mtb` 3,505 + XEX 79) | 3,584 |
+| containers that fail the checks | **0** |
+| unique vertex shaders (microcode) | **627** |
+| unique pixel shaders (microcode) | **902** (898 + the 4 exporting ones) |
+| only in the XEX | 38 VS + 38 PS |
+
+The "66 that did not parse" in the recon came from reading the vertex-element list with Sonic's
+`VertexShader` layout; with the container's own sizes every container is consistent. The recon also
+had VS and PS swapped (the flag's bit 0 = vertex). Open for stage 1: whether XenosRecomp's
+vertex-element/interpolator parsing fits our containers (the reason the recon's reading failed);
+NG2's fork reads vertices from guest memory without declared inputs, which avoids it.
+
+### 5.5 Instrumentation (`work/gbmp/src/gbmp_d3dtrace.cpp`)
+
+Measures only: every hook calls the original first. Settings (scope `gbmp`):
+
+| Setting | What |
+|---|---|
+| `d3d_stats` | once a second: fps; per frame draws (inline), clears, resolves, tiling passes and tiles, exports and export draws, render target changes; shaders created |
+| `d3d_trace_frames` = N | F7 (or `d3d_trace_after_s`) writes N frames to `<exe dir>/d3dtrace/trace_<n>.txt`: zone enter/leave (pass markers), every draw with VS/PS hash, declaration, index buffer, RT0-3, depth, RB_SURFACE/COLOR/DEPTH_INFO, depth/blend/color control, mode control, export and tiling flags; clears; resolves with the destination's format and size; RT changes; tiling begin/end; exports; shader creation |
+| `d3d_trace_after_s` | start a trace automatically that many seconds after the first frame |
+| `d3d_dump_shaders` | every created container to `d3dtrace/shaders/<hash>.vs/.ps` (game data, not committed) |
+
+Pass markers come from the title's own profiler: all 655 zones go through `sub_8263AFE8` while the
+flag `[0x843494D4]` is 1; the trace sets it and takes the events instead of the title's buffer.
+`tools/nr/trace_summary.py trace_N.txt` turns a trace into the frame map: per pass draws, inline
+draws, clears, resolves, export and tiled draws; unique VS/PS/pairs/declarations, primitive types,
+render target formats with MSAA, depth formats, resolve destination formats and sizes, tiling
+passes, exports by zone. Built (`step4_gbmp.bat build`, no errors); **not run yet**.
+
+### 5.6 What the run should answer (owner's run)
+
+1. Title menu: `gbmp.d3d_stats=true`, `gbmp.d3d_trace_frames=30`, `gbmp.d3d_dump_shaders=true`;
+   F7 in the menu.
+2. A match (a solo Player Match is enough): F7 in a quiet moment, then while firing the proton
+   beam, and with slime on screen (Slime Blower / slimed ghosts) for the export path.
+3. `python -I tools/nr/trace_summary.py <exe dir>/d3dtrace/trace_N.txt` for each; the summaries go
+   into this report (frame map with counts per pass), together with: number of vertex declarations
+   and RT formats, how many tiles and which passes are tiled, the exports' zones and whether a CPU
+   read follows, and whether any shader is created that the static census does not have.
+
+### 5.7 State of the plan
+
+Stage 0 items left: the run above and its frame map (the 3.5 questions: pass order, draws per pass,
+declarations, RT formats, the export reader at run time). Everything else in stage 0 (license, map,
+layout, 0a, 0b, instrumentation and tools) is done. Next after the run: stage 1 (4.7).
