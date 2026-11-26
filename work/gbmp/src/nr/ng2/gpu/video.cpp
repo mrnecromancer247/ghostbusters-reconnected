@@ -5851,6 +5851,17 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                               {0x4000u | slot, descriptor, uint32_t(h), uint32_t(h >> 32), texBase});
       }
     }
+    {  // gbmp: each format / sign combination the game binds, once (signed fetches are ignored here)
+      static std::unordered_set<uint32_t> seenSigns;
+      uint32_t signs = uint32_t(fetch.sign_x) | uint32_t(fetch.sign_y) << 2 | uint32_t(fetch.sign_z) << 4 |
+                       uint32_t(fetch.sign_w) << 6;
+      if (signs && seenSigns.insert(uint32_t(fetch.format) << 8 | signs).second) {
+        REXLOG_INFO("video: texture format {} bound with signs x{} y{} z{} w{} (swizzle {:#o}, {}x{}, ps {})",
+                    uint32_t(fetch.format), uint32_t(fetch.sign_x), uint32_t(fetch.sign_y),
+                    uint32_t(fetch.sign_z), uint32_t(fetch.sign_w), uint32_t(fetch.swizzle),
+                    fetch.size_2d.width + 1, fetch.size_2d.height + 1, ps ? 1 : 0);
+      }
+    }
     if (Tracing()) {
       TraceLog("  tex {} fmt {} {}x{} base {:#x} tiled {} endian {} dim {} sign {}{}{}{} "
                   "swizzle {:#o} exp {} clamp {}{}{} mips {:#x} {}-{} filter {}{}{} -> {}",

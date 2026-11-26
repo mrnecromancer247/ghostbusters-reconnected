@@ -1085,8 +1085,13 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
 - Seen side by side, still open: a barrel in the cemetery is lit on its side in the emulated
   picture and on its end in the native one (not mips: the same with `GBMP_NR_NOMIPS=1`); with the
   dark character, likely the lighting inputs (normal maps). The SDK's D3D12 texture cache does not
-  support signed DXN / DXT5A ("Signed compressed textures ... are not supported"): to check whether
-  the game samples its normal maps signed.
+  support signed DXN / DXT5A ("Signed compressed textures ... are not supported"). **Checked, not the
+  cause**: a log of every format / sign combination bound (Lost Island, a match) shows signs only on
+  a 1280x720 `16_16_16_16_EXPAND` texture (the HDR picture, float either way) and a 256x256
+  `32_FLOAT` one; the game binds its DXN normal maps unsigned. (The native renderer ignores the fetch
+  constant's signs; nothing it draws needed them so far.) Next: the barrel's draw constants (light
+  directions and colours, set by the CPU per object) in the native trace against the command
+  buffer.
 - Pipelines on a map never played before are made in the background: thousands of draws a second
   left out for the first few seconds (Iris Xe); they are kept in `cache/gbmp_pipelines.bin` for the
   next start. A complete pipeline list over all maps would remove it.
