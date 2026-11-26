@@ -898,3 +898,55 @@ the `.bst` map sets. `tools/nr/pod_shaders.py` scans the archives directly:
 declarations; RT formats as listed; the export path is unused in MP; the CPU readback question
 is moot for exports (luminance: the 1x1/160x90 resolves are GPU textures; whether the CPU reads
 one is still to watch in stage 3). Next: stage 1 (4.7), with the larger shader count.
+
+## 6. Stage 1: skeleton and first picture
+
+### 6.1 Part 1a (2026-11-26): dependencies, shader cache, comparison window
+
+Commit f961aac. Our SDK (v0.11.0) has a different API from NG2's SDK fork (settings
+`REX_SETTING` instead of `REXCVAR`, graphics drivers, `rex/xenos` headers), so NG2's `video.cpp`
+is ported by adaptation, not copied; stage 1 is therefore split: 1a (this), 1b the draw path.
+
+**Dependencies** (README step 2a, cloned into the ignored `deps/`, pinned): gamboozino's `ng2`
+forks of plume (e1fdf55) and XenosRecomp (a940b38), Vulkan-Headers e3b1eec (plume needs
+VK_EXT_present_timing, newer than its bundled headers; the same pin as ng2recomp). Our changes to
+them live in `deps_changes/` like `sdk_changes/`: `xenosrecomp/0001-binary-cache` (an output path
+ending in `.bin` gives a binary cache file, "GBSC" v1: 84-byte entries as `ShaderCacheEntry` plus
+the zstd-compressed smol-v SPIR-V). XenosRecomp is built SPIR-V only
+(`tools/nr/build_xenosrecomp.bat`): its DXIL side fails to compile (NG2 does not maintain it) and
+we do not need it.
+
+**Translation of our shaders: no failure.**
+
+| Input | Containers | Result | Time | Cache |
+|---|---|---|---|---|
+| shaders set during the stage 0 run (dumps) | 4,740 | all translated | 3 min | 29.7 MB |
+| every distinct container in the MP archives + XEX | 11,697 (10,464 distinct microcode) | **all translated** | 8 min 20 s | **64 MB** (251 MB of SPIR-V unpacked) |
+
+The dump keeps every distinct container: one microcode comes with different headers (constant
+tables) in 263 of the run's shaders, and XenosRecomp keys its cache by the whole container.
+`tools/nr/build_shader_cache.ps1` does extraction + translation (developer version; extraction
+by Python takes ~75 minutes because of the pure-Python LZX decoder).
+
+**Comparison window** (`work/gbmp/src/nr/`, `gbmp.nr_window`): a Win32 window beside the game's,
+a plume Vulkan device (RTX 3070 Laptop in the test), one direct queue, per-frame command list /
+fence / semaphores, swapchain without vsync (it must never hold up the game). Each guest Swap
+(hooked in `gbmp_d3dtrace.cpp`) clears and presents it: verified in the owner's run (the window
+follows the game's frames). The emulated window is unaffected (the Xenos plugin keeps drawing
+on D3D12).
+
+**Shader cache lookup** (`gbmp.nr_shader_cache`, default `<exe dir>\cache\gbmp_shaders.bin`):
+loaded at start; each shader the game sets is rebuilt as a container (from the engine's create
+call, or from the XG object at Set*Shader) and looked up by XXH3. Owner's run with the full cache,
+several maps: **4,865 shaders set, 4,779 in the cache (98.2%), 86 missing**, all in one map load.
+The likely cause is the 8 `.pkg` files of `MP_XB2PKG` our Python LZX decoder cannot read (mayan,
+egypt, altar and lost island modes: 5.8); a quick fix of its uncompressed-block framing did not
+help and was reverted. The player's tool needs a correct XMemCompress LZX reader in C++ (libmspack
+from the SDK checkout, with the format's 32 KB frame headers), which will also cut extraction from
+~75 minutes to seconds; then the cache should cover 100%, and the missing-shader log checks it.
+
+**Next, 1b:** the draw path from NG2's `video.cpp` adapted to our SDK and device layout (shifted
+offsets, `reports/d3d_map.md`): guest-memory buffer and range sync, render targets keyed by EDRAM
+placement, Clear, Resolve, textures (untile), the shader cache's SPIR-V into pipelines (async +
+pipeline list), draws, rect/quad lists, and the front buffer presented in the comparison window;
+first target the menu and HUD (41 inline draws a frame), then the match.
