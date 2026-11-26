@@ -563,6 +563,24 @@ REX_HOOK_RAW(sub_823A10D8) {
     base[game + kGameHzEnableOffset] = 1;
     g_native_hz_loop = true;
     __imp__sub_823A10D8(ctx, base);
+    {  // the dt the simulation gets (CGame+416, also passed to particles and effects), once a second
+      static double next = 0, sum = 0, mx = 0;
+      static int n = 0;
+      const u32 dbits = Rd32(base, game + 416);
+      float dt;
+      std::memcpy(&dt, &dbits, 4);
+      sum += dt;
+      mx = std::max(mx, static_cast<double>(dt));
+      n++;
+      const double now = Now();
+      if (now >= next) {
+        if (next > 0)
+          REXLOG_INFO("gbmp-frame: native_hz: dt avg {:.5f} max {:.5f} over {} frames", sum / n, mx, n);
+        next = now + 1.0;
+        sum = mx = 0;
+        n = 0;
+      }
+    }
     return;
   }
   if (!Decouple() || static_cast<u32>(ctx.lr) != kLoopComputeTimeReturn) {
@@ -641,6 +659,31 @@ REX_HOOK_RAW(sub_8269FB58) {
     }
   }
   __imp__sub_8269FB58(ctx, base);
+}
+
+
+// gbmp.native_hz: the engine's frame counters ([0x84475050]: AI "seen in the last 15 frames",
+// visibility stamps, script wasVisible; [0x8434FB7C]: texture streaming) are incremented in the end of
+// frame (sub_82609F60). In the match loop they keep counting at 30 a second (an increment kept only
+// when the 30 Hz phase wraps), as on the console.
+constexpr u32 kFrameCounter = 0x84475050;
+constexpr u32 kStreamCounter = 0x8434FB7C;
+REX_HOOK_RAW(sub_82609F60) {
+  const int native_hz = gbmp::Settings().native_hz.Get();
+  if (!g_native_hz_loop || native_hz <= 30 || !gbmp::Settings().native_hz_counters.Get()) {
+    __imp__sub_82609F60(ctx, base);
+    return;
+  }
+  const u32 c0 = Rd32(base, kFrameCounter), s0 = Rd32(base, kStreamCounter);
+  __imp__sub_82609F60(ctx, base);
+  static double phase = 0;
+  phase += 30.0 / native_hz;
+  if (phase >= 1.0) {
+    phase -= 1.0;
+    return;  // this frame's increments stay
+  }
+  if (Rd32(base, kFrameCounter) == c0 + 1) Wr32(base, kFrameCounter, c0);
+  if (Rd32(base, kStreamCounter) == s0 + 1) Wr32(base, kStreamCounter, s0);
 }
 
 // COverlay_process(dt) (HUD timers and fades, called while the display list is built with the game's

@@ -58,6 +58,9 @@ class GbmpSettings : public rex::SettingOwner {
               "Experiment (with gbmp.decouple=false): the engine's own frame rate lock in a match, as the PC "
               "version's Lock to 30/60Hz menu item: simulation and rendering at this rate with real-time dt. "
               "0 = off", rex::Range{0, 240});
+  REX_SETTING(bool, native_hz_counters, true,
+              "With native_hz: the engine's frame counters (AI visibility windows, streaming) keep counting "
+              "30 a second");
   REX_SETTING(bool, interp_camera, true,
               "FPS stage 3: the camera of each drawn frame is interpolated between the last two simulation ticks "
               "(only what is drawn; the simulation keeps the tick's camera)");

@@ -421,7 +421,17 @@ Setting `gbmp.native_hz` (with `gbmp.decouple=false`). Found by comparing with t
   skipped. Result (user, solo match): 60.0 frames/s, frame 16.65 ms avg, the game speed correct
   (running, ghosts, slams, match timer).
 
-Open: what `sub_8269CF70` derives from the rate besides storing it; network (both players must run
+- **Frame counters** (`reports/fps_framerate_deps.md` A2): `[0x84475050]` (AI "seen in the last
+  15 frames" `sub_8232C848`, visibility stamps `actor+604`, script `dante_wasVisible`) and
+  `[0x8434FB7C]` (texture streaming) are incremented once per loop iteration in the end of frame
+  (`sub_82609F60`). At 60 Hz the user saw some ghosts attack more often and fly faster with the
+  physics already right; with `gbmp.native_hz_counters` (default true) the counters keep counting 30
+  a second (every other increment is taken back) and the ghosts behave as before (user).
+- `dt` measured over a match: 0.01666 average, at most 0.0168.
+
+Open: smoke seemed to last longer (not yet traced: `dt` and the physics are right; an emitter
+counting frames or spawning per frame); dynamic light probes step +-1/128 per call (C2: twice as fast);
+what `sub_8269CF70` derives from the rate besides storing it; network (both players must run
 the same rate; the session check of the rejected variant is not in yet); menus and loading keep the
 title's pacing; check effects, physics debris, timers over a long match.
 
