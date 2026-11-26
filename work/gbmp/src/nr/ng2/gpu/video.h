@@ -24,6 +24,8 @@ bool IsNativeRenderer();
 void SetTargetWindow(void* window);
 // gbmp: the area BeginTiling's tile rects cover (0, 0 at EndTiling): targets bound meanwhile get it.
 void SetTilingExtent(uint32_t width, uint32_t height);
+// gbmp: primary mode: resolves the CPU reads are written back to guest memory (off beside the emulation).
+void SetWritesGuestMemory(bool on);
 // gbmp: shader constants written into the command buffer (sub_8290BB48): registers first..first+count-1
 // (256 and up: pixel shader), their data at address once the game has filled it (read at the next draw).
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address);

@@ -86,10 +86,17 @@ bool Ready() {
     REXLOG_WARN("gbmp-nr: no usable shader cache at {} (tools/nr/build_shader_cache.ps1): nothing will draw",
                 cache.string());
   }
-  static std::atomic<HWND> hwnd{nullptr};
-  std::thread(WindowThread, &hwnd).detach();
-  while (!hwnd.load()) std::this_thread::yield();
-  ng2::video::SetTargetWindow(hwnd.load());
+  if (gbmp::Settings().nr_primary.Get()) {
+    // Primary: the game's own window (video.cpp finds the SDL window), and the resolves the CPU reads
+    // written back to guest memory (the emulation, on the null driver, no longer does it).
+    ng2::video::SetWritesGuestMemory(true);
+    REXLOG_INFO("gbmp-nr: native renderer is the game's renderer (gpu.driver should be null)");
+  } else {
+    static std::atomic<HWND> hwnd{nullptr};
+    std::thread(WindowThread, &hwnd).detach();
+    while (!hwnd.load()) std::this_thread::yield();
+    ng2::video::SetTargetWindow(hwnd.load());
+  }
   ng2::video::SetPipelineListPath(ExeDir() / "cache" / "gbmp_pipelines.bin");
   const bool ok = ng2::video::CreateHostDevice();
   if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");
@@ -104,7 +111,7 @@ void SetGuestBase(uint8_t* base) {
 }
 
 bool Enabled() {
-  static const bool on = gbmp::Settings().nr_window.Get();
+  static const bool on = gbmp::Settings().nr_window.Get() || gbmp::Settings().nr_primary.Get();
   return on;
 }
 

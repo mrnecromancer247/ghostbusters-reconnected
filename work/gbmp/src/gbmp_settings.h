@@ -81,6 +81,10 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, nr_window, false,
               "Native renderer: open the comparison window (Vulkan through plume) beside the emulated one",
               rex::kStartupOnly);
+  REX_SETTING(bool, nr_primary, false,
+              "Native renderer as the game's renderer: it presents in the game window and the Xenos emulation "
+              "draws nothing (start with --gpu.driver=null). Overrides nr_window",
+              rex::kStartupOnly);
   REX_SETTING(std::string, nr_shader_cache, "",
               "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
               "Empty = <exe dir>\\cache\\gbmp_shaders.bin",

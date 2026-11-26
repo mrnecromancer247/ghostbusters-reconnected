@@ -2837,6 +2837,7 @@ void SetDescriptor(HostTexture& texture) {
 // The host texture for a guest D3DSurface (render target or depth/stencil),
 // created on first use.
 uint32_t g_tilingWidth = 0, g_tilingHeight = 0;  // gbmp: SetTilingExtent (game thread)
+extern bool g_writesGuestMemory;  // gbmp: SetWritesGuestMemory
 
 HostTexture* GetSurface(uint32_t surface, bool depth) {
   if (!surface) {
@@ -8197,6 +8198,10 @@ void MarkFrameStart() {
 
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   RunInlineShaderConstants(first, count, address);
+}
+
+void SetWritesGuestMemory(bool on) {
+  g_writesGuestMemory = on;
 }
 
 void SetTilingExtent(uint32_t width, uint32_t height) {

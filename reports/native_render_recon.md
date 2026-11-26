@@ -999,3 +999,42 @@ log clean in the archives' MP content; 8 `.pkg` files unread by the Python extra
 too). Open items carried to stage 2: character shading differences; cube maps without mips; 3D
 textures; the 8 unreadable `.pkg` (C++ LZX reader); `native_gpu` (no emulation) as the primary
 mode; the launcher's "Compile shaders" step; performance not measured yet.
+
+## 7. Stage 2 (started 2026-11-26)
+
+### 7.1 Primary mode
+
+`gbmp.nr_primary=true` with `--gpu.driver=null`: the SDK's null Xenos driver still runs the
+title's PM4 (fences, interrupts, register and memory writes) but draws, copies and presents
+nothing; the native renderer presents in the game's own window (ng2recomp's SDL window lookup)
+and writes the resolves the CPU reads back to guest memory (off in comparison mode). A cheaper
+route than porting ng2recomp's `native_gpu.cpp` (which replaces the graphics system and would need
+our SDK's graphics driver interface); the PM4 parsing it avoids cost NG2 ~5% CPU. Not shown in
+this mode yet: the SDK's ImGui overlays (F4 settings, achievement toasts), which its presenter drew.
+
+The owner played matches in it: menu, matches, proton beam, characters.
+
+### 7.2 16-bit vertex components (patch 0002 extended)
+
+Spiky skinned meshes while running and on the face when holding a ghost: the bone indices
+(`16_16_16_16`, SHORT4) still read with the halves of each dword the old way while the weights
+(`16_16_16_16_FLOAT`) and texture coordinates were already exchanged. Patch 0002 now reads every
+16-bit component format (`16_16`, `16_16_16_16`, `16_16_FLOAT`, `16_16_16_16_FLOAT`) through
+`vfetchLoad16`: under 8in32 the dword's halves are exchanged, so x is the first halfword in memory.
+Owner: no artefacts left.
+
+### 7.3 Performance, first comparison
+
+Same place (library, solo match, standing), 30 s each, RTX 3070 Laptop, 30 fps (the game's own
+pace) in both; `tools/nr/perf_sample.ps1`:
+
+| | GPU utilisation | GPU board power | CPU (cores) | draws / frame |
+|---|---|---|---|---|
+| Emulation, D3D12 (SDK Xenos) | 39% avg | 38.6 W | 0.79 | - |
+| Native renderer, primary | 36% avg | **19.6 W** | 0.83 | ~2,540 |
+
+Utilisation reads about the same because the GPU clocks down under light load; the board power
+says the native renderer does the same frame with about half the GPU energy (ng2recomp measured
+the same trend against the SDK's emulation). CPU is equal for now (the renderer's work moves to
+the game's render thread and the "Render Commands" thread; the null driver still parses PM4).
+Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-like low end.
