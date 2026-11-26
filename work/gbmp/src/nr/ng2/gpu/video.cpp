@@ -6717,6 +6717,8 @@ void WriteInterpShots() {
   g_interpShots.clear();
 }
 
+int32_t g_showEvery = 1;  // gbmp: SetShowEvery
+
 void Present(HostTexture* frontBuffer) {
   StageTimer timer(Stage::kPresent);
   {
@@ -6808,6 +6810,9 @@ void Present(HostTexture* frontBuffer) {
                                            : ng2::aspect::Aspect();
   uint32_t gamma = g_gammaTable ? g_gammaTable->descriptor : 0u;
   uint32_t frame = g_frame;
+  // gbmp: SetShowEvery(n) - only every n-th frame is shown (the others are drawn and submitted, not
+  // presented): the comparison window as the console's 30 fps beside the game at 60.
+  const bool skipShow = g_showEvery > 1 && g_frameCount % uint64_t(g_showEvery) != 0;
   // The pictures between the last frame and this one (NG2_INTERP); not for a
   // movie the presenter draws itself.
   // Made on their own thread while the game goes on to its next frame (in a
@@ -7075,7 +7080,7 @@ void Present(HostTexture* frontBuffer) {
                     g_swapChain->getTextureCount(), g_swapChain->getMinTextureCount());
       }
     }
-    const bool hide = !starved && interp && interp->partial && (interp->slow || interp->paced);
+    const bool hide = skipShow || (!starved && interp && interp->partial && (interp->slow || interp->paced));
     const bool ownHidden = hide || (!starved && interp && interp->paced && !interp->ownShown);
     // The pictures waiting for their time hurried out only when an acquire
     // could otherwise wait for an image that only their present frees: the
@@ -8237,6 +8242,10 @@ void MarkFrameStart() {
 
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   RunInlineShaderConstants(first, count, address);
+}
+
+void SetShowEvery(int32_t n) {
+  g_showEvery = std::max(n, 1);
 }
 
 void SetInterpolation(int32_t mode) {

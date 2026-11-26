@@ -54,9 +54,9 @@ void WindowThread(std::atomic<HWND>* out) {
   wc.lpszClassName = L"gbmp_native";
   wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
   RegisterClassW(&wc);
-  RECT r{0, 0, 640, 360};  // (beside the game window run_gbmp.ps1 puts at 40,40)
+  RECT r{0, 0, 950, 534};  // (right of a 950x534 game window put at 0,40: run_gbmp.ps1 -X 0)
   AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-  HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"gbmp native (stage 1)", WS_OVERLAPPEDWINDOW, 1330, 40,
+  HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"gbmp native", WS_OVERLAPPEDWINDOW, 960, 40,
                               r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
   ShowWindow(hwnd, SW_SHOWNOACTIVATE);
   out->store(hwnd);
@@ -101,6 +101,7 @@ bool Ready() {
   ng2::video::SetPreferredDevice(gbmp::Settings().nr_gpu.Get());
   ng2::video::SetSyncPipelines(gbmp::Settings().nr_sync_pipelines.Get());
   ng2::video::SetInterpolation(gbmp::Settings().nr_interpolation.Get());
+  ng2::video::SetShowEvery(gbmp::Settings().nr_show_every.Get());
   const bool ok = ng2::video::CreateHostDevice();
   if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");
   g_state = ok ? 2 : 3;

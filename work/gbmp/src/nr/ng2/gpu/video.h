@@ -33,6 +33,8 @@ void SetSyncPipelines(bool on);
 // gbmp: ng2recomp's frame interpolation (gbmp.nr_interpolation): 0 off, 1 a picture each refresh,
 // 2 each second refresh, 3 one picture between the game's frames.
 void SetInterpolation(int32_t mode);
+// gbmp: only every n-th frame shown (the others drawn, not presented). 1 = all.
+void SetShowEvery(int32_t n);
 // gbmp: shader constants written into the command buffer (sub_8290BB48): registers first..first+count-1
 // (256 and up: pixel shader), their data at address once the game has filled it (read at the next draw).
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address);

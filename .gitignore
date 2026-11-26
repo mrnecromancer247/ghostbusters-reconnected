@@ -50,3 +50,4 @@ tools/fps/zones_all.txt
 tools/fps/rw.txt
 reports/run/*.bin
 tools/pc/.venv/
+captures/

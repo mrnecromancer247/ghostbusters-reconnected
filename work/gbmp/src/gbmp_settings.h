@@ -134,6 +134,10 @@ class GbmpSettings : public rex::SettingOwner {
               "from its own draws, constants part of the way. 0 off, 1 a picture each display refresh, 2 each "
               "second refresh, 3 one picture between the game's frames. Experimental",
               rex::Range{0, 3});
+  REX_SETTING(rex::i32, nr_show_every, 1,
+              "Native renderer: show only every n-th frame (the others are drawn, not presented). With "
+              "nr_window and native_hz=60, 2 shows the same game at the console's 30 fps beside the emulated "
+              "window at 60", rex::Range{1, 8}, rex::kStartupOnly);
   REX_SETTING(std::string, nr_shader_cache, "",
               "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
               "Empty = <exe dir>\\cache\\gbmp_shaders.bin",
