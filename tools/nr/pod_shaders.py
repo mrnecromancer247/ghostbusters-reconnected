@@ -3,6 +3,8 @@
 
 usage: pod_shaders.py <out.json> <pod>... [--ext .mtb,.pkg,.bst] [--image <xex image>] [--dump <dir>]
 
+<pod>: a .PODLZX archive (the slow Python LZX decoder) or a .pod unpacked by tools/nr/podx.
+
 --dump writes each distinct container once (<container hash>.vs|ps): game data, keep it outside
 the repository.
 
@@ -42,7 +44,7 @@ def main():
         del args[k:k + 2]
     report = {'containers': 0, 'unique': {}, 'failed': [], 'per_file': {}, 'dump': dump}
     for pod in args:
-        p = pzx.PodLzx(pod)
+        p = pzx.PodRaw(pod) if pod.lower().endswith('.pod') else pzx.PodLzx(pod)
         tag = os.path.basename(pod)
         for name, size, off, zsize, flag in p.index():
             if os.path.splitext(name)[1].lower() in exts:

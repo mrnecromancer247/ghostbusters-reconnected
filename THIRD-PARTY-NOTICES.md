@@ -29,6 +29,7 @@ The full license texts are in the corresponding `LICENSE` files of those project
 |---|---|---|---|
 | [ng2recomp](https://github.com/gamboozino/ng2recomp) (c) gamboozino and contributors | GPL-3.0-or-later | facts only so far: the XDK D3D function map method and names (`docs/d3d-map-*.md`), device layout, used to find our functions | `work/gbmp/src/gbmp_d3dtrace.cpp`, `tools/nr/match_ng2.py`, `reports/d3d_map.md` |
 | [pgr4-native](https://github.com/shaunsingh/pgr4-native) | MIT | the D3D register-shadow table and entry-point scan method (`scripts/analysis/scan_d3d_surface.py`), re-implemented | `tools/nr/gen_index.py`, `reports/d3d_map.md` |
+| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c` (developer and future launcher tool) |
 
 ## References consulted, nothing copied
 

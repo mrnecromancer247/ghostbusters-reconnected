@@ -31,3 +31,15 @@ class PodLzx:
             no,size,off,zs,flag,u1,u2=struct.unpack('<7I',tab[i*0x1c:i*0x1c+0x1c])
             e=names.find(b'\0',no); ents.append((names[no:e].decode('latin1'),size,off,zs,flag))
         return ents
+
+
+class PodRaw:
+    """A POD already unpacked by tools/nr/podx (podx unpack <in.PODLZX> <out.pod>): same index()."""
+    def __init__(s, path):
+        import mmap
+        s.f = open(path, 'rb')
+        s.d = mmap.mmap(s.f.fileno(), 0, access=mmap.ACCESS_READ)
+        s.total = len(s.d); s.cache = {}
+    def read(s, off, size):
+        return bytes(s.d[off:off + size])
+    index = PodLzx.index

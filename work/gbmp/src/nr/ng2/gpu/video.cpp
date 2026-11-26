@@ -4374,6 +4374,11 @@ uint32_t AdjustBloom(const xenos::xe_gpu_texture_fetch_t& fetch, uint32_t descri
 // dynamic objects (characters, props) from cube maps; without them those drew black. Six faces, each laid
 // out as a 2D level (GetTextureLayout's base level) one after the other, every face's storage aligned to
 // 4 KB (Xenia's array slice stride). Base level only for now.
+// gbmp: cube textures with their mips. Each level stores the six faces one after another, a face
+// every "slice stride" (its rows aligned to 32 blocks, the slice to 4 KB; Xenia's
+// GetGuestTextureLayout with an array size of 6); levels below the packed one follow each other from
+// the mip address, the packed tail is one more level whose six slices hold every packed level at its
+// own offset. A cube whose base is in the tail (16 texels or less) keeps its base level alone.
 uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
   TextureFormatInfo info = GetTextureFormatInfo(fetch.format);
   if (info.format == RenderFormat::UNKNOWN) {
@@ -4383,15 +4388,42 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
   uint32_t base = uint32_t(fetch.base_address) << 12;
   uint32_t width = fetch.size_2d.width + 1, height = fetch.size_2d.height + 1;
   TextureLayout layout = GetTextureLayout(fetch, info, width, height);
-  LevelLayout face = layout.levels[0];
-  uint32_t blocksY = (height + info.blockSize - 1) / info.blockSize;
+  auto blocks = [&](uint32_t texels) { return (texels + info.blockSize - 1) / info.blockSize; };
+  uint32_t blocksY = blocks(height);
   uint64_t faceStride =
-      (uint64_t(face.pitchBlocks) * ((blocksY + 31) & ~31u) * info.bytesPerBlock + 0xFFF) & ~0xFFFull;
-  uint64_t guestSize = faceStride * 5 + face.size;
+      (uint64_t(layout.levels[0].pitchBlocks) * ((blocksY + 31) & ~31u) * info.bytesPerBlock + 0xFFF) & ~0xFFFull;
+  uint64_t guestSize = faceStride * 5 + layout.levels[0].size;
   if (base + guestSize > GUEST_MEMORY_SIZE) {
     ReportUnsupportedTexture("cube size", fetch);
     return 0;
   }
+  // Where each level's faces are: start (from the mip address) and slice stride.
+  uint32_t log2Size = std::min(Log2Ceil(width), Log2Ceil(height));
+  uint32_t packedLevel = fetch.packed_mips ? (log2Size > 4 ? log2Size - 4 : 0) : ~0u;
+  if (packedLevel == 0) {
+    layout.levels.resize(1);
+  }
+  struct FacePlace {
+    uint64_t start, stride;
+  };
+  std::vector<FacePlace> places(layout.levels.size(), FacePlace{0, faceStride});
+  uint64_t mipsSize = 0, offset = 0;
+  for (uint32_t level = 1; level < layout.levels.size(); level++) {
+    uint32_t stored = std::min(level, packedLevel);
+    uint32_t rows = (blocks(std::max(std::bit_ceil(height) >> stored, 1u)) + 31) & ~31u;
+    uint64_t stride =
+        (uint64_t(layout.levels[level].pitchBlocks) * rows * info.bytesPerBlock + 0xFFF) & ~0xFFFull;
+    places[level] = {offset, stride};
+    mipsSize = std::max(mipsSize, offset + stride * 5 + layout.levels[level].size);
+    if (level < packedLevel) {
+      offset += stride * 6;
+    }
+  }
+  if (layout.levels.size() > 1 && uint64_t(layout.mipAddress) + mipsSize > GUEST_MEMORY_SIZE) {
+    layout.levels.resize(1);  // mips past the end of memory: the base alone
+    mipsSize = 0;
+  }
+  uint32_t levelCount = uint32_t(layout.levels.size());
   uint32_t keyData[6] = {fetch.dword_0 & ~0x3FFFFFu, fetch.dword_1, fetch.dword_2,
                          uint32_t(fetch.swizzle), fetch.dword_4 & 0x3FC, fetch.dword_5 & 0xFFFFFE00};
   uint64_t key = XXH3_64bits(keyData, sizeof(keyData)) ^ 0xC0BEC0BEC0BEull;
@@ -4399,7 +4431,9 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
   if (cached.checkedFrame != g_frameCount) {
     cached.checkedFrame = g_frameCount;
     const uint8_t* data = guest::Physical(base);
-    uint64_t hash = XXH3_64bits(data, guestSize);
+    const uint8_t* mipData = mipsSize ? guest::Physical(layout.mipAddress) : nullptr;
+    uint64_t hash = XXH3_64bits(data, guestSize) ^
+                    (mipsSize ? XXH3_64bits(mipData, mipsSize) * 0x9E3779B97F4A7C15ull : 0);
     if (hash != cached.contentHash || !cached.host) {
       cached.contentHash = hash;
       if (cached.host) {
@@ -4407,14 +4441,18 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
       }
       std::vector<uint8_t> bytes(data, data + guestSize);
       EndianSwap(bytes.data(), bytes.size(), fetch.endianness);
+      std::vector<uint8_t> mips(mipData, mipData + mipsSize);
+      EndianSwap(mips.data(), mips.size(), fetch.endianness);
       if (fetch.format == xenos::TextureFormat::k_5_6_5) {
         SwapRedBlue565(bytes);
+        SwapRedBlue565(mips);
       }
       auto host = std::make_unique<HostTexture>();
       host->width = width;
       host->height = height;
       host->format = info.format;
-      RenderTextureDesc desc = RenderTextureDesc::Texture2D(width, height, 1, info.format, RenderTextureFlag::CUBE);
+      RenderTextureDesc desc =
+          RenderTextureDesc::Texture2D(width, height, levelCount, info.format, RenderTextureFlag::CUBE);
       desc.arraySize = 6;
       host->texture = g_device->createTexture(desc);
       if (!host->texture) {
@@ -4422,22 +4460,29 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
         return 0;
       }
       Transition(*host, RenderTextureLayout::COPY_DEST);
-      uint64_t faceBytes = uint64_t((width + info.blockSize - 1) / info.blockSize) * blocksY * info.bytesPerBlock;
-      uint32_t rowTexels = (width + info.blockSize - 1) / info.blockSize * info.blockSize;
-      for (uint32_t f = 0; f < 6; f++) {
-        Upload upload = AllocateCopySource(faceBytes, 16);
-        std::memset(upload.data, 0, faceBytes);
-        CopyLevel(fetch, info, face, bytes.data() + f * faceStride, bytes.size() - f * faceStride, upload.data);
-        CommandList()->copyTextureRegion(
-            RenderTextureCopyLocation::Subresource(host->texture.get(), 0, f),
-            RenderTextureCopyLocation::PlacedFootprint(upload.buffer, info.format, width, height, 1, rowTexels,
-                                                       upload.offset));
+      for (uint32_t level = 0; level < levelCount; level++) {
+        const LevelLayout& lv = layout.levels[level];
+        const std::vector<uint8_t>& src = level == 0 ? bytes : mips;
+        uint64_t faceBytes = uint64_t(blocks(lv.width)) * blocks(lv.height) * info.bytesPerBlock;
+        uint32_t rowTexels = blocks(lv.width) * info.blockSize;
+        for (uint32_t f = 0; f < 6; f++) {
+          uint64_t at = places[level].start + f * places[level].stride;
+          Upload upload = AllocateCopySource(faceBytes, 16);
+          std::memset(upload.data, 0, faceBytes);
+          if (at < src.size()) {
+            CopyLevel(fetch, info, lv, src.data() + at, src.size() - at, upload.data);
+          }
+          CommandList()->copyTextureRegion(
+              RenderTextureCopyLocation::Subresource(host->texture.get(), level, f),
+              RenderTextureCopyLocation::PlacedFootprint(upload.buffer, info.format, lv.width, lv.height, 1,
+                                                         rowTexels, upload.offset));
+        }
       }
       Transition(*host, RenderTextureLayout::SHADER_READ);
       RenderTextureViewDesc viewDesc;
       viewDesc.format = info.format;
       viewDesc.dimension = RenderTextureViewDimension::TEXTURE_CUBE;
-      viewDesc.mipLevels = 1;
+      viewDesc.mipLevels = levelCount;
       viewDesc.componentMapping = RenderComponentMapping(
           ConvertSwizzle(fetch.swizzle & 7), ConvertSwizzle((fetch.swizzle >> 3) & 7),
           ConvertSwizzle((fetch.swizzle >> 6) & 7), ConvertSwizzle((fetch.swizzle >> 9) & 7));
@@ -4445,6 +4490,12 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
       host->descriptor = g_descriptors.Allocate();
       if (host->descriptor) {
         WriteTextureDescriptor(host->descriptor, host->texture.get(), host->view.get());
+      }
+      static bool logged = false;
+      if (!logged && levelCount > 1) {
+        logged = true;
+        REXLOG_INFO("video: cube texture {}x{} format {} with {} levels (packed from {})", width, height,
+                    uint32_t(fetch.format), levelCount, packedLevel);
       }
       cached.host = std::move(host);
     }

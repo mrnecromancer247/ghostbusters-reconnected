@@ -3,8 +3,9 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\nr\build_shader_cache.ps1 [-Out <file>] [-Work <dir>]
 #
-# 1. tools/nr/pod_shaders.py writes every distinct shader container of the XEX image and of the POD
-#    archives (.mtb, .pkg, .bst) to <Work>\containers (game data: outside the repository).
+# 1. tools\nr\podx (built by tools\nr\podx\build_podx.bat; libmspack's LZX) unpacks the POD archives to
+#    <Work>\pod, then tools/nr/pod_shaders.py writes every distinct shader container of the XEX image and
+#    of the archives (.mtb, .pkg, .bst) to <Work>\containers (game data: outside the repository).
 # 2. XenosRecomp (deps\XenosRecomp, built by tools\nr\build_xenosrecomp.bat) translates them to SPIR-V
 #    and writes the binary cache (deps_changes\xenosrecomp\0001).
 # Default output: the gbmp build's cache\gbmp_shaders.bin (gbmp.nr_shader_cache's default).
@@ -22,8 +23,17 @@ New-Item -ItemType Directory -Force $containers | Out-Null
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
 
 $game = "$root\work\game"
-$pods = @("MP_XB2PKGART.PODLZX", "MP_XB2SET.PODLZX", "MP_XB2PKG.PODLZX", "XB2PKGART.PODLZX") | ForEach-Object { "$game\$_" }
-Write-Host "Extracting shader containers (Python LZX: tens of minutes)..."
+$podx = "$root\tools\nr\podx\build\podx.exe"
+if (-not (Test-Path $podx)) { throw "podx not built: run tools\nr\podx\build_podx.bat" }
+New-Item -ItemType Directory -Force "$Work\pod" | Out-Null
+$pods = @()
+foreach ($name in @("MP_XB2PKGART", "MP_XB2SET", "MP_XB2PKG", "XB2PKGART")) {
+  Write-Host "Unpacking $name..."
+  & $podx unpack "$game\$name.PODLZX" "$Work\pod\$name.pod"
+  if ($LASTEXITCODE -ne 0) { throw "unpacking $name failed" }
+  $pods += "$Work\pod\$name.pod"
+}
+Write-Host "Extracting shader containers..."
 & python -I "$root\tools\nr\pod_shaders.py" "$Work\census.json" @pods --image "$root\data\mp_v2.img" --dump $containers
 if ($LASTEXITCODE -ne 0) { throw "extraction failed" }
 Write-Host "Translating (XenosRecomp + DXC, SPIR-V)..."

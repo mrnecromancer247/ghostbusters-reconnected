@@ -1064,3 +1064,29 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
    same in both (owner noticed it first). Which matches the console is open: compare with a recording
    of the real Xbox 360 on the same map.
 4. Measurements: render scale, frame-time distribution, the iGPU in numbers.
+
+### 7.6 Complete shader cache, cube mips (2026-11-27)
+
+- **`tools/nr/podx`** (C++, libmspack's LZX decoder): `podx unpack <in.PODLZX> <out.pod>` unpacks a
+  whole archive in about 10 s (the Python decoder took ~75 min for the four). A chunk (128 KB of the
+  file) is an XMemCompress stream: frames of a u16 compressed size (or 0xFF, u16 output size, u16
+  compressed size) and their bytes; the frames' bytes together are one LZX bitstream. 4 chunks of
+  ~14,000 decode only without the pad byte after an odd-length uncompressed block
+  (`tools/nr/podx/lzxd_xmem.c`, libmspack's `lzxd.c` with that switch; retried per chunk). All
+  chunks of the four shader archives decode. `tools/pzx.py` `PodRaw` reads an unpacked `.pod`;
+  `build_shader_cache.ps1` unpacks first.
+- **Census**: 11,982 containers (was 11,697), 10,652 distinct microcode (was 10,464), 0 unreadable
+  files; translated without failure (9 min 50 s), cache 73 MB. In the museum the old cache missed
+  20-23 thousand pixel-shader draws per 2 s (the floor and walls gone, the sky seen through);
+  with the new one, a session over several maps logged **no draw without a shader**.
+- **Cube maps with mips**: each level holds the six faces a slice stride apart (rows aligned to 32
+  blocks, slices to 4 KB), levels from the mip address, the packed tail as one more level with six
+  slices; uploaded per level and face, the view with all levels.
+- Seen side by side, still open: a barrel in the cemetery is lit on its side in the emulated
+  picture and on its end in the native one (not mips: the same with `GBMP_NR_NOMIPS=1`); with the
+  dark character, likely the lighting inputs (normal maps). The SDK's D3D12 texture cache does not
+  support signed DXN / DXT5A ("Signed compressed textures ... are not supported"): to check whether
+  the game samples its normal maps signed.
+- Pipelines on a map never played before are made in the background: thousands of draws a second
+  left out for the first few seconds (Iris Xe); they are kept in `cache/gbmp_pipelines.bin` for the
+  next start. A complete pipeline list over all maps would remove it.
