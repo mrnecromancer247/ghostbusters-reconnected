@@ -673,19 +673,28 @@ Each stage still ends with a report section, a commit and a stop.
 | 4. Enhancements (each optional, separate) | render scale, MSAA + `cutout_msaa`, anisotropy, LOD bias; frame pacing Auto / Input Latency Low on our presenter; busy-wait back-off (`frame_wait.cpp` pattern on our Flip and fence waits: possible earlier, it does not need the renderer); ultrawide (`aspect.*`); button prompts (`prompts.*`) | | separate tasks |
 | 5. High FPS (after the native renderer) | prototype of the **hybrid** interpolation (owner's decision): draw level as in NG2 `interp.*` (captured shader constants, matrices decomposed with rotations slerped, camera-change detection, HUD as is, carried textures saved/restored) + engine hooks for what the CPU builds (particles, proton beams, slime) from `fps-wip` | a prototype to judge in matches | separate task |
 
-**Shaders on the player's machine.** Our shaders live in `.mtb` files inside the POD archives, so
-unlike NG2 (shaders in the XEX, translated at our build) the translation runs **on the player's
-machine, from their own game files**, at install or first start: container extraction from XEX +
-POD/`.mtb` -> XenosRecomp fork -> DXC -> SPIR-V (and DXIL if a D3D12 path is ever added) -> a local
-shader cache (+ pipeline list) next to the user's data. Nothing translated is distributed or
-committed (no seed list derived from game shaders either, unless it holds only pipeline keys).
-Consequences: the release ships the XenosRecomp fork and DXC (`dxcompiler.dll`, ~20 MB) as tools;
-**the launcher (`gbmp_launcher.exe`)** gets a "Preparing shaders" step: it checks that the cache
-matches the game files (hash of the XEX and the `.mtb` set) and the tool versions, runs the
-translation with progress (parallel DXC; ~1,500 shaders, minutes) and a log of failures, and offers
-to rebuild it; the game refuses the native renderer (falls back to the Xenos plugin) without a valid
-cache, and logs any shader hash missing from it at runtime. Developer builds run the same tool from
-CMake against `NG2_GAME_DIR`-style paths. This belongs to stage 1 (tool) and stage 2 (launcher step).
+**Shaders on the player's machine (owner's decision, 2026-11-26: the player compiles the shaders
+before starting the game).** Our shaders live in the POD archives (`.mtb` materials, and, as the
+stage 0 run showed, also `.pkg` character/object packages and `.bst` map sets: see 5.8), so unlike
+NG2 (shaders in the XEX, translated at our build) the translation runs **on the player's machine,
+from their own game files, before the game starts**: container extraction from XEX + POD archives
+-> XenosRecomp fork -> DXC -> SPIR-V (and DXIL if a D3D12 path is ever added) -> a local shader
+cache (+ pipeline list) next to the user's data. Nothing translated is distributed or committed
+(no seed list derived from game shaders either, unless it holds only pipeline keys).
+Consequences:
+- the release ships the XenosRecomp fork and DXC (`dxcompiler.dll`, ~20 MB) as tools, and a
+  reliable POD/LZX reader in C++ (the SDK's XMemCompress/LZX decoder; our Python `tools/lzx.py`
+  fails on some blocks of `MP_XB2PKG` and `XB2PKG02`);
+- **the launcher (`gbmp_launcher.exe`)** gets a "Compile shaders" step that runs before Play:
+  it checks that the cache matches the game files (hash of the XEX and of the archives' shader
+  containers) and the tool versions; if not, Play is held while it translates with progress
+  (parallel DXC; a few thousand shaders, minutes), a log of failures and a cancel button; it can
+  also be started by hand ("Rebuild shader cache");
+- the game itself never translates: without a valid cache it refuses the native renderer and
+  falls back to the Xenos plugin, and it logs any shader hash missing from the cache at runtime
+  (the stage 0 trace tooling does that check today);
+- developer builds run the same tool from CMake against the local game files.
+This belongs to stage 1 (the tool) and stage 2 (the launcher step).
 
 **Volume.** From NG2: about 11-13k lines ported and adapted (`video.cpp` 9.6k most of it,
 `d3d_hooks` 0.6k, `native_gpu` 0.6k, `guest.h`, `win_display`, host shaders, CMake shader step,
@@ -760,7 +769,7 @@ Findings:
   and the 4 shaders in the build's cache like any other. Xenia's translator handles PS memexport and
   is the reference.
 
-### 5.4 Stage 0b: the "66 unparsed containers"
+### 5.4 Stage 0b: the "66 unparsed containers" (counts here: `.mtb` + XEX only; the full census is in 5.8)
 
 `tools/nr/mtb_extract.py` takes the 210 `.mtb` files out of `MP_XB2PKGART` / `XB2PKGART` (4.3 MB,
 to a folder outside the repository); `tools/nr/mtb_shaders.py` checks every container the way
@@ -812,6 +821,80 @@ passes, exports by zone. Built (`step4_gbmp.bat build`, no errors); **not run ye
 
 ### 5.7 State of the plan
 
-Stage 0 items left: the run above and its frame map (the 3.5 questions: pass order, draws per pass,
+(Superseded by 5.8: the run is done.) Stage 0 items left: the run above and its frame map (the 3.5 questions: pass order, draws per pass,
 declarations, RT formats, the export reader at run time). Everything else in stage 0 (license, map,
 layout, 0a, 0b, instrumentation and tools) is done. Next after the run: stage 1 (4.7).
+
+### 5.8 Stage 0 run (2026-11-26, owner's play: menu, solo match, Slime Blower, proton beam)
+
+Two runs of `gbmp.exe` with `gbmp.d3d_stats`, `d3d_trace_frames=30`, `d3d_dump_shaders`. The
+first run showed two instrumentation bugs, fixed before the second: textures in the 0xE0000000 heap
+were not read (resolve destinations looked like "format 0, 1x1"), and the engine's create-shader
+functions (`826F2698` / `826F27C0`) were never called in this run, so shaders are now identified
+when SetVertexShader / SetPixelShader first sees an object (the XG object keeps the container's
+header, VS at +872 / PS at +40, and the microcode address, VS +32 / PS +24; header + microcode =
+the container). Traces and dumps stay in `<exe dir>/d3dtrace*` (game data, not committed).
+
+**Frame map** (all frames 30 fps; `tools/nr/trace_summary.py`):
+
+| Pass (zone) | Menu | Match, quiet | Match, slime / beam |
+|---|---|---|---|
+| `opaqueAmbientOneNode` (opaque world, tiled) | | 1,560-1,960 | 1,947 |
+| `transparentOneNode` (60-110 inline) | | 128-210 | 133-320 |
+| `CDeformableModel_renderDisplayListData` | | 88-137 | 88-172 |
+| `opaqueAccumulateOneLight_realLight` | | 0-110 | 107 |
+| `renderOneScene_shadow` (shadow map) | | 80 | 80 |
+| `opaqueAccumulateOneLight_cheapShadow` | | 6-16 | 11-16 |
+| HUD (`CHUDPoly_drawSlow`), text (`CBitFont_flush`) | 14 + 8 (+19 other 2D) | 17-20 + 2 | 17 + 2 |
+| `CBeamEffect_render`, `Skybox_render` | | 2, 1 | 2, 1 |
+| clears / resolves per frame | 15 / 20 | 2 / 12 | 2 / 12 |
+| **draws per frame** | **41** (all inline) | **2,000-2,475** | **2,290-2,660** |
+
+- **Predicated tiling, every match frame:** one tiling pass in `renderOneScene_main`, 2 tiles
+  (640x720 each, EndTiling resolves each), 2x MSAA. The opaque, transparent, light and deformable
+  passes are all inside it. The menu does not tile.
+- **Render targets** (draws): `2_10_10_10_FLOAT_AS_16_16_16_16` 2x MSAA (the scene, ~2,500),
+  `32_FLOAT` 1x (shadow map, 107), the same 7e3 format 1x (14), `8_8_8_8` 1x (4),
+  `16_16_16_16_FLOAT` 1x (2). Depth: `D24FS8` (float depth) throughout. Menu: 7e3 and 8_8_8_8, 1x.
+- **Resolves** per match frame: `16_16_16_16_EXPAND` 1280x720 (3) and 320x180 (2),
+  `8_8_8_8` 160x90 (3) / 320x180 / 1280x720, `32_FLOAT` 256x256 (shadow map), `24_8_FLOAT`
+  1280x720 (a depth resolve); 7 of the 12 in `CPostProcessFx_render` (bloom / luminance chain).
+- **Primitives:** triangles (~2,400), quad lists (60-110, particles and beams: need the NG2-style
+  geometry shader), rect lists (14-20, HUD and post FX).
+- **Shaders in use:** 51-83 VS and 113-159 PS per traced frame, 118-167 pairs; 9-10 vertex
+  declarations.
+- **Memory export: none.** Over the whole session (menu, match, Slime Blower, beam) BeginExport was
+  never called, the `CSPHFluid` and `Export_*` zones never opened, and no draw used the 4 exporting
+  pixel shaders (the engine sets each of them once, early, and never draws with them). In
+  multiplayer the slime (Slime Blower, slimed surfaces) is drawn as ordinary transparent geometry
+  (the transparent pass grows to ~320 draws). PS memexport stays on the translator's list (the
+  shaders exist and must translate), but it is not on the critical path of the MP renderer.
+- **Not seen:** occlusion queries, Z pass, DrawVertices (non-indexed).
+
+**Shaders: the 0b result was incomplete.** The match used shaders that are not in the `.mtb`
+files: the containers are also embedded in the `.pkg` packages (characters, objects, modes) and
+the `.bst` map sets. `tools/nr/pod_shaders.py` scans the archives directly:
+
+| Archive (MP) | containers | unique microcode (cumulative) |
+|---|---|---|
+| `MP_XB2PKGART` (`.mtb`) | 2,552 | 1,256 |
+| `MP_XB2SET` (`.bst` map sets) | 7,267 | 1,448 |
+| `MP_XB2PKG` (`.pkg` packages) | 123,805 | 10,284 |
+| `XB2PKGART` (`.mtb`) + XEX | 124,837 | **10,464: 2,044 VS / 8,496 PS** |
+
+- **Every one of the 4,469 distinct shaders the game set during the run is in this census** (0
+  missing): the archives are the complete source; no shader is generated at run time.
+- 1 "failure" is a false match (random bytes looking like a header). 8 `.pkg` files of
+  `MP_XB2PKG` (mayan, egypt, altar, lost island modes) could not be read by our Python LZX decoder
+  (`tools/lzx.py`), so the true total is somewhat higher. The shader tool for players must read
+  the archives with a reliable decoder (the SDK's), see the "Shaders on the player's machine"
+  paragraph in 4.7.
+- Consequences: ~10.5k shaders (17x NG2's 625) to translate before the first start, minutes with
+  parallel DXC but noticeably longer than estimated; a bigger cache (likely tens of MB) and a much
+  bigger pipeline space, so async pipeline creation, the saved list and per-map prewarming matter
+  more than in NG2.
+
+**Stage 0 is complete.** Answers to 3.5: pass order and draws per pass (above); 9-10 vertex
+declarations; RT formats as listed; the export path is unused in MP; the CPU readback question
+is moot for exports (luminance: the 1x1/160x90 resolves are GPU textures; whether the CPU reads
+one is still to watch in stage 3). Next: stage 1 (4.7), with the larger shader count.

@@ -23,6 +23,7 @@
 #include "gbmp_settings.h"
 
 #include <rex/logging/log_category.h>
+#include <rex/memory/mapped_ptr.h>
 #include <rex/ppc/hook.h>
 
 #include <windows.h>
@@ -49,17 +50,23 @@ using rex::u8;
 u8* g_base = nullptr;
 
 bool Readable(u32 a) {
-  return a >= 0x10000 && a < 0xE0000000u;  // (the 0xE0000000 heap has a host offset: not read here)
+  return a >= 0x10000;
+}
+// Guest virtual address to host (the 0xE0000000 heap has its own host offset); an address below
+// 0x20000000 is taken as physical and read through its 0xA0000000 view.
+u8* Ptr(u32 a) {
+  if (a < 0x20000000u) a |= 0xA0000000u;
+  return rex::memory::GuestPtr<u8*>(g_base, a);
 }
 u32 Rd32(u32 a) {
   if (!Readable(a)) return 0;
   u32 v;
-  std::memcpy(&v, g_base + a, 4);
+  std::memcpy(&v, Ptr(a), 4);
   return _byteswap_ulong(v);
 }
 void Wr32(u32 a, u32 v) {
   v = _byteswap_ulong(v);
-  std::memcpy(g_base + a, &v, 4);
+  std::memcpy(Ptr(a), &v, 4);
 }
 
 // ---- device layout ---------------------------------------------------------------------------------------
@@ -117,8 +124,7 @@ void Line(const char* fmt, ...) {
   std::fputc('\n', g_trace);
 }
 
-u64 Fnv1a(const u8* p, size_t n) {
-  u64 h = 0xCBF29CE484222325ull;
+u64 Fnv1a(const u8* p, size_t n, u64 h = 0xCBF29CE484222325ull) {
   for (size_t i = 0; i < n; i++) h = (h ^ p[i]) * 0x100000001B3ull;
   return h;
 }
@@ -232,7 +238,7 @@ void OnShaderCreated(u32 record, bool pixel) {
   const u32 header = Rd32(container + 4), code = Rd32(container + 8);
   const u32 size = header + code;
   if (!object || !Readable(container) || size == 0 || size > (1u << 20)) return;
-  const u64 hash = Fnv1a(g_base + container, size);
+  const u64 hash = Fnv1a(Ptr(container), size);
   std::lock_guard lock(g_mutex);
   g_shaderHash[object] = hash;
   ++g_counts.shaders;
@@ -244,7 +250,37 @@ void OnShaderCreated(u32 record, bool pixel) {
     char name[48];
     std::snprintf(name, sizeof(name), "%016llX.%s", static_cast<unsigned long long>(hash), pixel ? "ps" : "vs");
     if (FILE* f = _wfopen((dir / name).c_str(), L"wb")) {
-      std::fwrite(g_base + container, 1, size, f);
+      std::fwrite(Ptr(container), 1, size, f);
+      std::fclose(f);
+    }
+  }
+}
+
+// A shader object as set on the device (SetVertexShader / SetPixelShader), identified on first sight:
+// the XG object keeps a copy of the container's header (VS at +872, PS at +40; its word 1 is the header
+// size, word 2 the microcode size) and the microcode's address (VS +32, PS +24), so header + microcode
+// is the container again. Its hash is the FNV-1a of those bytes, as for the engine's create hooks.
+void IdentifyShader(u32 object, bool pixel) {
+  if (!object || g_shaderHash.count(object)) return;
+  const u32 header = object + (pixel ? 40 : 872);
+  const u32 hsize = Rd32(header + 4), psize = Rd32(header + 8), code = Rd32(object + (pixel ? 24 : 32));
+  if (hsize < 36 || hsize > 0x10000 || psize == 0 || psize > 0x40000 || !code) {
+    g_shaderHash[object] = 1;  // (not a container layout we know: counted as one unknown)
+    return;
+  }
+  const u64 hash = Fnv1a(Ptr(code), psize, Fnv1a(Ptr(header), hsize));
+  g_shaderHash[object] = hash;
+  ++g_counts.shaders;
+  Line("S %s %08X %016llX %u set", pixel ? "ps" : "vs", object, static_cast<unsigned long long>(hash), hsize + psize);
+  if (gbmp::Settings().d3d_dump_shaders.Get() && g_dumped.insert(hash).second) {
+    std::error_code ec;
+    const auto dir = OutDir() / "shaders";
+    std::filesystem::create_directories(dir, ec);
+    char name[48];
+    std::snprintf(name, sizeof(name), "%016llX.%s", static_cast<unsigned long long>(hash), pixel ? "ps" : "vs");
+    if (FILE* f = _wfopen((dir / name).c_str(), L"wb")) {
+      std::fwrite(Ptr(header), 1, hsize, f);
+      std::fwrite(Ptr(code), 1, psize, f);
       std::fclose(f);
     }
   }
@@ -431,4 +467,22 @@ REX_HOOK_RAW(sub_826F27C0) {
   const u32 record = ctx.r3.u32;
   __imp__sub_826F27C0(ctx, base);
   OnShaderCreated(record, true);
+}
+
+// SetVertexShader(dev, shader).
+REX_HOOK_RAW(sub_828F8E98) {
+  g_base = base;
+  const u32 shader = ctx.r4.u32;
+  __imp__sub_828F8E98(ctx, base);
+  std::lock_guard lock(g_mutex);
+  IdentifyShader(shader, false);
+}
+
+// SetPixelShader(dev, shader).
+REX_HOOK_RAW(sub_828F8C90) {
+  g_base = base;
+  const u32 shader = ctx.r4.u32;
+  __imp__sub_828F8C90(ctx, base);
+  std::lock_guard lock(g_mutex);
+  IdentifyShader(shader, true);
 }
