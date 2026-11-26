@@ -1,0 +1,175 @@
+// gbmp - native renderer, stage 1: the comparison window and the glue to ng2recomp's renderer.
+//
+// With gbmp.nr_window the game keeps drawing through the SDK's Xenos emulation (its own window) and the
+// native renderer (nr/ng2/gpu/video.cpp, ported from ng2recomp, GPL-3.0-or-later, (c) gamboozino and
+// contributors) draws the same frames from the hooked D3D calls into a second window ("gbmp native"),
+// with a Vulkan device of its own through plume. The shader cache (gbmp.nr_shader_cache) is the file
+// built on the player's machine (tools/nr/build_shader_cache.ps1).
+
+#include "nr.h"
+
+#include "../gbmp_settings.h"
+#include "ng2/gpu/guest.h"
+#include "ng2/gpu/shader_cache.h"
+#include "ng2/gpu/video.h"
+
+#include <rex/logging/log_category.h>
+
+#define XXH_INLINE_ALL
+#include <xxhash.h>
+
+#include <windows.h>
+
+#include <atomic>
+#include <cstring>
+#include <filesystem>
+#include <thread>
+#include <vector>
+
+namespace gbmp::nr {
+namespace {
+
+std::filesystem::path ExeDir() {
+  wchar_t path[MAX_PATH];
+  GetModuleFileNameW(nullptr, path, MAX_PATH);
+  return std::filesystem::path(path).parent_path();
+}
+
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+  if (msg == WM_CLOSE) {
+    ShowWindow(hwnd, SW_MINIMIZE);  // (the game window owns the process: this one only hides)
+    return 0;
+  }
+  return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+std::atomic<int> g_state{0};  // 0 not started, 1 starting, 2 ready, 3 failed
+
+// The window lives on a thread of its own (its messages pumped there); the renderer presents to it.
+void WindowThread(std::atomic<HWND>* out) {
+  SetThreadDescription(GetCurrentThread(), L"gbmp native window");
+  WNDCLASSW wc{};
+  wc.lpfnWndProc = WindowProc;
+  wc.hInstance = GetModuleHandleW(nullptr);
+  wc.lpszClassName = L"gbmp_native";
+  wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
+  RegisterClassW(&wc);
+  RECT r{0, 0, 640, 360};  // (beside the game window run_gbmp.ps1 puts at 40,40)
+  AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
+  HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"gbmp native (stage 1)", WS_OVERLAPPEDWINDOW, 1330, 40,
+                              r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
+  ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+  out->store(hwnd);
+  MSG msg;
+  while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+    TranslateMessage(&msg);
+    DispatchMessageW(&msg);
+  }
+}
+
+// On the first hooked call (game thread): the shader cache, the window, the renderer's device.
+bool Ready() {
+  int state = g_state.load();
+  if (state == 2) return true;
+  if (state == 3) return false;
+  int expected = 0;
+  if (!g_state.compare_exchange_strong(expected, 1)) {
+    while (g_state.load() == 1) std::this_thread::yield();
+    return g_state.load() == 2;
+  }
+  std::filesystem::path cache = gbmp::Settings().nr_shader_cache.Get();
+  if (cache.empty()) cache = ExeDir() / "cache" / "gbmp_shaders.bin";
+  if (LoadShaderCacheFile(cache.string().c_str())) {
+    REXLOG_INFO("gbmp-nr: shader cache {}: {} shaders, SPIR-V {:.1f} MB", cache.string(), g_shaderCacheEntryCount,
+                g_spirvCacheDecompressedSize / 1048576.0);
+  } else {
+    REXLOG_WARN("gbmp-nr: no usable shader cache at {} (tools/nr/build_shader_cache.ps1): nothing will draw",
+                cache.string());
+  }
+  if (gbmp::Settings().nr_primary.Get()) {
+    // Primary: the game's own window (video.cpp finds the SDL window), and the resolves the CPU reads
+    // written back to guest memory (the emulation, on the null driver, no longer does it).
+    ng2::video::SetWritesGuestMemory(true);
+    REXLOG_INFO("gbmp-nr: native renderer is the game's renderer (gpu.driver should be null)");
+  } else {
+    static std::atomic<HWND> hwnd{nullptr};
+    std::thread(WindowThread, &hwnd).detach();
+    while (!hwnd.load()) std::this_thread::yield();
+    ng2::video::SetTargetWindow(hwnd.load());
+  }
+  ng2::video::SetPipelineListPath(ExeDir() / "cache" / "gbmp_pipelines.bin");
+  ng2::video::SetPreferredDevice(gbmp::Settings().nr_gpu.Get());
+  ng2::video::SetSyncPipelines(gbmp::Settings().nr_sync_pipelines.Get());
+  ng2::video::SetInterpolation(gbmp::Settings().nr_interpolation.Get());
+  const bool ok = ng2::video::CreateHostDevice();
+  if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");
+  g_state = ok ? 2 : 3;
+  return ok;
+}
+
+}  // namespace
+
+void SetGuestBase(uint8_t* base) {
+  ng2::guest::g_virtualBase = base;
+}
+
+bool Enabled() {
+  static const bool on = gbmp::Settings().nr_window.Get() || gbmp::Settings().nr_primary.Get();
+  return on;
+}
+
+uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t* code, uint32_t codeSize) {
+  thread_local std::vector<uint8_t> buffer;
+  buffer.resize(size_t(headerSize) + codeSize);
+  std::memcpy(buffer.data(), header, headerSize);
+  std::memcpy(buffer.data() + headerSize, code, codeSize);
+  return XXH3_64bits(buffer.data(), buffer.size());
+}
+
+void OnSwap(uint32_t device, uint32_t frontBuffer) {
+  if (Enabled() && Ready()) ng2::video::OnSwap(device, frontBuffer);
+}
+
+void OnDraw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count, bool indexed,
+            uint32_t startIndex) {
+  if (Enabled() && Ready()) ng2::video::OnDraw(device, primitive, startVertex, count, indexed, startIndex);
+}
+
+void OnBeginVertices(uint32_t device, uint32_t primitive, uint32_t vertexCount, uint32_t stride, uint32_t vertexData) {
+  if (Enabled() && Ready()) ng2::video::OnBeginVertices(device, primitive, vertexCount, stride, vertexData);
+}
+
+void OnBeginIndexedVertices(uint32_t device, uint32_t primitive, uint32_t baseVertex, uint32_t vertexCount,
+                            uint32_t indexCount, bool wideIndices, uint32_t stride, uint32_t indexData,
+                            uint32_t vertexData) {
+  if (Enabled() && Ready()) {
+    ng2::video::OnBeginIndexedVertices(device, primitive, baseVertex, vertexCount, indexCount, wideIndices, stride,
+                                       indexData, vertexData);
+  }
+}
+
+void OnClear(uint32_t device, uint32_t rectCount, const int32_t (*rects)[4], uint32_t flags, uint32_t color, float z,
+             uint32_t stencil) {
+  if (Enabled() && Ready()) ng2::video::OnClear(device, rectCount, rects, flags, color, z, stencil);
+}
+
+void OnResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t destTexture, uint32_t destPoint,
+               uint32_t clearColor, float clearZ, uint32_t clearStencil) {
+  if (Enabled() && Ready()) {
+    ng2::video::OnResolve(device, flags, sourceRect, destTexture, destPoint, clearColor, clearZ, clearStencil);
+  }
+}
+
+void OnTilingExtent(uint32_t width, uint32_t height) {
+  if (Enabled() && Ready()) ng2::video::SetTilingExtent(width, height);
+}
+
+void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
+  if (Enabled() && Ready()) ng2::video::OnInlineShaderConstants(first, count, address);
+}
+
+void OnShader(uint32_t object, uint32_t container, bool pixel, uint64_t hash) {
+  if (Enabled() && Ready()) ng2::video::OnCreateShader(object, container, pixel, hash);
+}
+
+}  // namespace gbmp::nr

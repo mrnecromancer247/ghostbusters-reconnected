@@ -1,0 +1,140 @@
+# D3D block entry points (XDK 2.0.7978): address, instructions, outside call sites, first callers, name
+828E0488 n=  80 ext=  3 828C2B10 828CB070 828CC2B8  
+828E0C48 n=  21 ext=  2 828CC2B8 828CCF70           
+828E0CA0 n=  44 ext=  1 828CE7A0                    
+828E0D50 n=  93 ext=  1 828CE7A0                    
+828E0EC8 n= 571 ext=  1 828CE7A0                    
+828E17B8 n= 139 ext=  1 828C89B8                    
+828E19E8 n=  92 ext=  1 828CE7A0                    
+828E1B58 n= 615 ext=  1 828CE7A0                    
+828E24F8 n= 141 ext=  1 828C89B8                    
+828E3360 n=  12 ext=  1 828CE7A0                    
+828E3390 n= 109 ext=  1 828DC060                    
+828E4108 n= 258 ext=  2 828CC2B8 828CCF70           
+828E5E58 n=  90 ext=  2 828CC2B8 828CCF70           
+828E6040 n=   9 ext=  1 828D24C8                    
+828E6068 n=   9 ext=  1 828D24F8                    
+828E6090 n=  15 ext=  1 828D2528                    
+828E6168 n=  53 ext=  3 828D1958 828D21D8 828D3BB0  
+828E6240 n=  49 ext=  3 828D16E0 828D1C70 828D3A68  
+828E6308 n=  47 ext=  3 828D1768 828D1E70 828D3B00  
+828E64F8 n= 252 ext=  1 828DC060                    
+828E7138 n=  29 ext=  1 828DC060                    
+828E74B8 n=  30 ext=  1 827B43F0                    
+828E9318 n=  82 ext=  1 827B3F70                    
+828E9ED0 n=  21 ext=  7 826E66E0 826EC0D8 826F1B38  Release (device)?
+828E9FA8 n=  16 ext=  3 82603D30 82605668 8260B970  AcquireThreadOwnership
+828E9FE8 n=   4 ext=  3 82603D58 82605650 8260BA20  ReleaseThreadOwnership
+828EA830 n=  53 ext=  2 826E6308 826F41B0           
+828EB5A0 n=  18 ext=  2 826E6300 826F41B0           
+828EEE58 n=   9 ext=  1 826F4388                    
+828EEF08 n=  32 ext=  1 826F4388                    
+828EEF98 n=  31 ext=  1 826EC320                    
+828EF0B8 n=  31 ext=  1 826EC320                    
+828EF598 n=  14 ext=  2 826EC518 826EE230           
+828EF5D8 n=   7 ext=  2 826EC518 826EE230           
+828EF608 n=   9 ext=  1 826EC518                    
+828EF640 n=  14 ext=  1 826EE230                    
+828EF680 n=   9 ext=  1 826EE230                    
+828EF918 n=  17 ext=  1 826F4388                    
+828F0250 n=  36 ext=  1 826EC320                    
+828F0870 n=  50 ext=  1 826F4388                    
+828F0A18 n=  50 ext=  1 826F4388                    
+828F1420 n=  72 ext=  9 826E6598 826E6B78 826EE730  SetStreamSource
+828F15C8 n=  36 ext=  5 826E6BC0 826EE990 826EEA48  SetIndices
+828F1698 n=  17 ext=  6 826E6808 826EC188 826ED518  GetRenderTarget
+828F16E0 n=  15 ext=  5 826E6878 826ED518 826ED780  GetDepthStencilSurface
+828F1970 n=  20 ext=  2 826E6C10 826F4388           SetClipPlane
+828F1F58 n=  32 ext=  2 826E69C8 826ED008           SetViewport
+828F23D8 n= 182 ext= 12 826E6850 826ED518 826ED678  SetDepthStencilSurface
+828F2CC0 n=   1 ext= 12 826E67E0 826ED518 826ED678  SetRenderTarget (b 828F2088)
+828F2CC8 n=  38 ext=  3 8298A0C8 8298A348 8298A780  
+828F2D60 n=  40 ext=  1 8298AFD0                    
+828F2E40 n=   5 ext=  3 826E6F88 826EEE58 826F35C0  
+828F2EB0 n=   5 ext=  2 826E6FD8 826F22B0           
+828F2EE0 n=   6 ext=  5 826E70E8 826EC260 826EE1D0  
+828F2F38 n=   6 ext=  2 829381F8 82938498           
+828F30D0 n=  38 ext=  6 82987BC8 82987DD0 8298A348  
+828F31E8 n=  33 ext=  1 82987DD0                    
+828F32C8 n=  72 ext=  5 8298A0C8 8298A780 8298AAE8  
+828F33E8 n= 220 ext=  1 8298AFD0                    
+828F38A8 n=  86 ext=  1 8298AAE8                    
+828F4010 n= 313 ext=  2 82989F98 8298AFD0           
+828F4710 n= 189 ext=  1 82987BC8                    
+828F4A08 n= 156 ext=  1 82987B40                    
+828F4C78 n=   4 ext=  1 82988CD0                    
+828F5070 n=   1 ext=  1 8298A348                    
+828F5078 n=  46 ext=  3 826E6F18 826EE0D8 829384F8  
+828F5130 n=   7 ext=  3 826E6F60 826EEE58 826F35C0  
+828F5168 n=   1 ext=  1 8298A348                    
+828F5250 n=   1 ext=  2 8298A078 8298A348           
+828F5338 n=   1 ext=  1 8298A348                    
+828F53F0 n=   1 ext=  2 826E6FB0 826F22B0           
+828F53F8 n=   1 ext=  2 8298A0A0 8298A348           
+828F54F0 n=  72 ext=  1 829384F8                    
+828F5610 n=  78 ext=  4 826E6730 826E6788 826F35C0  
+828F5748 n=  38 ext=  3 82938220 829384F8 8298A348  
+828F57E0 n=   9 ext=  5 826E70C0 826EC188 826EE0D8  
+828F5828 n=  17 ext=  3 829381A8 82938A28 8298A348  
+828F5870 n=   7 ext=  2 829381D0 82938A28           
+828F5890 n=  95 ext= 11 826E65C0 826E6A28 826EC7B0  
+828F8BC8 n=  20 ext=  2 826F2698 826F27C0           XG: split a shader container (header / microcode)
+828F8C58 n=  14 ext=  1 826F27C0                    XG: pixel shader object init
+828F8C90 n= 111 ext=  3 826E6BE8 826EF1F8 826F4388  SetPixelShader
+828F8E98 n= 115 ext=  3 826E6B50 826EF130 826F4388  SetVertexShader
+828F90B8 n=   5 ext=  3 826E6B28 826F4388 826F61A0  SetVertexDeclaration
+828F9200 n=  32 ext=  3 826E66E8 826EBCA8 826F3CE0  
+828F95E8 n=  58 ext=  4 826E6D80 826EE5C0 826EF2C0  SetShaderGPRAllocation
+828F96D0 n=   9 ext=  2 826E6DA8 826F17E0           
+828FBA88 n=  13 ext=  1 826F27C0                    XG: set pixel shader header
+828FBBF8 n=  16 ext=  1 826F2698                    XG: set vertex shader header
+828FBC38 n=  62 ext=  1 826F2698                    XG: register vertex shader microcode
+82901280 n=  47 ext=  2 826E68D0 826EC708           Clear
+82901C48 n=   2 ext=  2 826E68F8 826F17E0           
+82901C50 n= 387 ext=  2 826E6920 826F17E0           Swap
+82902390 n=   2 ext=  2 826E6C80 826F3CE0           
+82902820 n= 219 ext=  3 826E6948 826ED780 826EEC78  BeginTiling
+82902EB0 n= 302 ext=  3 826E6970 826ED930 826F5AE0  EndTiling
+82903660 n=  35 ext=  3 82988D38 8298A348 8298A780  
+82903C98 n=  29 ext=  2 829384F8 82938A28           D3DResource_AddRef
+82903D10 n=  26 ext=  1 829384F8                    
+82903EF0 n=   4 ext=  2 826E7038 826EE608           
+82903FC0 n=   3 ext=  2 826E7098 826EE868           
+829045B0 n=  65 ext=  2 826E6978 826F24E0           BeginExport
+829046B8 n= 152 ext=  2 826E69A0 826F2620           EndExport
+82905178 n=  32 ext= 14 826E6F10 826EB158 826EB1A8  D3DResource_Release
+829051F8 n=  20 ext=  2 826E7000 826EE608           
+82905328 n=  18 ext=  2 826E7060 826EE868           
+829058F0 n= 293 ext=  3 826E6CA8 826ED2B8 826F56E0  BeginVertices
+82905D88 n=   3 ext=  3 826E6CF0 826ED2B8 826EEB98  EndVertices?
+82905D98 n=  18 ext=  4 826E6AE0 826F4DE0 826F4E70  
+82905DE0 n= 326 ext=  2 826E6D18 826ED1F8           BeginIndexedVertices
+829062F8 n=   3 ext=  2 826E6D40 826ED1F8           EndIndexedVertices?
+82906798 n= 275 ext=  5 826E6A98 826ED178 826F4B98  DrawIndexedVertices
+82907910 n=  41 ext=  2 8298E638 8298EB28           
+82908058 n= 961 ext= 11 826E6C38 826ED678 826ED930  Resolve
+8290AC18 n=  23 ext=  2 826E6C78 826EC070           
+8290AC78 n=  13 ext=  2 826E6D68 826F17E0           
+8290ACB0 n=  36 ext=  2 826E6D70 826F17E0           BlockOnFence?
+8290B508 n= 113 ext=  2 826E6D78 826EF2C0           PersistDisplay (VdPersistDisplay)
+8290BB28 n=   7 ext=  2 826E6EB0 826EB5B8           
+8290BB48 n=  34 ext=  2 826E6EB8 826F23A8           
+829244C0 n=  18 ext=  3 82930CA8 82931148 829321C8  
+829245C0 n=  45 ext=  1 829321C8                    
+82924678 n=  11 ext=  1 82931DD0                    
+8292B958 n=  51 ext=  1 827460E8                    
+8292C218 n=  18 ext=  1 829321C8                    
+8292C260 n= 135 ext=  3 82931148 82931608 829317C8  
+8292C480 n=  38 ext=  1 829321C8                    
+8292C820 n=  34 ext=  1 82931D58                    
+8292CEA8 n=  26 ext=  1 829321C8                    
+8292CF10 n=  46 ext=  1 829321C8                    
+8292CFC8 n=  36 ext=  1 82931DD0                    
+8292D210 n= 258 ext=  1 82931DD0                    
+8292D618 n= 718 ext=  1 82931DD0                    
+8292E150 n= 749 ext=  2 82931D58 82931DD0           
+8292ED08 n= 345 ext=  1 829321C8                    
+8292F270 n= 191 ext=  1 82931DD0                    
+8292F5B8 n= 136 ext=  1 829321C8                    
+8292F858 n= 445 ext=  1 82931DD0                    
+8292FF50 n= 190 ext=  1 82931DD0                    

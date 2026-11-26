@@ -1,0 +1,178 @@
+// gbmp_launcher - launcher settings (see settings.h).
+
+#include "settings.h"
+
+#include <windows.h>
+#include <bcrypt.h>
+
+#include <format>
+#include <fstream>
+#include <sstream>
+
+#define TOML_EXCEPTIONS 0
+#include <toml.hpp>
+
+namespace launcher {
+
+Paths MakePaths(const fs::path& data_override) {
+  Paths p;
+  wchar_t exe[MAX_PATH] = {};
+  GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  p.exe_dir = fs::path(exe).parent_path();
+  p.data_dir = data_override.empty() ? p.exe_dir / "user_data"
+                                     : (data_override.is_absolute() ? data_override : p.exe_dir / data_override);
+  p.settings = p.data_dir / "settings.toml";
+  p.logs = p.data_dir / "logs";
+  p.backups = p.data_dir / "backups";
+  std::error_code ec;
+  fs::create_directories(p.data_dir, ec);
+  return p;
+}
+
+fs::path Resolve(const Paths& paths, const std::string& path) {
+  fs::path p = fs::path(reinterpret_cast<const char8_t*>(path.c_str()));
+  return p.is_absolute() ? p : paths.exe_dir / p;
+}
+
+namespace {
+
+template <typename T>
+void Get(const toml::table& t, std::string_view section, std::string_view key, T& out) {
+  if (auto v = t[section][key].value<T>()) out = *v;
+}
+
+}  // namespace
+
+bool Load(const Paths& paths, Settings& s, std::string& error) {
+  if (!fs::exists(paths.settings)) return false;
+  auto result = toml::parse_file(paths.settings.u8string());
+  if (!result) {
+    error = std::format("{} (line {})", result.error().description(), result.error().source().begin.line);
+    return false;
+  }
+  const toml::table& t = result.table();
+  int64_t i = 0;
+  auto get_int = [&](std::string_view sec, std::string_view key, int& out) {
+    i = out;
+    Get(t, sec, key, i);
+    out = static_cast<int>(i);
+  };
+  get_int("graphics", "render_scale", s.render_scale);
+  Get(t, "graphics", "api", s.api);
+  Get(t, "graphics", "adapter_name", s.adapter_name);
+  std::string luid;
+  Get(t, "graphics", "adapter_luid", luid);
+  s.adapter_luid = luid.empty() ? 0 : std::strtoull(luid.c_str(), nullptr, 0);
+  Get(t, "graphics", "fxaa", s.fxaa);
+  Get(t, "graphics", "vsync", s.vsync);
+  Get(t, "graphics", "cas", s.cas);
+  Get(t, "graphics", "cas_sharpness", s.cas_sharpness);
+
+  Get(t, "display", "fullscreen", s.fullscreen);
+  get_int("display", "window_width", s.window_width);
+  get_int("display", "window_height", s.window_height);
+  Get(t, "display", "monitor", s.monitor_name);
+  Get(t, "display", "letterbox", s.letterbox);
+
+  get_int("network", "port", s.port);
+  get_int("network", "dir_port", s.dir_port);
+  get_int("network", "instance", s.instance);
+  if (auto arr = t["network"]["hosts"].as_array()) {
+    s.hosts.clear();
+    for (auto& e : *arr)
+      if (auto v = e.value<std::string>()) s.hosts.push_back(*v);
+  }
+
+  Get(t, "profile", "gamertag", s.gamertag);
+  Get(t, "profile", "xuid", s.xuid);
+
+  Get(t, "game", "game_root", s.game_root);
+  Get(t, "game", "user_root", s.user_root);
+  Get(t, "game", "after_play", s.after_play);
+
+  Get(t, "input", "focus_input", s.focus_input);
+  Get(t, "input", "controller", s.controller);
+  Get(t, "input", "left_deadzone", s.left_deadzone);
+  Get(t, "input", "right_deadzone", s.right_deadzone);
+
+  Get(t, "launcher", "language", s.language);
+
+  s.render_scale = std::clamp(s.render_scale, 1, 3);
+  if (s.api != "d3d12" && s.api != "vulkan") s.api = "d3d12";
+  s.instance = std::clamp(s.instance, 0, 7);
+  s.left_deadzone = std::clamp(s.left_deadzone, 0.0, 1.0);
+  s.cas_sharpness = std::clamp(s.cas_sharpness, 0.0, 1.0);
+  s.right_deadzone = std::clamp(s.right_deadzone, 0.0, 1.0);
+  return true;
+}
+
+bool Save(const Paths& paths, const Settings& s, std::string& error) {
+  toml::array hosts;
+  for (const auto& h : s.hosts) hosts.push_back(h);
+  toml::table t{
+      {"graphics", toml::table{{"render_scale", s.render_scale},
+                               {"api", s.api},
+                               {"adapter_name", s.adapter_name},
+                               {"adapter_luid", std::format("0x{:016X}", s.adapter_luid)},
+                               {"fxaa", s.fxaa},
+                               {"vsync", s.vsync},
+                               {"cas", s.cas},
+                               {"cas_sharpness", s.cas_sharpness}}},
+      {"display", toml::table{{"fullscreen", s.fullscreen},
+                              {"window_width", s.window_width},
+                              {"window_height", s.window_height},
+                              {"monitor", s.monitor_name},
+                              {"letterbox", s.letterbox}}},
+      {"network", toml::table{{"port", s.port}, {"dir_port", s.dir_port}, {"instance", s.instance}, {"hosts", hosts}}},
+      {"profile", toml::table{{"gamertag", s.gamertag}, {"xuid", s.xuid}}},
+      {"game", toml::table{{"game_root", s.game_root}, {"user_root", s.user_root}, {"after_play", s.after_play}}},
+      {"input", toml::table{{"focus_input", s.focus_input},
+                            {"controller", s.controller},
+                            {"left_deadzone", s.left_deadzone},
+                            {"right_deadzone", s.right_deadzone}}},
+      {"launcher", toml::table{{"language", s.language}}},
+  };
+  std::error_code ec;
+  fs::create_directories(paths.data_dir, ec);
+  const fs::path tmp = paths.settings.string() + ".tmp";
+  {
+    std::ofstream f(tmp, std::ios::trunc);
+    if (!f) {
+      error = "cannot write " + tmp.string();
+      return false;
+    }
+    f << "# gbmp launcher settings (written by gbmp_launcher.exe)\n\n" << t << "\n";
+  }
+  fs::rename(tmp, paths.settings, ec);
+  if (ec) {
+    error = ec.message();
+    return false;
+  }
+  return true;
+}
+
+std::string FormatXuid(uint64_t xuid) {
+  return std::format("0x{:016X}", xuid);
+}
+
+bool ParseXuid(const std::string& text, uint64_t& xuid) {
+  char* end = nullptr;
+  xuid = std::strtoull(text.c_str(), &end, 0);
+  return end && *end == 0 && ((xuid >> 48) & 0xFFFF) == 0x9 && (xuid & 0xFFFFFFFFFFFFull) != 0;
+}
+
+std::string NewXuid() {
+  uint64_t r = 0;
+  while ((r & 0xFFFFFFFFFFFFull) == 0)
+    BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(&r), sizeof(r), BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+  return FormatXuid((0x0009ull << 48) | (r & 0xFFFFFFFFFFFFull));
+}
+
+bool ValidGamertag(const std::string& tag) {
+  if (tag.empty() || tag.size() > 15) return false;
+  for (unsigned char c : tag)
+    if (c < 32 || c > 126) return false;
+  return true;
+}
+
+}  // namespace launcher

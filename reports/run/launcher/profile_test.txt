@@ -1,0 +1,21 @@
+PASS parse XUID 0x0009000047420001
+PASS load profile 
+money 100174 rank 0 (Intern Ghostbuster) trapped 20 stats 32 achievements 2/10 most wanted 1
+PASS 10 multiplayer achievements listed
+PASS rank thresholds
+PASS backup before Most Wanted reset 
+PASS backup has the statistics file
+PASS reset Most Wanted 
+PASS Most Wanted count 0 after reset
+PASS money and other statistics kept
+PASS reset money and rank 
+PASS money and rank 0
+PASS ghosts trapped kept
+PASS move statistics to another XUID 
+PASS statistics file renamed
+PASS moved statistics readable under the new XUID
+PASS backup before full reset 
+PASS reset everything 
+PASS no statistics and no achievements after full reset
+PASS full-reset backup has the achievements
+ALL PASSED

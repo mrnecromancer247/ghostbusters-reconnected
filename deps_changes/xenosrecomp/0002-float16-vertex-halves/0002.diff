@@ -1,0 +1,51 @@
+diff --git a/XenosRecomp/shader_common.h b/XenosRecomp/shader_common.h
+index d4c7fef..83961ab 100644
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -363,6 +363,16 @@ uint vfetchLoad(uint byteAddress, uint endian)
+ #endif
+ }
+ 
++// gbmp: a dword of a 16-bit component format. Under 8in32 the swapped dword holds the first halfword
++// in memory in its high half; Xenos takes component x from there for these formats (Ghostbusters MP:
++// FLOAT16_2 texture coordinates had u and v exchanged, SHORT4 bone indices paired with the wrong
++// weights: transposed textures, spiky skinned meshes).
++uint vfetchLoad16(uint byteAddress, uint endian)
++{
++    uint d = vfetchLoad(byteAddress, endian);
++    return endian == 2 ? (d >> 16) | (d << 16) : d;
++}
++
+ float4 vfetchNormalize(uint4 c, uint4 widths, bool isSigned, bool isInteger)
+ {
+     float4 v;
+@@ -402,7 +412,10 @@ float4 vfetchRaw(float indexValue, uint fetchConstant, uint stride, int offset,
+     if (position < 0 || uint(position) >= size)
+         return 0.0;
+ 
+-    uint d0 = vfetchLoad(address, endian);
++    // gbmp: the 16-bit component formats read their dwords through vfetchLoad16 (halves exchanged
++    // under 8in32): component x is the first halfword in memory, as the game's data has it.
++    bool sixteen = format == 25 || format == 26 || format == 31 || format == 32;
++    uint d0 = sixteen ? vfetchLoad16(address, endian) : vfetchLoad(address, endian);
+     // Components a format lacks read as 0 (the fetch swizzle supplies constants).
+     float4 v = 0.0;
+     switch (format)
+@@ -427,7 +440,7 @@ float4 vfetchRaw(float indexValue, uint fetchConstant, uint stride, int offset,
+         break;
+     case 26: // k_16_16_16_16
+     {
+-        uint d1 = vfetchLoad(address + 4, endian);
++        uint d1 = vfetchLoad16(address + 4, endian);
+         v = vfetchNormalize(uint4(d0 & 0xFFFF, d0 >> 16, d1 & 0xFFFF, d1 >> 16), 16, isSigned, isInteger);
+         break;
+     }
+@@ -436,7 +449,7 @@ float4 vfetchRaw(float indexValue, uint fetchConstant, uint stride, int offset,
+         break;
+     case 32: // k_16_16_16_16_FLOAT
+     {
+-        uint d1 = vfetchLoad(address + 4, endian);
++        uint d1 = vfetchLoad16(address + 4, endian);
+         v = f16tof32(uint4(d0, d0 >> 16, d1, d1 >> 16));
+         break;
+     }

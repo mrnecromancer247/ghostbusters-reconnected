@@ -11,6 +11,7 @@
 #include "gbmp_transport.h"
 #include "gbmp_stats.h"
 
+#include <rex/frame_pacing.h>
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>
 
@@ -501,3 +502,16 @@ REX_HOOK_RAW(__imp__XMsgSystemProcessCall) {
 
 // Gamepad input only for the focused window (two instances on one PC).
 #include "gbmp_focus_input.inc"
+
+// Achievement diagnostics: the title's end-of-job / end-of-campaign check (sub_823C0A30, awards
+// 131 / 132 / 134 / 137 / 139 / 140; reports/achievements_test.md). 132 needs mode 2 (campaign end)
+// and the fail flag at +316 still 0; the flag is set unless the campaign result (+28508) is 1, or 2
+// with setting (+28492) 4, or setting 1.
+REX_HOOK_RAW(sub_823C0A30) {
+  const u32 game = ctx.r3.u32;
+  REXLOG_INFO("gbmp-ach: end check r4={:08X} mode(+28504)={} result(+28508)={} setting(+28492)={} "
+              "fail(+316)={}",
+              ctx.r4.u32, Rd32(base, game + 28504), Rd32(base, game + 28508),
+              Rd32(base, game + 28492), base[game + 316]);
+  __imp__sub_823C0A30(ctx, base);
+}

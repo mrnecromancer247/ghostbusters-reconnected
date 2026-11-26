@@ -1,0 +1,10 @@
+# Changes to third-party dependencies other than the SDK
+
+Each patch has its own folder with `NNNN.diff`, applied from the dependency's root
+(`git -C deps\<name> apply ..\..\deps_changes\<name>\NNNN-...\NNNN.diff`). Pins are in README.md, step 2a.
+
+| Dependency | Patch | Summary |
+|---|---|---|
+| XenosRecomp (gamboozino `ng2` @ a940b38) | 0001-binary-cache | an output path ending in `.bin` writes a binary shader cache ("GBSC" v1: entries + zstd SPIR-V) instead of C++, so the cache is built on the player's machine and loaded at run time (`work/gbmp/src/nr/nr_window.cpp`) |
+| XenosRecomp | 0002-float16-vertex-halves | `16_16_FLOAT` / `16_16_16_16_FLOAT` vertex elements: x from the high half of the endian-swapped word (our FLOAT16_2 texture coordinates came out with u and v exchanged: every texture drawn transposed). Rebuild the shader cache after applying |
+| XenosRecomp | 0003-relative-constant-mask | a relatively addressed constant array marks only its own registers (its constant table entry) in the shader's float constant mask, not the whole file: median 5 registers a shader instead of 256 for most; frame interpolation's matching 29 -> 5 ms a frame, smaller constant uploads. Rebuild the shader cache after applying |

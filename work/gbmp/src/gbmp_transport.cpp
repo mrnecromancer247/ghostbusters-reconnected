@@ -1,6 +1,5 @@
 // gbmp - transport layer for direct play without Xbox LIVE servers (see gbmp_transport.h).
 
-#include "gbmp_frame.h"
 #include "gbmp_transport.h"
 
 #include "gbmp_settings.h"
@@ -10,12 +9,15 @@
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <iphlpapi.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
 #include <format>
+#include <map>
 #include <mutex>
 #include <random>
 #include <thread>
@@ -26,17 +28,24 @@ namespace {
 
 // ---------- configuration ----------
 
+struct Endpoint {
+  u32 ip = 0;  // host order
+  u16 port = 0;
+};
+
 struct Config {
   bool active = false;
   bool host = false;
   bool join = false;
+  bool automatic = false;  // net_mode auto: host or client as the title decides
   u32 instance = 0;
   u32 bind_ip = 0;       // host order
   u32 public_ip = 0;     // host order
   u16 vdp_port = 1000;   // real port of the title's VDP socket
   u16 dir_port = 3100;   // real port of this instance's directory
-  u32 join_ip = 0;       // host order
+  u32 join_ip = 0;       // host order (first gbmp.join address)
   u16 join_dir_port = 0;
+  std::vector<Endpoint> join_list;  // all gbmp.join addresses
 };
 
 u32 ParseIp(const std::string& s) {
@@ -68,27 +77,104 @@ u32 FirstNonLoopbackIp() {
   return ip;
 }
 
+// Local IPv4 the OS would send from to reach `remote` (the adapter on that route).
+u32 RouteLocalIp(u32 remote) {
+  if ((remote >> 24) == 127) return remote;
+  SOCKET s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (s == INVALID_SOCKET) return 0;
+  sockaddr_in to{};
+  to.sin_family = AF_INET;
+  to.sin_addr.s_addr = htonl(remote);
+  to.sin_port = htons(9);
+  u32 ip = 0;
+  if (connect(s, reinterpret_cast<sockaddr*>(&to), sizeof(to)) == 0) {
+    sockaddr_in local{};
+    int len = sizeof(local);
+    if (getsockname(s, reinterpret_cast<sockaddr*>(&local), &len) == 0) ip = ntohl(local.sin_addr.s_addr);
+  }
+  closesocket(s);
+  return ip;
+}
+
+struct LocalAdapter {
+  std::string name;  // Windows connection name (Ethernet, Wi-Fi, Radmin VPN, ...)
+  u32 ip = 0;
+  u32 broadcast = 0;  // directed broadcast; 0 for /31 and /32
+};
+
+// Active IPv4 adapters (up, not loopback).
+std::vector<LocalAdapter> LocalAdapters() {
+  std::vector<LocalAdapter> out;
+  ULONG size = 32 * 1024;
+  std::vector<u8> buf;
+  ULONG r = ERROR_BUFFER_OVERFLOW;
+  for (int tries = 0; tries < 3 && r == ERROR_BUFFER_OVERFLOW; ++tries) {
+    buf.resize(size);
+    r = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+                             nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buf.data()), &size);
+  }
+  if (r != NO_ERROR) return out;
+  for (auto* a = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buf.data()); a; a = a->Next) {
+    if (a->OperStatus != IfOperStatusUp || a->IfType == IF_TYPE_SOFTWARE_LOOPBACK) continue;
+    std::string name;
+    for (const wchar_t* w = a->FriendlyName; w && *w; ++w) name += *w < 128 ? static_cast<char>(*w) : '?';
+    for (auto* u = a->FirstUnicastAddress; u; u = u->Next) {
+      if (u->Address.lpSockaddr->sa_family != AF_INET) continue;
+      LocalAdapter l;
+      l.name = name;
+      l.ip = ntohl(reinterpret_cast<sockaddr_in*>(u->Address.lpSockaddr)->sin_addr.s_addr);
+      const u32 prefix = u->OnLinkPrefixLength;
+      if (prefix > 0 && prefix < 31) l.broadcast = l.ip | (0xFFFFFFFFu >> prefix);
+      if ((l.ip >> 24) != 127 && (l.ip >> 16) != 0xA9FE) out.push_back(l);  // no loopback / link-local
+    }
+  }
+  return out;
+}
+
 const Config& Cfg() {
   static const Config cfg = [] {
     Config c;
     auto& s = gbmp::Settings();
     const std::string mode = s.net_mode.Get();
-    c.active = mode == "host" || mode == "join";
+    c.active = mode == "host" || mode == "join" || mode == "auto";
     c.host = mode == "host";
     c.join = mode == "join";
+    c.automatic = mode == "auto";
     c.instance = static_cast<u32>(s.instance.Get());
     c.bind_ip = ParseIp(s.bind_ip.Get());
     c.vdp_port = static_cast<u16>(s.port.Get() + 10 * c.instance);
     c.dir_port = static_cast<u16>(s.dir_port.Get() + 10 * c.instance);
     WSADATA wsa;
     WSAStartup(MAKEWORD(2, 2), &wsa);
+    // gbmp.join: "IP[:dir_port]" entries separated by ',', ';' or spaces
+    std::string list = s.join.Get();
+    for (char& ch : list)
+      if (ch == ';' || ch == ' ') ch = ',';
+    size_t pos = 0;
+    while (pos <= list.size()) {
+      const size_t end = std::min(list.find(',', pos), list.size());
+      const std::string item = list.substr(pos, end - pos);
+      pos = end + 1;
+      if (item.empty()) continue;
+      const auto colon = item.find(':');
+      Endpoint e;
+      e.ip = ParseIp(item.substr(0, colon));
+      e.port = static_cast<u16>(s.dir_port.Get());
+      if (colon != std::string::npos) {
+        const int port = std::atoi(item.c_str() + colon + 1);
+        if (port > 0 && port < 65536) e.port = static_cast<u16>(port);
+      }
+      if (e.ip) c.join_list.push_back(e);
+    }
+    if (!c.join_list.empty()) {
+      c.join_ip = c.join_list[0].ip;
+      c.join_dir_port = c.join_list[0].port;
+    }
     c.public_ip = ParseIp(s.public_ip.Get());
-    if (!c.public_ip) c.public_ip = c.bind_ip ? c.bind_ip : FirstNonLoopbackIp();
-    const std::string join = s.join.Get();
-    const auto colon = join.find(':');
-    c.join_ip = ParseIp(join.substr(0, colon));
-    c.join_dir_port = colon == std::string::npos ? static_cast<u16>(s.dir_port.Get())
-                                                 : static_cast<u16>(std::stoi(join.substr(colon + 1)));
+    if (!c.public_ip && c.bind_ip) c.public_ip = c.bind_ip;
+    // A client that knows its host takes the address its packets to the host leave from.
+    if (!c.public_ip && c.join_ip) c.public_ip = RouteLocalIp(c.join_ip);
+    if (!c.public_ip) c.public_ip = FirstNonLoopbackIp();
     return c;
   }();
   return cfg;
@@ -153,11 +239,35 @@ Peer PeerFromXnAddr(const XnAddr& x, u32 source_ip) {
   return p;
 }
 
-// Finds or adds a peer by its real endpoint; caller holds g_peers_mutex.
-Peer& UpsertPeerLocked(const Peer& p) {
+bool HasGbmpIdentity(const XnAddr& x) { return std::memcmp(&x[16], kMagic, 4) == 0; }
+
+// Same gbmp instance: abOnline (magic, instance, ports, XUID) is equal. The IPv4 inside an XNADDR
+// differs with the adapter a peer is reached through (LAN, Radmin, Hamachi, ...), so it is not
+// part of the identity.
+bool SameIdentity(const XnAddr& a, const XnAddr& b) {
+  return HasGbmpIdentity(a) && HasGbmpIdentity(b) && std::memcmp(&a[16], &b[16], 20) == 0;
+}
+
+// Finds or adds a peer; caller holds g_peers_mutex. `observed`: p.real_ip is the source address
+// of a packet from that peer (reachable for sure), so it replaces a different stored address.
+// Otherwise (an address read from an XNADDR) an existing entry of the same identity keeps its
+// address.
+Peer& UpsertPeerLocked(const Peer& p, bool observed = false) {
+  for (Peer& e : g_peers) {
+    if (SameIdentity(e.xnaddr, p.xnaddr)) {
+      if (observed && (e.real_ip != p.real_ip || e.real_vdp != p.real_vdp)) {
+        REXLOG_INFO("gbmp-net: peer {} now at {}:{} (was {}:{})", IpStr(e.synthetic), IpStr(p.real_ip), p.real_vdp,
+                    IpStr(e.real_ip), e.real_vdp);
+        e.real_ip = p.real_ip;
+        e.real_vdp = p.real_vdp;
+      }
+      if (p.dir_port) e.dir_port = p.dir_port;
+      return e;
+    }
+  }
   for (Peer& e : g_peers) {
     if (e.real_ip == p.real_ip && e.real_vdp == p.real_vdp) {
-      if (Get32(&p.xnaddr[0]) || Get32(&p.xnaddr[4])) e.xnaddr = p.xnaddr;
+      if (Get32(&p.xnaddr[0]) || Get32(&p.xnaddr[4]) || HasGbmpIdentity(p.xnaddr)) e.xnaddr = p.xnaddr;
       if (p.dir_port) e.dir_port = p.dir_port;
       return e;
     }
@@ -269,7 +379,6 @@ std::int64_t NowMs() {
 void TrafficHook(u32 type, u32 /*protocol*/, bool outbound, u32 bytes) {
   if (type != 2) return;
   if (outbound) {
-    gbmp::frame::NoteOutboundPacket();
     g_out_pkts.fetch_add(1, std::memory_order_relaxed);
     g_out_bytes.fetch_add(bytes, std::memory_order_relaxed);
     return;
@@ -321,12 +430,18 @@ std::optional<SessionAd> g_session;                       // host: published ses
 std::vector<std::pair<u32, u32>> g_contexts;              // user 0 contexts
 std::vector<std::pair<u32, std::array<u8, 16>>> g_props;  // user 0 properties
 std::vector<u8> g_qos_data;                               // host: XNetQosListen data
-std::vector<u8> g_last_host_qos;                          // join: from the last answer
+std::vector<std::pair<XnAddr, std::vector<u8>>> g_host_qos;  // client: QoS data per found host
 
 SOCKET g_dir = INVALID_SOCKET;
+struct Reply {
+  u32 ip = 0;
+  u16 port = 0;
+  std::vector<u8> data;
+};
 std::mutex g_reply_mutex;
 std::condition_variable g_reply_cv;
-std::optional<std::vector<u8>> g_reply;
+std::vector<Reply> g_replies;  // answers to the running Search
+bool g_collecting = false;
 
 void AppendU32(std::vector<u8>& b, u32 v) { b.resize(b.size() + 4); Put32(&b[b.size() - 4], v); }
 
@@ -393,13 +508,27 @@ void SendTo(u32 ip, u16 port, const std::vector<u8>& data) {
          reinterpret_cast<const sockaddr*>(&to), sizeof(to));
 }
 
-void RegisterFromPacket(const u8* p, size_t n, u32 source_ip) {
+// A query or hello from a peer: it is reachable at the packet's source address, whatever IPv4 its
+// XNADDR carries (a machine with several adapters does not know which one we reach it through).
+// A search reaches us once per shared network (LAN, Radmin, ...), so a query only adds an unknown
+// peer (move = false). A hello comes from the adapter the peer's game traffic uses (it is sent to
+// the host address the peer picked), so it moves a known peer there (move = true).
+void RegisterFromPacket(const u8* p, size_t n, u32 source_ip, bool move) {
   if (n < kXnAddrSize) return;
   XnAddr x{};
   std::memcpy(x.data(), p, kXnAddrSize);
   if (IsOwn(x)) return;
+  Peer peer = PeerFromXnAddr(x, source_ip);
+  peer.real_ip = source_ip;
   std::lock_guard lock(g_peers_mutex);
-  UpsertPeerLocked(PeerFromXnAddr(x, source_ip));
+  UpsertPeerLocked(peer, move);
+}
+
+bool IsOwnPacket(const u8* p, size_t n) {
+  if (n < kXnAddrSize) return false;
+  XnAddr x{};
+  std::memcpy(x.data(), p, kXnAddrSize);
+  return IsOwn(x);
 }
 
 void DirectoryThread() {
@@ -420,7 +549,7 @@ void DirectoryThread() {
     const u32 src_ip = ntohl(from.sin_addr.s_addr);
     const u16 src_port = ntohs(from.sin_port);
     if (std::memcmp(buf.data(), kQuery, 4) == 0) {
-      RegisterFromPacket(buf.data() + 4, n - 4, src_ip);
+      if (IsOwnPacket(buf.data() + 4, n - 4)) continue;  // our own broadcast
       std::optional<SessionAd> ad;
       {
         std::lock_guard lock(g_session_mutex);
@@ -431,16 +560,32 @@ void DirectoryThread() {
           ad->properties = g_props;
         }
       }
+      // Searches are broadcast to every adapter: only a host with a session answers, so clients
+      // that search at the same time do not fill each other's peer tables.
+      if (!ad) {
+        REXLOG_INFO("gbmp-net: directory query from {}:{} -> no session (not answered)", IpStr(src_ip), src_port);
+        continue;
+      }
+      RegisterFromPacket(buf.data() + 4, n - 4, src_ip, false);
+      // The host XNADDR inside XSESSION_INFO carries the address of the adapter this query came
+      // in through: a client on the LAN gets the LAN address, one on Radmin / Hamachi the VPN one.
+      const u32 local = RouteLocalIp(src_ip);
+      if (local) {
+        Put32(ad->info.data() + 8, local);
+        Put32(ad->info.data() + 12, local);
+      }
       SendTo(src_ip, src_port, Serialize(ad));
-      REXLOG_INFO("gbmp-net: directory query from {}:{} -> {}", IpStr(src_ip), src_port,
-                  ad ? "session" : "no session");
+      REXLOG_INFO("gbmp-net: directory query from {}:{} -> session, host address {}", IpStr(src_ip), src_port,
+                  IpStr(local));
     } else if (std::memcmp(buf.data(), kHello, 4) == 0) {
-      RegisterFromPacket(buf.data() + 4, n - 4, src_ip);
+      RegisterFromPacket(buf.data() + 4, n - 4, src_ip, true);
       REXLOG_INFO("gbmp-net: hello from {}:{}", IpStr(src_ip), src_port);
     } else if (std::memcmp(buf.data(), kReply, 4) == 0) {
       std::lock_guard lock(g_reply_mutex);
-      g_reply.emplace(buf.begin(), buf.begin() + n);
-      g_reply_cv.notify_all();
+      if (g_collecting) {
+        g_replies.push_back(Reply{src_ip, src_port, std::vector<u8>(buf.begin(), buf.begin() + n)});
+        g_reply_cv.notify_all();
+      }
     }
   }
 }
@@ -450,6 +595,8 @@ void DirectoryThread() {
 bool Active() { return Cfg().active; }
 bool IsHost() { return Cfg().host; }
 bool IsJoin() { return Cfg().join; }
+bool CanHost() { return Cfg().host || Cfg().automatic; }
+bool CanSearch() { return Cfg().join || Cfg().automatic; }
 u32 PublicIp() { return Cfg().public_ip; }
 u16 RealVdpPort() { return Cfg().vdp_port; }
 u16 DirPort() { return Cfg().dir_port; }
@@ -488,12 +635,14 @@ void Start() {
     local.sin_addr.s_addr = htonl(c.bind_ip);
     local.sin_port = htons(c.dir_port);
     const int bound = bind(g_dir, reinterpret_cast<sockaddr*>(&local), sizeof(local));
+    BOOL broadcast = TRUE;  // searches go to the directed broadcast address of every adapter
+    setsockopt(g_dir, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&broadcast), sizeof(broadcast));
     DWORD timeout_ms = 500;
     setsockopt(g_dir, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
     std::thread(DirectoryThread).detach();
     REXLOG_INFO("gbmp-net: transport started: mode={} instance={} public_ip={} bind_ip={} vdp_port={} "
                 "dir_port={} (bind {}) join={}:{}",
-                c.host ? "host" : "join", c.instance, IpStr(c.public_ip), IpStr(c.bind_ip), c.vdp_port, c.dir_port,
+                c.automatic ? "auto" : (c.host ? "host" : "join"), c.instance, IpStr(c.public_ip), IpStr(c.bind_ip), c.vdp_port, c.dir_port,
                 bound == 0 ? "ok" : std::format("error {}", WSAGetLastError()), IpStr(c.join_ip), c.join_dir_port);
   });
 }
@@ -581,55 +730,99 @@ void AddFilled(int public_delta) {
   REXLOG_INFO("gbmp-net: session filled public slots = {}", g_session->filled_public);
 }
 
-std::optional<SessionAd> QueryHost(u32 timeout_ms, std::optional<u32> game_type) {
+std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results, std::optional<u32> game_type) {
   const Config& c = Cfg();
-  if (!c.join || !c.join_ip || g_dir == INVALID_SOCKET) return std::nullopt;
+  std::vector<SessionAd> found;
+  if (!CanSearch() || g_dir == INVALID_SOCKET) return found;
+
+  // Targets: gbmp.join addresses; in auto mode (or join without addresses) also the directed
+  // broadcast address of every adapter and loopback (other instances on this PC), each on the
+  // directory ports of instances 0..7.
+  std::vector<Endpoint> targets = c.join_list;
+  const bool broadcast = c.automatic || c.join_list.empty();
+  if (broadcast) {
+    std::vector<u32> nets;
+    for (const LocalAdapter& a : LocalAdapters())
+      if (a.broadcast) nets.push_back(a.broadcast);
+    nets.push_back(0x7F000001);
+    for (u32 ip : nets)
+      for (int k = 0; k < 8; ++k) {
+        const u16 port = static_cast<u16>(gbmp::Settings().dir_port.Get() + 10 * k);
+        if (ip == 0x7F000001 && port == c.dir_port) continue;
+        targets.push_back(Endpoint{ip, port});
+      }
+  }
   {
     std::lock_guard lock(g_reply_mutex);
-    g_reply.reset();
+    g_replies.clear();
+    g_collecting = true;
   }
   std::vector<u8> q(kQuery, kQuery + 4);
   q.insert(q.end(), OwnXnAddr().begin(), OwnXnAddr().end());
-  SendTo(c.join_ip, c.join_dir_port, q);
-  std::unique_lock lock(g_reply_mutex);
-  if (!g_reply_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [] { return g_reply.has_value(); })) {
-    REXLOG_INFO("gbmp-net: directory {}:{} did not answer in {} ms", IpStr(c.join_ip), c.join_dir_port, timeout_ms);
-    return std::nullopt;
+  for (const Endpoint& t : targets) SendTo(t.ip, t.port, q);
+
+  // The whole timeout is waited for when broadcasting, so that distant hosts (VPN at 300+ ms)
+  // are found too. Without broadcast each explicit address answers once: stop when all of them did.
+  const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
+  std::vector<Reply> replies;
+  {
+    std::unique_lock lock(g_reply_mutex);
+    g_reply_cv.wait_until(lock, deadline, [&] { return !broadcast && g_replies.size() >= c.join_list.size(); });
+    replies.swap(g_replies);
+    g_collecting = false;
   }
-  auto ad = Deserialize(*g_reply);
-  if (ad) {
-    // Like a LIVE search: a session of another game type (X_CONTEXT_GAME_TYPE 0x800A: 0 = ranked,
-    // 1 = standard) is not found. Joining one anyway makes the client create its session with the
-    // wrong arbitration flag; the host then waits for the client's arbitration until it gives up.
-    constexpr u32 kGameType = 0x0000800A;
-    const std::optional<u32> own = game_type;  // what the title searches for
-    std::optional<u32> host;
-    for (auto& [id, v] : ad->contexts)
-      if (id == kGameType) host = v;
-    if (own && host && *own != *host) {
-      REXLOG_WARN("gbmp-net: directory {}:{}: the host's session is {}, this search is for {}: not offered "
-                  "(choose the same match type on both)", IpStr(c.join_ip), c.join_dir_port,
-                  *host == 0 ? "a ranked match" : "a player match", *own == 0 ? "a ranked match" : "a player match");
-      return std::nullopt;
-    }
-  }
-  if (ad) {
-    std::lock_guard slock(g_session_mutex);
-    g_last_host_qos = ad->qos_data;
-  }
-  REXLOG_INFO("gbmp-net: directory {}:{} answered: {}", IpStr(c.join_ip), c.join_dir_port,
-              ad ? std::format("session of {} ({:016X}), filled {}/{}", ad->host_gamertag, ad->host_xuid,
-                               ad->filled_public, ad->public_slots)
-                 : "no session");
-  if (ad) {  // register the host as a peer from the XNADDR inside XSESSION_INFO
+
+  for (const Reply& r : replies) {
+    auto ad = Deserialize(r.data);
+    if (!ad) continue;
     XnAddr hx{};
     std::memcpy(hx.data(), ad->info.data() + 8, kXnAddrSize);
-    if (!IsOwn(hx)) {
-      std::lock_guard plock(g_peers_mutex);
-      UpsertPeerLocked(PeerFromXnAddr(hx, c.join_ip));
+    if (IsOwn(hx)) continue;
+    bool dup = false;  // the same host answers through several adapters: the first answer wins
+    for (const SessionAd& f : found)
+      if (std::memcmp(f.info.data(), ad->info.data(), 8) == 0) dup = true;
+    REXLOG_INFO("gbmp-net: search answer from {}:{}: session of {} ({:016X}), filled {}/{}{}", IpStr(r.ip), r.port,
+                ad->host_gamertag, ad->host_xuid, ad->filled_public, ad->public_slots, dup ? " (duplicate)" : "");
+    if (dup || found.size() >= max_results) continue;
+    // Like a LIVE search: a session of another game type (X_CONTEXT_GAME_TYPE 0x800A: 0 = ranked,
+    // 1 = standard) is not found. Joining one anyway makes the client create its session with the
+    // wrong arbitration flag; the host then waits for the client's arbitration until it gives up
+    // (client: black screen, host: the match does not start).
+    constexpr u32 kGameType = 0x0000800A;
+    std::optional<u32> host_type;
+    for (auto& [id, v] : ad->contexts)
+      if (id == kGameType) host_type = v;
+    if (game_type && host_type && *game_type != *host_type) {
+      static std::mutex warned_mutex;
+      static std::vector<u64> warned;  // one warning per session
+      std::lock_guard wl(warned_mutex);
+      const u64 kid = Get64(ad->info.data());
+      if (std::find(warned.begin(), warned.end(), kid) == warned.end()) {
+        warned.push_back(kid);
+        REXLOG_WARN("gbmp-net: session of {} is {}, this search is for {}: not offered (choose the same match type)",
+                    ad->host_gamertag, *host_type == 0 ? "a ranked match" : "a player match",
+                    *game_type == 0 ? "a ranked match" : "a player match");
+      }
+      continue;
     }
+    // The host is reached at the address its answer came from.
+    Put32(ad->info.data() + 8, r.ip);
+    Put32(ad->info.data() + 12, r.ip);
+    std::memcpy(hx.data(), ad->info.data() + 8, kXnAddrSize);
+    {
+      std::lock_guard plock(g_peers_mutex);
+      UpsertPeerLocked(PeerFromXnAddr(hx, r.ip), true);
+    }
+    {
+      std::lock_guard slock(g_session_mutex);
+      std::erase_if(g_host_qos, [&](const auto& e) { return SameIdentity(e.first, hx); });
+      g_host_qos.emplace_back(hx, ad->qos_data);
+    }
+    found.push_back(std::move(*ad));
   }
-  return ad;
+  REXLOG_INFO("gbmp-net: search sent to {} addresses, {} answers, {} sessions", targets.size(), replies.size(),
+              found.size());
+  return found;
 }
 
 }  // namespace gbmp::net
@@ -641,9 +834,11 @@ void SetQosData(const std::vector<u8>& data) {
   g_qos_data = data;
 }
 
-std::vector<u8> LastHostQosData() {
+std::vector<u8> HostQosData(const XnAddr& host) {
   std::lock_guard lock(g_session_mutex);
-  return g_last_host_qos;
+  for (const auto& [x, data] : g_host_qos)
+    if (SameIdentity(x, host) || x == host) return data;
+  return {};
 }
 
 }  // namespace gbmp::net

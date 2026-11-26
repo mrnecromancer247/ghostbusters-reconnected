@@ -1,0 +1,67 @@
+diff --git a/src/gpu/xenos/xenos_settings.h b/src/gpu/xenos/xenos_settings.h
+--- a/src/gpu/xenos/xenos_settings.h
++++ b/src/gpu/xenos/xenos_settings.h
+@@ -24,13 +24,12 @@
+   REX_SETTING(i32, present_safe_area_x, 90, "Horizontal title safe area percent", Range{50, 100});
+   REX_SETTING(i32, present_safe_area_y, 90, "Vertical title safe area percent", Range{50, 100});
+   REX_SETTING(bool, present_dither, false, "Dither when presenting to an 8 bit swap chain");
+-  REX_SETTING(std::string, present_effect, "bilinear",
+-              "Guest output scaling: bilinear, or cas (AMD FidelityFX Contrast Adaptive Sharpening "
+-              "resampling, D3D12, used while the output is at most 2x the guest output per axis; "
+-              "bilinear otherwise)",
+-              Allowed("bilinear", "cas"));
+-  REX_SETTING(f64, present_cas_sharpness, 0.0, "Additional sharpness of the cas present effect",
+-              Range{0.0, 1.0});
++  REX_SETTING(bool, present_cas, false,
++              "Scale the guest output with AMD FidelityFX Contrast Adaptive Sharpening instead of "
++              "bilinear (D3D12, while the output is at most 2x the guest output per axis; bilinear "
++              "otherwise). Applies at once");
++  REX_SETTING(f64, present_cas_sharpness, 0.0,
++              "Additional sharpness of present_cas, 0 to 1. Applies at once", Range{0.0, 1.0});
+   REX_SETTING(bool, present_allow_overscan_cutoff, false, "Allow cutting off overscan");
+   REX_SETTING(std::string, readback_resolve, "none",
+               "Controls CPU readback of render to texture resolve results",
+diff --git a/src/gpu/xenos/host/presenter.cpp b/src/gpu/xenos/host/presenter.cpp
+--- a/src/gpu/xenos/host/presenter.cpp
++++ b/src/gpu/xenos/host/presenter.cpp
+@@ -35,7 +35,7 @@
+   GuestOutputPaintConfig config;
+   config.SetAllowOverscanCutoff(settings.present_allow_overscan_cutoff.Get());
+   config.SetDither(settings.present_dither.Get());
+-  config.SetCas(settings.present_effect.Get() == "cas");
++  config.SetCas(settings.present_cas.Get());
+   config.SetCasSharpness(static_cast<rex::f32>(settings.present_cas_sharpness.Get()));
+   return config;
+ }
+@@ -263,6 +263,12 @@
+   }
+ 
+   guest_output_generation_.fetch_add(1, std::memory_order_relaxed);
++  {
++    // The present settings change at runtime (settings overlay, console); pick them up per frame.
++    GuestOutputPaintConfig config = BuildGuestOutputPaintConfig(driver_);
++    std::lock_guard<std::mutex> config_lock(guest_output_paint_config_mutex_);
++    guest_output_paint_config_ = config;
++  }
+   overlay_paint_pacer_.SignalGuestOutput();
+   PaintResult paint_result = PaintResult::kNotPresented;
+   {
+diff --git a/src/ui/overlay/settings_overlay.cpp b/src/ui/overlay/settings_overlay.cpp
+--- a/src/ui/overlay/settings_overlay.cpp
++++ b/src/ui/overlay/settings_overlay.cpp
+@@ -504,7 +504,14 @@
+         }
+       } else if (var->GetType() == rex::SettingType::kF64) {
+         f64 v = rex::string::from_string<f64>(current_val);
+-        if (ImGui::InputDouble("##v", &v, 0.0, 0.0, "%.4f")) {
++        if (constraints.min && constraints.max) {
++          // A bounded value gets a slider; Ctrl+click still types a number.
++          const f64 lo = *constraints.min;
++          const f64 hi = *constraints.max;
++          if (ImGui::SliderScalar("##v", ImGuiDataType_Double, &v, &lo, &hi, "%.2f")) {
++            WarnIfFailed(name, settings_.SetText(name, std::to_string(std::clamp(v, lo, hi))));
++          }
++        } else if (ImGui::InputDouble("##v", &v, 0.0, 0.0, "%.4f")) {
+           if (constraints.min)
+             v = std::max(v, *constraints.min);
+           if (constraints.max)

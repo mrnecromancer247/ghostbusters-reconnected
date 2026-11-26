@@ -24,7 +24,7 @@ default.xex
 
 Codegen summary: 0 written, 0 unchanged, 0 deleted, 1 module(s) up to date
 Done in 0.2s.
-[1/149] Generating recompiled code for gbmp_codegen
+[1/155] Generating recompiled code for gbmp_codegen
 ReXGlue v0.11.0.0-dev.unknown Recompilation Toolkit
 
   Manifest: D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/gbmp_manifest.toml
@@ -48,20 +48,29 @@ default.xex
   Filetime: 2010-05-04 14:08:11 UTC
 
 Codegen summary: 0 written, 0 unchanged, 0 deleted, 1 module(s) up to date
-Done in 0.1s.
-[2/6] Building CXX object CMakeFiles/gbmp_common.dir/Release/src/gbmp_stats.cpp.obj
-[3/6] Building CXX object CMakeFiles/gbmp_common.dir/Release/src/gbmp_trace.cpp.obj
-D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/gbmp_trace.cpp:38:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
-   38 |     const char* v = std::getenv("GBMP_TRACE");
-      |                          ^
-C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
- 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
-      |                    ^
-C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:358:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
-  358 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
-      |                                                       ^
-C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\vcruntime.h:348:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
-  348 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
-      |                                               ^
+Done in 0.2s.
+[2/12] Building CXX object CMakeFiles/gbmp_common.dir/Release/nr_shaders/scale_ps.cpp.obj
+[3/12] Building CXX object CMakeFiles/gbmp_common.dir/Release/nr_shaders/depth_copy_ps.cpp.obj
+[4/12] Building CXX object CMakeFiles/gbmp_common.dir/Release/nr_shaders/copy_7e3_ms_ps.cpp.obj
+[5/12] Building CXX object CMakeFiles/gbmp_common.dir/Release/nr_shaders/depth_copy_ms_ps.cpp.obj
+[6/12] Building CXX object CMakeFiles/gbmp_common.dir/Release/nr_shaders/debug_ps.cpp.obj
+[7/12] Building CXX object CMakeFiles/gbmp.dir/Release/rexglue_embedded_metadata/gbmp_embedded_metadata.cpp.obj
+[8/12] Building CXX object CMakeFiles/gbmp_common.dir/Release/src/gbmp_framelog.cpp.obj
+In file included from D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/gbmp_framelog.cpp:17:
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src\gbmp_settings.h:123:40: warning: unknown escape sequence '\g' [-Wunknown-escape-sequence]
+  123 |               "made are listed in cache\gbmp_pipelines.bin and made in the background at the next start",
+      |                                        ^~
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include\rex/setting.h:453:33: note: expanded from macro 'REX_SETTING'
+  453 |     this, #name, default_value, help __VA_OPT__(, ) __VA_ARGS__ \
+      |                                 ^~~~
 1 warning generated.
-[4/6] Linking CXX executable Release\gbmp.exe; Copying runtime files for gbmp
+[9/12] Building CXX object CMakeFiles/gbmp.dir/Release/src/main.cpp.obj
+In file included from D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src/main.cpp:13:
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/src\gbmp_settings.h:123:40: warning: unknown escape sequence '\g' [-Wunknown-escape-sequence]
+  123 |               "made are listed in cache\gbmp_pipelines.bin and made in the background at the next start",
+      |                                        ^~
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64/include\rex/setting.h:453:33: note: expanded from macro 'REX_SETTING'
+  453 |     this, #name, default_value, help __VA_OPT__(, ) __VA_ARGS__ \
+      |                                 ^~~~
+1 warning generated.
+[10/12] Linking CXX executable Release\gbmp.exe; Copying runtime files for gbmp

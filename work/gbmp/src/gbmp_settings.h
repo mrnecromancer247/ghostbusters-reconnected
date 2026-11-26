@@ -25,14 +25,20 @@ class GbmpSettings : public rex::SettingOwner {
               "Gamepad input reaches the title only while this window has focus (several instances on one PC)");
 
   // ---- 5.2 direct UDP networking (gbmp_transport / gbmp_xnet) ----
-  REX_SETTING(std::string, net_mode, "off", "off | host | join: direct UDP play without Xbox LIVE servers",
-              rex::Allowed("off", "host", "join"), rex::kStartupOnly);
+  REX_SETTING(std::string, net_mode, "auto",
+              "auto | host | join | off: direct UDP play without Xbox LIVE servers. auto: the title decides "
+              "(Create Match publishes the session, a match search asks every network adapter and gbmp.join)",
+              rex::Allowed("auto", "off", "host", "join"), rex::kStartupOnly);
   REX_SETTING(std::string, join, "",
-              "join mode: host address IP[:dir_port] (default dir_port = gbmp.dir_port of instance 0)",
+              "Host addresses IP[:dir_port] separated by ',' that a match search asks directly (for networks "
+              "without broadcast, e.g. Tailscale). join mode without it: broadcast like auto. Default dir_port = "
+              "gbmp.dir_port of instance 0",
               rex::kStartupOnly);
   REX_SETTING(std::string, bind_ip, "0.0.0.0", "Local IPv4 the real sockets bind to", rex::kStartupOnly);
   REX_SETTING(std::string, public_ip, "",
-              "IPv4 put into this instance's XNADDR (what peers send to). Empty = first non-loopback IPv4",
+              "IPv4 put into this instance's XNADDR. Empty = the route to the first gbmp.join address, else the "
+              "first non-loopback IPv4. Peers are reached at the address their packets come from, and a host "
+              "tells each client the address of the adapter its search came in through",
               rex::kStartupOnly);
   REX_SETTING(rex::i32, port, 1000,
               "Real UDP port of the title's VDP socket (the title still sees 1000); + 10 * instance",
@@ -69,6 +75,62 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(rex::i32, decouple_check, 0,
               "Diagnostics: number of memory comparisons around render-only frames to log (0 = off)",
               rex::Range{0, 100});
+
+  REX_SETTING(std::string, pacing_ab, "",
+              "Frame pacing A/B test: modes separated by ';', each a ','-list of setting=value pairs "
+              "(e.g. gpu.vsync=true,gpu.vblank_source=display), applied in turn every pacing_ab_seconds "
+              "and marked in gpu.pacing_log. Empty = off", rex::kStartupOnly);
+  REX_SETTING(bool, late_frame_start, false,
+              "Lower input latency: after each Flip, wait so the next frame (pad read, simulation, "
+              "render) starts as late as its own recent cost allows before the next Flip is due. "
+              "The title still flips every 2 guest vblanks, so the simulation rate does not change");
+  REX_SETTING(rex::f64, late_frame_margin_ms, 6.0,
+              "late_frame_start: time kept free before the next Flip is due, on top of the slowest "
+              "of the last 60 frames", rex::Range{2.0, 30.0});
+  REX_SETTING(rex::i32, pacing_ab_seconds, 30, "Seconds per pacing_ab mode", rex::Range{5, 3600},
+              rex::kStartupOnly);
+
+  // ---- native renderer, stage 0: D3D instrumentation (gbmp_d3dtrace.cpp); measures, changes nothing ----
+  REX_SETTING(bool, d3d_stats, false,
+              "Log D3D call counts once per second (gbmp-d3d lines): frames, draws, clears, resolves, tiling, "
+              "exports, render target changes, shaders created");
+  REX_SETTING(rex::i32, d3d_trace_frames, 0,
+              "D3D trace: on F7 (or d3d_trace_after_s) write every D3D call, draw state and profiler zone of "
+              "this many frames to <exe dir>\\d3dtrace\\trace_<n>.txt (tools/nr/trace_summary.py). 0 = off",
+              rex::Range{0, 600});
+  REX_SETTING(rex::i32, d3d_trace_after_s, 0,
+              "D3D trace: also start one automatically this many seconds after the first frame (0 = only F7)",
+              rex::Range{0, 36000});
+  REX_SETTING(bool, d3d_dump_shaders, false,
+              "Write every shader container the title creates to <exe dir>\\d3dtrace\\shaders\\<hash>.vs|ps "
+              "(game data: never commit or distribute)");
+
+  // ---- native renderer, stage 1 (src/nr) ----
+  REX_SETTING(bool, nr_window, false,
+              "Native renderer: open the comparison window (Vulkan through plume) beside the emulated one",
+              rex::kStartupOnly);
+  REX_SETTING(bool, nr_primary, false,
+              "Native renderer as the game's renderer: it presents in the game window and the Xenos emulation "
+              "draws nothing (start with --gpu.driver=null). Overrides nr_window",
+              rex::kStartupOnly);
+  REX_SETTING(std::string, nr_gpu, "",
+              "Native renderer: part of the name of the Vulkan device to use (e.g. Intel, NVIDIA); empty = the "
+              "fastest kind (discrete first). The devices found are listed in the log",
+              rex::kStartupOnly);
+  REX_SETTING(bool, nr_sync_pipelines, false,
+              "Native renderer: make a pipeline at the first draw that needs it (a short hitch the first time an "
+              "effect appears) instead of in the background (the effect is left out until it is made). Pipelines "
+              "made are listed in cache\gbmp_pipelines.bin and made in the background at the next start",
+              rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_interpolation, 0,
+              "Native renderer: frame interpolation (ng2recomp's): pictures between the game's 30 frames a second "
+              "from its own draws, constants part of the way. 0 off, 1 a picture each display refresh, 2 each "
+              "second refresh, 3 one picture between the game's frames. Experimental",
+              rex::Range{0, 3});
+  REX_SETTING(std::string, nr_shader_cache, "",
+              "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
+              "Empty = <exe dir>\\cache\\gbmp_shaders.bin",
+              rex::kStartupOnly);
 };
 
 /** The settings object (function-local static). */

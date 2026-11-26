@@ -1,0 +1,13 @@
+D3D12 0: NVIDIA GeForce RTX 3070 Laptop GPU luid 00000000000138E2
+D3D12 1: Intel(R) Iris(R) Xe Graphics luid 00000000000135DE
+D3D12 2: Microsoft Basic Render Driver luid 000000000001384F (software)
+Vulkan 0: NVIDIA GeForce RTX 3070 Laptop GPU luid 00000000000138E2
+Vulkan 1: Intel(R) Iris(R) Xe Graphics luid 00000000000135DE
+net Radmin VPN           26.30.231.73/8 broadcast 26.255.255.255 profile Private if 10
+net CloudflareWARP       172.16.0.2/32 broadcast - profile Public if 45
+net Ethernet             192.168.1.2/24 broadcast 192.168.1.255 profile Private if 18
+firewall read ok 
+  domain: firewall on, gbmp UDP not allowed
+  private: firewall on, gbmp UDP allowed
+  public: firewall on, gbmp UDP allowed
+  rule: gbmp
