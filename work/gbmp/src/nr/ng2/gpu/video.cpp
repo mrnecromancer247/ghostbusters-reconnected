@@ -5614,6 +5614,26 @@ void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
   }
 }
 
+// The device's constants (big-endian, 256 or 224 registers from `first`) with the inline loads laid over,
+// for frame interpolation's capture (it reads the guest's form). Valid until the next call for that bank.
+const uint32_t* MergeInlineConstants(const uint32_t* source, uint32_t first) {
+  thread_local uint32_t merged[2][256 * 4];
+  uint32_t bank = first ? 1 : 0;
+  uint32_t registers = first ? 224 : 256;
+  std::memcpy(merged[bank], source, registers * 16);
+  for (uint32_t r = 0; r < registers; r++) {
+    const InlineOverlay& o = g_inlineOverlay[first + r];
+    if (o.valid) {
+      for (uint32_t c = 0; c < 4; c++) {
+        uint32_t bits;
+        std::memcpy(&bits, &o.value[c], 4);
+        merged[bank][r * 4 + c] = rex::byte_swap(bits);
+      }
+    }
+  }
+  return merged[bank];
+}
+
 void RunInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   std::lock_guard lock(g_mutex);
   g_inlineLoads.push_back({first, count, address});
@@ -5999,7 +6019,10 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     uint64_t group = vs->entry->hash * 0x9E3779B97F4A7C15ull ^ (ps ? ps->entry->hash : 0) * 31 ^
                      (uint64_t(shape->width) << 40) ^ (uint64_t(shape->height) << 16) ^
                      uint64_t(shape->format) ^ (target ? 0 : 1ull << 63);
-    interpIndex = CaptureInterpDraw(group, vsSource, vs->entry->floatConstantMask, ps ? psSource : nullptr,
+    // gbmp: the constants as drawn, the bones written into the command buffer included (MergeInline...)
+    const uint32_t* vsCaptured = MergeInlineConstants(vsSource, 0);
+    const uint32_t* psCaptured = ps ? MergeInlineConstants(psSource, 256) : nullptr;
+    interpIndex = CaptureInterpDraw(group, vsCaptured, vs->entry->floatConstantMask, psCaptured,
                                     ps ? &ps->entry->floatConstantMask : nullptr);
     InterpDraw& captured = InterpCaptured(interpIndex);
     captured.boneAddress = interpBoneAddress;
@@ -8214,6 +8237,10 @@ void MarkFrameStart() {
 
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   RunInlineShaderConstants(first, count, address);
+}
+
+void SetInterpolation(int32_t mode) {
+  REXCVAR_SET(frame_interpolation, mode);
 }
 
 void SetSyncPipelines(bool on) {

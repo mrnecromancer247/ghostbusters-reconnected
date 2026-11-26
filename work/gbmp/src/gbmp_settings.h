@@ -94,6 +94,11 @@ class GbmpSettings : public rex::SettingOwner {
               "effect appears) instead of in the background (the effect is left out until it is made). Pipelines "
               "made are listed in cache\gbmp_pipelines.bin and made in the background at the next start",
               rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_interpolation, 0,
+              "Native renderer: frame interpolation (ng2recomp's): pictures between the game's 30 frames a second "
+              "from its own draws, constants part of the way. 0 off, 1 a picture each display refresh, 2 each "
+              "second refresh, 3 one picture between the game's frames. Experimental",
+              rex::Range{0, 3});
   REX_SETTING(std::string, nr_shader_cache, "",
               "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
               "Empty = <exe dir>\\cache\\gbmp_shaders.bin",

@@ -100,6 +100,7 @@ bool Ready() {
   ng2::video::SetPipelineListPath(ExeDir() / "cache" / "gbmp_pipelines.bin");
   ng2::video::SetPreferredDevice(gbmp::Settings().nr_gpu.Get());
   ng2::video::SetSyncPipelines(gbmp::Settings().nr_sync_pipelines.Get());
+  ng2::video::SetInterpolation(gbmp::Settings().nr_interpolation.Get());
   const bool ok = ng2::video::CreateHostDevice();
   if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");
   g_state = ok ? 2 : 3;
