@@ -29,7 +29,9 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <atomic>
+#include <climits>
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
@@ -49,6 +51,11 @@ using rex::u8;
 // ---- guest memory --------------------------------------------------------------------------------------
 
 u8* g_base = nullptr;
+
+void SetBase(u8* base) {
+  g_base = base;
+  gbmp::nr::SetGuestBase(base);
+}
 
 bool Readable(u32 a) {
   return a >= 0x10000;
@@ -240,7 +247,7 @@ void OnShaderCreated(u32 record, bool pixel) {
   const u32 size = header + code;
   if (!object || !Readable(container) || size == 0 || size > (1u << 20)) return;
   const u64 hash = Fnv1a(Ptr(container), size);
-  gbmp::nr::OnShaderSeen(pixel, Ptr(container), header, Ptr(container + header), code);
+  gbmp::nr::OnShader(object, container, pixel, 0);
   std::lock_guard lock(g_mutex);
   g_shaderHash[object] = hash;
   ++g_counts.shaders;
@@ -272,7 +279,7 @@ void IdentifyShader(u32 object, bool pixel) {
   }
   const u64 hash = Fnv1a(Ptr(code), psize, Fnv1a(Ptr(header), hsize));
   g_shaderHash[object] = hash;
-  gbmp::nr::OnShaderSeen(pixel, Ptr(header), hsize, Ptr(code), psize);
+  gbmp::nr::OnShader(object, header, pixel, gbmp::nr::ContainerHash(Ptr(header), hsize, Ptr(code), psize));
   ++g_counts.shaders;
   Line("S %s %08X %016llX %u set", pixel ? "ps" : "vs", object, static_cast<unsigned long long>(hash), hsize + psize);
   if (gbmp::Settings().d3d_dump_shaders.Get() && g_dumped.insert(hash).second) {
@@ -295,7 +302,7 @@ void IdentifyShader(u32 object, bool pixel) {
 
 // Profiler zone event: r3 = zone id | 0x8000 (enter) or | 0x4000 (leave).
 REX_HOOK_RAW(sub_8263AFE8) {
-  g_base = base;
+  SetBase(base);
   if (g_tracing) {
     const u32 v = ctx.r3.u32;
     std::lock_guard lock(g_mutex);
@@ -307,31 +314,34 @@ REX_HOOK_RAW(sub_8263AFE8) {
 
 // D3D Swap(dev, front buffer texture, flags): the frame is done.
 REX_HOOK_RAW(sub_82901C50) {
-  g_base = base;
+  SetBase(base);
   const u32 front = ctx.r4.u32;
+  const u32 dev = ctx.r3.u32;
   __imp__sub_82901C50(ctx, base);
+  gbmp::nr::OnSwap(dev, front);
   std::lock_guard lock(g_mutex);
   u32 t[3];
   TextureWords(front, t);
   Line("SWAP front=%08X fmt=%08X,%08X,%08X", front, t[0], t[1], t[2]);
   OnFrame();
-  gbmp::nr::OnSwap(front);
 }
 
 // DrawIndexedVertices(dev, prim, base vertex, start index, index count).
 REX_HOOK_RAW(sub_82906798) {
-  g_base = base;
+  SetBase(base);
   const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, baseVertex = ctx.r5.u32, start = ctx.r6.u32, count = ctx.r7.u32;
   __imp__sub_82906798(ctx, base);
+  gbmp::nr::OnDraw(dev, prim, baseVertex, count, true, start);
   std::lock_guard lock(g_mutex);
   DrawLine("DI", dev, prim, baseVertex, start, count);
 }
 
 // BeginVertices(dev, prim, vertex count, stride) -> vertex memory (the draw happens at EndVertices).
 REX_HOOK_RAW(sub_829058F0) {
-  g_base = base;
+  SetBase(base);
   const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, count = ctx.r5.u32, stride = ctx.r6.u32;
   __imp__sub_829058F0(ctx, base);
+  gbmp::nr::OnBeginVertices(dev, prim, count, stride, ctx.r3.u32);
   std::lock_guard lock(g_mutex);
   ++g_counts.inlineDraws;
   DrawLine("DB", dev, prim, count, stride, 0);
@@ -339,10 +349,15 @@ REX_HOOK_RAW(sub_829058F0) {
 
 // BeginIndexedVertices(dev, prim, base vertex, vertex count, index count, index format, stride, ...).
 REX_HOOK_RAW(sub_82905DE0) {
-  g_base = base;
-  const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, vertices = ctx.r6.u32, indices = ctx.r7.u32,
-            stride = ctx.r9.u32;
+  SetBase(base);
+  const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, baseVertex = ctx.r5.u32, vertices = ctx.r6.u32,
+            indices = ctx.r7.u32, indexFormat = ctx.r8.u32, stride = ctx.r9.u32, indexOut = ctx.r10.u32,
+            vertexOut = Rd32(ctx.r1.u32 + 84);  // (9th argument, on the caller's stack)
   __imp__sub_82905DE0(ctx, base);
+  if (ctx.r3.s32 >= 0 && indexOut && vertexOut) {
+    gbmp::nr::OnBeginIndexedVertices(dev, prim, baseVertex, vertices, indices, (indexFormat & 4) != 0, stride,
+                                     Rd32(indexOut), Rd32(vertexOut));
+  }
   std::lock_guard lock(g_mutex);
   ++g_counts.inlineDraws;
   DrawLine("DBI", dev, prim, vertices, indices, stride);
@@ -350,11 +365,33 @@ REX_HOOK_RAW(sub_82905DE0) {
 
 // Clear(dev, count, rects, flags, color, f1 z, stencil in r9).
 REX_HOOK_RAW(sub_82901280) {
-  g_base = base;
+  SetBase(base);
   const u32 count = ctx.r4.u32, flags = ctx.r6.u32, color = ctx.r7.u32, stencil = ctx.r9.u32;
   const double z = ctx.f1.f64;
   const u32 dev = ctx.r3.u32;
+  // The rects may be built below the caller's stack pointer, where the call itself writes: copied first
+  // (ng2recomp's Clear hook).
+  int32_t rects[gbmp::nr::kMaxClearRects][4];
+  u32 rectCount = 0;
+  if (const u32 at = ctx.r5.u32; at && count) {
+    if (count > gbmp::nr::kMaxClearRects) {
+      int32_t box[4] = {INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
+      for (u32 i = 0; i < count; i++) {
+        box[0] = std::min(box[0], int32_t(Rd32(at + 16 * i)));
+        box[1] = std::min(box[1], int32_t(Rd32(at + 16 * i + 4)));
+        box[2] = std::max(box[2], int32_t(Rd32(at + 16 * i + 8)));
+        box[3] = std::max(box[3], int32_t(Rd32(at + 16 * i + 12)));
+      }
+      std::memcpy(rects[0], box, sizeof(box));
+      rectCount = 1;
+    } else {
+      for (u32 i = 0; i < count; i++)
+        for (u32 j = 0; j < 4; j++) rects[i][j] = int32_t(Rd32(at + 16 * i + 4 * j));
+      rectCount = count;
+    }
+  }
   __imp__sub_82901280(ctx, base);
+  gbmp::nr::OnClear(dev, rectCount, rects, flags, color, float(z), stencil);
   std::lock_guard lock(g_mutex);
   ++g_counts.clears;
   Line("C n=%u flags=%X color=%08X z=%g stencil=%u rt=%08X ds=%08X col=%08X dep=%08X%s", count, flags, color, z, stencil,
@@ -364,10 +401,13 @@ REX_HOOK_RAW(sub_82901280) {
 
 // Resolve(dev, flags, src rect, dest texture, dest point, level, slice, clear color, f1 z, ...).
 REX_HOOK_RAW(sub_82908058) {
-  g_base = base;
+  SetBase(base);
   const u32 dev = ctx.r3.u32, flags = ctx.r4.u32, rect = ctx.r5.u32, dest = ctx.r6.u32, point = ctx.r7.u32,
-            level = ctx.r8.u32, slice = ctx.r9.u32;
+            level = ctx.r8.u32, slice = ctx.r9.u32, clearColor = ctx.r10.u32,
+            clearStencil = Rd32(ctx.r1.u32 + 92);  // (10th argument: the float takes the 9th slot)
+  const float clearZ = float(ctx.f1.f64);
   __imp__sub_82908058(ctx, base);
+  gbmp::nr::OnResolve(dev, flags, rect, dest, point, clearColor, clearZ, clearStencil);
   std::lock_guard lock(g_mutex);
   ++g_counts.resolves;
   if (!g_tracing) return;
@@ -383,7 +423,7 @@ REX_HOOK_RAW(sub_82908058) {
 
 // SetRenderTarget(dev, index, surface): the engine's thunk branches to it.
 REX_HOOK_RAW(sub_828F2088) {
-  g_base = base;
+  SetBase(base);
   const u32 index = ctx.r4.u32, surface = ctx.r5.u32;
   __imp__sub_828F2088(ctx, base);
   std::lock_guard lock(g_mutex);
@@ -394,7 +434,7 @@ REX_HOOK_RAW(sub_828F2088) {
 
 // SetDepthStencilSurface(dev, surface).
 REX_HOOK_RAW(sub_828F23D8) {
-  g_base = base;
+  SetBase(base);
   const u32 surface = ctx.r4.u32;
   __imp__sub_828F23D8(ctx, base);
   std::lock_guard lock(g_mutex);
@@ -404,8 +444,14 @@ REX_HOOK_RAW(sub_828F23D8) {
 
 // BeginTiling(dev, flags, count, rects, clear color, f1 z, stencil).
 REX_HOOK_RAW(sub_82902820) {
-  g_base = base;
+  SetBase(base);
   const u32 flags = ctx.r4.u32, count = ctx.r5.u32, rects = ctx.r6.u32;
+  u32 extentW = 0, extentH = 0;  // the tiles' extent (the native renderer draws the whole of it at once)
+  for (u32 i = 0; i < count && rects; i++) {
+    extentW = std::max(extentW, Rd32(rects + 16 * i + 8));
+    extentH = std::max(extentH, Rd32(rects + 16 * i + 12));
+  }
+  gbmp::nr::OnTilingExtent(extentW, extentH);
   __imp__sub_82902820(ctx, base);
   std::lock_guard lock(g_mutex);
   ++g_counts.tilingPasses;
@@ -423,13 +469,14 @@ REX_HOOK_RAW(sub_82902820) {
 
 // EndTiling(dev, resolve flags, resolve rects, dest texture, ...): resolves each tile.
 REX_HOOK_RAW(sub_82902EB0) {
-  g_base = base;
+  SetBase(base);
   const u32 flags = ctx.r4.u32, dest = ctx.r6.u32;
   {
     std::lock_guard lock(g_mutex);
     Line("T- flags=%X dest=%08X", flags, dest);
   }
   __imp__sub_82902EB0(ctx, base);
+  gbmp::nr::OnTilingExtent(0, 0);
   std::lock_guard lock(g_mutex);
   g_inTiling = false;
   Line("T. end");
@@ -437,7 +484,7 @@ REX_HOOK_RAW(sub_82902EB0) {
 
 // BeginExport(dev, index, resource, flags): memory export (Export_beginXb2ExportFromPixelShader).
 REX_HOOK_RAW(sub_829045B0) {
-  g_base = base;
+  SetBase(base);
   const u32 index = ctx.r4.u32, resource = ctx.r5.u32, flags = ctx.r6.u32;
   __imp__sub_829045B0(ctx, base);
   std::lock_guard lock(g_mutex);
@@ -450,7 +497,7 @@ REX_HOOK_RAW(sub_829045B0) {
 
 // EndExport(dev, ...).
 REX_HOOK_RAW(sub_829046B8) {
-  g_base = base;
+  SetBase(base);
   __imp__sub_829046B8(ctx, base);
   std::lock_guard lock(g_mutex);
   g_inExport = false;
@@ -459,7 +506,7 @@ REX_HOOK_RAW(sub_829046B8) {
 
 // Engine: create a vertex shader from a container (rendd3d, record r3, container r4).
 REX_HOOK_RAW(sub_826F2698) {
-  g_base = base;
+  SetBase(base);
   const u32 record = ctx.r3.u32;
   __imp__sub_826F2698(ctx, base);
   OnShaderCreated(record, false);
@@ -467,7 +514,7 @@ REX_HOOK_RAW(sub_826F2698) {
 
 // Engine: create a pixel shader from a container.
 REX_HOOK_RAW(sub_826F27C0) {
-  g_base = base;
+  SetBase(base);
   const u32 record = ctx.r3.u32;
   __imp__sub_826F27C0(ctx, base);
   OnShaderCreated(record, true);
@@ -475,7 +522,7 @@ REX_HOOK_RAW(sub_826F27C0) {
 
 // SetVertexShader(dev, shader).
 REX_HOOK_RAW(sub_828F8E98) {
-  g_base = base;
+  SetBase(base);
   const u32 shader = ctx.r4.u32;
   __imp__sub_828F8E98(ctx, base);
   std::lock_guard lock(g_mutex);
@@ -484,7 +531,7 @@ REX_HOOK_RAW(sub_828F8E98) {
 
 // SetPixelShader(dev, shader).
 REX_HOOK_RAW(sub_828F8C90) {
-  g_base = base;
+  SetBase(base);
   const u32 shader = ctx.r4.u32;
   __imp__sub_828F8C90(ctx, base);
   std::lock_guard lock(g_mutex);

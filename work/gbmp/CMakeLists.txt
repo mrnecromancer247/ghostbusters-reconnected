@@ -16,7 +16,8 @@ endif ()
 rexglue_project(gbmp OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
-set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp)
+set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp
+    src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(gbmp_common OBJECT ${GBMP_HOST_SOURCES})
@@ -30,6 +31,44 @@ set(PLUME_VULKAN_HEADERS "${GBMP_DEPS}/Vulkan-Headers/include")
 add_subdirectory("${GBMP_DEPS}/plume" plume EXCLUDE_FROM_ALL)
 target_link_libraries(gbmp_common PUBLIC plume)
 target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/XenosRecomp/thirdparty/xxHash")
+
+# ng2recomp's renderer (src/nr/ng2, GPL-3.0-or-later) also needs zstd and smol-v (from deps/XenosRecomp's
+# third-party tree) and SDL3 (from the SDK install).
+set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${GBMP_DEPS}/XenosRecomp/thirdparty/zstd/build/cmake" zstd EXCLUDE_FROM_ALL)
+target_link_libraries(gbmp_common PUBLIC libzstd_static)
+target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/XenosRecomp/thirdparty/zstd/lib")
+set(GBMP_SMOLV "${GBMP_DEPS}/XenosRecomp/thirdparty/smol-v/source")
+target_sources(gbmp_common PRIVATE "${GBMP_SMOLV}/smolv.cpp")
+target_include_directories(gbmp_common PRIVATE "${GBMP_SMOLV}" "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2")
+find_package(SDL3 REQUIRED CONFIG)
+target_link_libraries(gbmp_common PUBLIC SDL3::SDL3 dxgi)
+target_compile_definitions(gbmp_common PRIVATE NOMINMAX)
+
+# The renderer's own shaders (present, copies, rect lists): HLSL to SPIR-V with the DXC that ships with
+# XenosRecomp, embedded in the executable (as ng2recomp's CMakeLists.txt does).
+set(GBMP_DXC "${GBMP_DEPS}/XenosRecomp/thirdparty/dxc-bin/bin/x64/dxc.exe")
+set(GBMP_NR_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/nr_shaders")
+foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_ps:ps_6_0 copy_7e3_ps:ps_6_0
+               copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0)
+  string(REPLACE ":" ";" _parts "${_entry}")
+  list(GET _parts 0 _name)
+  list(GET _parts 1 _profile)
+  set(_hlsl "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2/gpu/shaders/${_name}.hlsl")
+  set(_spv "${GBMP_NR_SHADER_DIR}/${_name}.spv")
+  set(_cpp "${GBMP_NR_SHADER_DIR}/${_name}.cpp")
+  add_custom_command(
+    OUTPUT "${_cpp}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${GBMP_NR_SHADER_DIR}"
+    COMMAND "${GBMP_DXC}" -T ${_profile} -E main -spirv -fvk-use-dx-layout -HV 2021 -Qstrip_debug -Fo "${_spv}" "${_hlsl}"
+    COMMAND ${CMAKE_COMMAND} -DINPUT=${_spv} -DOUTPUT=${_cpp} -DNAME=g_${_name} -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake"
+    DEPENDS "${_hlsl}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake"
+    COMMENT "Compiling ${_name}.hlsl"
+    VERBATIM)
+  target_sources(gbmp_common PRIVATE "${_cpp}")
+endforeach()
 if (WIN32)
   # gbmp_transport: session directory socket (Winsock), adapter list (IP Helper)
   target_link_libraries(gbmp_common PUBLIC ws2_32 iphlpapi)
