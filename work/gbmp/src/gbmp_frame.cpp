@@ -41,6 +41,7 @@
 #include <algorithm>
 #include <atomic>
 #include <bitset>
+#include <cmath>
 #include <cstring>
 #include <format>
 #include <map>
@@ -532,7 +533,59 @@ constexpr u32 kGameHzEnableOffset = 0x26524;
 // the rate is 2 x native_hz so the two steps cover one frame.
 constexpr u32 kPhysicsPtr = 0x82AC650C;
 constexpr u32 kPhysicsHzOffset = 2432;
+// gbmp.measure: once a second in the match loop, the game clock ([0x844777E4], += dt) against the
+// host clock, and the speed of the camera (view [0x83785B3C] +4, horizontal x/z) in units a second.
+constexpr u32 kGameTime = 0x844777E4;
+constexpr u32 kViewPtr = 0x83785B3C;
+float RdF32(const u8* base, u32 a) {
+  const u32 v = Rd32(base, a);
+  float f;
+  std::memcpy(&f, &v, 4);
+  return f;
+}
+void Measure(const u8* base) {
+  if (!gbmp::Settings().measure.Get()) return;
+  static double t0 = 0, dist = 0, peak = 0;
+  static float g0 = 0, px = 0, pz = 0;
+  static double last = 0;
+  static int frames = 0;
+  static bool have_pos = false;
+  const double now = Now();
+  const float g = RdF32(base, kGameTime);
+  const u32 view = Rd32(base, kViewPtr);
+  if (view) {
+    const float x = RdF32(base, view + 4), z = RdF32(base, view + 12);
+    if (have_pos) {
+      const double d = std::sqrt(double(x - px) * (x - px) + double(z - pz) * (z - pz));
+      if (d < 50.0) {
+        dist += d;
+        if (now > last) peak = std::max(peak, d / (now - last));
+      }
+    }
+    px = x;
+    pz = z;
+    have_pos = true;
+  }
+  last = now;
+  frames++;
+  if (t0 == 0) {
+    t0 = now;
+    g0 = g;
+    return;
+  }
+  if (now - t0 >= 1.0) {
+    REXLOG_INFO("gbmp-measure: {:.3f} s: game clock +{:.3f} s ({:.4f} x real), {} frames, camera moved {:.2f} "
+                "units ({:.2f} units/s, peak {:.2f})",
+                now - t0, g - g0, (g - g0) / (now - t0), frames, dist, dist / (now - t0), peak);
+    t0 = now;
+    g0 = g;
+    dist = peak = 0;
+    frames = 0;
+  }
+}
+
 REX_HOOK_RAW(sub_823A10D8) {
+  if (static_cast<u32>(ctx.lr) == kLoopComputeTimeReturn) Measure(base);
   const int native_hz = gbmp::Settings().native_hz.Get();
   if (!Decouple() && native_hz > 0 && static_cast<u32>(ctx.lr) == kLoopComputeTimeReturn) {
     const u32 game = ctx.r3.u32;

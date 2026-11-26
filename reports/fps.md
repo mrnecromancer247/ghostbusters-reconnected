@@ -429,6 +429,13 @@ Setting `gbmp.native_hz` (with `gbmp.decouple=false`). Found by comparing with t
   a second (every other increment is taken back) and the ghosts behave as before (user).
 - `dt` measured over a match: 0.01666 average, at most 0.0168.
 
+- **Measured** (`gbmp.measure`, native renderer, solo match, 30 = title pacing with vsync, 60 =
+  `native_hz=60`): game clock 1.000 +- 0.002 of real time each second in both. The scripted camera
+  move at the match start (same in both runs, no input): 19.46 / 1.95 / 2.57 / 2.89 / 2.91 / 2.63 /
+  2.06 units a second at 60 against 19.18 / 2.01 / 2.61 / 2.91 / 2.89 / 2.58 / 1.96 at 30 (within
+  2 %). Running straight, the best whole seconds: 16.39, 16.53, 16.54 at 60 against 16.27, 16.50,
+  16.81 at 30 units a second.
+
 Open: smoke seemed to last longer (not yet traced: `dt` and the physics are right; an emitter
 counting frames or spawning per frame); dynamic light probes step +-1/128 per call (C2: twice as fast);
 what `sub_8269CF70` derives from the rate besides storing it; network (both players must run

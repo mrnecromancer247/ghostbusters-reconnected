@@ -58,6 +58,9 @@ class GbmpSettings : public rex::SettingOwner {
               "Experiment (with gbmp.decouple=false): the engine's own frame rate lock in a match, as the PC "
               "version's Lock to 30/60Hz menu item: simulation and rendering at this rate with real-time dt. "
               "0 = off", rex::Range{0, 240});
+  REX_SETTING(bool, measure, false,
+              "Diagnostics: once a second in a match, log the game clock against real time and the camera's "
+              "horizontal speed (gbmp-measure lines)");
   REX_SETTING(bool, native_hz_counters, true,
               "With native_hz: the engine's frame counters (AI visibility windows, streaming) keep counting "
               "30 a second");
