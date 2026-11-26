@@ -80,6 +80,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git -C deps\XenosRecomp submodule update --init --depth 1
    git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0001-binary-cache\0001.diff
    git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0002-float16-vertex-halves\0002.diff
+   git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0003-relative-constant-mask\0003.diff
    git clone https://github.com/KhronosGroup/Vulkan-Headers.git deps\Vulkan-Headers
    git -C deps\Vulkan-Headers checkout e3b1eec08173d6b825cd3ac88c885a63b621504a
    tools\nr\build_xenosrecomp.bat
