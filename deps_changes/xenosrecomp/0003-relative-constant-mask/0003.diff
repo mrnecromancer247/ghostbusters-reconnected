@@ -1,0 +1,18 @@
+diff --git a/XenosRecomp/shader_recompiler.cpp b/XenosRecomp/shader_recompiler.cpp
+index 2564781..78cffb1 100644
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -600,8 +600,11 @@ void ShaderRecompiler::recompile(const AluInstruction& instr)
+                     uint32_t first = reg, last = reg;
+                     if (constRelative && findResult->second->registerCount > 1)
+                     {
+-                        first = 0;
+-                        last = (isPixelShader ? 224 : 256) - 1;
++                        // gbmp: the array's own registers (its constant table entry), not the whole file:
++                        // Ghostbusters MP indexes bone and light arrays in most of its shaders, and the whole
++                        // file for each made frame interpolation's matching ~30 ms a frame.
++                        first = findResult->second->registerIndex;
++                        last = first + findResult->second->registerCount - 1;
+                     }
+                     for (uint32_t r = first; r <= last && r < 256; r++)
+                         floatConstantMask[r / 64] |= 1ull << (r % 64);
