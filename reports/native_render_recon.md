@@ -1057,5 +1057,10 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
 1. Launcher: renderer choice (emulation / native), GPU choice, "Compile shaders" step (C++
    POD/LZX reader + XenosRecomp + DXC shipped as tools), pipeline prebuild.
 2. The SDK's overlays (F4 settings, achievement toasts) in primary mode.
-3. Cube map mips, 3D textures, the character's shading still a little darker.
+3. Cube map mips, 3D textures. The character's shading differs from the emulated picture the other
+   way round: in the side-by-side recording of 2026-11-27 (one game, `gbmp.nr_window`,
+   `captures/side_30_60.mp4`) the character is nearly a black silhouette in the **emulated** window and
+   lit (grey jacket, the pack's details, light from the beam) in the native one; the scenery is the
+   same in both (owner noticed it first). Which matches the console is open: compare with a recording
+   of the real Xbox 360 on the same map.
 4. Measurements: render scale, frame-time distribution, the iGPU in numbers.
