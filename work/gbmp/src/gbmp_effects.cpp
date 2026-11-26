@@ -237,6 +237,9 @@ struct PartBuf {
   int tries = 0;     // stride searches that found nothing; gives up after a few
   std::vector<u8> prev;  // raw records of the previous tick (search only)
   u32 prev_count = 0;
+  // Positions of the alive particles at the last two ticks (by index), for drawing between them.
+  u64 pos_tick = ~0ull;
+  std::vector<float> pos_prev, pos_cur;
 };
 std::unordered_map<u32, PartBuf> g_parts;
 u64 g_stat_pbufs = 0, g_stat_particles = 0, g_stat_pchanged = 0;
@@ -308,16 +311,39 @@ void Particles(u8* base, u32 buf, u64 tick, float t) {
     if (!r.stride) return;
   }
   if (n == 0) return;
+  // The tick's positions (first frame of a tick: nothing moved yet, the buffer holds the tick's own).
+  if (r.pos_tick != tick) {
+    const bool consecutive = r.pos_tick + 1 == tick;
+    r.pos_prev.swap(r.pos_cur);
+    if (!consecutive) r.pos_prev.clear();
+    r.pos_cur.resize(size_t(n) * 3);
+    for (u32 i = 0; i < n; ++i)
+      for (int k = 0; k < 3; ++k) r.pos_cur[i * 3 + k] = RdF(base + buf + 8 + i * r.stride + 4 * k);
+    r.pos_tick = tick;
+  }
   ++g_stat_pbufs;
-  const float back = (1.0f - t) * kTickDt;
-  for (u32 i = 0; i < n; ++i) {
+  // Drawn between its positions at the last two ticks (by index). Not by velocity: the slime's and the
+  // beam's particles follow gravity, drag and collisions, and drawing them back along the velocity put
+  // them across the screen in fps-wip's render-only frames. A particle that moved further in a tick than
+  // its own speed allows (it died and another took its slot) is drawn where it is.
+  const u32 m_count = std::min<u32>(n, u32(r.pos_prev.size() / 3));
+  for (u32 i = 0; i < m_count; ++i) {
     const u32 a = buf + 8 + i * r.stride;
     const u8* rec = base + a;
     if (!Plausible(rec)) continue;
+    const float* p0 = &r.pos_prev[i * 3];
+    const float* p1 = &r.pos_cur[i * 3];
+    float d2 = 0, v2 = 0;
+    for (int k = 0; k < 3; ++k) {
+      d2 += (p1[k] - p0[k]) * (p1[k] - p0[k]);
+      const float v = RdF(rec + 12 + 4 * k) * kTickDt;
+      v2 += v * v;
+    }
+    if (d2 > 4.0f * v2 + 0.01f) continue;  // a jump: not the same particle
     MovedParticle m;
     m.addr = a;
     std::memcpy(m.tick, rec, 12);
-    for (int k = 0; k < 3; ++k) WrF(m.drawn + 4 * k, RdF(rec + 4 * k) - RdF(rec + 12 + 4 * k) * back);
+    for (int k = 0; k < 3; ++k) WrF(m.drawn + 4 * k, p0[k] + (p1[k] - p0[k]) * t);
     std::memcpy(base + a, m.drawn, 12);
     g_moved.push_back(m);
     ++g_stat_particles;
