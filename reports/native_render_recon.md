@@ -9,6 +9,11 @@ copy.
 
 ## 0. Summary
 
+**Update 2026-11-26:** `gamboozino/ng2recomp` (Ninja Gaiden II, GPL-3, ReXGlue, Vulkan renderer on
+top of the game's D3D calls, no GPU emulation in release) is now the main reference, and the owner
+accepted GPL-3 for the project. Section 4 analyses it; the stage plan in 4.7 replaces 3.4
+(estimate 10-15 weeks for stages 0-3). The rest of this summary is the original recon of 2026-11-25.
+
 - Our game draws through a thin, single-threaded engine layer (`rendd3d.cpp`, an "APIDLL"
   abstraction of PC heritage) that calls **70 distinct functions** of the statically linked
   **XDK 2.0.7978 D3D9** library. The library is one contiguous block (~0x828E0000-0x8292FFFF,
@@ -150,6 +155,7 @@ we already used for FPS work.
 | plume | renderbag | MIT | later, only if Vulkan / Linux / macOS become a goal |
 | UnleashedRecomp `video.cpp`, Xerenge `plume_renderer/` | | GPL-3 | read only, unless we accept GPL-3 for the whole program |
 | skate3recomp | | none | read only, no copying |
+| ng2recomp (added 2026-11-26) | gamboozino | GPL-3 (accepted) | the new base: renderer, hooks, GPU-without-emulation, AOT shaders; section 4 |
 
 ## 2. Our engine's graphics layer
 
@@ -313,6 +319,8 @@ Base the design on **pgr4-native**:
 
 ### 3.3 License consequences
 
+*Updated 2026-11-26: the owner chose GPL-3.0-or-later for the project (see section 4).*
+
 - MIT (pgr4-native, ArmyOfTwo, plume, XenosRecomp) and BSD-3 (ReXGlue / Xenia): code can be
   taken into our repository; keep copyright notices (a `THIRD_PARTY_NOTICES.md`, per-file headers
   naming the ported source, as pgr4-native does).
@@ -325,6 +333,8 @@ Base the design on **pgr4-native**:
   only translate from the user's own files at build or run time.
 
 ### 3.4 Plan by stages
+
+*Superseded by 4.7 (NG2-based plan, 2026-11-26); kept for the record.*
 
 Each stage ends with a report section, a commit and a stop, as for the network and FPS work.
 
@@ -349,3 +359,324 @@ the CPU readbacks.
 - What the CPU reads back (luminance, memexport target) and when.
 - Whether the device register-shadow layout of XDK 2.0.7978 matches the one pgr4-native's
   scanner expects.
+
+## 4. ng2recomp: the new main reference (2026-11-26)
+
+`gamboozino/ng2recomp` (Ninja Gaiden II, Xbox 360, 2008), cloned to `refs/ng2recomp` at `bf4d990`
+(2026-11-25, 338 commits; not built, not run). ReXGlue SDK fork (`gamboozino/rexglue-sdk`, branch
+`ng2`), XenosRecomp fork and plume fork as submodules (branch `ng2` each). **GPL-3.0-or-later.**
+It is the most complete and best measured ReXGlue native renderer we have seen: the game plays
+start to finish on it, at 60 fps on a Steam Deck, and release builds do not even load the GPU
+emulation.
+
+**License decision (owner, 2026-11-26):** GPL-3 accepted. NG2 code may be ported into our project
+with its authorship kept. Consequences: the distributed program becomes GPL-3.0-or-later as a whole
+(add `LICENSE` and a `THIRD_PARTY.md` like NG2's; each ported file keeps a header naming its source,
+e.g. "ported from ng2recomp src/gpu/video.cpp, (c) gamboozino and contributors,
+GPL-3.0-or-later"). UnleashedRecomp and Xerenge (GPL-3) become usable too; skate3recomp (no
+license) still does not. The game's shaders stay out of the repository (translated from the owner's
+files at build time, as NG2 does).
+
+Sizes: `src/gpu/video.cpp` 9.6k lines, `interp.cpp` 3.1k, `d3d_hooks.cpp` 0.6k, `native_gpu.cpp`
+0.6k, `prompts.cpp` 0.5k (+25.6k lines of masked button art), `menu_label.cpp` 0.6k,
+`win_display.cpp` 0.2k, `src/frame_wait.cpp` 0.25k, `src/aspect.cpp` 0.7k; 11 host HLSL shaders.
+The docs (`renderer-plan.md`, `shaders.md`, `shadows.md`, three D3D maps) record what was measured
+and why. Addresses in the code are Title Update 3 (0x8375xxxx-0x8377xxxx); the maps are for the
+base XEX (0x83737000-0x8374D8F0).
+
+### 4.1 Architecture
+
+**The game's D3D library keeps running unmodified.** NG2 inlines much D3D work in game code
+(vertex declarations, streams, constants written straight into the device), so replacing setters
+(Unleashed's way) would miss state. The hooks (`REX_HOOK_RAW`, `d3d_hooks.cpp`) call the original
+first, then read the device. Hooked: DrawVertices, DrawIndexedVertices, BeginVertices,
+BeginIndexedVertices (immediate mode: the data is written after the call, so the draw is recorded
+at the next hooked call), Clear (rects copied first: the game builds them below its stack pointer),
+Resolve, CreateVertexShader / CreatePixelShader (container -> cache entry), Swap.
+
+**State comes from the device's own shadows** in Xenos register form, so the translation does not
+depend on D3D enums (`guest.h`, `docs/renderer-plan.md`): register shadow at dev+0x2880 + 4*(reg -
+0x2000) (RB_COLOR_INFO, RB_DEPTHCONTROL, RB_BLENDCONTROL, PA_SU_SC_MODE_CNTL, viewport, scissor),
+fetch constants dev+0x480 (32 x 24 bytes), VS dev+0x3190, PS dev+0x318C, float constants
+dev+0x780 / dev+0x1780, bool constants dev+0x2780, render targets dev+0x3090, depth dev+0x30A0,
+gamma ramp dev+0x3A8C. `guest.h` has inline big-endian loads with the 0xE0000000 heap offset
+folded in (no `TranslateVirtual` call per read).
+
+**No GPU emulation at all (`native_gpu.cpp`, since 2026-11-03).** It implements the SDK's
+`IGraphicsSystem` itself. The ring buffer is reported consumed at once and never parsed; what the
+game can observe of a GPU is done at the D3D calls that need it, on a guest thread of its own:
+InsertFence (status word, fence counter), the callback handshake (scratch registers + the game's
+interrupt), the flip (scratch 1, swap callback, the vsync wait), and vblank interrupts at the video
+mode's rate (or locked to the display, 4.5). D3D's four state-packet writers are skipped outright,
+since nobody reads the stream. A census of all packet types over boot and the first fight found no
+other memory writes and no occlusion queries. The GPU fence wait loop is hooked to back off (pause,
+then 200 us sleeps; yields on Windows): one core freed.
+
+**Fallback / switching.** Chosen at start only: `NG2_RENDERER=xenos --gpu_plugin=xenos` loads the
+SDK's Xenia plugin (dev builds; release packages leave it out). No live switch, no debug window, no
+automatic fall-back: once the renderer matured, the plugin was kept only as a reference picture (and
+it draws NG2's in-game 3D black anyway). Before 11-03 the native renderer ran beside the plugin's
+null backend (SDK patch 0001), which parsed the ring for fences: ~5% CPU in a fight.
+
+**Threads.** Hooks read guest memory on the game's render thread; all Vulkan work is queued as a
+`RenderCommandList` (arguments copied into a chunked arena) and replayed on a "Render Commands"
+thread. An optional draw worker (`NG2_DRAW_WORKER=1`) moves even the reading off the game thread.
+Pipelines are made on worker threads (a draw whose pipeline isn't ready is skipped for a frame or
+two); every key is appended to `ng2-pipelines.bin` and prewarmed on the next run; a seed list ships.
+
+**Render targets / EDRAM.** No EDRAM emulation. Host render targets are keyed by (EDRAM base,
+host format, width, height, MSAA): guest formats that share a host format (2_10_10_10_FLOAT and its
+AS_16_16_16_16 view, the two depth formats) alias naturally; overlapping surfaces of different size
+or host format are not handled (NG2 doesn't need it). MRT 0-3 while they match target 0's shape.
+**Resolves** copy into host textures keyed by destination guest address + shape (two shadow-map
+sizes share an address), with "latest resolve per address" as a fallback for other views. Depth
+resolves are a draw into R32_FLOAT (sample 0 when multisampled); MSAA resolves go through a
+single-sample temp; 7e3 targets through a rounding shader. Resolves don't write guest memory: the
+destination's memory is hashed by sample, and a later CPU write there marks the resolved texture
+stale. Exception: read-back resolves (`ApplyResolveReadbacks`) are written to guest memory in the
+texture's layout for the CPU. Resolved textures are never freed.
+
+**Predicated tiling.** No code for it: draws are hooked once as the game records them; EndTiling's
+per-tile Resolves come through the Resolve hook with their tile rects; the replay of the captured
+command buffer only reaches the ignored ring. (Inferred from the code: there is no tiling or
+predication handling in `video.cpp`; the D3D map names BeginTiling/EndTiling/BeginZPass and
+suggests treating them as one untiled pass plus a resolve.) This is exactly pgr4-native's argument
+for working at the D3D level.
+
+**MSAA.** `antialiasing` 0/2/4/8 applies to the targets the game multisamples (at least the game's
+own count, stepped down to what the device supports for the format); `cutout_msaa` runs
+alpha-tested pixel shaders per sample (sample-rate pipelines, or a barycentric variant on NVIDIA).
+Render scale 1-4 multiplies targets and their resolves; guest pixel values are scaled where they
+reach the host, while shaders still see guest pixels (XenosRecomp patch 0007). The final 1280x720
+composite stays at 1x unless asked; the presenter box-filters / scales.
+
+**Shadows (`docs/shadows.md`).** Nothing special in the renderer: one orthographic sun map per room
+(depth -> two blur passes into VSM moments R16G16_SNORM), drawn by ordinary hooked draws and
+resolves. The doc is a model for reverse-engineering a game's shadow system from constant tables
+(names such as `ViewProj` c29-c32 or `ShadowMat_LPB` c8-c11 come from the D3DX constant table in
+each shader container). The "Hi-Res" option is a game-side hook forcing the 1024 map.
+
+**Other pitfalls solved, all relevant to us:** reversed viewport Z (do not sort min/max); plume's
+front face is clockwise; packed mip tails hold small textures' base level; tiled levels reach past
+pitch x rows (Xenia's `GetTiledAddressUpperBound2D`); the display gamma ramp must be applied at
+present (picture too bright otherwise); bone palettes and dynamic buffers written by jobs **after**
+the draw that reads them (such ranges are "late": copied just before submit); vertex fetches with
+garbage indices must wrap at 512 MB; vertex ranges and textures re-hashed on a decreasing schedule;
+upload memory placement chosen by measured PCIe BAR speed.
+
+**Guest memory on the GPU.** One 512 MB buffer laid out like guest physical memory; shaders read
+vertices from it by address (bufferDeviceAddress) and memexport writes into it. Only the ranges a
+shader's fetch mask uses are synced.
+
+**Graphics API.** Vulkan only, through plume (also on Windows; exclusive full screen through
+VK_EXT_full_screen_exclusive, plume patches). Our earlier plan chose raw D3D12 + the SDK's runtime
+DXBC translator; adopting NG2 means Vulkan + ahead-of-time SPIR-V instead (4.3). The volk clash
+Xerenge hit does not arise while the SDK's GPU plugin is not loaded; for side-by-side comparison
+our Xenos plugin can stay on its D3D12 backend.
+
+### 4.2 The D3D map and porting it to XDK 2.0.7978
+
+How NG2 built it (`docs/d3d-map-a/b/c.md`, `docs/d3d-public.txt`): purely static. `tools/callgraph.py`
+over the generated C++ (its `// <ppc asm>` comments) lists every D3D-range function called from
+game code (74 public + 39 in the XG/D3DX block below it) with instruction count, caller count, device
+offsets touched and kernel imports. Each was then read by hand and named against XDK prototypes
+and Unleashed's names, with a confidence column and the evidence (which device fields, which PM4
+opcode, which callers). Image dumps (`NG2_DUMP_IMAGE`) gave the static tables (state tables, shader
+containers in .rdata). Signatures note the PPC64 quirks (a float takes a GPR slot; 9th+ arguments
+at caller sp+84...). Corrections and open questions are kept in the docs.
+
+Porting to ours (XDK 2.0.7978, D3D block ~0x828E0000-0x8292FFFF, 139 entry points):
+
+- **Addresses: nothing carries over**; every function must be found again. The evidence columns
+  make it fast: the same device offsets, PM4 opcodes and call shapes identify the same functions.
+  With pgr4-native's `scan_d3d_surface.py` (automatic) and an NG2-style `callgraph.py` report, stage
+  0 can produce `docs/d3d-map.md` for our build in days rather than weeks.
+- **Device layout: probably close.** Spot check in our generated code: `sub_828F1FF8` stores the
+  vertex shader at dev+12688 (0x3190), and `sub_828F1298` / `sub_828F1FF8` the pixel shader at
+  dev+12684 (0x318C): the same offsets as NG2's 6683 device. Render targets (dev+0x3090 in NG2)
+  were not found with a simple pattern (computed index), so the rest must be verified field by
+  field; the register shadow (dev+0x2880) and fetch constants (dev+0x480) follow the hardware
+  layout and are the most likely to match.
+- **Draw entry points:** NG2 calls the native 360 draws (DrawVertices etc.), not the D3D9-compat
+  wrappers. Our engine's zones say `DrawIndexedPrimitive`; if those are compat wrappers they end in
+  the same native functions, which are the ones to hook (one draw = one hook call).
+- **What NG2 does not exercise and we do:** BeginTiling/EndTiling/Z pass (present in NG2's D3D, but
+  our engine certainly uses them: "End Tiling", `CBaseView_setPredication`); stencil shadow volumes
+  (two-sided stencil, RB_STENCILREFMASK_BF: "not done" in NG2), cube render targets, volume
+  textures, possibly occlusion queries (NG2's census found none; pgr4-native needed them).
+
+### 4.3 Shaders
+
+NG2 translates ahead of time, as Unleashed does. At build, `ng2_dump_image` writes the decrypted
+XEX image, XenosRecomp (fork) scans it for containers (all 663 are in .rdata), writes HLSL, DXC
+compiles to SPIR-V, and the result is linked into the exe as a zstd cache keyed by XXH3 of the
+container. Any shader that fails to compile fails the build; the CreateShader hooks log a hash
+missing from the cache. Pipelines: async creation, a list of keys saved per user and prewarmed, a
+seed list shipped.
+
+Fork changes (`shaders.md`), each one a gap we would hit too: **vertex memexport** (eA/eM, ported
+from Xenia's SPIR-V translator: 64 NG2 VS skinning passes); raw vertex fetches without declared
+elements (330 VS) and mini-fetch index latching; vertex index in r0.x; `cexec` on bool constants
+(upstream ran them unconditionally); 256 bool constants; 32 texture slots, vertex textures, 1D
+textures; all vertex input from guest memory (declared elements patched at draw time); SM3
+multiply-by-zero (`mulz`/`dotz`); VS rounding toward zero (RoundingModeRTZ, no FMA); `setp_inv` /
+predicate push fixes; structured control flow instead of the `while/switch` state machine (the AMD
+Windows driver spilled at 256 VGPRs: 55-125 ms a frame -> 2-4 ms); per-shader masks of the
+constants and fetch slots read (draw cost 162 -> 51 ms a second).
+
+Ours, compared:
+
+| | NG2 | Ghostbusters MP |
+|---|---|---|
+| unique shaders | 625 (426 VS / 237 PS containers) | ≈898 VS / ≈627 PS microcode (≈2.4x) |
+| where | all in the XEX .rdata | 37 VS + 42 PS in the XEX, the rest (3,501 containers) in 210 `.mtb` files inside the POD archives |
+| compiler | XDK 2.0.6683 era | 2.0.6274 (materials) |
+| memexport | vertex shaders (skinning) | **pixel shader** export (`Export_*Xb2ExportFromPixelShader`, `pexport_constant_value`) |
+| constant tables | yes | yes (`cObjectToView`, ...) |
+
+- The build step must also extract containers from the POD/.mtb files (we already scanned them for
+  the recon). 66 containers did not parse with the layout assumed then: they must be resolved
+  before "every shader compiles" can be a build rule.
+- **Pixel-shader memexport** is not in the fork (vertex only): XenosRecomp needs the PS path
+  (Xenia's translator has it). The slime (`CSPHFluid`, metaballs in three passes) is the likely
+  user; what reads the exported data (GPU only, or the CPU) is still the open question of 3.5.
+- 2.4x the shader count means ~2.4x the build-time DXC work (minutes; acceptable) and a bigger
+  pipeline set: async creation + the saved list are mandatory, a shipped seed list desirable.
+- Runtime shaders: our engine "auto-generates material shader sets". If it only picks containers
+  from `.mtb` files, AOT covers it; if it assembles microcode, a runtime path is needed (Xerenge's
+  recipe approach, or XenosRecomp + DXC at runtime). The missing-hash log answers this in stage 1.
+
+### 4.4 Frame interpolation (`interp.*`) and our 30 Hz simulation
+
+How it works: with interpolation on, each frame's renderer commands are kept (an op log per frame
+slot). Captured per draw: the vertex constants its shader reads (registers + values), the pixel
+shader's (lights in camera space), its bone palette (fetch slot 94, NG2-specific), a mesh id
+(vertex/index buffer + range), and whether it is in the 2D pass. At the present, on a worker pool,
+the frame's draws are **matched to the last frame's**: first by mesh with the same shaders and
+target, then by the nearest constants (the game re-sorts draws every frame). Registers most draws
+share (camera, view) are left out of the distance; copies of one mesh are told apart by the
+camera's change (a matrix found each frame from things drawn once that stand still). For each
+picture between, matched draws get constants (and bones) part of the way; a register that moved
+more than its size in a frame "jumped" (a re-sorted light list, a teleport) and takes the new value;
+unmatched draws (particles, new things) take the shared camera registers from before and their own
+as now. Then the **whole frame's command log runs again** with those push constants, once per
+picture, and the pictures are presented in time with the display's refreshes. Extra rules:
+memexport draws are not run again (their results are the frame's); textures carried from frame to
+frame (eye adaptation, afterimages) are saved before the pictures and restored after each; HUD and
+menus are drawn as they are now; cuts (most draws new) and cutscenes get no pictures; partial
+frames (passes over the last picture) are not interpolated; it pauses itself when it costs the game
+frames. Cost: about one more frame of latency (+2-20 ms at NG2's 60), N times the GPU work.
+
+Applied to our engine (30 Hz simulation and rendering, picture at 60+):
+
+| Content | What NG2-style interpolation would do | Verdict |
+|---|---|---|
+| Draw sorting (transparent back to front, per-light passes) | matching by mesh, then constants, handles re-sorting | works |
+| Camera | WVP-type matrices lerped element-wise: right for translation, shrinks/skews on fast turns; at 30 Hz a frame's turn is twice NG2's | visible on fast mouse/stick turns; NG2's camera-change matrix helps matching, not the blend |
+| Skinned characters | our bones are **shader constants** (`rendd3d_setMatrixPalette`), lerped like any constants (better than NG2's memory palettes); CPU morph/vertex copies (`renderBoneMesh*`, `SRenderContext`) are new data each frame | mostly works; CPU-deformed meshes step at 30 |
+| Lights (forward multi-pass, one pass per light) | light constants in camera space lerped; re-sorted lists "jump" | works, with occasional pops as a light enters/leaves a mesh's list |
+| Shadow maps / cube shadows | the shadow pass re-runs with lerped light and caster matrices: consistent | works |
+| Stencil shadow volumes | extruded in the VS (`vstencil`): lerped with the mesh; built on the CPU: volume at the new position under a mesh part way | check how `vstencil` volumes are built |
+| Particles, proton beams, quad strips (`CParticleFx`, `CBeamEffect`, `CQuadStrip`) | vertices written by the CPU each frame in world space: unmatched, only the camera part moves | step at 30 Hz relative to the world; the beams (the game's main effect) would visibly stutter |
+| Slime (SPH fluid, metaballs, memexport) | memexport draws not re-run, fluid simulated at 30 Hz | steps at 30 Hz |
+| HUD, crosshair, overlay | drawn as now (needs a 2D-pass marker: `renderDisplayList2D` / `COverlay_render`) | works |
+| Post FX with history (luminance adaptation, bloom feedback) | carried textures saved/restored | works (port that mechanism) |
+| Network | renderer only | no effect |
+| Latency | the frame is shown about one game frame later: **+33 ms at 30 Hz** plus build time | significant for a shooter |
+| GPU cost | every picture re-runs the whole frame (shadows, all light passes, post FX) | 2x GPU at 60; our laptop at render scale 3 is already GPU bound |
+
+Our own engine-level interpolation (`fps-wip`, stages 2-5: render-only frames between 30 Hz ticks
+with interpolated camera, actors, bones, gear, beams, emitters) has none of that latency, renders
+particles and beams fresh, and works with either renderer. **Recommendation:** keep `fps-wip` as the
+high-FPS path; do not port `interp.cpp` as the primary mechanism. Worth taking from it: the
+carried-texture save/restore (our render-only frames re-run post FX with history too), cut
+detection, the HUD-as-is rule, display-paced presentation of in-between pictures, and the
+auto-pause. NG2-style interpolation could be a later, optional "generic" mode once the native
+renderer exists.
+
+### 4.5 Frame pacing, low latency, button prompts, ultrawide
+
+**Frame pacing (`native_gpu.cpp`, `win_display.*`, `video.cpp`).** Frame Pacing Auto puts the
+guest's vblank interrupts on the display's own refreshes (one every N refreshes, 5% into the
+refresh) when N refreshes are within 2% of the video mode's rate; Timer otherwise. The display clock
+comes from VK_KHR_present_wait or, on Windows, from a DXGI `IDXGIOutput::WaitForVBlank` thread
+(`win_display.cpp`), plus a high-resolution waitable timer for precise sleeps. This is the same cure
+as our SDK patch 0006 (`gpu.vblank_source=display` + offset, `reports/smooth30.md`), reached
+independently; NG2's version also handles 59.94 Hz drift, gamescope and "even presents".
+
+**Input Latency Low** waits, before drawing a frame, until the last one is on screen (present_wait),
+so no finished frame queues in FIFO: one or two refreshes less. Ours: `gbmp.late_frame_start`
+(~14 ms) covers the pad-to-simulate gap; the present queue is the other part, and it needs our own
+presenter (the native renderer) or an SDK patch.
+
+**`frame_wait.cpp`**: the game's busy-waits (main loop -> render thread hand-off, the render
+thread's wait for the next frame, its vblank limiter) back off (pause, yield, sleep), and the
+limiter counts from the last wait's end, so a late present does not cost a whole extra vblank (27
+fps instead of 30 on NG2's 2-vblank screens). Our Flip also waits for two vblanks (`[0x845DDE9C]`):
+the same treatment applies with or without the native renderer. The pose-snapshot fix there is
+NG2-specific (the render thread reading an array the update tasks reset), but its pattern (state
+read by the renderer while the next tick changes it) is what to look for if objects flicker.
+
+**Button prompts (`prompts.*`).** All NG2 buttons (HUD and text tags) come from one 512x256 8-bit
+atlas + 256x1 palette. The renderer recognises them by content when it loads textures and paints
+the button cells over with PlayStation/Nintendo/keyboard pictures, writing the colours into unused
+palette entries; the set follows the last device used. The pictures are made from the game's own
+buttons (`tools/prompt_art.py`, `make_prompts.py`) and shipped XOR-masked with ChaCha20 keyed by
+hashes of the game's atlas and palette, so the repository holds no usable game art. For us: find how
+our HUD and fonts draw buttons (an atlas texture or font glyphs; stage 0 texture dump). The
+technique needs only a texture-load hook, so it also works with the emulator (rewrite the texture in
+guest memory after load) and does not depend on the native renderer.
+
+**Ultrawide / aspect (`aspect.*`).** 3D: the game's single 16:9 constant used by the camera's
+projection is set to the chosen aspect (Hor+; 16:10 and 4:3 get Vert+ around the camera update).
+The picture is still drawn into the game's 16:9 targets and the presenter stretches it; 2D is drawn
+squeezed by the inverse around the screen centre at the game's quad, text and movie paths, so it
+looks right after the stretch, and the HUD keeps 16:9 proportions. Needs: the aspect constant (ours:
+search the camera projection for 1.7778), hooks on our 2D paths (`CHUDPoly_draw`,
+`CBitFont_drawText`, `COverlay_render`, `CMenuUI_render`, the video quad) and a presenter that
+stretches (the native one, or an SDK presenter patch). Menu mouse support and `menu_label.cpp`
+(our own entries drawn into the game's menus) are further NG2 extras of the same kind.
+
+### 4.6 What changes in the plan
+
+- **Base:** NG2 instead of pgr4-native. Same hook level (the original D3D runs, state comes from the
+  device shadow), but complete, measured, and with fixes for the Xenos pitfalls we would meet.
+  pgr4-native remains the reference for predicated-tiling details, occlusion queries and the
+  side-by-side debug mode; ArmyOfTwo for EDRAM corner cases.
+- **API and shaders:** Vulkan through plume + ahead-of-time SPIR-V from the XenosRecomp fork (NG2's
+  submodules), instead of raw D3D12 + the SDK's runtime DXBC translator. Reason: the NG2 code is
+  written for it; the fork already has VS memexport, raw fetches, bool/cexec, SM3 multiply and RTZ
+  rounding; the shader cache + pipeline list remove runtime translation stutter. To add: PS
+  memexport, container extraction from `.mtb`, our container variants.
+- **Hybrid:** NG2 ended with no emulation (`native_gpu.cpp`). Our path: stages 1-2 with the Xenos
+  plugin still drawing (D3D12) and the native picture in a second window or on a key for comparison
+  (pgr4-native's debug mode; NG2's hooks work alongside the plugin because the originals run); then
+  the primary mode = NG2's `native_gpu` (no plugin), with the plugin selectable at start as in NG2.
+  No live F9 switch unless it proves cheap (it would need pgr4-native's `gpu_skip_draws`).
+- **Interpolation:** stays engine-level (`fps-wip`); see 4.4.
+- **License:** GPL-3.0-or-later for the project (section 3.3 is superseded on this point).
+
+### 4.7 Updated stage plan (replaces 3.4)
+
+Each stage still ends with a report section, a commit and a stop.
+
+| Stage | Content (NG2 source to port in brackets) | Done when | Estimate |
+|---|---|---|---|
+| 0. Map and instrumentation | GPL-3 `LICENSE` + `THIRD_PARTY.md`; NG2-style D3D map of our XDK 7978 block (`callgraph.py`-like report + pgr4-native's scanner; device offsets verified field by field against NG2's `guest.h`); D3D call counter / frame trace with pass markers from the engine zones (`NG2_D3D_STATS`, `NG2_TRACE_FRAME` ideas); container extraction from XEX + POD/`.mtb`, resolve the 66 unparsed containers; answer 3.5 (tiling use, readbacks, PS memexport consumer, occlusion queries, vertex declarations, RT formats) | `docs/d3d-map.md` for our build, a frame map with counts, a full shader list | 1-1.5 weeks |
+| 1. Skeleton and first picture | XenosRecomp + plume forks as submodules, build-time shader cache (CMake step from NG2), plume Vulkan device + window/second window; hooks (`d3d_hooks.cpp`), state reading (`guest.h`, `video.cpp` draw path), guest-memory buffer and range sync, render targets, Clear, Resolve, Swap, async pipelines + pipeline list; the Xenos plugin keeps drawing on D3D12 beside it | menus, lobby and HUD natively in the comparison window; missing-hash log clean | 2-3 weeks |
+| 2. World and primary mode | textures (untile, mips, packed tails, formats), samplers, MRT, depth resolves, MSAA, tiling passes; opaque Z / ambient / per-light passes, transparent passes, sky, fog, decals; then `native_gpu.cpp` (fences, callback handshake, flip, vblanks) as the primary mode, plugin selectable at start | a match playable natively without the plugin, lighting right, no shadows / post FX checks yet | 3-5 weeks |
+| 3. Effects | shadow maps, cube shadows, **stencil shadow volumes** (two-sided stencil, not in NG2); post FX chain (HDR, bloom, luminance + any CPU readback via read-back resolves), particles, beams, quad strips (rect/quad list GS from NG2); **PS memexport** in the XenosRecomp fork and the slime; mirrors / water / glass; videos (`ycrcb_to_rgb`); gamma ramp at present | visual parity with the plugin across the MP maps (captures side by side) | 4-6 weeks |
+| 4. Enhancements (each optional, separate) | render scale, MSAA + `cutout_msaa`, anisotropy, LOD bias; frame pacing Auto / Input Latency Low on our presenter; busy-wait back-off (`frame_wait.cpp` pattern on our Flip and fence waits: possible earlier, it does not need the renderer); ultrawide (`aspect.*`); button prompts (`prompts.*`); `fps-wip` high FPS merged on top, with the carried-texture idea from `interp.*` | | separate tasks |
+
+**Volume.** From NG2: about 11-13k lines ported and adapted (`video.cpp` 9.6k most of it,
+`d3d_hooks` 0.6k, `native_gpu` 0.6k, `guest.h`, `win_display`, host shaders, CMake shader step,
+tools), plus its three forks' patches (XenosRecomp, plume, SDK) taken as submodules or re-applied
+to our SDK. Our own code: 3-6k lines (our hook addresses and device map, tiling, stencil shadows,
+PS memexport, `.mtb` extraction, the comparison window, game-specific fixes). Total estimate
+**10-15 weeks** for stages 0-3, against 13-23 weeks in the pgr4-native-based plan of 3.4: the main
+savings are the shader path (AOT already working for a ReXGlue title), the GPU-without-emulation
+layer and the measured performance work. Main risks: PS memexport and the slime, the 2.4x shader
+count (unparsed containers, runtime-built shaders), stencil shadow volumes, a device layout that
+differs more than the spot check suggests, and Vulkan on the owner's GPUs (NG2's Windows users run
+Vulkan too, but our earlier stutter measurements favoured the SDK's D3D12 backend; NG2's pipeline
+list and async creation address that).
