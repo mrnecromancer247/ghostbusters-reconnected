@@ -1038,3 +1038,24 @@ says the native renderer does the same frame with about half the GPU energy (ng2
 the same trend against the SDK's emulation). CPU is equal for now (the renderer's work moves to
 the game's render thread and the "Render Commands" thread; the null driver still parses PM4).
 Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-like low end.
+
+### 7.4 Integrated GPU, pipelines
+
+- `gbmp.nr_gpu=<part of the name>` picks the Vulkan device (the log lists them: here
+  "NVIDIA GeForce RTX 3070 Laptop GPU" and "Intel(R) Iris(R) Xe Graphics"). On the Iris Xe the
+  native renderer runs the menu and matches; the owner found the performance fine.
+- Effects appeared late on the Iris Xe (only after firing each weapon for a while): ng2recomp makes
+  pipelines on worker threads and leaves a draw out until its pipeline exists; the Iris Xe compiles
+  slowly, and new weapons brought pipelines not yet in `cache/gbmp_pipelines.bin` (14,556 draws left
+  out over the session, all "no pipeline yet"). `gbmp.nr_sync_pipelines=true` makes a pipeline at
+  the draw that needs it (a short hitch the first time instead of a missing effect); owner: fine.
+- For players (stage 2, launcher): after "Compile shaders", build the listed pipelines for the
+  chosen GPU too (driver cache warm before Play), so neither hitches nor missing effects.
+
+### 7.5 Stage 2: remaining items
+
+1. Launcher: renderer choice (emulation / native), GPU choice, "Compile shaders" step (C++
+   POD/LZX reader + XenosRecomp + DXC shipped as tools), pipeline prebuild.
+2. The SDK's overlays (F4 settings, achievement toasts) in primary mode.
+3. Cube map mips, 3D textures, the character's shading still a little darker.
+4. Measurements: render scale, frame-time distribution, the iGPU in numbers.
