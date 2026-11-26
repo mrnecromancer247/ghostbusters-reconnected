@@ -62,6 +62,7 @@ constexpr u32 kFlipSkipVblankWait = 0x845DDDA0;     // engine Flip: skip the two
 constexpr u32 kEngineRngState = 0x838E3BBC;         // LCG state used by game code
 constexpr double kTickSeconds = 2186.0 / 65536.0;   // the engine's fixed step (29.98 Hz)
 constexpr int kMaxTicksBehind = 4;                   // further behind: restart the clock
+std::atomic<bool> g_native_hz_loop{false};          // gbmp.native_hz: in the match loop
 
 u32 Rd32(const u8* base, u32 a) {
   u32 v;
@@ -515,10 +516,55 @@ REX_HOOK_RAW(sub_823AA9D8) {
   if (gbmp::Settings().start_trace.Get()) REXLOG_INFO("gbmp-start: CGame::loop exit; {}", DescribeMainFrame());
   t_loop_mode = false;
   g_pacer.started = false;
+  g_native_hz_loop = false;
 }
 
 // CGame::computeTime (vtable +180): the simulation clock and the engine's fixed step.
+// gbmp.native_hz (experiment, without decouple): the engine's own frame rate lock, as the PC version's
+// "Lock to 30Hz / 60Hz" menu item sets it: CGame+0x26520 (float, Hz) is passed to computeFrameTime
+// (sub_826343E8), which waits for 1/Hz and gives the simulation the real elapsed time as dt; the flag
+// CGame+0x26524 enables that call. The engine Flip's two-vblank wait is skipped in the match loop.
+constexpr u32 kGameHzOffset = 0x26520;
+constexpr u32 kGameHzEnableOffset = 0x26524;
+// The physics object ([0x82AC650C]) steps once per frame by 1 / its rate (float at +2432, set by
+// sub_8269CF70; read by the physics job sub_8269FD78), whatever the game's dt. startProcessing
+// (sub_826A0340) queues two such jobs a frame: 2 x 1/60 = the console's 1/30 per frame. At native_hz
+// the rate is 2 x native_hz so the two steps cover one frame.
+constexpr u32 kPhysicsPtr = 0x82AC650C;
+constexpr u32 kPhysicsHzOffset = 2432;
 REX_HOOK_RAW(sub_823A10D8) {
+  const int native_hz = gbmp::Settings().native_hz.Get();
+  if (!Decouple() && native_hz > 0 && static_cast<u32>(ctx.lr) == kLoopComputeTimeReturn) {
+    const u32 game = ctx.r3.u32;
+    static bool logged = false;
+    if (!logged) {
+      logged = true;
+      u32 hzbits = Rd32(base, game + kGameHzOffset);
+      float hz;
+      std::memcpy(&hz, &hzbits, 4);
+      REXLOG_INFO("gbmp-frame: native_hz: game {:08X} hz {} enable {} fixed {} -> {}", game, hz,
+                  base[game + kGameHzEnableOffset], base[game + kFixedStepFlagOffset], native_hz);
+    }
+    const float hz = static_cast<float>(native_hz);
+    u32 bits;
+    std::memcpy(&bits, &hz, 4);
+    Wr32(base, game + kGameHzOffset, bits);
+    const float phys_hz = 2.0f * hz;
+    std::memcpy(&bits, &phys_hz, 4);
+    if (const u32 phys = Rd32(base, kPhysicsPtr)) {
+      const u32 old = Rd32(base, phys + kPhysicsHzOffset);
+      if (old != bits) {
+        float f;
+        std::memcpy(&f, &old, 4);
+        REXLOG_INFO("gbmp-frame: native_hz: physics {:08X} rate {} -> {}", phys, f, phys_hz);
+        Wr32(base, phys + kPhysicsHzOffset, bits);
+      }
+    }
+    base[game + kGameHzEnableOffset] = 1;
+    g_native_hz_loop = true;
+    __imp__sub_823A10D8(ctx, base);
+    return;
+  }
   if (!Decouple() || static_cast<u32>(ctx.lr) != kLoopComputeTimeReturn) {
     t_loop_mode = false;
     __imp__sub_823A10D8(ctx, base);
@@ -544,6 +590,15 @@ REX_HOOK_RAW(sub_823A10D8) {
 REX_HOOK_RAW(sub_826F17E0) {
   NoteFlipKind(!Decouple() ? 4 : t_render_only ? 3 : t_loop_mode ? 2 : 1);
   if (!Decouple()) {
+    if (g_native_hz_loop) {
+      u8* skip = base + kFlipSkipVblankWait;
+      const u8 old = *skip;
+      *skip = 1;
+      __imp__sub_826F17E0(ctx, base);
+      *skip = old;
+      NoteFlip();
+      return;
+    }
     __imp__sub_826F17E0(ctx, base);
     return;
   }
@@ -560,6 +615,32 @@ REX_HOOK_RAW(sub_826F17E0) {
   __imp__sub_826F17E0(ctx, base);
   *skip = old;
   NoteFlip();
+}
+
+
+// gbmp.native_hz diagnostics: the physics step (sub_8269FB58(physics, f1 dt, r5 substeps): runs r5
+// substeps of dt / r5). Logged once per second: calls, dt and substeps seen, the caller.
+REX_HOOK_RAW(sub_8269FB58) {
+  if (gbmp::Settings().native_hz.Get() > 0) {
+    static double next = 0;
+    static int calls = 0;
+    static double dt_sum = 0;
+    static int steps_sum = 0;
+    calls++;
+    dt_sum += ctx.f1.f64;
+    steps_sum += static_cast<int>(ctx.r5.s32);
+    const double now = Now();
+    if (now >= next) {
+      if (next > 0)
+        REXLOG_INFO("gbmp-frame: physics step: {} calls/s, dt avg {:.5f}, substeps avg {:.2f}, lr {:08X}", calls,
+                    dt_sum / calls, static_cast<double>(steps_sum) / calls, static_cast<u32>(ctx.lr));
+      next = now + 1.0;
+      calls = 0;
+      dt_sum = 0;
+      steps_sum = 0;
+    }
+  }
+  __imp__sub_8269FB58(ctx, base);
 }
 
 // COverlay_process(dt) (HUD timers and fades, called while the display list is built with the game's

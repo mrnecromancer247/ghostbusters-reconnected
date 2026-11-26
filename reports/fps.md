@@ -395,6 +395,36 @@ shown, so `render_fps` should match the display.
   `frame::Alpha()`; first frame of a tick = that tick; jumps over a distance threshold (respawn,
   teleport) not interpolated.
 
+## Engine 60 Hz, as the PC version's "Lock to 60Hz" (2026-11-27, experiment)
+
+Setting `gbmp.native_hz` (with `gbmp.decouple=false`). Found by comparing with the PC version of 2009
+(`ghost_w32.exe`, same sources: the `.\core\game.cpp` string blocks match byte for byte).
+
+- **PC**: the graphics menu has "Lock to 30Hz / 60Hz" (`CGraphicsAudioMenu_LockTo30Hz/60Hz`, bytes
+  `0x99EBAC` / `0x1E10D92`). The main loop (around `0x58CAB9`) passes 30, 60 or 120 (no lock) to the
+  game's vtable `+0xAC` call; that function waits for 1/Hz and gives the simulation the real elapsed
+  time as dt. No interpolation: the whole game runs at the chosen rate.
+- **Xbox**: the same code. `CGame::computeTime` (`sub_823A10D8`) calls `computeFrameTime`
+  (`sub_826343E8`, a wait of `1179648 / Hz` timer ticks, dt = elapsed / 18 in 1/65536 s, clamped) with
+  the float `CGame+0x26520` only when the byte `CGame+0x26524` is set. In a match the float already
+  holds **60** and the byte is **0**: the rate came only from the engine Flip's two-vblank wait.
+  The debug options "Render without 30Hz lock" / "Render with 60Hz lock" are the Flip bytes
+  `0x845DDDA0` / `0x845DDDA1`.
+- **Physics** does not use the game's dt: `CPhysics::startProcessing` (`sub_826A0340`) queues two
+  jobs a frame, each stepping by `1 / rate` (`sub_8269FD78`; the rate is the float at
+  physics `+2432`, physics = `[0x82AC650C]`, set by `sub_8269CF70`; 60 in a match). Two steps of 1/60
+  = the console's 1/30 per frame - the "process60Hz" of the zone names. At 60 frames a second the same
+  two steps ran the physics, ghosts and the player's movement twice as fast (the speed-up of the
+  rejected variant of 2026-11-25).
+- **gbmp.native_hz = N** in the match loop: `CGame+0x26520 = N`, `CGame+0x26524 = 1`, physics rate
+  = 2 x N (written to the field directly, without `sub_8269CF70`), and the Flip's two-vblank wait
+  skipped. Result (user, solo match): 60.0 frames/s, frame 16.65 ms avg, the game speed correct
+  (running, ghosts, slams, match timer).
+
+Open: what `sub_8269CF70` derives from the rate besides storing it; network (both players must run
+the same rate; the session check of the rejected variant is not in yet); menus and loading keep the
+title's pacing; check effects, physics debris, timers over a long match.
+
 ## Rejected variant: 60 Hz simulation (2026-11-25, not committed)
 
 Tried at the user's request: the simulation at 60 Hz (dt = 1093/65536 s) on every player, one frame
