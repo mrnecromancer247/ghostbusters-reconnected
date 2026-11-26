@@ -1092,6 +1092,18 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
   constant's signs; nothing it draws needed them so far.) Next: the barrel's draw constants (light
   directions and colours, set by the CPU per object) in the native trace against the command
   buffer.
+- **Per-object lighting differs both ways** (side-by-side screenshots, owner's session): darker in
+  the native picture - the barrel's wood (cemetery), the props on a shelf, a statue and its white
+  pedestal (Mayan map), sometimes the character's hair; lighter - a large stone platform. Walls,
+  floors and static scenery match. Ruled out: 2D and cube mips (`GBMP_NR_NOMIPS=1`), signed normal
+  maps (above), constants written into the command buffer (logged: VS 40.. bone palettes only),
+  the constant mask (`GBMP_NR_ALLCONSTANTS=1`: every register, no change), the vertex formats of
+  normals / colours (the 17 declarations in the image: normals `10_11_11` signed, colours
+  `D3DCOLOR`, swizzles in the declaration type bits 10-21 all identity apart from D3DCOLOR's BGRA,
+  which `ElementFlags` handles). Hypothesis for next time: lighting baked into vertex colours (many
+  declarations carry `COLOR0..3`; one skinned declaration reads `COLOR1` from stream 1) read from
+  the wrong place or stale memory; check the white pedestal's draw in the native trace. Which
+  renderer matches the console is still open (a console screenshot of the same spot settles it).
 - Pipelines on a map never played before are made in the background: thousands of draws a second
   left out for the first few seconds (Iris Xe); they are kept in `cache/gbmp_pipelines.bin` for the
   next start. A complete pipeline list over all maps would remove it.

@@ -5657,9 +5657,10 @@ void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
       o.valid = false;  // set the usual way since
       continue;
     }
+    static const bool noInlinePs = std::getenv("GBMP_NR_NOINLINEPS") != nullptr;  // gbmp test switch
     if (r < 256) {
       std::memcpy(vsOut + r * 16, o.value, 16);
-    } else if (psOut && r - 256 < 224) {
+    } else if (psOut && r - 256 < 224 && !noInlinePs) {
       std::memcpy(psOut + (r - 256) * 16, o.value, 16);
     }
   }
@@ -5686,6 +5687,12 @@ const uint32_t* MergeInlineConstants(const uint32_t* source, uint32_t first) {
 }
 
 void RunInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
+  {  // gbmp: each first/count pair once
+    static std::unordered_set<uint32_t> seen;
+    if (seen.insert(first << 16 | count).second && seen.size() < 64) {
+      REXLOG_INFO("video: inline constants {} {}..{}", first < 256 ? "VS" : "PS", first & 255, (first & 255) + count - 1);
+    }
+  }
   std::lock_guard lock(g_mutex);
   g_inlineLoads.push_back({first, count, address});
 }
@@ -6070,9 +6077,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
       }
     }
   };
-  copyConstants(vsConstants.data, vsSource, vs->entry->floatConstantMask, 256);
+  // gbmp test switch GBMP_NR_ALLCONSTANTS=1: every register, whatever the shader's mask says.
+  static const bool allConstants = std::getenv("GBMP_NR_ALLCONSTANTS") != nullptr;
+  static const uint64_t kAll[4] = {~0ull, ~0ull, ~0ull, ~0ull};
+  copyConstants(vsConstants.data, vsSource, allConstants ? kAll : vs->entry->floatConstantMask, 256);
   if (ps) {
-    copyConstants(psConstants.data, psSource, ps->entry->floatConstantMask, 224);
+    copyConstants(psConstants.data, psSource, allConstants ? kAll : ps->entry->floatConstantMask, 224);
   }
   ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
   int32_t interpIndex = -1;
