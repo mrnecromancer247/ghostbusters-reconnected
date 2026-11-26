@@ -979,3 +979,23 @@ Open (next): the character's textures look wrong (dark patches over the uniform 
 texture or lighting inputs of the skinned shaders still to be checked); cube maps without mips;
 3D textures; decals and some lighting differences to compare; the `$` HUD glyph is the game's own
 (the same in the emulator).
+
+### 6.3 Stage 1 result (2026-11-26)
+
+Further runs after 6.2:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| every texture transposed (crate planks, bricks, book spines, fluted columns turned 90 degrees; square floor tiles hid it; the HUD, with 32-bit float UVs, was right) | `16_16_FLOAT` vertex elements (FLOAT16_2 texture coordinates, 1,700 of ~1,950 draws a frame) decoded with x from the low half of the swapped word | `deps_changes/xenosrecomp/0002`: x from the high half; shader cache rebuilt (6.5 min) |
+| (test) mip levels suspected | ruled out with `GBMP_NR_NOMIPS=1` (base levels only: still transposed) | switch kept for later checks |
+
+**State:** the comparison window shows the main menu and match frames close to the emulated ones
+(owner: "the pictures look alike"): world, lighting, cube-lit props, characters with their bones,
+HUD, post effects. Visible remaining differences: the character's uniform and the pack somewhat
+darker. Every shader the game sets is in the cache built from the player's files (missing-shader
+log clean in the archives' MP content; 8 `.pkg` files unread by the Python extractor).
+
+**Stage 1 is done** (target was menus and HUD in the comparison window: reached, and the match
+too). Open items carried to stage 2: character shading differences; cube maps without mips; 3D
+textures; the 8 unreadable `.pkg` (C++ LZX reader); `native_gpu` (no emulation) as the primary
+mode; the launcher's "Compile shaders" step; performance not measured yet.

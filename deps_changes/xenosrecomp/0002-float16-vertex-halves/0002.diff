@@ -1,0 +1,22 @@
+diff --git a/XenosRecomp/shader_common.h b/XenosRecomp/shader_common.h
+index d4c7fef..2681b9a 100644
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -431,13 +431,15 @@ float4 vfetchRaw(float indexValue, uint fetchConstant, uint stride, int offset,
+         v = vfetchNormalize(uint4(d0 & 0xFFFF, d0 >> 16, d1 & 0xFFFF, d1 >> 16), 16, isSigned, isInteger);
+         break;
+     }
++    // gbmp: x is the high half of the swapped word for the 16-bit float formats (Ghostbusters MP's
++    // FLOAT16_2 texture coordinates came out with u and v exchanged: every texture transposed).
+     case 31: // k_16_16_FLOAT
+-        v.xy = f16tof32(uint2(d0, d0 >> 16));
++        v.xy = f16tof32(uint2(d0 >> 16, d0));
+         break;
+     case 32: // k_16_16_16_16_FLOAT
+     {
+         uint d1 = vfetchLoad(address + 4, endian);
+-        v = f16tof32(uint4(d0, d0 >> 16, d1, d1 >> 16));
++        v = f16tof32(uint4(d0 >> 16, d0, d1 >> 16, d1));
+         break;
+     }
+     case 33: // k_32

@@ -3923,7 +3923,8 @@ TextureLayout GetTextureLayout(const xenos::xe_gpu_texture_fetch_t& fetch,
   // No mips for 1D or stacked textures (sampled as one 2D slice).
   uint32_t sizeMaxLevel = uint32_t(std::bit_width(std::max(width, height)) - 1);
   uint32_t maxLevel = 0;
-  if (mipPage && !oneD && !fetch.stacked) {
+  static const bool noMips = std::getenv("GBMP_NR_NOMIPS") != nullptr;  // gbmp test switch: base levels only
+  if (mipPage && !oneD && !fetch.stacked && !noMips) {
     maxLevel = std::max(std::min(uint32_t(fetch.mip_max_level), sizeMaxLevel),
                         std::min(uint32_t(fetch.mip_min_level), sizeMaxLevel));
   }

@@ -6,3 +6,4 @@ Each patch has its own folder with `NNNN.diff`, applied from the dependency's ro
 | Dependency | Patch | Summary |
 |---|---|---|
 | XenosRecomp (gamboozino `ng2` @ a940b38) | 0001-binary-cache | an output path ending in `.bin` writes a binary shader cache ("GBSC" v1: entries + zstd SPIR-V) instead of C++, so the cache is built on the player's machine and loaded at run time (`work/gbmp/src/nr/nr_window.cpp`) |
+| XenosRecomp | 0002-float16-vertex-halves | `16_16_FLOAT` / `16_16_16_16_FLOAT` vertex elements: x from the high half of the endian-swapped word (our FLOAT16_2 texture coordinates came out with u and v exchanged: every texture drawn transposed). Rebuild the shader cache after applying |
