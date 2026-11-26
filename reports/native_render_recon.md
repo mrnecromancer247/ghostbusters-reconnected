@@ -950,3 +950,32 @@ offsets, `reports/d3d_map.md`): guest-memory buffer and range sync, render targe
 placement, Clear, Resolve, textures (untile), the shader cache's SPIR-V into pipelines (async +
 pipeline list), draws, rect/quad lists, and the front buffer presented in the comparison window;
 first target the menu and HUD (41 inline draws a frame), then the match.
+
+### 6.2 Part 1b (2026-11-26, in progress): ng2recomp's renderer in the comparison window
+
+Commits 368c4e8 and the one with this section. ng2recomp's `video.cpp` / `interp.cpp` /
+`win_display.cpp` and host shaders are in `work/gbmp/src/nr/ng2/` (GPL-3.0-or-later, authorship in
+the headers), adapted to our SDK (`ng2_compat.h`) and device; NG2's game modules are stubbed.
+With `gbmp.nr_window=true` it draws the game's frames from the hooked D3D calls in a second
+window beside the emulated one (Vulkan, RTX 3070 Laptop in the tests).
+
+What the owner's runs showed, and what was fixed on the way (each found by comparing the two
+windows and NG2's own F7 trace, `~/ng2-trace-N`):
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| main menu | - | drawn correctly at the first try |
+| match: only the left half | predicated tiling: the game's surfaces are one tile wide (640x736, 2x MSAA) | targets bound between BeginTiling and EndTiling get the tiles' extent; draws are seen once and land in place |
+| match: right half the clear colour | EndTiling's resolves clear after copying (flags 0x300); our target holds the whole frame | the clear keeps to the tile's rect |
+| scissor garbage | NG2's scissor fields (11848 / 12668) | ours: 11860 / 12684 |
+| props, characters, the pack black | cube textures not supported by NG2 ("texture skipped (3D or cube)"): dynamic objects are lit from cube maps | cube textures (6 faces, 4 KB-aligned, base level) |
+| characters missing (drawn, invisible) | the engine's bone palettes go straight into the command buffer (`sub_8290BB48`, SET_CONSTANT packet filled by `rendd3d_setMatrixPalette`), never into the device's constants the renderer reads | hook: noted, read at the next draw and laid over the device's constants until the game sets those registers the usual way |
+| shaders the hooks never reported | objects set by code that writes the device directly | identified at draw time from the XG object |
+
+Diagnostics added: `video: draws (2 s)` (drawn / left out by reason); `GBMP_NR_NOSTENCIL`,
+`GBMP_NR_NODEPTHEQ` test switches (both ruled out as causes).
+
+Open (next): the character's textures look wrong (dark patches over the uniform and hair: the UV,
+texture or lighting inputs of the skinned shaders still to be checked); cube maps without mips;
+3D textures; decals and some lighting differences to compare; the `$` HUD glyph is the game's own
+(the same in the emulator).

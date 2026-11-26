@@ -1061,6 +1061,7 @@ struct GuestShader {
   uint32_t normalMapSlots = 0;
 };
 std::unordered_map<uint32_t, std::unique_ptr<GuestShader>> g_guestShaders;
+GuestShader* IdentifyShaderObject(uint32_t object, bool pixel);  // gbmp (defined below)
 std::unique_ptr<uint8_t[]> g_spirvCache;
 // Host shaders by cache entry: they live as long as the device, so pipelines
 // can refer to them.
@@ -4366,8 +4367,93 @@ uint32_t AdjustBloom(const xenos::xe_gpu_texture_fetch_t& fetch, uint32_t descri
   return dest->descriptor | ((dest->halfScale - 2) << 20);
 }
 
+// gbmp: cube textures (ng2recomp leaves them out: "texture skipped (3D or cube)"). Our game lights its
+// dynamic objects (characters, props) from cube maps; without them those drew black. Six faces, each laid
+// out as a 2D level (GetTextureLayout's base level) one after the other, every face's storage aligned to
+// 4 KB (Xenia's array slice stride). Base level only for now.
+uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
+  TextureFormatInfo info = GetTextureFormatInfo(fetch.format);
+  if (info.format == RenderFormat::UNKNOWN) {
+    ReportUnsupportedTexture("cube format", fetch);
+    return 0;
+  }
+  uint32_t base = uint32_t(fetch.base_address) << 12;
+  uint32_t width = fetch.size_2d.width + 1, height = fetch.size_2d.height + 1;
+  TextureLayout layout = GetTextureLayout(fetch, info, width, height);
+  LevelLayout face = layout.levels[0];
+  uint32_t blocksY = (height + info.blockSize - 1) / info.blockSize;
+  uint64_t faceStride =
+      (uint64_t(face.pitchBlocks) * ((blocksY + 31) & ~31u) * info.bytesPerBlock + 0xFFF) & ~0xFFFull;
+  uint64_t guestSize = faceStride * 5 + face.size;
+  if (base + guestSize > GUEST_MEMORY_SIZE) {
+    ReportUnsupportedTexture("cube size", fetch);
+    return 0;
+  }
+  uint32_t keyData[6] = {fetch.dword_0 & ~0x3FFFFFu, fetch.dword_1, fetch.dword_2,
+                         uint32_t(fetch.swizzle), fetch.dword_4 & 0x3FC, fetch.dword_5 & 0xFFFFFE00};
+  uint64_t key = XXH3_64bits(keyData, sizeof(keyData)) ^ 0xC0BEC0BEC0BEull;
+  auto& cached = g_textures[key];
+  if (cached.checkedFrame != g_frameCount) {
+    cached.checkedFrame = g_frameCount;
+    const uint8_t* data = guest::Physical(base);
+    uint64_t hash = XXH3_64bits(data, guestSize);
+    if (hash != cached.contentHash || !cached.host) {
+      cached.contentHash = hash;
+      if (cached.host) {
+        g_garbage[g_frame].push_back(std::move(cached.host));
+      }
+      std::vector<uint8_t> bytes(data, data + guestSize);
+      EndianSwap(bytes.data(), bytes.size(), fetch.endianness);
+      if (fetch.format == xenos::TextureFormat::k_5_6_5) {
+        SwapRedBlue565(bytes);
+      }
+      auto host = std::make_unique<HostTexture>();
+      host->width = width;
+      host->height = height;
+      host->format = info.format;
+      RenderTextureDesc desc = RenderTextureDesc::Texture2D(width, height, 1, info.format, RenderTextureFlag::CUBE);
+      desc.arraySize = 6;
+      host->texture = g_device->createTexture(desc);
+      if (!host->texture) {
+        REXLOG_ERROR("video: no {}x{} cube texture", width, height);
+        return 0;
+      }
+      Transition(*host, RenderTextureLayout::COPY_DEST);
+      uint64_t faceBytes = uint64_t((width + info.blockSize - 1) / info.blockSize) * blocksY * info.bytesPerBlock;
+      uint32_t rowTexels = (width + info.blockSize - 1) / info.blockSize * info.blockSize;
+      for (uint32_t f = 0; f < 6; f++) {
+        Upload upload = AllocateCopySource(faceBytes, 16);
+        std::memset(upload.data, 0, faceBytes);
+        CopyLevel(fetch, info, face, bytes.data() + f * faceStride, bytes.size() - f * faceStride, upload.data);
+        CommandList()->copyTextureRegion(
+            RenderTextureCopyLocation::Subresource(host->texture.get(), 0, f),
+            RenderTextureCopyLocation::PlacedFootprint(upload.buffer, info.format, width, height, 1, rowTexels,
+                                                       upload.offset));
+      }
+      Transition(*host, RenderTextureLayout::SHADER_READ);
+      RenderTextureViewDesc viewDesc;
+      viewDesc.format = info.format;
+      viewDesc.dimension = RenderTextureViewDimension::TEXTURE_CUBE;
+      viewDesc.mipLevels = 1;
+      viewDesc.componentMapping = RenderComponentMapping(
+          ConvertSwizzle(fetch.swizzle & 7), ConvertSwizzle((fetch.swizzle >> 3) & 7),
+          ConvertSwizzle((fetch.swizzle >> 6) & 7), ConvertSwizzle((fetch.swizzle >> 9) & 7));
+      host->view = host->texture->createTextureView(viewDesc);
+      host->descriptor = g_descriptors.Allocate();
+      if (host->descriptor) {
+        WriteTextureDescriptor(host->descriptor, host->texture.get(), host->view.get());
+      }
+      cached.host = std::move(host);
+    }
+  }
+  return cached.host ? cached.host->descriptor : 0;
+}
+
 uint32_t LookUpTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
   bool oneD = fetch.dimension == xenos::DataDimension::k1D;
+  if (fetch.dimension == xenos::DataDimension::kCube) {
+    return LookUpCubeTexture(fetch);
+  }
   if (!oneD && fetch.dimension != xenos::DataDimension::k2DOrStacked) {
     ReportUnsupportedTexture("3D or cube", fetch);
     return 0;
@@ -4841,6 +4927,12 @@ std::unique_ptr<RenderPipeline> MakePipeline(const PipelineKey& key, RenderShade
     desc.depthBias = int32_t(key.depthBias);
     desc.slopeScaledDepthBias = key.slopeDepthBias;
     desc.stencilEnabled = depth.stencil_enable;
+    // gbmp test switches (stage 1b, missing light passes): GBMP_NR_NOSTENCIL=1 drops the stencil test,
+    // GBMP_NR_NODEPTHEQ=1 the depth test of passes that don't write depth.
+    static const bool noStencil = std::getenv("GBMP_NR_NOSTENCIL") != nullptr;
+    static const bool noDepthEq = std::getenv("GBMP_NR_NODEPTHEQ") != nullptr;
+    if (noStencil) desc.stencilEnabled = false;
+    if (noDepthEq && !depth.z_write_enable) desc.depthFunction = RenderComparisonFunction::ALWAYS;
     desc.stencilFrontFace.compareFunction = ConvertCompare(depth.stencilfunc);
     desc.stencilFrontFace.failOp = ConvertStencilOp(depth.stencilfail);
     desc.stencilFrontFace.passOp = ConvertStencilOp(depth.stencilzpass);
@@ -5469,6 +5561,87 @@ void FlushPendingDraw() {
 
 // Captures a draw from the device state; records it now, or keeps it for
 // FlushPendingDraw when the data comes inline.
+// gbmp: shader constants the game writes straight into the command buffer. Our engine's bone palettes
+// (rendd3d_setMatrixPalette, sub_826F23A8) go through sub_8290BB48, which writes a SET_CONSTANT packet
+// header and returns where its data goes: the engine stores the matrices there, and the device's copy of
+// the constants (which this renderer reads) never sees them; skinned characters drew with stale bones
+// and vanished. The loads are noted (OnInlineShaderConstants), read at the next draw once the engine has
+// filled them, and laid over the device's constants until the game sets those registers again the
+// usual way (the device's copy then differs from what it held at the load).
+struct InlineConstantLoad {
+  uint32_t first, count, address;  // first register (0-255 VS, 256-511 PS), registers, guest address
+};
+std::vector<InlineConstantLoad> g_inlineLoads;
+struct InlineOverlay {
+  bool valid = false;
+  float value[4];
+  uint32_t deviceWords[4];  // the device's copy of the register when the load was read
+};
+InlineOverlay g_inlineOverlay[512];
+
+void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
+  for (const InlineConstantLoad& load : g_inlineLoads) {
+    for (uint32_t i = 0; i < load.count && load.first + i < 512; i++) {
+      uint32_t r = load.first + i;
+      InlineOverlay& o = g_inlineOverlay[r];
+      for (uint32_t c = 0; c < 4; c++) {
+        o.value[c] = guest::LoadFloat(load.address + (i * 4 + c) * 4);
+      }
+      uint32_t at = r < 256 ? device + 0x780 + r * 16 : device + 0x1780 + (r - 256) * 16;
+      std::memcpy(o.deviceWords, guest::Virtual(at), 16);
+      o.valid = true;
+    }
+  }
+  g_inlineLoads.clear();
+  for (uint32_t r = 0; r < 512; r++) {
+    InlineOverlay& o = g_inlineOverlay[r];
+    if (!o.valid) {
+      continue;
+    }
+    uint32_t at = r < 256 ? device + 0x780 + r * 16 : device + 0x1780 + (r - 256) * 16;
+    if (std::memcmp(o.deviceWords, guest::Virtual(at), 16) != 0) {
+      o.valid = false;  // set the usual way since
+      continue;
+    }
+    if (r < 256) {
+      std::memcpy(vsOut + r * 16, o.value, 16);
+    } else if (psOut && r - 256 < 224) {
+      std::memcpy(psOut + (r - 256) * 16, o.value, 16);
+    }
+  }
+}
+
+void RunInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
+  std::lock_guard lock(g_mutex);
+  g_inlineLoads.push_back({first, count, address});
+}
+
+// gbmp: draws left out by reason, once a second in the log (stage 1b diagnostics).
+uint64_t g_drawSkips[9] = {};
+void NoteDrawSkip(int reason, uint64_t example) {
+  g_drawSkips[reason]++;
+  static std::unordered_set<uint64_t> shown;
+  if (reason == 2 || reason == 3) {
+    // (no pixel shader object / its cache entry)
+  }
+  if (example && reason == 1 && shown.insert(example).second && shown.size() < 20) {
+    REXLOG_WARN("video: draw skipped: vertex shader {:016X} has no host shader", example);
+  }
+  static auto last = std::chrono::steady_clock::now();
+  auto now = std::chrono::steady_clock::now();
+  if (now - last > std::chrono::seconds(2)) {
+    last = now;
+    static const char* names[9] = {"unknown vs", "vs no host shader", "unknown ps", "ps no host shader",
+                                   "no target", "culled", "no pipeline yet", "no vertices", "drawn"};
+    std::string line;
+    for (int i = 0; i < 9; i++) {
+      if (g_drawSkips[i]) line += std::format(" {} {}", names[i], g_drawSkips[i]);
+      g_drawSkips[i] = 0;
+    }
+    REXLOG_INFO("video: draws (2 s):{}", line);
+  }
+}
+
 void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count,
           bool indexed, uint32_t startIndex, const InlineData* inlineData = nullptr) {
   StageTimer timer(Stage::kDraw);
@@ -5479,11 +5652,20 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   };
   GuestShader* vs = findShader(guest::Load32(device + guest::device::kVertexShader));
   GuestShader* ps = findShader(guest::Load32(device + guest::device::kPixelShader));
+  if (!vs) {  // gbmp
+    vs = IdentifyShaderObject(guest::Load32(device + guest::device::kVertexShader), false);
+  }
+  if (!ps) {
+    ps = IdentifyShaderObject(guest::Load32(device + guest::device::kPixelShader), true);
+  }
   RenderShader* vertexShader = vs ? GetHostShader(*vs) : nullptr;
   RenderShader* pixelShader = ps ? GetHostShader(*ps) : nullptr;
   // No pixel shader: a depth-only draw (Z prepass, shadow casters).
   bool depthOnly = guest::Load32(device + guest::device::kPixelShader) == 0;
   if (!vertexShader || (!pixelShader && !depthOnly) || count == 0) {
+    // gbmp: why draws are left out (logged once a second, DrawSkipReport)
+    NoteDrawSkip(!vs ? 0 : !vertexShader ? 1 : count == 0 ? 7 : !ps ? 2 : 3,
+                 vs && vs->entry ? vs->entry->hash : 0);
     return;
   }
 
@@ -5504,6 +5686,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   HostTexture* target = targets[0];
   HostTexture* depth = GetSurface(guest::Load32(device + guest::device::kDepthStencil), true);
   if (!target && !depth) {
+    NoteDrawSkip(4, 0);
     return;
   }
   // A framebuffer's attachments may differ in size (the area is the
@@ -5526,6 +5709,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   }
   if (mode.cull_front && mode.cull_back) {
     if (!memExport) {
+      NoteDrawSkip(5, 0);
       return;
     }
     mode.cull_front = 0;
@@ -5606,7 +5790,10 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                   uint32_t(fetch.mip_max_level), uint32_t(fetch.min_filter),
                   uint32_t(fetch.mag_filter), uint32_t(fetch.mip_filter), descriptor);
     }
-    if (descriptor) {
+    if (descriptor && fetch.dimension == xenos::DataDimension::kCube) {  // gbmp: a cube view
+      shared.textureIndices[2][slot] = descriptor;
+      shared.samplerIndices[slot] = GetSampler(fetch, false);
+    } else if (descriptor) {
       shared.textureIndices[0][slot] = descriptor;  // 2D
       shared.textureIndices[3][slot] = descriptor;  // 1D (sampled as Nx1 2D)
       shared.samplerIndices[slot] =
@@ -5802,6 +5989,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   if (ps) {
     copyConstants(psConstants.data, psSource, ps->entry->floatConstantMask, 224);
   }
+  ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
     const HostTexture* shape = target ? target : depth;
@@ -6061,8 +6249,10 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   }
   RenderPipeline* pipeline = GetPipeline(key, vertexShader, pixelShader);
   if (!pipeline) {
+    NoteDrawSkip(6, 0);
     return;
   }
+  NoteDrawSkip(8, 0);  // drawn
 
   if (Tracing()) {
     for (size_t slot = 0; slot < vs->elements.size(); slot++) {
@@ -8004,6 +8194,10 @@ void MarkFrameStart() {
   g_frameStartNs = std::chrono::steady_clock::now().time_since_epoch().count();
 }
 
+void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
+  RunInlineShaderConstants(first, count, address);
+}
+
 void SetTilingExtent(uint32_t width, uint32_t height) {
   g_tilingWidth = width;
   g_tilingHeight = height;
@@ -8770,8 +8964,37 @@ uint32_t NormalMapSlots(uint32_t container) {
   return slots;
 }
 
+void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_t knownHash);
+
 void RunCreateShader(uint32_t object, uint32_t container, bool pixel, uint64_t knownHash) {
   std::lock_guard lock(g_mutex);
+  CreateShaderLocked(object, container, pixel, knownHash);
+}
+
+// gbmp: a shader object the draw finds on the device that no hook reported (set by code that writes the
+// device directly): identified from the XG object itself, the container's header copy (VS +872, PS +40;
+// word 1 its size, word 2 the microcode's) and the microcode's address (VS +32, PS +24). (g_mutex held)
+namespace {  // (the same anonymous namespace as the forward declaration's)
+GuestShader* IdentifyShaderObject(uint32_t object, bool pixel) {
+  if (!object) {
+    return nullptr;
+  }
+  uint32_t header = object + (pixel ? 40 : 872);
+  uint32_t headerSize = guest::Load32(header + 4), codeSize = guest::Load32(header + 8);
+  uint32_t code = guest::Load32(object + (pixel ? 24 : 32));
+  if (headerSize < 36 || headerSize > 0x10000 || codeSize == 0 || codeSize > 0x40000 || !code) {
+    return nullptr;
+  }
+  std::vector<uint8_t> bytes(size_t(headerSize) + codeSize);
+  std::memcpy(bytes.data(), guest::Virtual(header), headerSize);
+  std::memcpy(bytes.data() + headerSize, code < 0x20000000u ? guest::Physical(code) : guest::Virtual(code), codeSize);
+  CreateShaderLocked(object, header, pixel, XXH3_64bits(bytes.data(), bytes.size()));
+  auto it = g_guestShaders.find(object);
+  return it != g_guestShaders.end() ? it->second.get() : nullptr;
+}
+}  // namespace
+
+void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_t knownHash) {
   if (!g_device || !object || !container) {
     return;
   }

@@ -537,3 +537,13 @@ REX_HOOK_RAW(sub_828F8C90) {
   std::lock_guard lock(g_mutex);
   IdentifyShader(shader, true);
 }
+
+// Shader constants written straight into the command buffer (sub_8290BB48: dev, r4 0, r5 first register,
+// r6 registers -> where the data goes; rendd3d_setMatrixPalette's bone palettes): the native renderer reads
+// them at the next draw (the device's copy of the constants never holds them).
+REX_HOOK_RAW(sub_8290BB48) {
+  SetBase(base);
+  const u32 first = ctx.r5.u32, count = ctx.r6.u32;
+  __imp__sub_8290BB48(ctx, base);
+  if (ctx.r3.u32) gbmp::nr::OnInlineShaderConstants(first, count, ctx.r3.u32);
+}
