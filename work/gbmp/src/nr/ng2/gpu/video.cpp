@@ -2837,6 +2837,7 @@ void SetDescriptor(HostTexture& texture) {
 // The host texture for a guest D3DSurface (render target or depth/stencil),
 // created on first use.
 uint32_t g_tilingWidth = 0, g_tilingHeight = 0;  // gbmp: SetTilingExtent (game thread)
+std::string g_preferredDevice;  // gbmp: SetPreferredDevice
 extern bool g_writesGuestMemory;  // gbmp: SetWritesGuestMemory
 
 HostTexture* GetSurface(uint32_t surface, bool depth) {
@@ -8059,7 +8060,22 @@ bool CreateHostDevice() {
     REXLOG_ERROR("video: Vulkan is not available");
     return false;
   }
-  g_device = g_interface->createDevice();
+  // gbmp: gbmp.nr_gpu, a part of the adapter's name (case-insensitive): the first device whose name holds it.
+  std::string preferred;
+  for (const std::string& name : g_interface->getDeviceNames()) {
+    REXLOG_INFO("video: Vulkan device available: '{}'", name);
+    auto lower = [](std::string v) {
+      for (char& c : v) c = char(std::tolower(uint8_t(c)));
+      return v;
+    };
+    if (preferred.empty() && !g_preferredDevice.empty() && lower(name).find(lower(g_preferredDevice)) != std::string::npos) {
+      preferred = name;
+    }
+  }
+  if (!g_preferredDevice.empty() && preferred.empty()) {
+    REXLOG_WARN("video: no Vulkan device named like '{}': the default one", g_preferredDevice);
+  }
+  g_device = g_interface->createDevice(preferred);
   if (!g_device) {
     REXLOG_ERROR("video: no usable Vulkan device");
     return false;
@@ -8198,6 +8214,14 @@ void MarkFrameStart() {
 
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   RunInlineShaderConstants(first, count, address);
+}
+
+void SetSyncPipelines(bool on) {
+  REXCVAR_SET(async_pipelines, !on);
+}
+
+void SetPreferredDevice(const std::string& name) {
+  g_preferredDevice = name;
 }
 
 void SetWritesGuestMemory(bool on) {

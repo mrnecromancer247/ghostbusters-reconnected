@@ -85,6 +85,15 @@ class GbmpSettings : public rex::SettingOwner {
               "Native renderer as the game's renderer: it presents in the game window and the Xenos emulation "
               "draws nothing (start with --gpu.driver=null). Overrides nr_window",
               rex::kStartupOnly);
+  REX_SETTING(std::string, nr_gpu, "",
+              "Native renderer: part of the name of the Vulkan device to use (e.g. Intel, NVIDIA); empty = the "
+              "fastest kind (discrete first). The devices found are listed in the log",
+              rex::kStartupOnly);
+  REX_SETTING(bool, nr_sync_pipelines, false,
+              "Native renderer: make a pipeline at the first draw that needs it (a short hitch the first time an "
+              "effect appears) instead of in the background (the effect is left out until it is made). Pipelines "
+              "made are listed in cache\gbmp_pipelines.bin and made in the background at the next start",
+              rex::kStartupOnly);
   REX_SETTING(std::string, nr_shader_cache, "",
               "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
               "Empty = <exe dir>\\cache\\gbmp_shaders.bin",
