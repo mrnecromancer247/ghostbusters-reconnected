@@ -187,3 +187,58 @@ times a second). Find where the master writes it (the movement property of the g
 code; likely the AI / movement controller at ~10 Hz), write it every frame (or 30 Hz) and raise the
 properties' send cap (+48 Hz) / lower the tolerance (+44) for ghosts only; measure the traffic. With frequent
 even samples the client's own steering (snap at 5 units) should need no change.
+
+### Host side: what the ghost's movement value is and when it is sent (2026-11-28)
+
+The movement property of characters (ghosts and hunters; registered by sub_821F8CA8 through the net handler
+sub_8261C658 and its setters sub_8261C440..470) has its own callbacks:
+
+| Handler slot | Function | Role |
+|---|---|---|
+| value vtable 0x8201F3C0 +8 | sub_821EDE80 | capture: actor position (+120) and the physics body's velocity (sub_8269A450) into the value (actor +40068 position, +40080 velocity) |
+| +12 (policy, f1 +44 = 0, +48 = -1) | sub_821EDC80 | **dead reckoning**: last sent p + v * t (t = time since that send, at actor +(10012 + index) * 4) against the actor's position; send when error^2 >= 0.01 + max(\|v_sent\|^2, \|v_now\|^2) / 900 (sub_822CFD00), i.e. error >= sqrt(0.01 + (v / 30)^2): ~0.1 unit standing, ~1 unit at 30 u/s |
+| +4 | sub_821EDC60 | resets t after a send |
+| +16 / +20 | sub_821EDF30 / sub_821EDFB8 | pack / unpack (six 16-bit values) |
+| +0 | sub_821F83F0 | client: apply (steering, snap past 5 units) |
+
+This policy is not one of the generic ones and ignores the global byte [[0x82AC5FF0] +201]: that is why the
+earlier test with the generic policies off still saw ~10 samples a second.
+
+Measured with `--gbmp.ghost_send_log=true` (src/gbmp_ghostmove.cpp, off by default; gbmp-ghostsend lines every
+5 s), two native 60 copies, owner playing (reports/run/ghostsend_i0.log / _i1.log):
+
+- **The host sends the ghost's real state, not an AI target**: packed position = actor position exactly
+  (\|pack - pos\| max 0.000), velocity = the physics body's (15-80 u/s while flying).
+- Captured and judged every frame (55-60/s), **sent 3-8 times a second** (main ghost: 5.6-7.4/s), gaps up to
+  250-800 ms, sometimes 2.3 s; error held between sends up to 2-6.6 units at speed, ~0.6 at send.
+- The client's own hunter goes through the same property: 4-7 sends a second while walking.
+
+So the steps come from the host's dead-reckoning send rule: sparse samples whose error at a sharp turn is
+corrected at once on the client. Next: for ghost masters let the policy say "send" every frame (or at a fixed
+rate, e.g. 30 Hz) and measure traffic; the client's code stays original.
+
+### Sending every frame + the client following the samples exactly (2026-11-28)
+
+- `gbmp.ghost_send_hz` (host, default 0 = original): the dead-reckoning answer of sub_821EDC80 is forced to
+  "send" for master ghosts (not Ghostbusters) once 1/hz of game time has passed since the last send. At 60:
+  packed 47-60 a second, received by the client 45-52 a second (gaps <= 35-65 ms). **Alone it changed nothing
+  visible** (owner).
+- Why (per-frame CSV, `gbmp.ghost_send_log` writes reports/run/ghostmove_<pid>.csv): the host's ghost moves
+  smoothly (step roughness 0.14) and up to 3.4 units a frame under a tether; the client's own steering moves the
+  copy at most ~0.42 units a frame with slow acceleration, so the copy trails by 3-5 units (1084 of 7180
+  frames), reaches 5 and is snapped (127 times in 2 min): a sawtooth, roughness 0.67.
+- `gbmp.ghost_snap_distance=0` (client, new: snap every frame = the copy is put on the target p + v*t each
+  frame) with send_hz 60: owner "есть артефакты, но да, стало лучше". Remaining artifacts: on frames where a
+  new sample arrives the copy stalls (654 in 90 s) or jumps (80): the target p + v*t restarts from the new
+  sample, which does not line up with the extrapolation of the previous one when samples come at the host's
+  own frame rate. In that run both copies on one PC dropped to 37-48 fps (host median frame 24 ms), so
+  samples came ~42 a second against the client's 60 frames.
+- Next options: test on two PCs (both at 60, samples line up with frames), or smooth the placement on the
+  client (copy advanced by its velocity each frame and pulled to the target with a ~30-50 ms time constant).
+- `gbmp.ghost_smooth_ms` (client, default 0): before sub_821F83F0 the newest entry is rewritten to a shown point
+  S moved on by the sample velocity and pulled to the real target p + v*t (tau = 40 ms; > 20 units: taken at
+  once), velocity 0; with snap 0 the game places the object itself at S. Real samples counted 46-50/s.
+- First try applied snap 0 / smoothing to every remote copy through sub_821F83F0: **Ghostbuster copies go
+  through it too** (vtable 0x820444E0 logged on both sides): a snap every frame showed white smoke around the
+  other player on both sides and the trap's light effect was missing. Restricted to non-Ghostbusters (ghost
+  class seen: vtable 0x82027BC8): owner "да, ты починил".
