@@ -8,6 +8,7 @@
 
 #include <string>
 #include <filesystem>
+#include <functional>
 
 #include <cstdint>
 
@@ -36,12 +37,21 @@ void SetInterpolation(int32_t mode);
 // gbmp: screen-space ambient occlusion (gbmp.nr_ao, nr_ao_strength): quality 0 off, 1 low, 2 medium,
 // 3 high; strength 0-1.
 void SetAmbientOcclusion(int32_t quality, double strength);
-// gbmp: CAS sharpening (on, sharpness 0-1) and MSAA (0 off, 2, 4, 8) at the start (gbmp.nr_cas,
-// nr_cas_sharpness, nr_msaa).
-void SetPostEffects(bool cas, double sharpness, int32_t msaa);
+// gbmp: CAS sharpening (on, sharpness 0-1), FXAA (0 off, 1 low, 2 medium, 3 high) and MSAA (0 off, 2, 4,
+// 8) at the start (gbmp.nr_cas, nr_cas_sharpness, nr_fxaa, nr_msaa).
+void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t msaa);
 // gbmp: the FPS counter in the top-right corner shown (gbmp.nr_fps; the F8 menu changes it).
 void SetFpsCounter(bool shown);
-// gbmp: F8, the graphics menu (AO, CAS, MSAA, FPS counter) open / closed.
+// gbmp: the F8 menu's choices kept in this file: read now over the values set above (but not the groups
+// in keep: given on the command line), written whenever the menu changes something.
+enum : uint32_t { kKeepAo = 1, kKeepCas = 2, kKeepMsaa = 4, kKeepFps = 8, kKeepFxaa = 16, kKeepFrameLimit = 32 };
+void UseGraphicsFile(const std::filesystem::path& path, uint32_t keep);
+// gbmp: each frame's picture presented twice (FIFO: every frame two refreshes, the game held to the
+// monitor's pace): the frame limit 30.
+void SetPresentTwice(bool on);
+// gbmp: the frame limit at the start (30 or 60) and what applies a new one (the F8 menu, the saved file).
+void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply);
+// gbmp: F8, the graphics menu (AO, CAS, FXAA, MSAA, frame limit, FPS counter) open / closed.
 void ToggleAoMenu();
 // gbmp: only every n-th frame shown (the others drawn, not presented). 1 = all.
 void SetShowEvery(int32_t n);
@@ -107,6 +117,8 @@ bool DrainRequested();
 // The display's last refresh and period (steady_clock ns), from the
 // presents reaching the screen; false unless steady and recent.
 bool DisplayRefresh(int64_t* lastNs, int64_t* periodNs);
+// gbmp: the same, also while the display clock isn't judged steady (0 / false when it reports nothing).
+bool DisplayRefreshAny(int64_t* lastNs, int64_t* periodNs);
 // With V-Sync FIFO, the display's queue has run dry: the last half second's
 // swapchain acquires didn't block (native_gpu.cpp's timer refills it).
 bool PresentQueueDrained();

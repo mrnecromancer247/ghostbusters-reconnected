@@ -50,7 +50,7 @@ void Run(rex::SettingsRegistry* registry) {
       }
     }
     was_pressed = pressed;
-    // F8: the native renderer's graphics menu (AO, CAS, MSAA).
+    // F8: the native renderer's graphics menu (AO, CAS, FXAA, MSAA, frame limit, FPS counter).
     const bool ao_pressed = OwnWindowInFront() && Down(VK_F8);
     if (ao_pressed && !ao_was_pressed) {
       gbmp::nr::ToggleAoMenu();

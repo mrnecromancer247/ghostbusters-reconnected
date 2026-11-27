@@ -58,6 +58,10 @@ class GbmpSettings : public rex::SettingOwner {
               "Experiment (with gbmp.decouple=false): the engine's own frame rate lock in a match, as the PC "
               "version's Lock to 30/60Hz menu item: simulation and rendering at this rate with real-time dt. "
               "0 = off", rex::Range{0, 240});
+  REX_SETTING(bool, native_hz_vblank, true,
+              "With native_hz 30 or less (the F8 menu's frame limit 30) and the native renderer: each frame's "
+              "picture is presented twice, so V-Sync shows it exactly two refreshes and 30 fps moves evenly. "
+              "The simulation's dt stays the real time");
   REX_SETTING(bool, measure, false,
               "Diagnostics: once a second in a match, log the game clock against real time and the camera's "
               "horizontal speed (gbmp-measure lines)");
@@ -158,6 +162,10 @@ class GbmpSettings : public rex::SettingOwner {
               rex::kStartupOnly);
   REX_SETTING(double, nr_cas_sharpness, 0.5, "Native renderer: CAS sharpness at the start, 0-1",
               rex::Range{0.0, 1.0}, rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_fxaa, 0,
+              "Native renderer: FXAA on the picture, before the HUD, at the start (for old / integrated GPUs, "
+              "where MSAA costs too much). 0 off, 1 low, 2 medium, 3 high",
+              rex::Range{0, 3}, rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_msaa, 0,
               "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "
               "menu then offers 4x), 2 (the game's own), 4, 8. All of these change in the game in the F8 menu",

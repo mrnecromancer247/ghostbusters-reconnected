@@ -32,6 +32,7 @@
 #include "generated/default/gbmp_funcs.h"
 #include "gbmp_frame.h"
 #include "gbmp_settings.h"
+#include "nr/nr.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>
@@ -584,6 +585,18 @@ void Measure(const u8* base) {
   }
 }
 
+// gbmp.native_hz_vblank: at native_hz 30 or less, with the native renderer, each frame's picture is
+// presented twice (FIFO: two refreshes each, the game held to the monitor's pace). The engine's own wait
+// (1 / Hz on a timer) drifted against the monitor: frames were shown 1 or 3 refreshes instead of 2 now and
+// then (even 30 fps on the counter, uneven on screen; a wait for the monitor's refresh by the display
+// clock did not help: 66% even against 70%). The engine's wait is shortened (1.25 x the rate) so the
+// presents decide; the physics rate stays 2 x native_hz and dt is the real time, so the game's speed and
+// the network don't change.
+bool VblankLock(int native_hz) {
+  const bool on = native_hz > 0 && native_hz <= 30 && gbmp::Settings().native_hz_vblank.Get();
+  return gbmp::nr::PresentTwice(on) && on;
+}
+
 REX_HOOK_RAW(sub_823A10D8) {
   if (static_cast<u32>(ctx.lr) == kLoopComputeTimeReturn) Measure(base);
   const int native_hz = gbmp::Settings().native_hz.Get();
@@ -599,8 +612,10 @@ REX_HOOK_RAW(sub_823A10D8) {
                   base[game + kGameHzEnableOffset], base[game + kFixedStepFlagOffset], native_hz);
     }
     const float hz = static_cast<float>(native_hz);
+    // (presented twice: the engine waits a little less, the presents decide)
+    const float wait_hz = VblankLock(native_hz) ? hz * 1.25f : hz;
     u32 bits;
-    std::memcpy(&bits, &hz, 4);
+    std::memcpy(&bits, &wait_hz, 4);
     Wr32(base, game + kGameHzOffset, bits);
     const float phys_hz = 2.0f * hz;
     std::memcpy(&bits, &phys_hz, 4);

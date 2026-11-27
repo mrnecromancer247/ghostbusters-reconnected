@@ -55,7 +55,7 @@ set(GBMP_DXC "${GBMP_DEPS}/XenosRecomp/thirdparty/dxc-bin/bin/x64/dxc.exe")
 set(GBMP_NR_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/nr_shaders")
 foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_ps:ps_6_0 copy_7e3_ps:ps_6_0
                copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0 ao_debug_ps:ps_6_0
-               ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0)
+               ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0 fxaa_ps:ps_6_0)
   string(REPLACE ":" ";" _parts "${_entry}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _profile)

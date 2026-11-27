@@ -1235,3 +1235,34 @@ the ambient term only (probe cubes / lightmaps) through the material shaders.
   13-44% of seconds below 59, many more spikes); a separate task.
 - Run with `--gbmp.decouple=false --gbmp.native_hz=60` (else the old decouple mode renders 60 with
   the simulation at 30 and the ghosts' translucent effect moves at 30).
+
+### 7.10 Saved options, FXAA, frame limit 30 / 60 with a double present, pipelines per MSAA (2026-11-27)
+
+- **Saved between starts:** the F8 menu writes `<exe dir>\gbmp_graphics.toml` (plain `key = value`: ao,
+  ao_quality, ao_strength, cas, cas_sharpness, fxaa, fxaa_quality, msaa, msaa_samples, frame_limit, fps)
+  at each change (a slider when let go); read at the start over the defaults, not over a group given on
+  the command line or in the environment (`GetLayer() >= kEnvironment`). Not the SDK's `Save` into
+  `gbmp.toml`: that writes every non-default setting, the test flags included.
+- **FXAA back** (owner: "for old / integrated GPUs", shown as a note after On / Off), quality Low /
+  Medium / High, sub-pixel blend 0.25 (FXAA 3.11's 0.75 blurred the textures), before CAS. **FXAA and
+  MSAA are one or the other:** turning one on turns the other off and locks it (grey, no input); both on
+  at the start keeps MSAA.
+- **Frame limit 30 / 60** (default 60): without decouple the engine's own lock `gbmp.native_hz` (read
+  each frame, the PC version's "Lock to 30/60Hz": dt real time, physics 2 x rate), with decouple
+  `gbmp.render_fps`. A V-Sync check box was tried and removed (the swapchain is FIFO already).
+- **Even 30 fps: each frame presented twice** (`gbmp.native_hz_vblank`, on): the second present of the
+  same picture makes FIFO show every frame exactly two refreshes and holds the game to the monitor; the
+  engine's wait is shortened (1.25 x the rate) so the presents decide. Measured with a 12 s 60 fps
+  ddagrab capture while turning the camera, counting how many refreshes each picture stays
+  (scratch `runs.py`): NVIDIA 60 fps 98.5% one refresh (the capture is accurate); 30 fps on the timer 70%
+  two refreshes (1 / 3 pairs every ~6 frames), waiting for the display clock's vblank 66-76% (DXGI's
+  vblank times in a window are too rough), **double present on NVIDIA 89%** (the rest at the game's own
+  hitches). On Intel Iris Xe nothing helps: at 60 fps only ~80% of the game's frames reach the screen
+  (Windows copies the iGPU's picture to the panel the other GPU drives, unsynchronised); with a single
+  GPU or the panel on the iGPU (MUX) this does not happen.
+- **Pipelines per MSAA:** the player's pipeline list now records a game-multisampled target's pipeline
+  with the game's own sample count (2, or 4 for its 4x ones) and is moved to the setting in use when
+  read, like the seed; an MSAA change in the menu asks for all listed pipelines again in the background.
+  At the start on Iris Xe 1,897 pipelines are made instead of 5,495 (every sample count seen before);
+  after an MSAA change the scene no longer waits for its pipelines one draw at a time.
+- Still to check: a network match with one instance at 30 (double present) and one at 60.

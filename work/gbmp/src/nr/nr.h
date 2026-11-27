@@ -36,6 +36,9 @@ void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address);
 // A shader object: container = its contiguous container in guest memory (hash 0: computed), or the
 // object's header copy with the hash of header + microcode given.
 void OnShader(uint32_t object, uint32_t container, bool pixel, uint64_t hash);
+// Each frame's picture presented twice (the frame limit 30, gbmp_frame.cpp); false when the native
+// renderer isn't drawing.
+bool PresentTwice(bool on);
 // F8 (gbmp_hotkeys): the native renderer's ambient occlusion menu open / closed.
 void ToggleAoMenu();
 // XXH3 of a container given as its two parts (the cache's key).

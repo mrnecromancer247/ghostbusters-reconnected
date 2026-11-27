@@ -112,6 +112,8 @@ extern const uint8_t g_ao_apply_ps[];
 extern const size_t g_ao_apply_ps_size;
 extern const uint8_t g_cas_ps[];
 extern const size_t g_cas_ps_size;
+extern const uint8_t g_fxaa_ps[];
+extern const size_t g_fxaa_ps_size;
 
 REXCVAR_DEFINE_DOUBLE(render_scale, 1.0, "Video",
                       "Internal resolution: render targets at this many times the game's size "
@@ -238,6 +240,7 @@ struct HostTexture {
   // ordinary texture's, which carries nothing there).
   uint32_t halfScale = 2;
   bool prompts = false;   // the button atlas or its palette (prompts.cpp)
+  uint32_t guestMsaa = 0;  // gbmp: a render target's guest MSAA (0 none, 1 2x, 2 4x)
 };
 
 struct DescriptorAllocator {
@@ -2244,6 +2247,15 @@ bool ResolveReadbacksQueued(uint32_t frame);
 // noteWait: under gamescope, the wait counts toward a drain request
 // (NoteFrameWait). Not the read-back wait at the end of Present: earlier in
 // the frame, it is longer in a GPU-heavy scene without the game being ahead.
+// gbmp: SetPresentTwice (the frame limit 30): each frame's picture presented a second time, from a list of
+// its own (its fence waited for before the slot's next use), so FIFO shows every frame exactly two refreshes
+// and holds the game to the monitor's pace (a "swap interval" of 2).
+std::atomic<bool> g_presentTwice{false};
+std::unique_ptr<RenderCommandList> g_repeatLists[NUM_FRAMES];
+std::unique_ptr<RenderCommandFence> g_repeatFences[NUM_FRAMES];
+std::unique_ptr<RenderCommandSemaphore> g_repeatAcquire[NUM_FRAMES];
+bool g_repeatPending[NUM_FRAMES] = {};
+
 void WaitForFrame(uint32_t frame, bool noteWait = true) {
   if (g_commandListPending[frame]) {
     StageTimer timer(Stage::kWait);
@@ -2257,6 +2269,10 @@ void WaitForFrame(uint32_t frame, bool noteWait = true) {
       });
     }
     g_queue->waitForCommandFence(g_commandFences[frame].get());
+    if (g_repeatPending[frame] && g_repeatFences[frame]) {  // gbmp: its repeated picture's list too
+      g_queue->waitForCommandFence(g_repeatFences[frame].get());
+      g_repeatPending[frame] = false;
+    }
     g_commandListPending[frame] = false;
     ApplyResolveReadbacks(frame);
     if (UnderGamescope() && noteWait) {
@@ -2954,6 +2970,7 @@ HostTexture* GetSurface(uint32_t surface, bool depth) {
   }
   // 2_10_10_10_FLOAT and its 16_16_16_16 view hold 7e3 color (ResolveByDraw).
   slot->float7e3 = !depth && (guestFormat == 3 || guestFormat == 12);
+  slot->guestMsaa = key.msaa;
   return slot.get();
 }
 
@@ -5181,11 +5198,21 @@ FILE* OpenFile(const std::filesystem::path& path, const char* mode) {
 #endif
 }
 
+// gbmp: the guest MSAA of the target being drawn (0 none, 1 2x, 2 4x), set before its pipeline is asked
+// for. A pipeline of a target the game multisamples is listed with the samples the game's own 2x would
+// give it (2, 4 for its 4x ones), whatever the MSAA setting, so the list is read back for any setting
+// (AskForListedPipelines moves them to the one in use, as the seed's).
+uint32_t g_drawGuestMsaa = 0;
+
 // A new pipeline into the list file (not the debug shader's).
-void ListPipeline(uint64_t hash, const PipelineKey& key) {
-  if (g_pipelineListPath.empty() || key.pixelShader == 0 ||
+void ListPipeline(uint64_t hash, const PipelineKey& listed) {
+  if (g_pipelineListPath.empty() || listed.pixelShader == 0 ||
       !g_listedPipelines.insert(hash).second) {
     return;
+  }
+  PipelineKey key = listed;
+  if (g_drawGuestMsaa == 1 || g_drawGuestMsaa == 2) {
+    key.samples = g_drawGuestMsaa == 2 ? 4 : 2;
   }
   std::error_code ec;  // (none of these throw: a list it can't use is just not used)
   bool fresh = !std::filesystem::exists(g_pipelineListPath, ec);
@@ -5261,12 +5288,13 @@ uint32_t AskForListedPipelines(const std::filesystem::path& path, bool seed) {
   PipelineKey key;
   uint32_t asked = 0;
   while (std::fread(&key, sizeof(key), 1, f) == 1) {
+    // Recorded at 2x antialiasing (the seed; gbmp: the player's list too, ListPipeline): a game 2x
+    // target had 2 samples, a 4x one 4 (SampleCount): moved to the antialiasing in use.
+    if (key.samples > 1) {
+      key.samples = antialiasing < 2 ? 1 : std::max(antialiasing, key.samples);
+    }
     if (seed) {
-      // Recorded at 2x antialiasing and render scale 1: a game 2x target had 2 samples, a 4x
-      // one 4 (SampleCount), and the slope bias grows with the scale (PolygonOffset).
-      if (key.samples > 1) {
-        key.samples = antialiasing < 2 ? 1 : std::max(antialiasing, key.samples);
-      }
+      // Recorded at render scale 1: the slope bias grows with the scale (PolygonOffset).
       key.slopeDepthBias *= ScaleOf(g_resolutionScale);
     }
     const ShaderCacheEntry* vs = FindShaderCacheEntry(key.vertexShader);
@@ -5389,7 +5417,7 @@ struct PendingDraw {
   InlineData data;
   float widen = 1.0f;  // the Options header's: x by this much from its left edge
   bool movie = false;  // a movie the game draws itself (a scroll's): 2D at other aspects
-  HostTexture* postTarget = nullptr;  // gbmp: the final composite's target: CAS once it is drawn
+  HostTexture* postTarget = nullptr;  // gbmp: the final composite's target: FXAA / CAS once it is drawn
 };
 std::optional<PendingDraw> g_pendingDraw;
 void RunPostEffects(HostTexture& target);
@@ -6022,21 +6050,26 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   DrawAoPass(applyPipeline, *color, width, height, upload.address, resolved.descriptor, ao->descriptor);
 }
 
-// gbmp: CAS on the final picture ------------------------------------------------------
+// gbmp: FXAA and CAS on the final picture ---------------------------------------------
 // The match's last full-screen pass, the composite (pixel shader 2F82069F5DBC7C5C: the scene, its
 // bloom and colour into the 1280x720 final target, once a frame in every match trace), is followed by
-// the HUD (about 13 draws) and the resolve to the front buffer. CAS (sharpening) runs right after the
-// composite, so the HUD's text is left as drawn. The final target is copied, then CAS (copy ->
+// the HUD (about 13 draws) and the resolve to the front buffer. FXAA (anti-aliasing for old /
+// integrated GPUs) and CAS (sharpening) run right after the composite, so the HUD's text is left as
+// drawn. The final target is copied, then FXAA (copy -> temp, or the target alone) and CAS (->
 // target). The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
 constexpr uint64_t kFinalCompositePixelShader = 0x2F82069F5DBC7C5C;
 std::atomic<bool> g_casOn{true};
 std::atomic<float> g_casSharpness{0.5f};  // 0-1
+std::atomic<bool> g_fxaaOn{false};
+std::atomic<int32_t> g_fxaaQuality{2};  // 1 low, 2 medium, 3 high
 std::atomic<int32_t> g_msaaSamples{4};  // 2, 4 or 8 when MSAA is on (the antialiasing cvar; 0 off)
-std::unique_ptr<RenderShader> g_casShader;
-std::unique_ptr<HostTexture> g_postTemps[1];
+std::unique_ptr<RenderShader> g_casShader, g_fxaaShader;
+std::unique_ptr<HostTexture> g_postTemps[2];
 std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_postPipelines;  // kind << 24 | format
 
-bool PostActive() { return g_casOn.load(std::memory_order_relaxed); }
+bool PostActive() {
+  return g_casOn.load(std::memory_order_relaxed) || g_fxaaOn.load(std::memory_order_relaxed);
+}
 
 HostTexture* PostTemp(int index, const HostTexture& like) {
   auto& temp = g_postTemps[index];
@@ -6060,7 +6093,7 @@ HostTexture* PostTemp(int index, const HostTexture& like) {
   return temp->descriptor ? temp.get() : nullptr;
 }
 
-// Test switch GBMP_NR_POST_SPLIT=1: CAS reaches the final picture's left half only (the right half
+// Test switch GBMP_NR_POST_SPLIT=1: FXAA / CAS reach the final picture's left half only (the right half
 // as the game drew it), to compare them in one frame.
 bool PostSplit() {
   static const bool split = [] {
@@ -6111,13 +6144,15 @@ void DrawPostPass(uint32_t kind, RenderShader* shader, HostTexture& source, Host
   commandList->drawInstanced(3, 1, 0, 0);
 }
 
-// After the composite drew into target: CAS on it, in place.
+// After the composite drew into target: FXAA and / or CAS on it, in place.
 void RunPostEffects(HostTexture& target) {
-  if (!g_casOn.load() || !g_casShader || target.samples != RenderSampleCount::COUNT_1) {
+  const bool fxaa = g_fxaaOn.load(), cas = g_casOn.load();
+  if ((!fxaa && !cas) || !g_casShader || !g_fxaaShader || target.samples != RenderSampleCount::COUNT_1) {
     return;
   }
   HostTexture* copy = PostTemp(0, target);
-  if (!copy) {
+  HostTexture* between = fxaa && cas ? PostTemp(1, target) : &target;
+  if (!copy || !between) {
     return;
   }
   Transition(target, RenderTextureLayout::COPY_SOURCE);
@@ -6125,7 +6160,15 @@ void RunPostEffects(HostTexture& target) {
   RenderBox box(0, 0, int32_t(target.width), int32_t(target.height));
   CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(copy->texture.get()),
                                    RenderTextureCopyLocation::Subresource(target.texture.get()), 0, 0, 0, &box);
-  DrawPostPass(2, g_casShader.get(), *copy, target, std::clamp(g_casSharpness.load(), 0.0f, 1.0f), PostSplit());
+  HostTexture* source = copy;
+  if (fxaa) {
+    DrawPostPass(1, g_fxaaShader.get(), *source, *between, float(std::clamp(g_fxaaQuality.load(), 1, 3)),
+                 between == &target && PostSplit());
+    source = between;
+  }
+  if (cas) {
+    DrawPostPass(2, g_casShader.get(), *source, target, std::clamp(g_casSharpness.load(), 0.0f, 1.0f), PostSplit());
+  }
 }
 
 void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count,
@@ -6683,6 +6726,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   }
   key.depthFormat = uint32_t(depth ? depth->format : RenderFormat::UNKNOWN);
   key.samples = uint32_t(sizeSource->samples);
+  g_drawGuestMsaa = sizeSource->guestMsaa;  // gbmp: for ListPipeline
   static constexpr uint32_t kBlendControls[4] = {0x2201, 0x2209, 0x220A, 0x220B};
   for (uint32_t i = 0; i < targetCount; i++) {
     key.blendControls[i] = Register(device, kBlendControls[i]);
@@ -6883,10 +6927,10 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   } else {
     SubmitDraw(record);
   }
-  // gbmp: the final composite: CAS on its target before the HUD, once it is drawn. It is an
+  // gbmp: the final composite: FXAA / CAS on its target before the HUD, once it is drawn. It is an
   // inline draw (BeginVertices: the game writes its vertices after the call), so it is drawn at the
   // next hooked call (FlushPendingDraw) and the passes follow it there. (Flushing it here drew it with
-  // the last frame's vertices: the picture's colours changed whenever CAS (or FXAA, since removed) was on.)
+  // the last frame's vertices: the picture's colours changed whenever CAS or FXAA was on.)
   if (ps && ps->entry->hash == kFinalCompositePixelShader && target && PostActive()) {
     if (inlineData && g_pendingDraw) {
       g_pendingDraw->postTarget = target;
@@ -7247,40 +7291,173 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
                        counter.uploaded);
 }
 
+// gbmp: the F8 menu's choices kept between starts, in <exe dir>\gbmp_graphics.toml (UseGraphicsFile).
+// Read at the start over the gbmp.nr_* defaults (not over those given on the command line), written
+// whenever the menu changes something (a slider when it is let go).
+std::filesystem::path g_graphicsFile;
+// gbmp: the frame limit (30 or 60), applied by the handler nr_window.cpp gives (the engine's own lock,
+// gbmp.native_hz, or gbmp.render_fps with decouple).
+std::atomic<int32_t> g_frameLimit{60};
+std::function<void(int32_t)> g_frameLimitHandler;
+
+void SaveGraphicsFile() {
+  if (g_graphicsFile.empty()) {
+    return;
+  }
+  std::string text = fmt::format(
+      "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
+      "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
+      "fxaa = {}\nfxaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\nframe_limit = {}\nfps = {}\n",
+      g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
+      g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3),
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load());
+  std::filesystem::path temp = g_graphicsFile;
+  temp += ".tmp";
+  FILE* file = std::fopen(temp.string().c_str(), "wb");
+  if (!file) {
+    REXLOG_WARN("video: could not write {}", g_graphicsFile.string());
+    return;
+  }
+  std::fwrite(text.data(), 1, text.size(), file);
+  std::fclose(file);
+  std::error_code error;
+  std::filesystem::rename(temp, g_graphicsFile, error);
+  if (error) {
+    REXLOG_WARN("video: could not write {}: {}", g_graphicsFile.string(), error.message());
+  }
+}
+
+void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
+  g_graphicsFile = path;
+  FILE* file = std::fopen(path.string().c_str(), "rb");
+  if (!file) {
+    return;  // (none yet: the defaults)
+  }
+  std::string text;
+  char buffer[1024];
+  for (size_t n; (n = std::fread(buffer, 1, sizeof(buffer), file)) > 0;) {
+    text.append(buffer, n);
+  }
+  std::fclose(file);
+  std::unordered_map<std::string, std::string> values;
+  size_t start = 0;
+  while (start < text.size()) {
+    size_t end = text.find('\n', start);
+    if (end == std::string::npos) end = text.size();
+    std::string line = text.substr(start, end - start);
+    start = end + 1;
+    size_t equals = line.find('=');
+    if (line.empty() || line[0] == '#' || equals == std::string::npos) continue;
+    auto trim = [](std::string s) {
+      size_t a = s.find_first_not_of(" \t\r\"");
+      size_t b = s.find_last_not_of(" \t\r\"");
+      return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+    };
+    values[trim(line.substr(0, equals))] = trim(line.substr(equals + 1));
+  }
+  auto flag = [&](const char* key, bool fallback) {
+    auto it = values.find(key);
+    return it == values.end() ? fallback : it->second == "true" || it->second == "1";
+  };
+  auto number = [&](const char* key, double fallback) {
+    auto it = values.find(key);
+    return it == values.end() ? fallback : std::atof(it->second.c_str());
+  };
+  if (!(keep & kKeepAo)) {
+    g_aoOn = flag("ao", g_aoOn.load());
+    g_aoQuality = std::clamp(int32_t(number("ao_quality", g_aoQuality.load())), 1, 3);
+    g_aoStrength = float(std::clamp(number("ao_strength", g_aoStrength.load()), 0.0, 1.0));
+  }
+  if (!(keep & kKeepCas)) {
+    g_casOn = flag("cas", g_casOn.load());
+    g_casSharpness = float(std::clamp(number("cas_sharpness", g_casSharpness.load()), 0.0, 1.0));
+  }
+  if (!(keep & kKeepFxaa)) {
+    g_fxaaOn = flag("fxaa", g_fxaaOn.load());
+    g_fxaaQuality = std::clamp(int32_t(number("fxaa_quality", g_fxaaQuality.load())), 1, 3);
+  }
+  if (!(keep & kKeepMsaa)) {
+    int32_t samples = int32_t(number("msaa_samples", g_msaaSamples.load()));
+    samples = samples >= 8 ? 8 : samples >= 4 ? 4 : 2;
+    g_msaaSamples = samples;
+    REXCVAR_SET(antialiasing, flag("msaa", REXCVAR_GET(antialiasing) >= 2) ? samples : 0);
+  }
+  if (!(keep & kKeepFps)) {
+    g_fpsShown = flag("fps", g_fpsShown.load());
+  }
+  if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
+    g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
+    if (g_frameLimitHandler) {
+      g_frameLimitHandler(g_frameLimit.load());
+    }
+  }
+  REXLOG_INFO("video: graphics options from {}: AO {} q{} {:.2f}, CAS {} {:.2f}, FXAA {} q{}, MSAA {}, FPS {}",
+              path.string(), g_aoOn.load(), g_aoQuality.load(), g_aoStrength.load(), g_casOn.load(),
+              g_casSharpness.load(), g_fxaaOn.load(), g_fxaaQuality.load(), REXCVAR_GET(antialiasing),
+              g_fpsShown.load());
+  if (g_fxaaOn.load() && REXCVAR_GET(antialiasing) >= 2) {
+    g_fxaaOn = false;  // (one or the other: MSAA kept)
+    REXLOG_INFO("video: FXAA and MSAA both on: FXAA off");
+  }
+  REXLOG_INFO("video: frame limit {}", g_frameLimit.load());
+}
+
 // gbmp: the F8 graphics menu -----------------------------------------------------------
 // A small panel in the window's top-right corner (the top-left is where overlays such as RivaTuner's
 // sit; under the FPS counter when it is shown): ambient occlusion (on, strength 0-1, quality), CAS
-// sharpening (on, sharpness 0-1), MSAA (on, 2x / 4x / 8x: the antialiasing cvar, applied at the next
-// frame by RunSwap's ApplyRenderScale), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
+// sharpening (on, sharpness 0-1), FXAA for old / integrated GPUs (on, quality), MSAA (on, 2x / 4x /
+// 8x: the antialiasing cvar, applied at the next frame by RunSwap's ApplyRenderScale; FXAA and MSAA are
+// one or the other: the one on locks the other, grey), the frame
+// limit (30 / 60: g_frameLimitHandler), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
 // GetAsyncKeyState / GetCursorPos, no window procedure involved) and so do the keys: Up / Down choose
 // a row, Left / Right change it, Enter / Space toggle. Only while this process's window is in front.
 // The panel is drawn with GDI into a bitmap when something on it changes, uploaded as a texture and
-// blended over the picture at present. Changes are not saved (the gbmp.nr_* settings set the start).
+// blended over the picture at present. Changes are kept in gbmp_graphics.toml.
 enum class MenuRowKind { kCheck, kSlider, kChoice };
 struct MenuRow {
   const wchar_t* label;
   MenuRowKind kind;
   int32_t parent;  // the check row that turns this one on (-1: none)
   const wchar_t* choices[3];
-  int32_t mark;  // a slider's mark: its default, 0-100
+  int32_t mark;         // a slider's mark: its default, 0-100
+  const wchar_t* note;  // a check box's note after On / Off, in small type
+  int32_t excludedBy;   // a check row that, on, turns this one off and locks it (-1: none)
 };
 constexpr MenuRow kMenuRows[] = {
-    {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0},
-    {L"Strength", MenuRowKind::kSlider, 0, {}, 30},
-    {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0},
-    {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0},
-    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50},
-    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0},
-    {L"Samples", MenuRowKind::kChoice, 5, {L"2x", L"4x", L"8x"}, 0},
-    {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0},
+    {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, -1},
+    {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, -1},
+    {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0, nullptr, -1},
+    {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, -1},
+    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, -1},
+    // FXAA and MSAA: one or the other (the one on turns the other off and locks it)
+    {L"FXAA", MenuRowKind::kCheck, -1, {}, 0, L"for old / integrated GPUs", 7},
+    {L"Quality", MenuRowKind::kChoice, 5, {L"Low", L"Medium", L"High"}, 0, nullptr, -1},
+    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 5},
+    {L"Samples", MenuRowKind::kChoice, 7, {L"2x", L"4x", L"8x"}, 0, nullptr, -1},
+    {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, -1},
+    {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, -1},
 };
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
+int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[2] ? 3 : 2; }
+
+struct MenuValues;
+bool MenuRowLocked(const MenuValues& values, int32_t row);
+
 
 // Every row's value: a check 0 / 1, a slider 0-100, a choice 0-2.
 struct MenuValues {
   int32_t v[kMenuRowCount] = {};
   bool operator==(const MenuValues&) const = default;
 };
+
+// A row locked by its exclusive partner being on (or its parent locked): drawn grey, takes no input.
+bool MenuRowLocked(const MenuValues& values, int32_t row) {
+  const MenuRow& r = kMenuRows[row];
+  if (r.excludedBy >= 0 && values.v[r.excludedBy] != 0) {
+    return true;
+  }
+  return r.parent >= 0 && MenuRowLocked(values, r.parent);
+}
 
 MenuValues ReadMenuValues() {
   MenuValues m;
@@ -7289,10 +7466,13 @@ MenuValues ReadMenuValues() {
   m.v[2] = std::clamp(g_aoQuality.load(), 1, 3) - 1;
   m.v[3] = g_casOn.load();
   m.v[4] = int32_t(std::lround(g_casSharpness.load() * 100.0f));
-  m.v[5] = REXCVAR_GET(antialiasing) >= 2;
+  m.v[5] = g_fxaaOn.load();
+  m.v[6] = std::clamp(g_fxaaQuality.load(), 1, 3) - 1;
+  m.v[7] = REXCVAR_GET(antialiasing) >= 2;
   int32_t samples = g_msaaSamples.load();
-  m.v[6] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
-  m.v[7] = g_fpsShown.load();
+  m.v[8] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
+  m.v[9] = g_frameLimit.load() <= 30 ? 0 : 1;
+  m.v[10] = g_fpsShown.load();
   return m;
 }
 
@@ -7302,10 +7482,16 @@ void WriteMenuValues(const MenuValues& m) {
   g_aoQuality = m.v[2] + 1;
   g_casOn = m.v[3] != 0;
   g_casSharpness = float(m.v[4]) / 100.0f;
-  g_fpsShown = m.v[7] != 0;
-  int32_t samples = m.v[6] == 2 ? 8 : m.v[6] == 1 ? 4 : 2;
+  g_fxaaOn = m.v[5] != 0;
+  g_fxaaQuality = m.v[6] + 1;
+  g_fpsShown = m.v[10] != 0;
+  const int32_t limit = m.v[9] ? 60 : 30;
+  if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
+    g_frameLimitHandler(limit);
+  }
+  int32_t samples = m.v[8] == 2 ? 8 : m.v[8] == 1 ? 4 : 2;
   g_msaaSamples = samples;
-  int32_t antialiasing = m.v[5] ? samples : 0;
+  int32_t antialiasing = m.v[7] ? samples : 0;
   if (REXCVAR_GET(antialiasing) != antialiasing) {
     REXCVAR_SET(antialiasing, antialiasing);  // (RunSwap: ApplyRenderScale, targets made again)
   }
@@ -7395,20 +7581,25 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
     const MenuRow& r = kMenuRows[row];
     const int32_t y = MenuRowY(row);
     const int32_t value = view.values.v[row];
-    const bool active = r.parent < 0 || view.values.v[r.parent] != 0;
+    const bool locked = MenuRowLocked(view.values, row);
+    const bool active = !locked && (r.parent < 0 || view.values.v[r.parent] != 0);
     const COLORREF labelColor = active ? white : grey;
     if (r.kind == MenuRowKind::kCheck && row > 0) {
       fill(12, y, kMenuWidth - 24, 1, line);  // a line between the groups
     }
     text(r.parent < 0 ? 16 : 30, y + 7, r.label, r.parent < 0 ? boldFont : normalFont, labelColor);
     if (r.kind == MenuRowKind::kCheck) {
-      fill(kMenuControlX, y + 8, 18, 18, value ? accent : dark);
-      fill(kMenuControlX + 2, y + 10, 14, 14, value ? accent : background);
+      const COLORREF box = locked ? dark : value ? accent : dark;
+      fill(kMenuControlX, y + 8, 18, 18, box);
+      fill(kMenuControlX + 2, y + 10, 14, 14, locked ? background : value ? accent : background);
       if (value) {
         for (int32_t i = 0; i < 4; i++) fill(kMenuControlX + 3 + i, y + 16 + i, 2, 2, white);
         for (int32_t i = 0; i < 7; i++) fill(kMenuControlX + 7 + i, y + 19 - i, 2, 2, white);
       }
-      text(kMenuControlX + 28, y + 7, value ? L"On" : L"Off", normalFont, value ? white : grey);
+      text(kMenuControlX + 28, y + 7, value ? L"On" : L"Off", normalFont, value && !locked ? white : grey);
+      if (r.note) {
+        text(kMenuControlX + 62, y + 10, r.note, smallFont, grey);
+      }
     } else if (r.kind == MenuRowKind::kSlider) {
       int32_t knob = kMenuControlX + value * kMenuSliderWidth / 100;
       fill(kMenuControlX, y + 16, kMenuSliderWidth, 3, dark);
@@ -7419,7 +7610,7 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
       swprintf(number, 16, L"%.2f", value / 100.0);
       text(kMenuControlX + kMenuSliderWidth + 12, y + 7, number, normalFont, labelColor);
     } else {
-      for (int32_t i = 0; i < 3; i++) {
+      for (int32_t i = 0; i < MenuChoiceCount(r); i++) {
         int32_t bx = kMenuControlX + i * kMenuButtonStep;
         bool chosen = value == i;
         fill(bx, y + 4, kMenuButtonWidth, 26, chosen ? (active ? accent : grey) : dark);
@@ -7485,7 +7676,9 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
                          ? int32_t((uy - float(kMenuTop)) / float(kMenuRowHeight)) : -1;
   if (hoverRow >= kMenuRowCount) hoverRow = -1;
   bool button = down(VK_LBUTTON);
-  if (button && !menu.buttonWas && hoverRow >= 0) {
+  if (button && !menu.buttonWas && hoverRow >= 0 && MenuRowLocked(values, hoverRow)) {
+    menu.selected = hoverRow;  // (locked: selected, not changed)
+  } else if (button && !menu.buttonWas && hoverRow >= 0) {
     const MenuRow& r = kMenuRows[hoverRow];
     menu.selected = hoverRow;
     if (r.kind == MenuRowKind::kCheck) {
@@ -7493,12 +7686,13 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     } else if (r.kind == MenuRowKind::kSlider) {
       if (ux >= kMenuControlX - 8 && ux <= kMenuControlX + kMenuSliderWidth + 8) menu.dragging = hoverRow;
     } else {
-      for (int32_t i = 0; i < 3; i++) {
+      for (int32_t i = 0; i < MenuChoiceCount(r); i++) {
         float bx = float(kMenuControlX + i * kMenuButtonStep);
         if (ux >= bx && ux < bx + kMenuButtonWidth) values.v[hoverRow] = i;
       }
     }
   }
+  const bool released = !button && menu.dragging >= 0;  // a slider let go: its value saved
   if (!button) menu.dragging = -1;
   if (menu.dragging >= 0) {
     float v = std::clamp((ux - float(kMenuControlX)) / float(kMenuSliderWidth), 0.0f, 1.0f);
@@ -7515,6 +7709,10 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
       if (i == 1) menu.selected = (menu.selected + 1) % kMenuRowCount;
       int32_t step = i == 2 ? -1 : i == 3 ? 1 : 0;
       int32_t& v = values.v[menu.selected];
+      if (MenuRowLocked(values, menu.selected)) {
+        menu.keysWere[i] = now;
+        continue;
+      }
       switch (kMenuRows[menu.selected].kind) {
         case MenuRowKind::kCheck:
           if (step || i >= 4) v = !v;
@@ -7523,18 +7721,30 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
           v = std::clamp(v + step * 5, 0, 100);
           break;
         case MenuRowKind::kChoice:
-          v = std::clamp(v + step, 0, 2);
+          v = std::clamp(v + step, 0, MenuChoiceCount(kMenuRows[menu.selected]) - 1);
           break;
       }
     }
     menu.keysWere[i] = now;
   }
+  if (released && values == before) {
+    SaveGraphicsFile();
+  }
+  // FXAA and MSAA: one turned on turns the other off (it can't be turned on while the other is: locked).
+  for (int32_t row = 0; row < kMenuRowCount; row++) {
+    const int32_t other = kMenuRows[row].excludedBy;
+    if (other >= 0 && values.v[row] && !before.v[row]) {
+      values.v[other] = 0;
+    }
+  }
   if (!(values == before)) {
     WriteMenuValues(values);
     if (menu.dragging < 0) {
-      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, MSAA {} {}x, FPS {}", values.v[0],
-                  values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0, values.v[5],
-                  2 << values.v[6], values.v[7]);
+      SaveGraphicsFile();
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, MSAA {} {}x, limit {}, FPS {}",
+                  values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
+                  values.v[5], values.v[6] + 1, values.v[7], 2 << values.v[8], values.v[9] ? 60 : 30,
+                  values.v[10]);
     }
   }
 }
@@ -8374,6 +8584,38 @@ void Present(HostTexture* frontBuffer) {
         if (g_swapChainValid) {
           g_picturesPresented.fetch_add(1, std::memory_order_relaxed);
         }
+        // gbmp: the frame limit 30: the same picture once more (the next refresh), FIFO pacing the game.
+        if (g_swapChainValid && g_presentTwice.load(std::memory_order_relaxed) && !InterpEnabled() &&
+            !ownHidden) {
+          auto& repeatList = g_repeatLists[frame];
+          auto& repeatFence = g_repeatFences[frame];
+          auto& repeatAcquire = g_repeatAcquire[frame];
+          if (!repeatList) {
+            repeatList = g_queue->createCommandList();
+            repeatFence = g_device->createCommandFence();
+            repeatAcquire = g_device->createCommandSemaphore();
+          }
+          if (g_repeatPending[frame]) {
+            g_queue->waitForCommandFence(repeatFence.get());
+            g_repeatPending[frame] = false;
+          }
+          uint32_t repeatIndex = 0;
+          if (acquire(repeatAcquire.get(), &repeatIndex)) {
+            growSemaphores();
+            repeatList->begin();
+            shotPicture = -1;
+            blit(repeatList.get(), repeatIndex);
+            repeatList->end();
+            RenderCommandSemaphore* wait = repeatAcquire.get();
+            RenderCommandSemaphore* signal = g_renderSemaphores[repeatIndex].get();
+            const RenderCommandList* lists[] = {repeatList.get()};
+            g_queue->executeCommandLists(lists, 1, &wait, 1, &signal, 1, repeatFence.get());
+            g_repeatPending[frame] = true;
+            g_swapChainValid = g_swapChain->present(repeatIndex, &signal, 1);
+          } else {
+            g_swapChainValid = false;
+          }
+        }
         // A full FIFO queue blocks the acquire (AMD, Mesa) or the present
         // (NVIDIA): either counts.
         if (g_blockedNs + SteadyNs() - presentStart >= 1'500'000) {
@@ -8672,6 +8914,7 @@ void CreatePipelines() {
   g_aoShader = CreateShader(g_ao_ps, g_ao_ps_size);
   g_aoApplyShader = CreateShader(g_ao_apply_ps, g_ao_apply_ps_size);
   g_casShader = CreateShader(g_cas_ps, g_cas_ps_size);
+  g_fxaaShader = CreateShader(g_fxaa_ps, g_fxaa_ps_size);
   g_depthCopyShader = CreateShader(g_depth_copy_ps, g_depth_copy_ps_size);
   g_depthCopyMsShader = CreateShader(g_depth_copy_ms_ps, g_depth_copy_ms_ps_size);
 
@@ -8961,6 +9204,17 @@ InterpUpload AllocateInterpUpload(uint32_t slot, uint64_t size, uint64_t alignme
 
 bool UsesRenderThread() {
   return RenderThreadEnabled();
+}
+
+// gbmp: the display clock's last vblank and measured period even when it isn't judged steady (the DXGI
+// clock gives up for good on a refresh it takes for variable; the frame limit's lock only needs a grid).
+bool DisplayRefreshAny(int64_t* lastNs, int64_t* periodNs) {
+  int64_t last = g_displayRefreshNs.load(), period = g_displayPeriodNs.load();
+  if (!last || period < 4'000'000 || period > 50'000'000 || SteadyNs() - last > 250'000'000) {
+    return false;
+  }
+  *lastNs = last, *periodNs = period;
+  return true;
 }
 
 bool DisplayRefresh(int64_t* lastNs, int64_t* periodNs) {
@@ -9266,12 +9520,30 @@ void SetAmbientOcclusion(int32_t quality, double strength) {
   g_aoStrength = float(std::clamp(strength, 0.0, 1.0));
 }
 
-void SetPostEffects(bool cas, double sharpness, int32_t msaa) {
+void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t msaa) {
   g_casOn = cas;
   g_casSharpness = float(std::clamp(sharpness, 0.0, 1.0));
+  g_fxaaOn = fxaa > 0;
+  g_fxaaQuality = fxaa > 0 ? std::clamp(fxaa, 1, 3) : 2;
   int32_t samples = msaa >= 8 ? 8 : msaa >= 4 ? 4 : msaa >= 2 ? 2 : 0;
+  if (samples && g_fxaaOn.load()) {
+    g_fxaaOn = false;  // (FXAA and MSAA: one or the other, MSAA kept)
+  }
   g_msaaSamples = samples ? samples : 4;  // (off: the menu's choice stays at 4x)
   REXCVAR_SET(antialiasing, samples);
+}
+
+void UseGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
+  LoadGraphicsFile(path, keep);
+}
+
+void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply) {
+  g_frameLimit = fps <= 30 ? 30 : 60;
+  g_frameLimitHandler = std::move(apply);
+}
+
+void SetPresentTwice(bool on) {
+  g_presentTwice.store(on, std::memory_order_relaxed);
 }
 
 void SetFpsCounter(bool shown) {
@@ -9756,7 +10028,9 @@ void DestroyHostDevice() {
   g_fps.texture.reset();
   g_postPipelines.clear();
   g_postTemps[0].reset();
+  g_postTemps[1].reset();
   g_casShader.reset();
+  g_fxaaShader.reset();
   g_aoDebugShader.reset();
   g_aoShader.reset();
   g_aoApplyShader.reset();
@@ -10298,11 +10572,18 @@ void ApplyRenderScale() {
   g_resolveTemps.clear();
   // Resolved textures stay (guest memory never got their pixels); each is
   // made again at the new scale by its next resolve (GetResolveDestination).
+  const bool newSamples = samples != g_antialiasing;
   g_resolutionScale = scale;
   g_antialiasing = samples;
   g_finalScale = finalScale;
   REXLOG_INFO("video: render scale {}, antialiasing {}, final picture at {}", ScaleOf(scale), samples,
               ScaleOf(finalScale));
+  if (newSamples) {
+    // gbmp: the listed pipelines made again in the background for the new sample count, before the
+    // draws ask for them one by one (on a slow GPU, Iris Xe, most of the scene was missing for a while
+    // after an MSAA change in the F8 menu).
+    MakeListedPipelines();
+  }
 }
 
 void RunSwap(uint32_t device, uint32_t frontBuffer) {

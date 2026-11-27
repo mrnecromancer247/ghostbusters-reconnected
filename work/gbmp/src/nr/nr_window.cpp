@@ -14,6 +14,7 @@
 #include "ng2/gpu/video.h"
 
 #include <rex/logging/log_category.h>
+#include <rex/settings_registry.h>
 
 #define XXH_INLINE_ALL
 #include <xxhash.h>
@@ -21,8 +22,10 @@
 #include <windows.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -105,8 +108,32 @@ bool Ready() {
   ng2::video::SetRenderScale(gbmp::Settings().nr_render_scale.Get());
   ng2::video::SetAmbientOcclusion(gbmp::Settings().nr_ao.Get(), gbmp::Settings().nr_ao_strength.Get());
   ng2::video::SetPostEffects(gbmp::Settings().nr_cas.Get(), gbmp::Settings().nr_cas_sharpness.Get(),
-                             gbmp::Settings().nr_msaa.Get());
+                             gbmp::Settings().nr_fxaa.Get(), gbmp::Settings().nr_msaa.Get());
   ng2::video::SetFpsCounter(gbmp::Settings().nr_fps.Get());
+  {
+    // The frame limit: the engine's own lock (gbmp.native_hz, read each frame) without decouple, the
+    // render rate (gbmp.render_fps) with it.
+    const bool decouple = gbmp::Settings().decouple.Get();
+    const int now = decouple ? gbmp::Settings().render_fps.Get() : gbmp::Settings().native_hz.Get();
+    ng2::video::SetFrameLimit(now > 0 && now <= 30 ? 30 : 60, [decouple](int32_t fps) {
+      const char* name = decouple ? "gbmp.render_fps" : "gbmp.native_hz";
+      auto result = REX_SETTINGS().SetText(name, std::to_string(fps));
+      REXLOG_INFO("gbmp-nr: frame limit {} ({} {})", fps, name, result ? "set" : "refused");
+    });
+  }
+  {
+    // The F8 menu's saved choices, except for what the command line (or the environment) gave.
+    auto given = [](const auto& setting) { return setting.GetLayer() >= rex::SettingLayer::kEnvironment; };
+    const auto& s = gbmp::Settings();
+    uint32_t keep = 0;
+    if (given(s.nr_ao) || given(s.nr_ao_strength)) keep |= ng2::video::kKeepAo;
+    if (given(s.nr_cas) || given(s.nr_cas_sharpness)) keep |= ng2::video::kKeepCas;
+    if (given(s.nr_msaa)) keep |= ng2::video::kKeepMsaa;
+    if (given(s.nr_fxaa)) keep |= ng2::video::kKeepFxaa;
+    if (given(s.nr_fps)) keep |= ng2::video::kKeepFps;
+    if (given(s.native_hz) || given(s.render_fps)) keep |= ng2::video::kKeepFrameLimit;
+    ng2::video::UseGraphicsFile(ExeDir() / "gbmp_graphics.toml", keep);
+  }
   const bool ok = ng2::video::CreateHostDevice();
   if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");
   g_state = ok ? 2 : 3;
@@ -122,6 +149,14 @@ void SetGuestBase(uint8_t* base) {
 bool Enabled() {
   static const bool on = gbmp::Settings().nr_window.Get() || gbmp::Settings().nr_primary.Get();
   return on;
+}
+
+bool PresentTwice(bool on) {
+  if (g_state.load() != 2) {
+    return false;
+  }
+  ng2::video::SetPresentTwice(on);
+  return true;
 }
 
 void ToggleAoMenu() {
