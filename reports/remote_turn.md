@@ -87,3 +87,24 @@ Two native x1 copies on one PC (dist\gbmp), host left, client right.
   position update interval on the client at a low rate, then a render-only smoothing for them in
   native_hz mode (gbmp.smooth_remote: draw between the last two received positions, ~1 update
   behind; teleports not smoothed; written before the frame and restored after, as gbmp_objects.cpp).
+
+### Render-only smoothing of remote copies: tried and rejected (2026-11-27, evening)
+
+- remoterate.py (client, 250 Hz, copies only): every network copy's position (+120) changes every frame
+  (extrapolated by the game); a ghost flying a dash jumps 6-10 units every 100-170 ms (a new sample per
+  ghost ~6-10 a second, while the connection carries ~50 packets a second each way).
+- gbmp_remote.cpp (not kept; `reports/run/patches/smooth_remote_rejected.diff` + `gbmp_remote.cpp.rejected`):
+  drawn position of copies (not Ghostbusters) and their attached actors moved by an offset before the
+  frame, put back after: first a decaying offset, then a critically damped spring with velocity
+  feed-forward, then the velocity taken from the samples. Moving only the actor did nothing (the model
+  is an attached actor); with attached actors the model moved smoothly.
+- **Rejected by the owner's finding:** the ghost split in two: the model moved smoothly, but a
+  translucent part kept moving in steps, and that part is what has to be aimed at to capture. A
+  draw-only smoothing separates the picture from the game object: wrong for gameplay.
+- Next (agreed: fix the cause): make the host send ghost updates more often. To find: the game's or
+  Net-Z's decision when an entity's UnreliableBuffer is sent (netcode_findings.md: DOEntity datasets
+  1 EntityType, 2 ReliableBuffer, 3 UnreliableBuffer; BundlingPolicy field +0x38 = 50; receive of
+  UPDATE fn 0x8232e0b0 -> 0x8231d000; static call index finds no callers - virtual calls). Plan: break
+  on the UPDATE send on the host (watch.py-style hardware breakpoint, or a hook on the Net-Z send
+  path once found) and log per-object send times; then see whether the game or Net-Z limits the
+  rate and raise it for ghosts; check bandwidth (bundling, qBuffer 16-bit limit).
