@@ -1294,3 +1294,10 @@ Owner's request: SMAA between FXAA and MSAA, one of the three at a time.
 - Open: once, in an earlier run from the player package (MSAA 4x on, build before SMAA), the owner saw
   distorted characters on the match results screen; not reproduced in this run (SMAA). Next step if it comes
   back: the same screen with MSAA 4x, then nr_window comparison with the emulation at 30 fps.
+- Likely cause of that report (2026-11-27, later): pipelines, not shaders. The package's first run logged
+  `making 0 listed pipelines`: a new install has no pipeline list, and with async_pipelines a draw whose
+  pipeline is still being made is left out. The first results screen could miss text layers for some
+  frames; the dev build (1998-4849 listed pipelines) draws it at once, which is why it did not come back.
+  Fix: `tools/make_package.ps1` ships the Release build's `cache\gbmp_pipelines.bin` (shader hashes and draw
+  states, ~4,800 records, no game data) as `ng2-pipelines-seed.bin` next to gbmp.exe: NG2's seed, made in
+  the background at every start. To check on the next package run: `... and N from the seed` in the log.

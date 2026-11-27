@@ -3,7 +3,7 @@
 # The player starts gbmp_setup.exe: it asks for the disc (image or files) and Title Update 2, installs
 # game\ and metadata\ from them, then starts gbmp_launcher.exe (gamertag, XUID, shader cache).
 # Inputs: the gbmp Release build, the launcher build (gbmp_launcher.exe, gbmp_setup.exe, shadercompiler\),
-# the SDK's rexglue.exe (achievements metadata), the Visual C++ runtime DLLs of dist\gbmp.
+# the SDK's rexglue.exe (achievements metadata), the Visual C++ runtime DLLs of dist\gbmp, the pipeline seed.
 param([string]$Out = "")
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
@@ -19,6 +19,12 @@ Copy-Item "$release\gbmp.exe", "$release\*.dll" $Out
 Copy-Item "$launcher\gbmp_launcher.exe", "$launcher\gbmp_setup.exe", "$launcher\SDL3.dll" $Out
 Copy-Item -Recurse "$launcher\shadercompiler" "$Out\shadercompiler"
 Copy-Item "$sdkbin\rexglue.exe" $Out
+# Pipeline seed: the pipelines recorded in our own play (cache\gbmp_pipelines.bin of the Release build:
+# shader hashes and draw states, no game data). The native renderer makes them in the background at
+# every start, so a new install does not leave draws out the first time an effect or screen appears.
+$pipelines = "$release\cache\gbmp_pipelines.bin"
+if (Test-Path $pipelines) { Copy-Item $pipelines "$Out\ng2-pipelines-seed.bin" }
+else { Write-Warning "no ${pipelines}: the package has no pipeline seed" }
 Copy-Item "$runtime\msvcp140*.dll", "$runtime\vcruntime140*.dll" $Out
 Copy-Item "$root\THIRD-PARTY-NOTICES.md", "$root\LICENSE" $Out
 Copy-Item "$root\tools\package_readme.txt" "$Out\README.txt"
