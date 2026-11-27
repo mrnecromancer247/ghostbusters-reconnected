@@ -1265,4 +1265,9 @@ the ambient term only (probe cubes / lightmaps) through the material shaders.
   read, like the seed; an MSAA change in the menu asks for all listed pipelines again in the background.
   At the start on Iris Xe 1,897 pipelines are made instead of 5,495 (every sample count seen before);
   after an MSAA change the scene no longer waits for its pipelines one draw at a time.
-- Still to check: a network match with one instance at 30 (double present) and one at 60.
+- **Network match checked (owner, one PC, NVIDIA):** native at 30 (double present) and native at 60
+  played one match: 30.0 and 59.9 fps without drops for a minute, dt 0.0334 and 0.0168 s (each its own
+  rate, the same game speed), peers found each other, no errors. A third instance with the Xenos D3D12
+  emulation at the console's 30 joined the same match without errors; with three instances on one
+  laptop the frame rates dropped (each 1-1.6 cores busy, native 60 down to 52-57 fps, the GPU at 39%):
+  the CPU shared, not the network.
