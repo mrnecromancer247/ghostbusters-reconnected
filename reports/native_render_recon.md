@@ -1121,3 +1121,31 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
 - Pipelines on a map never played before are made in the background: thousands of draws a second
   left out for the first few seconds (Iris Xe); they are kept in `cache/gbmp_pipelines.bin` for the
   next start. A complete pipeline list over all maps would remove it.
+
+### 7.7 Character lighting checked against the PS3; mixed 30/60 match (2026-11-27)
+
+- **Characters in shade are dark, and that is right.** Side by side the native renderer drew the
+  characters near-black at the Lost Island brick parapet where the Xenos emulation (D3D12 and
+  Vulkan alike) drew them bright white. The PS3 version (RPCS3, BLUS30307) at the same spot: dark
+  reddish-brown, as in the native picture (its colours a little washed out, its behaviour the
+  same); in a dark corridor too it darkens. So the open question of 7.6 is settled for the light
+  probes: the native renderer follows the game.
+- **The bright characters come from running the emulation above 30 fps.** At the console's own
+  pacing (`--gbmp.decouple=false`) the emulation draws them dark as well. They turn bright with
+  `decouple` (60 fps with render-only frames) and with `--gbmp.native_hz=60` (60 full frames), and
+  stay bright with the probe update run every frame and with `--gbmp.interp_objects=false`. The
+  emulation is meant for 30 fps only (the `xbox-gpu-emulated-legacy` branch), so it is not fixed.
+  **Compare the two renderers with the emulation at 30 fps**; in one process that means the game at
+  30 (the native window's interpolation, `nr_interpolation`, cannot keep up on Iris Xe and pauses
+  itself), so 30 against 60 is two processes.
+- Ruled out on the way: cube mips, XenosRecomp patches 0003 and 0004 (four instances with variant
+  shader caches made from `d3dtrace/shaders`), the probes' contents (normal in guest memory and as
+  uploaded: 50-145 per channel; a white probe lights the character, so the shader works), packed
+  mips (`packed 0`), a stale texture cache in the emulation (probe object: `+244` the pixels in the
+  `0xE0000000` view, `+248` = `0x6000`, six 4 KB faces; `+240` is a small handle, not a pointer).
+- **Mixed match works:** an emulated instance at 30 fps and a native instance at 60
+  (`native_hz=60`) on one PC joined the same Lost Island match and played together, lighting alike.
+  Still to check: a whole match, which side hosts, two PCs, host migration between them.
+- Code (commit 4cfaa97): `gbmp.nr_render_scale` (1, 1.5, 2-8: NG2's `render_scale` had no command
+  line option); light probe cubes rewritten in place instead of a new texture per change
+  (`GBMP_NR_CUBE_RECREATE=1` restores the old way).
