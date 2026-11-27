@@ -1,7 +1,9 @@
 /* gbmp (tools/nr/podx): libmspack's lzxd.c (LGPL-2.1, see the libmspack checkout in rexglue-sdk/thirdparty)
  * with one switch: lzxd_xmem_no_odd_pad = 1 skips the padding byte after an odd-length uncompressed
- * block, which some XMemCompress streams of the game's archives do not have. */
-int lzxd_xmem_no_odd_pad = 0;
+ * block, which some XMemCompress streams of the game's archives do not have. Per thread (the launcher
+ * decodes chunks on several threads): set it with lzxd_xmem_set_no_odd_pad. */
+static __declspec(thread) int lzxd_xmem_no_odd_pad = 0;
+void lzxd_xmem_set_no_odd_pad(int on) { lzxd_xmem_no_odd_pad = on; }
 /* This file is part of libmspack.
  * (C) 2003-2023 Stuart Caie.
  *

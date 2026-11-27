@@ -130,6 +130,7 @@ std::vector<GpuAdapter> VulkanAdapters(std::string& error) {
       }
       g.index = static_cast<int>(i);
       g.software = p.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+      g.integrated = p.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
       out.push_back(g);
     }
   }

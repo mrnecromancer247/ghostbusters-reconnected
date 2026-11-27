@@ -16,6 +16,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(REXSDK_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../rexglue-sdk" CACHE PATH "rexglue-sdk source tree")
 set(THIRD "${REXSDK_SOURCE_DIR}/thirdparty")
+set(MSPACK "${THIRD}/libmspack/cabextract/mspack")
+set(PODX "${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/nr/podx")
+# XenosRecomp (deps/XenosRecomp, tools/nr/build_xenosrecomp.bat): copied to shadercompiler\ next to the
+# launcher when built, for the "Compile shaders" step.
+set(XENOSRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../deps/XenosRecomp" CACHE PATH "XenosRecomp checkout")
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(Vulkan REQUIRED)  # headers only: the loader is opened at run time
@@ -28,6 +33,9 @@ add_executable(gbmp_launcher WIN32
   src/profile.cpp
   src/game_files.cpp
   src/i18n.cpp
+  src/shader_cache.cpp
+  ${PODX}/lzxd_xmem.c
+  ${MSPACK}/system.c
   src/launcher.rc
   ${THIRD}/imgui/imgui.cpp
   ${THIRD}/imgui/imgui_draw.cpp
@@ -38,6 +46,7 @@ add_executable(gbmp_launcher WIN32
 
 target_include_directories(gbmp_launcher PRIVATE
   src
+  ${MSPACK}
   ${THIRD}/imgui
   ${THIRD}/imgui/backends
   ${THIRD}/tomlplusplus
@@ -53,6 +62,18 @@ target_link_libraries(gbmp_launcher PRIVATE
 # SDL3.dll next to the launcher (gbmp.exe uses the same one).
 add_custom_command(TARGET gbmp_launcher POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:gbmp_launcher>)
+
+# The shader compiler for the native renderer's cache (XenosRecomp + DXC, MIT / NCSA licences).
+set(XR_BIN "${XENOSRECOMP_DIR}/build/XenosRecomp")
+if(EXISTS "${XR_BIN}/XenosRecomp.exe")
+  add_custom_command(TARGET gbmp_launcher POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:gbmp_launcher>/shadercompiler
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${XR_BIN}/XenosRecomp.exe" "${XR_BIN}/dxcompiler.dll"
+            "${XR_BIN}/fmt.dll" "${XENOSRECOMP_DIR}/XenosRecomp/shader_common.h" "${XENOSRECOMP_DIR}/LICENSE.md"
+            $<TARGET_FILE_DIR:gbmp_launcher>/shadercompiler)
+else()
+  message(WARNING "XenosRecomp not built (tools/nr/build_xenosrecomp.bat): no shadercompiler folder")
+endif()
 
 # Console checks of the profile code on a copy of a user folder (not shipped).
 add_executable(gbmp_launcher_tests tests/profile_test.cpp src/profile.cpp src/settings.cpp src/system_info.cpp)

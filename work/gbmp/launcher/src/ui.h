@@ -3,6 +3,7 @@
 
 #include "game_files.h"
 #include "profile.h"
+#include "shader_cache.h"
 #include "settings.h"
 #include "system_info.h"
 
@@ -21,7 +22,7 @@ namespace launcher {
 
 class App {
  public:
-  App(Paths paths, SDL_Window* window, std::string initial_tab = {}, bool play = false);
+  App(Paths paths, SDL_Window* window, std::string initial_tab = {}, bool play = false, bool build_shaders = false);
   ~App();
 
   /** Draws one frame of the UI; returns false when the launcher should close. */
@@ -31,6 +32,17 @@ class App {
 
  private:
   void TabGraphics();
+  void GraphicsNative();
+  void GraphicsEmulated();
+  void AdapterCombo();
+  void IntegratedHint();
+  /** Integrated GPU for the current renderer and adapter choice (automatic included). */
+  bool OnIntegratedGpu() const;
+  void ApplyIntegratedPreset();
+  void ShaderCacheStatus();
+  void StartShaderBuild(bool play_after);
+  void ShaderBuildPopup();
+  void SaveNativeIfChanged();
   void TabDisplay();
   void TabNetwork();
   void TabProfile();
@@ -54,6 +66,12 @@ class App {
   Paths paths_;
   SDL_Window* window_;
   Settings s_, saved_;
+  NativeGraphics ng_, ng_saved_;  // gbmp_graphics.toml (shared with the game's F8 menu)
+  ShaderCacheInfo cache_;
+  ShaderCacheBuilder builder_;
+  bool play_after_build_ = false;
+  bool open_build_popup_ = false;
+  bool close_build_popup_ = false;
   std::string load_error_;
 
   std::vector<GpuAdapter> d3d12_, vulkan_;
@@ -89,6 +107,7 @@ class App {
   bool quit_ = false;
   std::string initial_tab_;  // --tab <name>: tab selected in the first frame
   bool play_at_start_ = false;  // --play
+  bool build_at_start_ = false;  // --build-shaders
 
   std::string status_;
   bool status_error_ = false;

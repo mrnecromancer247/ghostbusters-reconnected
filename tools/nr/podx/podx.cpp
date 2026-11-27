@@ -23,7 +23,7 @@
 extern "C" {
 #include "lzx.h"
 #include "mspack.h"
-extern int lzxd_xmem_no_odd_pad;  // lzxd_xmem.c
+void lzxd_xmem_set_no_odd_pad(int on);  // lzxd_xmem.c
 }
 
 namespace {
@@ -146,11 +146,11 @@ int Unpack(const char* inPath, const char* outPath) {
     size_t end = std::min<size_t>(d.size(), (i + 1) * kChunk);
     out.assign(sizes[i], 0);
     std::string why;
-    lzxd_xmem_no_odd_pad = 0;
+    lzxd_xmem_set_no_odd_pad(0);
     if (DecodeChunk(d.data() + base, end - base, out.data(), out.size(), why) != 0) {
       // Some chunks were written without the pad byte after odd-length uncompressed blocks.
       std::string why2;
-      lzxd_xmem_no_odd_pad = 1;
+      lzxd_xmem_set_no_odd_pad(1);
       out.assign(sizes[i], 0);
       if (DecodeChunk(d.data() + base, end - base, out.data(), out.size(), why2) == 0) {
         retried++;

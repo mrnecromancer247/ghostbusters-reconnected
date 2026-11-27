@@ -57,6 +57,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
     Get(t, sec, key, i);
     out = static_cast<int>(i);
   };
+  Get(t, "graphics", "renderer", s.renderer);
+  Get(t, "graphics", "native_scale", s.native_scale);
   get_int("graphics", "render_scale", s.render_scale);
   Get(t, "graphics", "api", s.api);
   Get(t, "graphics", "adapter_name", s.adapter_name);
@@ -91,6 +93,7 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "game", "after_play", s.after_play);
 
   Get(t, "input", "focus_input", s.focus_input);
+  Get(t, "input", "vibration", s.vibration);
   Get(t, "input", "controller", s.controller);
   Get(t, "input", "left_deadzone", s.left_deadzone);
   Get(t, "input", "right_deadzone", s.right_deadzone);
@@ -98,6 +101,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "launcher", "language", s.language);
 
   s.render_scale = std::clamp(s.render_scale, 1, 3);
+  if (s.renderer != "native" && s.renderer != "emulated") s.renderer = "native";
+  s.native_scale = std::clamp(s.native_scale, 1.0, 3.0);
   if (s.api != "d3d12" && s.api != "vulkan") s.api = "d3d12";
   s.instance = std::clamp(s.instance, 0, 7);
   s.left_deadzone = std::clamp(s.left_deadzone, 0.0, 1.0);
@@ -110,7 +115,9 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
   toml::array hosts;
   for (const auto& h : s.hosts) hosts.push_back(h);
   toml::table t{
-      {"graphics", toml::table{{"render_scale", s.render_scale},
+      {"graphics", toml::table{{"renderer", s.renderer},
+                               {"native_scale", s.native_scale},
+                               {"render_scale", s.render_scale},
                                {"api", s.api},
                                {"adapter_name", s.adapter_name},
                                {"adapter_luid", std::format("0x{:016X}", s.adapter_luid)},
@@ -127,6 +134,7 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
       {"profile", toml::table{{"gamertag", s.gamertag}, {"xuid", s.xuid}}},
       {"game", toml::table{{"game_root", s.game_root}, {"user_root", s.user_root}, {"after_play", s.after_play}}},
       {"input", toml::table{{"focus_input", s.focus_input},
+                            {"vibration", s.vibration},
                             {"controller", s.controller},
                             {"left_deadzone", s.left_deadzone},
                             {"right_deadzone", s.right_deadzone}}},
@@ -144,6 +152,74 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
     f << "# gbmp launcher settings (written by gbmp_launcher.exe)\n\n" << t << "\n";
   }
   fs::rename(tmp, paths.settings, ec);
+  if (ec) {
+    error = ec.message();
+    return false;
+  }
+  return true;
+}
+
+fs::path NativeGraphicsFile(const Paths& paths) {
+  return paths.exe_dir / "gbmp_graphics.toml";
+}
+
+bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
+  if (!fs::exists(NativeGraphicsFile(paths))) return false;
+  auto result = toml::parse_file(NativeGraphicsFile(paths).u8string());
+  if (!result) return false;
+  const toml::table& t = result.table();
+  auto flag = [&](const char* key, bool& out) {
+    if (auto v = t[key].value<bool>()) out = *v;
+    else if (auto i = t[key].value<int64_t>()) out = *i != 0;
+  };
+  auto number = [&](const char* key, double& out) {
+    if (auto v = t[key].value<double>()) out = *v;
+  };
+  auto integer = [&](const char* key, int& out) {
+    if (auto v = t[key].value<double>()) out = static_cast<int>(*v);
+  };
+  flag("ao", g.ao);
+  integer("ao_quality", g.ao_quality);
+  number("ao_strength", g.ao_strength);
+  flag("cas", g.cas);
+  number("cas_sharpness", g.cas_sharpness);
+  flag("fxaa", g.fxaa);
+  integer("fxaa_quality", g.fxaa_quality);
+  flag("msaa", g.msaa);
+  integer("msaa_samples", g.msaa_samples);
+  integer("frame_limit", g.frame_limit);
+  flag("fps", g.fps);
+  // The game's own limits (video.cpp LoadGraphicsFile).
+  g.ao_quality = std::clamp(g.ao_quality, 1, 3);
+  g.ao_strength = std::clamp(g.ao_strength, 0.0, 1.0);
+  g.cas_sharpness = std::clamp(g.cas_sharpness, 0.0, 1.0);
+  g.fxaa_quality = std::clamp(g.fxaa_quality, 1, 3);
+  g.msaa_samples = g.msaa_samples >= 8 ? 8 : g.msaa_samples >= 4 ? 4 : 2;
+  g.frame_limit = g.frame_limit <= 30 ? 30 : 60;
+  if (g.fxaa && g.msaa) g.fxaa = false;
+  return true;
+}
+
+bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string& error) {
+  // The same text the game writes (video.cpp SaveGraphicsFile).
+  const std::string text = std::format(
+      "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
+      "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
+      "fxaa = {}\nfxaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\nframe_limit = {}\nfps = {}\n",
+      g.ao, g.ao_quality, g.ao_strength, g.cas, g.cas_sharpness, g.fxaa, g.fxaa_quality, g.msaa, g.msaa_samples,
+      g.frame_limit, g.fps);
+  const fs::path file = NativeGraphicsFile(paths);
+  const fs::path tmp = file.string() + ".tmp";
+  {
+    std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+    if (!f) {
+      error = "cannot write " + tmp.string();
+      return false;
+    }
+    f << text;
+  }
+  std::error_code ec;
+  fs::rename(tmp, file, ec);
   if (ec) {
     error = ec.message();
     return false;

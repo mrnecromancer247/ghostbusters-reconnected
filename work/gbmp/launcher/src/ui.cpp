@@ -124,8 +124,12 @@ void ImportFromBatFiles(const fs::path& dir, Settings& s) {
 
 }  // namespace
 
-App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play)
-    : paths_(std::move(paths)), window_(window), initial_tab_(std::move(initial_tab)), play_at_start_(play) {
+App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bool build_shaders)
+    : paths_(std::move(paths)),
+      window_(window),
+      initial_tab_(std::move(initial_tab)),
+      play_at_start_(play),
+      build_at_start_(build_shaders) {
   std::string error;
   const bool existed = Load(paths_, s_, error);
   if (!error.empty()) load_error_ = std::format("settings.toml: {} (defaults are used)", error);
@@ -151,6 +155,9 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play)
   ReloadProfile();
   game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
   if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
+  LoadNativeGraphics(paths_, ng_);
+  ng_saved_ = ng_;
+  cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
 }
 
 App::~App() {
@@ -168,6 +175,17 @@ void App::SaveIfChanged() {
     saved_ = s_;
   else
     Status("Cannot save settings.toml: " + error, true);
+}
+
+void App::SaveNativeIfChanged() {
+  if (GameRunning()) return;  // the game's F8 menu owns gbmp_graphics.toml while it runs
+  const bool missing = !fs::exists(NativeGraphicsFile(paths_));
+  if (ng_ == ng_saved_ && !missing) return;
+  std::string error;
+  if (SaveNativeGraphics(paths_, ng_, error))
+    ng_saved_ = ng_;
+  else
+    Status("Cannot save gbmp_graphics.toml: " + error, true);
 }
 
 void App::Status(std::string text, bool error) {
@@ -274,16 +292,38 @@ bool App::Frame() {
   ImGui::EndChild();
   BottomBar();
   Popups();
+  ShaderBuildPopup();
   ImGui::End();
+  if (build_at_start_) {
+    build_at_start_ = false;
+    if (game_check_.xex && cache_.compiler) StartShaderBuild(false);
+  }
   if (play_at_start_) {
     play_at_start_ = false;
     if (game_check_.xex && ValidGamertag(s_.gamertag)) Play();
+  }
+
+  if (builder_.TakeFinished()) {
+    cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
+    if (builder_.Succeeded()) {
+      Status(std::format("{} ({} {})", T("Shader cache built"), cache_.shaders, T("shaders")));
+      if (play_after_build_) {
+        play_after_build_ = false;
+        close_build_popup_ = true;
+        Play();
+      }
+    } else {
+      play_after_build_ = false;
+      Status(std::format("{}: {}", T("Shader cache not built"), builder_.Error()), true);
+    }
   }
 
   static uint64_t last_save = 0;
   if (SDL_GetTicks() - last_save > 1000) {  // settings are saved as they change
     last_save = SDL_GetTicks();
     SaveIfChanged();
+    if (s_.renderer == "native") SaveNativeIfChanged();
+    if (!builder_.Running()) cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
   }
   return !quit_;
 }
@@ -291,29 +331,46 @@ bool App::Frame() {
 // ---------------------------------------------------------------- Graphics
 
 void App::TabGraphics() {
-  Section(T("Rendering"));
-  ImGui::TextUnformatted(T("Render scale"));
-  const char* scales[] = {"x1 (720p)", "x2 (1440p)", "x3 (2160p)"};
-  for (int i = 1; i <= 3; ++i) {
+  Section(T("Renderer"));
+  if (ImGui::RadioButton(T("Native (Vulkan, up to 60 FPS) - recommended"), s_.renderer == "native"))
+    s_.renderer = "native";
+  Help(T("The game's draws rendered directly with Vulkan (gbmp.nr_primary): 30 or 60 FPS, ambient occlusion, "
+         "sharpening, MSAA, about half the GPU load of the emulation. Needs the shader cache built from your game "
+         "files once (done before the first start)."));
+  if (ImGui::RadioButton(T("Xbox 360 GPU emulation (30 FPS)"), s_.renderer == "emulated")) s_.renderer = "emulated";
+  Help(T("The console's GPU emulated (Direct3D 12 or Vulkan), always at the console's 30 FPS: above 30 FPS "
+         "the emulation lights characters wrongly. For comparison or when the native renderer has a problem."));
+
+  if (s_.renderer == "emulated") {
+    ImGui::Indent();
+    ImGui::TextUnformatted(T("Graphics API"));
     ImGui::SameLine();
-    if (ImGui::RadioButton(scales[i - 1], s_.render_scale == i)) s_.render_scale = i;
+    if (ImGui::RadioButton("Direct3D 12", s_.api == "d3d12")) s_.api = "d3d12";
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Vulkan", s_.api == "vulkan")) s_.api = "vulkan";
+    Help(T("Direct3D 12 is recommended: fewer shader-compile stalls (reports/smooth30.md)."));
+    ImGui::Unindent();
   }
-  Help(T("Internal resolution of the game (gpu.resolution_scale). The console renders 720p; x3 needs a fast GPU."));
+  ImGui::Spacing();
+  AdapterCombo();
+  IntegratedHint();
 
-  ImGui::TextUnformatted(T("Graphics API"));
-  ImGui::SameLine();
-  if (ImGui::RadioButton("Direct3D 12", s_.api == "d3d12")) s_.api = "d3d12";
-  ImGui::SameLine();
-  if (ImGui::RadioButton("Vulkan", s_.api == "vulkan")) s_.api = "vulkan";
-  Help(T("Direct3D 12 is recommended: fewer shader-compile stalls (reports/smooth30.md)."));
+  if (s_.renderer == "native")
+    GraphicsNative();
+  else
+    GraphicsEmulated();
+}
 
-  const auto& list = s_.api == "vulkan" ? vulkan_ : d3d12_;
+void App::AdapterCombo() {
+  const bool native = s_.renderer == "native";
+  const auto& list = native || s_.api == "vulkan" ? vulkan_ : d3d12_;
   const int index = ResolveAdapter(list, s_.adapter_name, s_.adapter_luid);
-  std::string current = s_.adapter_name.empty() ? T("Automatic (first hardware adapter)") : s_.adapter_name;
+  const char* automatic = native ? T("Automatic (a dedicated GPU first)") : T("Automatic (first hardware adapter)");
+  std::string current = s_.adapter_name.empty() ? automatic : s_.adapter_name;
   if (!s_.adapter_name.empty() && index < 0) current += std::string("  [") + T("not found, automatic") + "]";
   ImGui::SetNextItemWidth(ImGui::GetFontSize() * 26);
   if (ImGui::BeginCombo(T("Video adapter"), current.c_str())) {
-    if (ImGui::Selectable(T("Automatic (first hardware adapter)"), s_.adapter_name.empty())) {
+    if (ImGui::Selectable(automatic, s_.adapter_name.empty())) {
       s_.adapter_name.clear();
       s_.adapter_luid = 0;
     }
@@ -323,6 +380,7 @@ void App::TabGraphics() {
       if (a.software && a.index != index) continue;
       std::string label = a.name;
       if (a.vram_mb) label += std::format("  ({} MB)", a.vram_mb);
+      if (a.integrated) label += std::string("  [") + T("integrated") + "]";
       if (a.software) label += std::string("  [") + T("software") + "]";
       if (ImGui::Selectable(label.c_str(), a.index == index)) {
         s_.adapter_name = a.name;
@@ -333,12 +391,211 @@ void App::TabGraphics() {
   }
   ImGui::SameLine();
   if (ImGui::Button(T("Refresh##gpu"))) RefreshGpus();
-  if (s_.api == "vulkan" && !vulkan_error_.empty()) ImGui::TextColored(kBad, "Vulkan: %s", vulkan_error_.c_str());
-  ImGui::TextColored(kDim, "%s", index >= 0 ? std::format("{} {} = {}", T("Passed to the game as"),
-                                                          s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter",
-                                                          index).c_str()
-                                            : T("The game picks the first hardware adapter."));
-  ImGui::TextColored(kDim, "%s", T("The adapter is remembered by name and LUID, so a reordered adapter list keeps the choice."));
+  if ((native || s_.api == "vulkan") && !vulkan_error_.empty())
+    ImGui::TextColored(kBad, "Vulkan: %s", vulkan_error_.c_str());
+  std::string passed;
+  if (index < 0)
+    passed = native ? T("The game picks a dedicated GPU when there is one.") : T("The game picks the first hardware adapter.");
+  else if (native)
+    passed = std::format("{} gbmp.nr_gpu = \"{}\"", T("Passed to the game as"), list[size_t(index)].name);
+  else
+    passed = std::format("{} {} = {}", T("Passed to the game as"),
+                         s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter", index);
+  ImGui::TextColored(kDim, "%s", passed.c_str());
+}
+
+bool App::OnIntegratedGpu() const {
+  const bool native = s_.renderer == "native";
+  auto integrated = [&](uint64_t luid, const std::string& name) {
+    for (const auto& v : vulkan_)
+      if ((luid && v.luid == luid) || (!luid && v.name == name)) return v.integrated;
+    return false;
+  };
+  const auto& list = native || s_.api == "vulkan" ? vulkan_ : d3d12_;
+  const int index = ResolveAdapter(list, s_.adapter_name, s_.adapter_luid);
+  if (index >= 0) {
+    for (const auto& a : list)
+      if (a.index == index) return integrated(a.luid, a.name);
+    return false;
+  }
+  if (native) {  // automatic: a dedicated GPU when there is one
+    bool any = false;
+    for (const auto& v : vulkan_) {
+      if (v.software) continue;
+      if (!v.integrated) return false;
+      any = true;
+    }
+    return any;
+  }
+  for (const auto& a : list)  // automatic: the first hardware adapter
+    if (!a.software) return integrated(a.luid, a.name);
+  return false;
+}
+
+void App::IntegratedHint() {
+  if (!OnIntegratedGpu()) return;
+  ImGui::Spacing();
+  if (s_.renderer == "emulated") {
+    ImGui::TextColored(kWarn, "%s", T("Integrated GPU: the Xbox 360 emulation is far too slow here (Intel Iris Xe: 6-7 FPS, "
+                                      "driver resets while a match loads). Use the native renderer."));
+  } else {
+    ImGui::TextColored(kWarn, "%s", T("Integrated GPU: for a steady picture use scale x1, FXAA instead of MSAA, no "
+                                      "ambient occlusion and the 30 FPS limit."));
+  }
+  if (ImGui::Button(T("Use the settings for an integrated GPU"))) ApplyIntegratedPreset();
+  Help(T("Native renderer, scale x1 (720p), frame limit 30, FXAA (medium) instead of MSAA, ambient occlusion off, "
+         "CAS sharpening on. Everything can be changed afterwards, also in the game (F8)."));
+}
+
+void App::ApplyIntegratedPreset() {
+  s_.renderer = "native";
+  s_.native_scale = 1.0;
+  if (!GameRunning()) {
+    ng_.frame_limit = 30;
+    ng_.fxaa = true;
+    ng_.fxaa_quality = 2;
+    ng_.msaa = false;
+    ng_.ao = false;
+    ng_.cas = true;
+  }
+  Status(T("Settings for an integrated GPU applied."));
+}
+
+namespace {
+
+// A small combo over fixed values.
+bool ValueCombo(const char* id, int& value, std::initializer_list<std::pair<int, const char*>> items, float width) {
+  const char* current = "?";
+  for (const auto& [v, label] : items)
+    if (v == value) current = label;
+  bool changed = false;
+  ImGui::SetNextItemWidth(width);
+  if (ImGui::BeginCombo(id, current)) {
+    for (const auto& [v, label] : items)
+      if (ImGui::Selectable(label, v == value)) {
+        value = v;
+        changed = true;
+      }
+    ImGui::EndCombo();
+  }
+  return changed;
+}
+
+bool Slider01(const char* label, double& value, float width) {
+  float f = static_cast<float>(value);
+  ImGui::SetNextItemWidth(width);
+  if (!ImGui::SliderFloat(label, &f, 0.0f, 1.0f, "%.2f")) return false;
+  value = std::clamp(static_cast<double>(f), 0.0, 1.0);
+  return true;
+}
+
+}  // namespace
+
+void App::GraphicsNative() {
+  const float em = ImGui::GetFontSize();
+  Section(T("Resolution and frame rate"));
+  ImGui::TextUnformatted(T("Render scale"));
+  const std::pair<double, const char*> scales[] = {
+      {1.0, "x1 (720p)"}, {1.5, "x1.5 (1080p)"}, {2.0, "x2 (1440p)"}, {3.0, "x3 (2160p)"}};
+  for (const auto& [v, label] : scales) {
+    ImGui::SameLine();
+    if (ImGui::RadioButton(label, std::abs(s_.native_scale - v) < 0.01)) s_.native_scale = v;
+  }
+  Help(T("Internal resolution: the game's render targets at this many times the console's 1280x720 "
+         "(gbmp.nr_render_scale). x2 suits most dedicated GPUs; x3 needs a fast one."));
+
+  // gbmp_graphics.toml belongs to the game while it runs (its F8 menu writes it).
+  const bool running = GameRunning();
+  ImGui::BeginDisabled(running);
+  ImGui::TextUnformatted(T("Frame limit"));
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("60 FPS"), ng_.frame_limit == 60)) ng_.frame_limit = 60;
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("30 FPS"), ng_.frame_limit == 30)) ng_.frame_limit = 30;
+  Help(T("60: the engine's own 60 Hz lock, as the PC version's \"Lock to 60Hz\" (the game keeps its normal "
+         "speed). 30: the console's rate; each picture is shown for exactly two refreshes, so motion stays even. "
+         "Players at 30 and at 60 can play in one match."));
+
+  Section(T("Image"));
+  ImGui::Checkbox(T("Ambient occlusion"), &ng_.ao);
+  ImGui::SameLine();
+  ImGui::BeginDisabled(!ng_.ao);
+  ValueCombo("##aoq", ng_.ao_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
+  ImGui::SameLine();
+  Slider01(T("strength##ao"), ng_.ao_strength, em * 10);
+  ImGui::EndDisabled();
+  Help(T("GTAO: soft contact shadows in corners and under objects. Medium is computed at half resolution; high "
+         "costs about four times as much."));
+
+  ImGui::Checkbox(T("Sharpening (AMD FidelityFX CAS)"), &ng_.cas);
+  ImGui::SameLine();
+  ImGui::BeginDisabled(!ng_.cas);
+  Slider01(T("sharpness##cas"), ng_.cas_sharpness, em * 10);
+  ImGui::EndDisabled();
+  Help(T("Contrast adaptive sharpening of the picture, before the HUD is drawn."));
+
+  ImGui::TextUnformatted(T("Anti-aliasing"));
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("Off##aa"), !ng_.msaa && !ng_.fxaa)) ng_.msaa = ng_.fxaa = false;
+  ImGui::SameLine();
+  if (ImGui::RadioButton("MSAA", ng_.msaa)) {
+    ng_.msaa = true;
+    ng_.fxaa = false;
+  }
+  ImGui::SameLine();
+  if (ImGui::RadioButton("FXAA", ng_.fxaa)) {
+    ng_.fxaa = true;
+    ng_.msaa = false;
+  }
+  ImGui::SameLine();
+  if (ng_.msaa) ValueCombo("##msaa", ng_.msaa_samples, {{2, "2x"}, {4, "4x"}, {8, "8x"}}, em * 5);
+  if (ng_.fxaa) ValueCombo("##fxaaq", ng_.fxaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
+  Help(T("MSAA: smooth edges at a GPU cost (2x is the console's own). FXAA: a cheap filter on the final picture, "
+         "for old or integrated GPUs. One or the other."));
+
+  ImGui::Checkbox(T("FPS counter"), &ng_.fps);
+  ImGui::EndDisabled();
+  ImGui::TextColored(kDim, "%s", running ? T("The game is running: change these in its F8 menu.")
+                                         : T("F8 in the game opens the same options; both use gbmp_graphics.toml."));
+
+  Section(T("Shader cache"));
+  ShaderCacheStatus();
+}
+
+void App::ShaderCacheStatus() {
+  if (!cache_.compiler) {
+    ImGui::TextColored(kBad, "%s", T("shadercompiler\\XenosRecomp.exe is missing next to the launcher: the shader cache "
+                                     "cannot be built."));
+  }
+  if (cache_.Ready()) {
+    ImGui::TextColored(kGood, "%s", std::format("{} ({} {})", T("Ready"), cache_.shaders, T("shaders")).c_str());
+    if (!cache_.stamped) {
+      ImGui::SameLine();
+      ImGui::TextColored(kDim, "%s", T("built outside the launcher"));
+    }
+  } else if (cache_.stale) {
+    ImGui::TextColored(kWarn, "%s", std::format("{} ({} {})", T("Out of date"), cache_.stale_reason, T("changed")).c_str());
+  } else {
+    ImGui::TextColored(kWarn, "%s", T("Not built yet: it is built from your game files before the first start "
+                                      "(several minutes, once)."));
+  }
+  Help(T("The native renderer's shaders are translated from your own game files (default.xex and four archives) "
+         "on this PC with XenosRecomp, into cache\\gbmp_shaders.bin. Nothing translated comes with the package."));
+  ImGui::BeginDisabled(GameRunning() || builder_.Running() || !cache_.compiler || !game_check_.xex);
+  if (ImGui::Button(cache_.valid ? T("Rebuild shader cache") : T("Build shader cache"))) StartShaderBuild(false);
+  ImGui::EndDisabled();
+}
+
+void App::GraphicsEmulated() {
+  Section(T("Emulation"));
+  ImGui::TextUnformatted(T("Render scale"));
+  const char* scales[] = {"x1 (720p)", "x2 (1440p)", "x3 (2160p)"};
+  for (int i = 1; i <= 3; ++i) {
+    ImGui::SameLine();
+    if (ImGui::RadioButton(scales[i - 1], s_.render_scale == i)) s_.render_scale = i;
+  }
+  Help(T("Internal resolution of the game (gpu.resolution_scale). The console renders 720p; x3 needs a fast GPU."));
+
 
   Section(T("Image"));
   ImGui::Checkbox("FXAA", &s_.fxaa);
@@ -419,7 +676,13 @@ void App::TabDisplay() {
   if (ImGui::Button(T("Refresh##mon"))) RefreshMonitors();
 
   Section(T("Picture"));
+  ImGui::BeginDisabled(s_.renderer == "native");
   ImGui::Checkbox(T("16:9 letterbox"), &s_.letterbox);
+  ImGui::EndDisabled();
+  if (s_.renderer == "native") {
+    ImGui::SameLine();
+    ImGui::TextColored(kDim, "%s", T("emulation only: the native renderer always keeps 16:9"));
+  }
   Help(T("Keep the game's 16:9 picture with black bars on other window shapes (gpu.xenos.present_letterbox). Off stretches it."));
 }
 
@@ -846,6 +1109,8 @@ void App::TabInput() {
     ImGui::TextColored(kDim, "%s %zu", T("Connected:"), controllers_.size());
 
   ImGui::Spacing();
+  ImGui::Checkbox(T("Vibration"), &s_.vibration);
+  Help(T("Controller rumble (hid.vibration)."));
   ImGui::Checkbox(T("Input only while the game window has focus"), &s_.focus_input);
   Help(T("gbmp.focus_input: with two copies of the game on one PC each reacts only while its window is active."));
   float l = static_cast<float>(s_.left_deadzone * 100), r = static_cast<float>(s_.right_deadzone * 100);
@@ -974,7 +1239,7 @@ void App::StickPreview() {
 
 void App::BottomBar() {
   ImGui::Separator();
-  const bool can_play = game_check_.xex && ValidGamertag(s_.gamertag);
+  const bool can_play = game_check_.xex && ValidGamertag(s_.gamertag) && !builder_.Running();
   ImGui::BeginDisabled(!can_play);
   ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.50f, 0.25f, 1));
   ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.62f, 0.30f, 1));
@@ -986,13 +1251,19 @@ void App::BottomBar() {
   ImGui::SameLine();
   if (GameRunning()) ImGui::TextColored(kWarn, "%s (%d)", T("Game running"), running_count_);
   else if (!can_play) ImGui::TextColored(kBad, "%s", T("Check the Game tab: default.xex not found."));
+  else if (s_.renderer == "native" && !cache_.Ready())
+    ImGui::TextColored(kWarn, "%s", T("Play builds the shader cache first (several minutes, once)."));
   ImGui::SameLine();
   if (!status_.empty()) ImGui::TextColored(status_error_ ? kBad : kDim, "%s", status_.c_str());
 }
 
 std::wstring App::CommandLine(std::string& summary) {
-  const auto& list = s_.api == "vulkan" ? vulkan_ : d3d12_;
+  const bool native = s_.renderer == "native";
+  const auto& list = native || s_.api == "vulkan" ? vulkan_ : d3d12_;
   const int adapter = ResolveAdapter(list, s_.adapter_name, s_.adapter_luid);
+  std::string adapter_name;
+  for (const auto& a : list)
+    if (a.index == adapter) adapter_name = a.name;
   int monitor = 0;  // ui.monitor: 1-based SDL display index, 0 = default
   for (size_t i = 0; i < monitors_.size(); ++i)
     if (monitors_[i] == s_.monitor_name) monitor = static_cast<int>(i) + 1;
@@ -1015,15 +1286,10 @@ std::wstring App::CommandLine(std::string& summary) {
       {"gbmp.focus_input", s_.focus_input ? "true" : "false"},
       {"hid.shared_pads", s_.controller == "any" ? "true" : "false"},
       {"hid.user_device", s_.controller == "any" ? std::string() : s_.controller},
-      {"gpu.driver", s_.api},
-      {s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter", std::to_string(adapter)},
-      {"gpu.resolution_scale_x", std::to_string(s_.render_scale)},
-      {"gpu.resolution_scale_y", std::to_string(s_.render_scale)},
-      {"gpu.xenos.swap_post_effect", s_.fxaa ? "fxaa" : "none"},
-      {"gpu.vsync", s_.vsync ? "true" : "false"},
-      {"gpu.xenos.present_cas", s_.cas && s_.api == "d3d12" ? "true" : "false"},
-      {"gpu.xenos.present_cas_sharpness", std::format("{:.2f}", s_.cas_sharpness)},
-      {"gpu.xenos.present_letterbox", s_.letterbox ? "true" : "false"},
+      {"hid.vibration", s_.vibration ? "true" : "false"},
+      // Both renderers without decouple: the engine's own pacing (the emulation at the console's 30 FPS,
+      // the native renderer at the frame limit of gbmp_graphics.toml through gbmp.native_hz).
+      {"gbmp.decouple", "false"},
       {"ui.fullscreen", s_.fullscreen ? "true" : "false"},
       {"ui.window_width", std::to_string(s_.window_width)},
       {"ui.window_height", std::to_string(s_.window_height)},
@@ -1031,6 +1297,29 @@ std::wstring App::CommandLine(std::string& summary) {
       {"hid.left_stick_deadzone", std::format("{:.2f}", s_.left_deadzone)},
       {"hid.right_stick_deadzone", std::format("{:.2f}", s_.right_deadzone)},
   };
+  if (native) {
+    // The frame limit and the image options come from gbmp_graphics.toml (shared with the F8 menu):
+    // given here they would override the menu's choices.
+    a.insert(a.end(), {
+        {"gbmp.nr_primary", "true"},
+        {"gpu.driver", "null"},
+        {"gbmp.nr_gpu", adapter_name},
+        {"gbmp.nr_render_scale", std::format("{:g}", s_.native_scale)},
+        {"gpu.vsync", "true"},
+    });
+  } else {
+    a.insert(a.end(), {
+        {"gpu.driver", s_.api},
+        {s_.api == "vulkan" ? "gpu.vulkan.device" : "gpu.d3d12.adapter", std::to_string(adapter)},
+        {"gpu.resolution_scale_x", std::to_string(s_.render_scale)},
+        {"gpu.resolution_scale_y", std::to_string(s_.render_scale)},
+        {"gpu.xenos.swap_post_effect", s_.fxaa ? "fxaa" : "none"},
+        {"gpu.vsync", s_.vsync ? "true" : "false"},
+        {"gpu.xenos.present_cas", s_.cas && s_.api == "d3d12" ? "true" : "false"},
+        {"gpu.xenos.present_cas_sharpness", std::format("{:.2f}", s_.cas_sharpness)},
+        {"gpu.xenos.present_letterbox", s_.letterbox ? "true" : "false"},
+    });
+  }
   std::wstring cmd = Quote((paths_.exe_dir / "gbmp.exe").wstring());
   for (const auto& [k, v] : a) {
     cmd += L" " + Quote(Widen("--" + k + "=" + v));
@@ -1041,6 +1330,18 @@ std::wstring App::CommandLine(std::string& summary) {
 
 void App::Play() {
   if (!ValidGamertag(s_.gamertag)) return Status(T("Set a valid gamertag on the Profile tab."), true);
+  if (builder_.Running()) return;
+  if (s_.renderer == "native") {
+    if (!vulkan_error_.empty())
+      return Status(std::format("{}: {}", T("The native renderer needs Vulkan"), vulkan_error_), true);
+    cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
+    if (!cache_.Ready()) {
+      if (!cache_.compiler)
+        return Status(T("shadercompiler\\XenosRecomp.exe is missing: cannot build the shader cache."), true);
+      return StartShaderBuild(true);
+    }
+    SaveNativeIfChanged();
+  }
   SaveIfChanged();
   std::error_code ec;
   fs::create_directories(paths_.logs, ec);
@@ -1088,7 +1389,59 @@ void App::PollGame() {
   last_poll_ms_ = now;
   const int before = running_count_;
   running_count_ = RunningGameCount();
-  if (before && !running_count_) ReloadProfile();
+  if (before && !running_count_) {
+    ReloadProfile();
+    LoadNativeGraphics(paths_, ng_);  // what the F8 menu changed
+    ng_saved_ = ng_;
+  }
+}
+
+// ---------------------------------------------------------------- shader cache
+
+void App::StartShaderBuild(bool play_after) {
+  if (builder_.Running() || GameRunning()) return;
+  play_after_build_ = play_after;
+  open_build_popup_ = true;
+  builder_.Start(paths_.exe_dir, Resolve(paths_, s_.game_root));
+}
+
+void App::ShaderBuildPopup() {
+  const char* id = "###shaders";
+  if (open_build_popup_) {
+    ImGui::OpenPopup(id);
+    open_build_popup_ = false;
+  }
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30, 0));
+  const std::string title = std::string(T("Building the shader cache")) + id;
+  if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) return;
+  if (close_build_popup_) {  // built for Play: the game is starting
+    close_build_popup_ = false;
+    ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+    return;
+  }
+  float fraction = 0;
+  const std::string stage = builder_.Stage(fraction);
+  ImGui::TextWrapped("%s", T("The native renderer's shaders are translated from your game files. This is done once "
+                             "(again only after the game files or the launcher's shader compiler change)."));
+  ImGui::Spacing();
+  ImGui::TextUnformatted(stage.empty() ? T("Starting...") : stage.c_str());
+  ImGui::ProgressBar(fraction, ImVec2(-1, 0));
+  if (builder_.Running()) {
+    if (ImGui::Button(T("Cancel"))) {
+      builder_.Cancel();
+      play_after_build_ = false;
+    }
+    if (play_after_build_) {
+      ImGui::SameLine();
+      ImGui::TextColored(kDim, "%s", T("The game starts when it is done."));
+    }
+  } else {
+    if (!builder_.Succeeded() && !builder_.Error().empty()) ImGui::TextWrapped("%s", builder_.Error().c_str());
+    if (ImGui::Button(T("Close"))) ImGui::CloseCurrentPopup();
+  }
+  ImGui::EndPopup();
 }
 
 // ---------------------------------------------------------------- popups

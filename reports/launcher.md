@@ -261,11 +261,88 @@ put off by the user:
 
 ### Other open items
 
-- Launcher warning for integrated Intel GPUs (Iris Xe: 6-7 FPS, GPU TDR during match load,
-  section 6).
+- ~~Launcher warning for integrated Intel GPUs~~: done in section 9 (hint + preset button).
 - The unreproduced Player Match migration failure (section 7): clients dropped each other, then
   `XamShowDirtyDiscErrorUI` from the read-retry loop `sub_82797548`; needs a traced repro.
 - Not tested: joining a Player Match after host migration (the new host does not publish the
   session; only the creator of a session publishes it).
 - Not tested: choosing a specific controller (`hid.user_device`, SDK patch 0013) in the game itself
   (no pad was connected when the launcher side was finished; the stick preview works).
+
+## 9. Native renderer, shader cache step, F8 options (2026-11-27)
+
+The launcher was written before the native renderer (reports/native_render_recon.md 6-7). Now:
+
+### Renderer choice (Graphics tab)
+
+| Renderer | Command line from the launcher |
+|---|---|
+| **Native** (default, also for an existing settings.toml without the key) | `gbmp.nr_primary=true gpu.driver=null gbmp.decouple=false gbmp.nr_gpu=<Vulkan device name or empty> gbmp.nr_render_scale=1/1.5/2/3 gpu.vsync=true` |
+| Xbox 360 GPU emulation | as before (`gpu.driver=d3d12/vulkan`, adapter index, `gpu.resolution_scale`, FXAA, CAS, VSync, letterbox) **plus `gbmp.decouple=false`**: the console's 30 FPS. Above 30 the emulation lights characters wrongly (report 7.7) and the between-jobs menu plays too fast |
+
+Both: `hid.vibration` (new check box on the Input tab). The adapter is still stored as name + LUID;
+for the native renderer it is resolved in the Vulkan list and passed by name (`gbmp.nr_gpu` matches a
+part of the name); automatic = the game's choice (a dedicated GPU first). The 16:9 letterbox box is
+greyed for the native renderer (it keeps 16:9 itself).
+
+### Options shared with the F8 menu
+
+Frame limit 30/60, ambient occlusion (on, low/medium/high, strength), CAS (on, sharpness), anti-aliasing
+(off / MSAA 2x-4x-8x / FXAA low-medium-high, one or the other) and the FPS counter are read from and
+written to `<exe dir>\gbmp_graphics.toml`, the file the game's F8 menu keeps (video.cpp
+`LoadGraphicsFile` / `SaveGraphicsFile`, same text). They are **not** passed as `--gbmp.nr_*` /
+`--gbmp.native_hz`: given on the command line they would override the menu's choices at every start.
+The frame limit reaches the game through the file's `frame_limit` (the game sets `gbmp.native_hz`).
+While a gbmp.exe runs these controls are greyed (the menu owns the file); after it exits the launcher
+reads the file again. The file is written before a native Play if it does not exist yet, so the game
+always gets a `frame_limit` (without one `native_hz` stays 0 = console pacing while the menu says 60).
+
+### Shader cache step (owner decision: built on the player's PC before Play)
+
+`src/shader_cache.cpp`, no Python: the same inputs and filters as `tools/nr/build_shader_cache.ps1`.
+
+1. `default.xex` (the player's decrypted TU2 file is uncompressed: the image starts at 0x6000, 4-aligned,
+   so scanning the raw file finds the same containers as `data/mp_v2.img`) and the `.mtb/.pkg/.bst` files
+   of MP_XB2PKGART, MP_XB2SET, MP_XB2PKG and XB2PKGART `.PODLZX`. The archives are memory-mapped and
+   decoded per 128 KB LZX chunk on demand (podx's decoder; the odd-pad switch in `lzxd_xmem.c` is now per
+   thread, `lzxd_xmem_set_no_odd_pad`), files in ~16 MB batches on up to 8 threads, so no unpacked
+   archive is written to disk (MP_XB2PKG alone is 1.8 GB unpacked). Containers are checked as
+   `mtb_shaders.check` does and each distinct one is written once to `%TEMP%\gbmp_shaders_<pid>`.
+2. `shadercompiler\XenosRecomp.exe` (+ `dxcompiler.dll`, `fmt.dll`, `shader_common.h`, copied next to the
+   launcher by its CMake post-build step) runs below normal priority in a kill-on-close job object; its
+   "Recompiling shaders... N%" lines drive the progress bar. Output `cache\gbmp_shaders.new.bin`, renamed
+   to `cache\gbmp_shaders.bin` at the end; the temporary folder is removed.
+3. `cache\gbmp_shaders.stamp`: name, size and write time of default.xex, the four archives,
+   XenosRecomp.exe and shader_common.h. A different stamp = "Out of date" and Play rebuilds. A cache
+   without a stamp (built by the developer script) counts as usable.
+
+Play with the native renderer and no usable cache opens the progress window, builds, then starts the
+game; Cancel stops it (XenosRecomp terminated). Graphics tab: cache state + Build/Rebuild button.
+`gbmp_launcher --build-shaders` starts a build at once.
+
+**Check (the development laptop):** build from the launcher 7 min 32 s (container
+extraction under a minute, the rest XenosRecomp). Result compared with the developer cache of the same
+inputs: **11,982 = 11,982 entries, the same hashes, every entry's masks equal, same file size
+(73,079,919 bytes).**
+
+### Integrated GPU hint
+
+`GpuAdapter.integrated` from the Vulkan device type (the D3D12 list takes it from the Vulkan device with
+the same LUID). When the chosen (or the automatically picked) adapter is integrated: a warning (emulation:
+far too slow, use the native renderer; native: keep it light) and the button "Use the settings for an
+integrated GPU" = native, scale x1, frame limit 30, FXAA medium, MSAA off, AO off, CAS on. Checked with
+Iris Xe chosen under the emulation (screenshot: hint shown, `gpu.d3d12.adapter = 1`).
+
+### Package
+
+`dist\gbmp` updated: gbmp.exe and DLLs from the current build (native renderer, 4db53eb), the launcher,
+`shadercompiler\`, README (renderer section, F8), THIRD-PARTY-NOTICES (XenosRecomp MIT, DXC NCSA, {fmt}
+MIT; libmspack now also in the launcher). No shader cache is shipped.
+
+### Not checked yet
+
+- Play from the launcher into a native match (game launched only on the owner's command): expected
+  `gbmp: settings` / `gbmp-nr: shader cache ... 11982 shaders` / `video: graphics options from ...` lines
+  in `user_data\logs\gbmp.log`.
+- Peak memory of a build was not measured (each thread holds one archived file at a time; XenosRecomp
+  holds all containers and their SPIR-V).

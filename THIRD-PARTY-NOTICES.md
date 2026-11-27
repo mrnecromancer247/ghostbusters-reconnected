@@ -19,6 +19,9 @@ repository.
 | [toml++](https://github.com/marzer/tomlplusplus) | `gbmp_launcher.exe` (and the SDK) | MIT |
 | [stb_image](https://github.com/nothings/stb) | `gbmp_launcher.exe` (achievement icons) | MIT / public domain |
 | Vulkan headers ([Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), from the Vulkan SDK) | `gbmp_launcher.exe` (adapter list; the loader is opened at run time) | Apache 2.0 / MIT |
+| [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) (ng2recomp's fork + `deps_changes/xenosrecomp` patches; `shadercompiler/XenosRecomp.exe`, `LICENSE.md` beside it) | the launcher's "Build shader cache" step | MIT |
+| [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (`shadercompiler/dxcompiler.dll`) | XenosRecomp | University of Illinois/NCSA |
+| [{fmt}](https://github.com/fmtlib/fmt) (`shadercompiler/fmt.dll`) | XenosRecomp | MIT |
 
 The full license texts are in the corresponding `LICENSE` files of those projects
 (`rexglue-sdk/LICENSE`, `rexglue-sdk/thirdparty/*/LICENSE*`).
@@ -29,7 +32,7 @@ The full license texts are in the corresponding `LICENSE` files of those project
 |---|---|---|---|
 | [ng2recomp](https://github.com/gamboozino/ng2recomp) (c) gamboozino and contributors | GPL-3.0-or-later | facts only so far: the XDK D3D function map method and names (`docs/d3d-map-*.md`), device layout, used to find our functions | `work/gbmp/src/gbmp_d3dtrace.cpp`, `tools/nr/match_ng2.py`, `reports/d3d_map.md` |
 | [pgr4-native](https://github.com/shaunsingh/pgr4-native) | MIT | the D3D register-shadow table and entry-point scan method (`scripts/analysis/scan_d3d_surface.py`), re-implemented | `tools/nr/gen_index.py`, `reports/d3d_map.md` |
-| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c` (developer and future launcher tool) |
+| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c`, built into `tools/nr/podx` and `gbmp_launcher.exe` (shader cache step) |
 
 ## References consulted, nothing copied
 

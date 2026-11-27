@@ -15,6 +15,7 @@ struct GpuAdapter {
   uint64_t luid = 0;
   int index = -1;        // index the SDK setting takes (DXGI EnumAdapters1 / vkEnumeratePhysicalDevices order)
   bool software = false;
+  bool integrated = false;  // Vulkan device type (the D3D12 list takes it from the Vulkan device with its LUID)
   uint64_t vram_mb = 0;  // D3D12 only
 };
 

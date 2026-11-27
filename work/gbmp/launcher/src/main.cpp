@@ -6,8 +6,10 @@
 // with Direct3D 11 (the SDK builds SDL3 without its 2D renderer).
 //
 // usage: gbmp_launcher.exe [--data <folder>] [--tab <graphics|display|network|profile|game|input>] [--play]
+//                          [--build-shaders]
 //   --data: another user_data folder (e.g. a second test profile); --tab: tab shown first;
-//   --play: start the game with the saved settings at once (shortcuts)
+//   --play: start the game with the saved settings at once (shortcuts; builds the shader cache first when
+//   the native renderer needs it); --build-shaders: (re)build the native renderer's shader cache at once
 
 #include "gfx.h"
 #include "i18n.h"
@@ -129,9 +131,11 @@ void DestroyTexture(ImTextureID texture) {
 int main(int argc, char** argv) {
   std::filesystem::path data;
   std::string tab;
-  bool play = false;
-  for (int i = 1; i < argc; ++i)
+  bool play = false, build_shaders = false;
+  for (int i = 1; i < argc; ++i) {
     if (std::string(argv[i]) == "--play") play = true;
+    if (std::string(argv[i]) == "--build-shaders") build_shaders = true;
+  }
   for (int i = 1; i + 1 < argc; ++i) {
     if (std::string(argv[i]) == "--data") data = std::filesystem::path(reinterpret_cast<const char8_t*>(argv[i + 1]));
     if (std::string(argv[i]) == "--tab") tab = argv[i + 1];
@@ -171,7 +175,7 @@ int main(int argc, char** argv) {
   ImGui_ImplDX11_Init(g_device, g_context);
 
   {
-    launcher::App app(paths, window, tab, play);
+    launcher::App app(paths, window, tab, play, build_shaders);
     bool running = true;
     while (running) {
       SDL_Event e;

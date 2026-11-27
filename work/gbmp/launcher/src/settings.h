@@ -20,8 +20,11 @@ struct Paths {
 
 struct Settings {
   // Graphics
-  int render_scale = 2;             // gpu.resolution_scale_x/y: 1..3
-  std::string api = "d3d12";        // gpu.driver: d3d12 | vulkan
+  std::string renderer = "native";  // native: gbmp.nr_primary + gpu.driver=null, frame limit 30/60;
+                                    // emulated: the Xenos emulation (gpu.driver), always the console's 30 FPS
+  double native_scale = 2.0;        // gbmp.nr_render_scale: 1, 1.5, 2, 3
+  int render_scale = 2;             // emulated: gpu.resolution_scale_x/y: 1..3
+  std::string api = "d3d12";        // emulated: gpu.driver: d3d12 | vulkan
   std::string adapter_name;         // empty = automatic
   uint64_t adapter_luid = 0;        // LUID when the adapter was chosen (changes on reboot; name is the fallback)
   bool fxaa = false;                // gpu.xenos.swap_post_effect
@@ -53,6 +56,7 @@ struct Settings {
 
   // Input
   bool focus_input = true;          // gbmp.focus_input
+  bool vibration = true;            // hid.vibration
   std::string controller;           // "" first pad (default) | "any" (hid.shared_pads) | hid.user_device spec
   double left_deadzone = 0.0;       // hid.left_stick_deadzone (0..1)
   double right_deadzone = 0.0;      // hid.right_stick_deadzone
@@ -65,6 +69,29 @@ struct Settings {
 
 /** Resolves the portable folders; data_override comes from --data <dir> (testing a second profile). */
 Paths MakePaths(const fs::path& data_override);
+
+/** The native renderer's options, shared with the game's F8 menu: <exe dir>\gbmp_graphics.toml (written
+ *  by the game when the menu changes something, read by it at the start; video.cpp SaveGraphicsFile). The
+ *  launcher does not pass these on the command line, which would override the menu's choices. */
+struct NativeGraphics {
+  bool ao = true;
+  int ao_quality = 2;          // 1 low, 2 medium, 3 high
+  double ao_strength = 0.3;    // 0..1
+  bool cas = true;
+  double cas_sharpness = 0.5;  // 0..1
+  bool fxaa = false;           // FXAA and MSAA: one or the other
+  int fxaa_quality = 2;        // 1..3
+  bool msaa = false;
+  int msaa_samples = 4;        // 2, 4, 8
+  int frame_limit = 60;        // 30 | 60
+  bool fps = true;             // FPS counter
+
+  bool operator==(const NativeGraphics&) const = default;
+};
+fs::path NativeGraphicsFile(const Paths& paths);
+/** false when the file does not exist (defaults kept). */
+bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g);
+bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string& error);
 
 /** Loads settings.toml (missing keys keep their defaults); false when the file does not exist. */
 bool Load(const Paths& paths, Settings& s, std::string& error);
