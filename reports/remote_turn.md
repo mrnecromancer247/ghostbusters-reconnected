@@ -131,3 +131,21 @@ receives per duplicated object and dataset, and who asks for the updates, every 
   PC build keeps CNetVar_* / C*_NetHistory, CActorBase pos/orient, CCharacter PositionData/OrientData,
   CPhysicsObject MovementData) and the rule that picks which actors go in a frame (interval, priority,
   size budget); then let ghosts in every frame or two.
+- 2026-11-27, later: the per-property send policy found. sub_8261AC58 (DOEntity update) asks each
+  component's properties (sub_8261A670): a property with a policy (descriptor +12 callback, +44 float, +48
+  int; sub_8261C558) is sent when the policy says so. Generic policies sub_825FB4D0 / sub_825FB3A8 /
+  sub_825FB2A8: if the global byte [[0x82AC5FF0] +201] is 0, every dirty property goes every frame;
+  else the change must exceed the tolerance +44 (e.g. 0.017 rad, 0.010) and sub_825F91B8 caps the rate
+  at +48 Hz (1/i s since the last send; ghosts' properties i = 15). Log: `gbmp-netupd: send policies`.
+- Test: byte +201 set to 0 on the host at run time: the ghost's DOEntity reached the client every frame
+  (60/s), **but the ghost still moved in steps** (owner). On the client the ghost's movement is applied by
+  sub_821F83F0 (also sub_821EDC80): sample p + v*t from the property history (sub_8261C4E8 /
+  sub_826F9D98), steering towards it (vtable +668), hard correction past a threshold (vtable +632);
+  stores the prediction at +0x288 and the sample at +0x294. With the policies off, +0x288 changed every
+  frame but the sample +0x294 still only ~10 a second: **the host itself updates the ghost's network
+  movement value ~10 times a second** (a movement target with velocity, not the position), and the
+  client recomputes its steering target only when a packet arrives.
+- watch.py (debug registers) crashed the client once afterwards (EXCEPTION_SINGLE_STEP): don't use it on
+  a game the owner is playing.
+- Next: either the host writes the ghost's movement target every frame (find the AI / movement code that
+  sets it ~10 Hz), or the client recomputes the target every frame from the last samples (option B).

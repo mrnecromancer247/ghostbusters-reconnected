@@ -146,3 +146,48 @@ REX_HOOK_RAW(sub_824D06B0) {
   if (Enabled()) NoteRequest(static_cast<u32>(ctx.lr), 0xD0000000u | (ctx.r3.u32 & 0x0FFFFFFF));
   __imp__sub_824D06B0(ctx, base);
 }
+
+// A network property's send policy (descriptor r3: callback +12, float parameter +44, int parameter +48;
+// called with the time in f1): per descriptor, how often it is asked and says "send".
+namespace gbmp::netupdates {
+namespace {
+struct Policy {
+  u32 callback = 0, param_int = 0;
+  float param = 0;
+  u32 asked = 0, yes = 0;
+};
+std::map<u32, Policy> g_policies;
+double g_policy_window = 0;
+float RdFloat(const u8* base, u32 a) {
+  const u32 v = Rd32(base, a);
+  float f;
+  std::memcpy(&f, &v, 4);
+  return f;
+}
+}  // namespace
+}  // namespace gbmp::netupdates
+
+REX_HOOK_RAW(sub_8261C558) {
+  const u32 desc = ctx.r3.u32;
+  __imp__sub_8261C558(ctx, base);
+  if (!Enabled()) return;
+  const double now = Now();
+  std::lock_guard lock(g_mutex);
+  Policy& p = g_policies[desc];
+  p.callback = Rd32(base, desc + 12);
+  p.param = RdFloat(base, desc + 44);
+  p.param_int = Rd32(base, desc + 48);
+  ++p.asked;
+  if (ctx.r3.u32 & 0xFF) ++p.yes;
+  if (g_policy_window == 0) g_policy_window = now;
+  if (now - g_policy_window >= 5.0) {
+    const double secs = now - g_policy_window;
+    std::string out;
+    for (auto& [d, q] : g_policies)
+      out += std::format(" [{:08X} cb {:08X} p {:.3f} i {} asked {:.1f}/s send {:.1f}/s]", d, q.callback, q.param,
+                         q.param_int, q.asked / secs, q.yes / secs);
+    REXLOG_INFO("gbmp-netupd: send policies:{}", out);
+    g_policies.clear();
+    g_policy_window = now;
+  }
+}
