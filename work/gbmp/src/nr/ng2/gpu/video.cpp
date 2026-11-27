@@ -104,6 +104,8 @@ extern const uint8_t g_depth_copy_ms_ps[];
 extern const size_t g_depth_copy_ms_ps_size;
 extern const uint8_t g_debug_ps[];
 extern const size_t g_debug_ps_size;
+extern const uint8_t g_ao_debug_ps[];  // gbmp: ambient occlusion
+extern const size_t g_ao_debug_ps_size;
 
 REXCVAR_DEFINE_DOUBLE(render_scale, 1.0, "Video",
                       "Internal resolution: render targets at this many times the game's size "
@@ -345,6 +347,7 @@ std::unique_ptr<RenderShader> g_copy7e3Shader;
 std::unique_ptr<RenderShader> g_copy7e3MsShader;
 std::unique_ptr<RenderShader> g_scaleShader;
 std::unique_ptr<RenderShader> g_debugShader;
+std::unique_ptr<RenderShader> g_aoDebugShader;  // gbmp: ambient occlusion (RunAmbientOcclusion)
 std::unique_ptr<RenderShader> g_depthCopyShader;
 std::unique_ptr<RenderShader> g_depthCopyMsShader;
 // Copy pipelines by pixel shader and destination format.
@@ -5740,6 +5743,169 @@ void NoteDrawSkip(int reason, uint64_t example) {
   }
 }
 
+// gbmp: screen-space ambient occlusion -------------------------------------------
+// A match draws its 3D scene into one color + depth pair (1280x720 in a 1280x736 tiled area, 2x MSAA,
+// reversed Z: depth cleared to 0, tested GEQUAL, viewport depth = 1 - ndc) and, once the scene's
+// opaque geometry (and its alpha-tested, depth-writing blends) is drawn, resolves the depth (flags 0x14)
+// for its later passes. The AO pass goes in right there: before the effects, particles and post
+// processing (bloom, the full-screen composite), which then draw over it as on the console.
+// The projection comes from the scene's own draws: their c0..c3 is world x view x projection, rows,
+// so with a rigid world (uniform scale at most) row 3 is the view direction (w = distance), row 2 is
+// k * row 3 + m (z_clip = k * w + m), and rows 0 and 1 are xs (ys) times the view's right (up) axis
+// plus cx (cy) times row 3. Trace of Lost Island: all 2,380 scene draws give xs 0.958, ys 1.704
+// (16:9), k 1.0001, m -0.25 (near 0.25, far ~2500).
+// Stage 1: GBMP_NR_AO_DEBUG=1 shows the distance, =2 the normals rebuilt from the depth.
+struct AoProjection {
+  const HostTexture* depth = nullptr;  // the depth target the projection was drawn with
+  uint64_t frame = ~0ull;              // g_frameCount then
+  float xs = 0, ys = 0, cx = 0, cy = 0;
+  float k = 0, m = 0;
+  float zScale = 0, zOffset = 0;  // viewport: depth = zScale * ndc + zOffset
+  float vpXScale = 0, vpXOffset = 0, vpYScale = 0, vpYOffset = 0;  // guest pixels = scale * ndc + offset
+  uint64_t draws = 0;  // draws that gave it this frame
+};
+AoProjection g_aoProjection;
+std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_aoPipelines;  // by format | samples << 16
+
+int AoDebugMode() {
+  static const int mode = [] {
+    const char* v = std::getenv("GBMP_NR_AO_DEBUG");
+    return v ? std::atoi(v) : 0;
+  }();
+  return mode;
+}
+
+bool AoActive() { return AoDebugMode() > 0; }
+
+// A draw into a color + depth pair: its projection, if its c0..c3 (little-endian, as uploaded) is one.
+void CaptureAoProjection(uint32_t device, const HostTexture* depth, const uint64_t (&vsMask)[4],
+                         const uint8_t* vsConstants) {
+  if (!depth || (vsMask[0] & 0xF) != 0xF) {
+    return;
+  }
+  float c[4][4];
+  std::memcpy(c, vsConstants, sizeof(c));
+  auto dot3 = [](const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+  float n3 = dot3(c[3], c[3]);
+  if (!(n3 > 1e-12f && n3 < 1e12f)) {
+    return;
+  }
+  float k = dot3(c[2], c[3]) / n3;
+  float residual = 0;
+  for (int i = 0; i < 3; i++) {
+    float d = c[2][i] - k * c[3][i];
+    residual += d * d;
+  }
+  if (!(residual < 1e-6f * n3) || !(k > 0.5f && k < 2.0f)) {
+    return;  // not a perspective world x view x projection
+  }
+  auto axis = [&](const float* row, float& scale, float& center) {
+    center = dot3(row, c[3]) / n3;
+    float sum = 0;
+    for (int i = 0; i < 3; i++) {
+      float d = row[i] - center * c[3][i];
+      sum += d * d;
+    }
+    scale = std::sqrt(sum / n3);
+  };
+  AoProjection p;
+  axis(c[0], p.xs, p.cx);
+  axis(c[1], p.ys, p.cy);
+  p.k = k;
+  p.m = c[2][3] - k * c[3][3];
+  if (!(p.xs > 0.05f && p.xs < 50.0f && p.ys > 0.05f && p.ys < 50.0f) || p.m == 0.0f) {
+    return;
+  }
+  auto regf = [&](uint32_t index) { return std::bit_cast<float>(Register(device, index)); };
+  p.vpXScale = regf(0x210F), p.vpXOffset = regf(0x2110);
+  p.vpYScale = regf(0x2111), p.vpYOffset = regf(0x2112);
+  p.zScale = regf(0x2113), p.zOffset = regf(0x2114);
+  if (p.vpXScale == 0.0f || p.vpYScale == 0.0f || p.zScale == 0.0f) {
+    return;
+  }
+  p.depth = depth;
+  p.frame = g_frameCount;
+  p.draws = g_aoProjection.depth == depth && g_aoProjection.frame == g_frameCount ? g_aoProjection.draws + 1 : 1;
+  g_aoProjection = p;
+}
+
+// After the game resolved depthTarget into resolved (R32_FLOAT, same host pixels): the AO pass on
+// the color target bound with it.
+void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture& resolved) {
+  if (!AoActive() || !g_aoDebugShader) {
+    return;
+  }
+  const AoProjection& p = g_aoProjection;
+  // Only the scene: a full-screen depth drawn this frame with a projection found.
+  if (p.depth != &depthTarget || p.frame != g_frameCount ||
+      resolved.width < HostCoord(1024u, depthTarget.halfScale) || resolved.format != RenderFormat::R32_FLOAT) {
+    return;
+  }
+  HostTexture* color = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
+  if (!color || color->halfScale != depthTarget.halfScale) {
+    return;
+  }
+  static uint64_t logged = 0;
+  if (logged++ % 1800 == 0) {
+    REXLOG_INFO("video: AO projection xs {:.4f} ys {:.4f} cx {:.4f} cy {:.4f} k {:.6f} m {:.4f} "
+                "z {:.2f} {:.2f} vp {:.1f} {:.1f} {:.1f} {:.1f} ({} draws), depth {}x{}, color {}x{} x{}",
+                p.xs, p.ys, p.cx, p.cy, p.k, p.m, p.zScale, p.zOffset, p.vpXScale, p.vpXOffset,
+                p.vpYScale, p.vpYOffset, p.draws, resolved.width, resolved.height, color->width,
+                color->height, uint32_t(color->samples));
+  }
+
+  SetDescriptor(resolved);
+  if (!resolved.descriptor) {
+    return;
+  }
+  Transition(resolved, RenderTextureLayout::SHADER_READ);
+
+  auto& pipeline = g_aoPipelines[uint32_t(color->format) | uint32_t(color->samples) << 16];
+  if (!pipeline) {
+    RenderGraphicsPipelineDesc desc;
+    desc.pipelineLayout = g_pipelineLayout.get();
+    desc.vertexShader = g_fullscreenShader.get();
+    desc.pixelShader = g_aoDebugShader.get();
+    desc.renderTargetFormat[0] = color->format;
+    desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
+    desc.renderTargetCount = 1;
+    desc.multisampling.sampleCount = color->samples;
+    pipeline = g_device->createGraphicsPipeline(desc);
+    if (!pipeline) {
+      return;
+    }
+  }
+
+  float params[16] = {p.xs, p.ys, p.cx, p.cy,
+                      p.k, p.m, p.zScale, p.zOffset,
+                      p.vpXScale, p.vpXOffset, p.vpYScale, p.vpYOffset,
+                      2.0f / float(depthTarget.halfScale), float(AoDebugMode()),
+                      float(resolved.width), float(resolved.height)};
+  Upload upload = Allocate(sizeof(params), 16);
+  std::memcpy(upload.data, params, sizeof(params));
+
+  BindFramebuffer(color, nullptr);
+  auto* commandList = CommandList();
+  uint32_t width = std::min(color->width, resolved.width);
+  uint32_t height = std::min(color->height, resolved.height);
+  RenderViewport viewport(0.0f, 0.0f, float(width), float(height));
+  RenderRect scissor(0, 0, int32_t(width), int32_t(height));
+  struct {
+    uint64_t params;
+    uint32_t depthIndex, pad;
+  } constants = {upload.address, resolved.descriptor, 0};
+  commandList->setGraphicsPipelineLayout(g_pipelineLayout.get());
+  commandList->setPipeline(pipeline.get());
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 0);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 1);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 2);
+  commandList->setGraphicsDescriptorSet(g_samplerDescriptorSet.get(), 3);
+  commandList->setGraphicsPushConstants(0, &constants, 0, sizeof(constants));
+  commandList->setViewports(&viewport, 1);
+  commandList->setScissors(&scissor, 1);
+  commandList->drawInstanced(3, 1, 0, 0);
+}
+
 void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count,
           bool indexed, uint32_t startIndex, const InlineData* inlineData = nullptr) {
   StageTimer timer(Stage::kDraw);
@@ -6115,6 +6281,9 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     copyConstants(psConstants.data, psSource, allConstants ? kAll : ps->entry->floatConstantMask, 224);
   }
   ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
+  if (target && AoActive()) {  // gbmp: the scene's projection, for ambient occlusion
+    CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsConstants.data);
+  }
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
     const HostTexture* shape = target ? target : depth;
@@ -7758,6 +7927,7 @@ void CreatePipelines() {
   g_copy7e3MsShader = CreateShader(g_copy_7e3_ms_ps, g_copy_7e3_ms_ps_size);
   g_scaleShader = CreateShader(g_scale_ps, g_scale_ps_size);
   g_debugShader = CreateShader(g_debug_ps, g_debug_ps_size);
+  g_aoDebugShader = CreateShader(g_ao_debug_ps, g_ao_debug_ps_size);
   g_depthCopyShader = CreateShader(g_depth_copy_ps, g_depth_copy_ps_size);
   g_depthCopyMsShader = CreateShader(g_depth_copy_ms_ps, g_depth_copy_ms_ps_size);
 
@@ -8811,6 +8981,8 @@ void DestroyHostDevice() {
   g_guestMemoryRanges.clear();
   g_resolveTemps.clear();
   g_copyPipelines.clear();
+  g_aoPipelines.clear();
+  g_aoDebugShader.reset();
   g_copyShader.reset();
   g_copy7e3Shader.reset();
   g_copy7e3MsShader.reset();
@@ -9044,6 +9216,10 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
       }
       if (x2 > x1 && y2 > y1 && (depth || target->float7e3 || dest->format != target->format)) {
         ResolveByDraw(*target, *dest, x1, y1, x2, y2, dx, dy, depth);
+        // gbmp: the scene's depth resolved whole, in place: ambient occlusion
+        if (depth && x1 == 0 && y1 == 0 && dx == 0 && dy == 0) {
+          RunAmbientOcclusion(device, *target, *dest);
+        }
       } else if (x2 > x1 && y2 > y1) {
         if (target->samples != RenderSampleCount::COUNT_1) {
           Transition(*target, RenderTextureLayout::RESOLVE_SOURCE);

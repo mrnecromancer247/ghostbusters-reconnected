@@ -1149,3 +1149,39 @@ Not measured yet: render scale above 1, frame-time distribution, the Steam-Deck-
 - Code (commit 4cfaa97): `gbmp.nr_render_scale` (1, 1.5, 2-8: NG2's `render_scale` had no command
   line option); light probe cubes rewritten in place instead of a new texture per change
   (`GBMP_NR_CUBE_RECREATE=1` restores the old way).
+
+### 7.8 Ambient occlusion, stage 1: insertion point, projection, debug views (2026-11-27)
+
+Goal (owner): screen-space ambient occlusion in the native renderer. Plan: (1) where it goes and
+the camera's projection, debug views; (2) GTAO (after XeGTAO, MIT) at half resolution with a
+denoiser, multiplied into the scene, a setting, cost on NVIDIA and Iris Xe; (3) optionally AO on
+the ambient term only (probe cubes / lightmaps) through the material shaders.
+
+- **Where (draw trace `~/ng2-trace-11`, Lost Island):** the match draws its 3D scene into one
+  colour + depth pair (1280x720 in the 1280x736 tiled area, 2x MSAA). Reversed Z: depth cleared to
+  0, tested `GEQUAL`, viewport `z -1 1` (depth = 1 - ndc). Order: sky, ~950 opaque draws, ~1,400
+  alpha-blended draws that write depth (alpha tested / blended world), 10 more, then the game
+  **resolves the depth** (`resolve flags 0x14 ... fmt 33 -> 0xf027a000`) and draws effects,
+  particles, slime (additive) and post processing (copy, bloom chain at 320x180/160x90, composite).
+  The AO pass runs right after that depth resolve, from the resolved R32 depth (single sample, host
+  pixels), on the colour target bound with it, so everything transparent and the post effects
+  still draw over it.
+- **Projection from the draws:** every scene draw's VS `c0..c3` is world x view x projection (rows).
+  With a rigid world, row 3 is the view direction (w = distance), row 2 = k * row 3 + m, rows 0/1 =
+  xs (ys) x the right (up) axis + cx (cy) x row 3; solved per draw, checked for a perspective
+  matrix. All 2,380 scene draws of the trace frame agree: **xs 0.9583, ys 1.7037 (16:9), k
+  1.000122, m -0.25** (near 0.25, far ~2,500), cx = cy = 0. The game's camera in memory is not
+  needed.
+- **Code:** `video.cpp` `CaptureAoProjection` (in `Draw`, only while AO is on) and
+  `RunAmbientOcclusion` (in `RunResolve` after a whole-target depth resolve of the frame's scene
+  depth, at least 1024 guest pixels wide); shader `shaders/ao_debug_ps.hlsl` (view-space position
+  from depth, normals from the nearer neighbour each way). Test switch `GBMP_NR_AO_DEBUG=1`: distance
+  (near white, far dark, sky blue), `=2`: normals. Unset: nothing changes (no capture, no pass).
+- **Run (owner's, Containment map, primary mode on NVIDIA):** log `video: AO projection xs 0.9583
+  ys 1.7037 k 1.000122 m -0.2500 z -1.00 1.00 vp 640 640 -360 360 (2018 draws), depth 1280x720,
+  colour 1280x736 x2`, the same as the trace, stable over the match (400-2,018 draws give it).
+  Distance view: smooth, near column bright, hall darker with distance, fine detail (chandelier,
+  chairs, railings, plant leaves) sharp; the game's lights, fog and post effects drawn over it.
+  Normal view: floors one colour (up), walls facing left/right their own colours, the column
+  facing the camera, clean silhouettes. Depth, linearisation and normals are right: stage 2 can
+  build on them.
