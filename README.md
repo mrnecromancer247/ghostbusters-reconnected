@@ -90,7 +90,12 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    `powershell -ExecutionPolicy Bypass -File tools\nr\build_shader_cache.ps1`.
 3. **Build and install the SDK**: `step2_build.bat` (configure preset `win-amd64` with `-DREXGLUE_VMA_INCLUDE_DIR=...` and build the CLI), then `step4_sdk.bat` (full Release build + `cmake --install` into `rexglue-sdk\out\install\win-amd64`).
 4. **Game files (your own)**:
-   - `ghost_360_MP.xex` from the disc + `ghost_360_MP.xexp` from TU2 → v2 XEX. `tools/applyxexp.py ghost_360_MP.xex ghost_360_MP.xexp out.img` applies the patch and produces an image (`.img` + `.hdr`). How the decrypted, uncompressed `ghost_360_MP_v2_decrypted.xex` was rebuilt from that image is **not documented here** (done in step 1 outside this repo). The required file is an XEX2 without encryption or compression, SHA1 `316f5f542fb408c137c4fc66ef734da619bd6e71`.
+   - `ghost_360_MP.xex` from the disc + `ghost_360_MP.xexp` from TU2 → v2 XEX. The simplest way: build the launcher
+     (`launcher_build.bat`) and run `gbmp_setup.exe --source <disc .iso or folder> --update <TU package or .xexp>` next
+     to a gbmp build (it writes `game\` and `metadata\`; reports/launcher.md section 10). The recipe: apply the
+     patch (`tools/applyxexp.py ghost_360_MP.xex ghost_360_MP.xexp out.img` gives `.img` + `.hdr`), then set the
+     header's file format info (option 0x3FF) to size 8, no encryption, no compression and append the image. The
+     result is an XEX2 without encryption or compression, SHA1 `316f5f542fb408c137c4fc66ef734da619bd6e71`.
    - Put it at `work\game\default.xex`, next to the disc files (`*.POD`, `*.PODLZX`, `ghost_360.fpt`, `nxeart`, `xbox_banner.tga`, folder `video\`).
 5. **Codegen and project build**
    ```bat
