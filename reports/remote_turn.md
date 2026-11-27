@@ -164,3 +164,26 @@ receives per duplicated object and dataset, and who asks for the updates, every 
   "похоже сработало" (two native 60 copies, client watching a tethered ghost).
 - To check further: capture accuracy (the aimed part follows the game object, so it should agree), a
   ghost teleporting less than 20 units now slides instead of jumping, two PCs.
+
+### Client-side attempts after the snap fix (2026-11-27, late night) - all off by default now
+
+| Try | Result (owner, two native 60 copies) |
+|---|---|
+| snap distance 20 for copies | flight under a tether smooth ("похоже сработало"), but slams into the floor soft and the trap odd |
+| snap distance 10 | steps back |
+| 20 + original 5 on an abrupt velocity change | detection fired under the tether too (uneven samples): steps back |
+| 20 + original 5 after a fast fall that stops (floor hit) | trap odd |
+| 20 only while the sample speed <= 20 u/s | not judged |
+| interpolation between the last two samples, ~1 interval behind | worse: samples arrive 1-9 a second, unevenly, so the target crawls and then speeds up |
+
+State after this session: `gbmp.ghost_interp` (off) and `gbmp.ghost_snap_distance` (5 = original) in
+src/gbmp_ghostmove.cpp; clients behave as the original. A state field for "being trapped" was not found
+(tools/fps/statefind.py over 90 s: nothing clean in the ghost copies).
+
+**Next session (agreed): the host.** The real cause is that the host writes the ghost's network movement
+value rarely and unevenly (with the send policies off, packets went every frame but the value changed ~10
+times a second). Find where the master writes it (the movement property of the ghost classes - descriptors
+82AFECF4..82AFEE94, apply/pack callbacks 821ED6C0 / 821EDC80 / 821EE058 / 821F83F0 near the ghost movement
+code; likely the AI / movement controller at ~10 Hz), write it every frame (or 30 Hz) and raise the
+properties' send cap (+48 Hz) / lower the tolerance (+44) for ghosts only; measure the traffic. With frequent
+even samples the client's own steering (snap at 5 units) should need no change.

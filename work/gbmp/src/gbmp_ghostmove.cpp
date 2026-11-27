@@ -1,17 +1,22 @@
-// gbmp - network copies of flying characters (ghosts) on a client: steady movement.
+// gbmp - network copies of flying characters (ghosts) on a client: interpolated movement.
 //
-// A client moves a ghost copy with sub_821F83F0 every frame: the last received movement sample (history
+// A client moves a ghost copy with sub_821F83F0 every frame: the newest received movement sample (history
 // entry: position p at +0, velocity v at +12) gives the target p + v * t, and the ghost's body is steered
-// to reach it (vtable +668, sub_8223C568). When the target is farther than 5 units (sqrt of the constant
-// 25.0 at 0x8201CBA4) the copy is put there at once (vtable +632). A fast ghost - dashing, or pulled by a
-// slime tether - trails its target by more than that all the time, so it jumped 6-10 units several
-// times a second on clients while it moved smoothly on the host (reports/remote_turn.md).
-//  1. gbmp.ghost_snap_distance (default 20): that distance for network copies, the constant replaced
-//     during the call only (it sits in a shared constant pool, made writable once). The fix.
-//  2. gbmp.ghost_predict (off; tried, no visible gain): between samples, the sample's velocity is set
-//     so the target moves on with the velocity of the last two samples (samples without a velocity).
-// The game's own steering, collision and corrections stay in charge, so the model and the part that is
-// aimed at move together (unlike a draw-only smoothing, rejected).
+// to reach it (vtable +668, sub_8223C568); a target farther than 5 units (sqrt of 25.0 at 0x8201CBA4)
+// puts the ghost there at once (vtable +632). Samples come ~6-10 times a second, often without a
+// velocity, so the target stood still and then jumped: a fast ghost (dashing, pulled by a slime tether)
+// lagged more than 5 units and was snapped 6-10 units several times a second (reports/remote_turn.md).
+//
+// gbmp.ghost_interp (default off; tried: worse, the host's samples are too uneven - 1-9 a second): the copy is shown one sample interval in the past - before each call
+// the newest entry's position is replaced by the point between the previous and the newest sample,
+// moved on with the time since the newest one arrived (at the next sample it has reached the newest),
+// and its velocity by 0, so the game's target is that point. The target moves continuously and never
+// ahead of what the host sent: the game's own steering follows it, nothing is snapped, and the model
+// and the part that is aimed at move together (unlike a draw-only smoothing, rejected). Cost: the copy
+// trails the host by about one sample interval (~100-150 ms). The real samples are kept here; a new one
+// is recognized by a new history entry or a position other than the one written.
+// gbmp.ghost_snap_distance (default 5 = the original): the snap distance for network copies, the
+// constant replaced during the call (a shared, read-only constant pool: page made writable once).
 
 #include "generated/default/gbmp_funcs.h"
 #include "gbmp_settings.h"
@@ -21,6 +26,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -32,18 +38,19 @@ namespace {
 using rex::u32;
 using rex::u8;
 
-constexpr u32 kTimeAccumulator = 40048;  // object +0x9C70 (sub_821F83F0: this + 0x10000 - 25488)
-constexpr u32 kFrameStepGlobal = 0x82ABB46C;  // [ptr] +420: the frame's time step
+constexpr u32 kSnapDistanceSq = 0x8201CBA4;
+constexpr float kTeleport = 20.0f;  // a sample this far from the previous one: shown at once
 
 struct Track {
-  float p0[3]{}, p1[3]{};
-  double t0 = 0, t1 = 0;
+  float p0[3]{}, p1[3]{};  // the previous and the newest real sample
+  double t0 = 0, t1 = 0;   // when they arrived
   int samples = 0;
-  bool own_velocity = false;  // the last sample came with a velocity
   u32 entry = 0;
+  float written[3]{};      // what was put into the entry last
+  bool has_written = false;
 };
 std::unordered_map<u32, Track> g_tracks;
-u32 g_calls = 0, g_written = 0, g_samples = 0;
+u32 g_samples = 0, g_interpolated = 0, g_teleports = 0;
 double g_stats = 0;
 
 double Now() {
@@ -68,11 +75,6 @@ void WrF(u8* base, u32 a, float v) {
   std::memcpy(base + a, &w, 4);
 }
 
-bool Enabled() {
-  static const bool on = Settings().ghost_predict.Get();
-  return on;
-}
-
 // The newest entry of the property's sample history (sub_8261C4E8 + sub_826F9D30 with 0, 0).
 u32 NewestSample(const u8* base, u32 object, u32 property) {
   const u32 table = Rd32(base, object + 20);
@@ -84,45 +86,44 @@ u32 NewestSample(const u8* base, u32 object, u32 property) {
   return Rd32(base, history + 8) + head * size;
 }
 
-void Predict(u8* base, u32 object, u32 property) {
-  ++g_calls;
-  if (Rd32(base, object + 4) == 0) return;  // the master (host): its own movement
+void Interpolate(u8* base, u32 object, u32 property, double now) {
   const u32 entry = NewestSample(base, object, property);
   if (entry < 0x40000000) return;
-  const double now = Now();
   Track& t = g_tracks[object];
-  float p[3], v[3];
-  for (int c = 0; c < 3; ++c) {
-    p[c] = RdF(base, entry + 4 * c);
-    v[c] = RdF(base, entry + 12 + 4 * c);
-  }
+  float p[3];
+  for (int c = 0; c < 3; ++c) p[c] = RdF(base, entry + 4 * c);
   if (!std::isfinite(p[0]) || !std::isfinite(p[1]) || !std::isfinite(p[2])) return;
-  const bool fresh = t.samples == 0 || entry != t.entry || p[0] != t.p1[0] || p[1] != t.p1[1] || p[2] != t.p1[2];
-  if (fresh) {
+  const bool same_as_written = t.has_written && entry == t.entry && p[0] == t.written[0] && p[1] == t.written[1] &&
+                               p[2] == t.written[2];
+  const bool same_as_newest = entry == t.entry && p[0] == t.p1[0] && p[1] == t.p1[1] && p[2] == t.p1[2];
+  if (t.samples == 0 || (!same_as_written && !same_as_newest)) {
     ++g_samples;
-    std::memcpy(t.p0, t.p1, sizeof(p));
+    std::memcpy(t.p0, t.samples ? t.p1 : p, sizeof(p));
     std::memcpy(t.p1, p, sizeof(p));
-    t.t0 = t.t1;
+    t.t0 = t.samples ? t.t1 : now;
     t.t1 = now;
     t.entry = entry;
     ++t.samples;
-    t.own_velocity = std::fabs(v[0]) + std::fabs(v[1]) + std::fabs(v[2]) > 1e-3f;
+    t.has_written = false;
   }
-  if (t.own_velocity || t.samples < 2) return;
+  float x[3];
+  std::memcpy(x, t.p1, sizeof(x));
   const double interval = t.t1 - t.t0;
-  float vel[3]{};
-  if (interval > 0.02 && interval < 0.5) {
-    for (int c = 0; c < 3; ++c) vel[c] = static_cast<float>((t.p1[c] - t.p0[c]) / interval);
-    // A jump (respawn, teleport): no prediction.
-    if (std::sqrt(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]) > 100.0f) vel[0] = vel[1] = vel[2] = 0;
+  const float jump = std::sqrt((t.p1[0] - t.p0[0]) * (t.p1[0] - t.p0[0]) + (t.p1[1] - t.p0[1]) * (t.p1[1] - t.p0[1]) +
+                               (t.p1[2] - t.p0[2]) * (t.p1[2] - t.p0[2]));
+  if (jump > kTeleport) {
+    if (!t.has_written) ++g_teleports;
+  } else if (t.samples >= 2 && interval > 0.02 && interval < 0.6) {
+    const float a = static_cast<float>(std::clamp((now - t.t1) / interval, 0.0, 1.0));
+    for (int c = 0; c < 3; ++c) x[c] = t.p0[c] + (t.p1[c] - t.p0[c]) * a;
+    ++g_interpolated;
   }
-  const double tau = std::min(now - t.t1, 1.5 * interval);
-  // The game's t this frame: the accumulator plus this frame's step (sub_821F83F0 adds it first).
-  const u32 step_owner = Rd32(base, kFrameStepGlobal);
-  const float game_t = RdF(base, object + kTimeAccumulator) + (step_owner ? RdF(base, step_owner + 420) : 0.0f);
-  const float scale = game_t > 1e-4f ? static_cast<float>(tau) / game_t : 0.0f;
-  for (int c = 0; c < 3; ++c) WrF(base, entry + 12 + 4 * c, vel[c] * scale);
-  ++g_written;
+  for (int c = 0; c < 3; ++c) {
+    WrF(base, entry + 4 * c, x[c]);
+    WrF(base, entry + 12 + 4 * c, 0.0f);
+  }
+  std::memcpy(t.written, x, sizeof(x));
+  t.has_written = true;
 }
 
 }  // namespace
@@ -130,20 +131,17 @@ void Predict(u8* base, u32 object, u32 property) {
 
 using namespace gbmp::ghostmove;
 
-// Hard correction distance: sub_821F83F0 puts the copy on its target at once (vtable +632) when the
-// target is farther than sqrt([0x8201CBA4]) = 5 units; a fast ghost (dashing, pulled by a tether) lags
-// that much behind its steering target all the time and jumps 6-10 units. gbmp.ghost_snap_distance
-// replaces it during the call (the constant sits in a shared pool: put back right after).
-constexpr u32 kSnapDistanceSq = 0x8201CBA4;
-
 // Network movement of a flying character, every frame (r3 object, r4 property).
 REX_HOOK_RAW(sub_821F83F0) {
+  const u32 object = ctx.r3.u32;
+  const bool remote = object >= 0x40000000 && Rd32(base, object + 4) != 0;
+  const double now = Now();
+  if (remote && gbmp::Settings().ghost_interp.Get()) Interpolate(base, object, ctx.r4.u32, now);
   const double snap = gbmp::Settings().ghost_snap_distance.Get();
-  const bool patch_snap = snap > 5.0 && ctx.r3.u32 >= 0x40000000 && Rd32(base, ctx.r3.u32 + 4) != 0;
+  const bool patch_snap = remote && snap > 5.0;
   u32 saved = 0;
   if (patch_snap) {
     static const bool writable = [base] {
-      // The constant pool is mapped read-only: allow writes on its page once.
       DWORD old = 0;
       return VirtualProtect(base + (kSnapDistanceSq & ~0xFFFu), 0x1000, PAGE_READWRITE, &old) != 0;
     }();
@@ -151,17 +149,14 @@ REX_HOOK_RAW(sub_821F83F0) {
     saved = Rd32(base, kSnapDistanceSq);
     WrF(base, kSnapDistanceSq, static_cast<float>(snap * snap));
   }
-  if (Enabled()) {
-    Predict(base, ctx.r3.u32, ctx.r4.u32);
-    const double now = Now();
-    if (g_stats == 0) g_stats = now;
-    if (now - g_stats >= 5.0) {
-      if (g_calls) REXLOG_INFO("gbmp-ghostmove: {} calls, {} targets moved on, {} samples ({:.1f}/s)", g_calls,
-                               g_written, g_samples, g_samples / (now - g_stats));
-      g_calls = g_written = g_samples = 0;
-      g_stats = now;
-      if (g_tracks.size() > 4096) g_tracks.clear();
-    }
+  if (g_stats == 0) g_stats = now;
+  if (now - g_stats >= 5.0) {
+    if (g_samples)
+      REXLOG_INFO("gbmp-ghostmove: {} samples ({:.1f}/s), {} frames interpolated, {} teleports", g_samples,
+                  g_samples / (now - g_stats), g_interpolated, g_teleports);
+    g_samples = g_interpolated = g_teleports = 0;
+    g_stats = now;
+    if (g_tracks.size() > 4096) g_tracks.clear();
   }
   __imp__sub_821F83F0(ctx, base);
   if (patch_snap) {
