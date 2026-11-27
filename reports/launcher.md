@@ -346,3 +346,61 @@ MIT; libmspack now also in the launcher). No shader cache is shipped.
   in `user_data\logs\gbmp.log`.
 - Peak memory of a build was not measured (each thread holds one archived file at a time; XenosRecomp
   holds all containers and their SPIR-V).
+
+## 10. Setup for a new player: `gbmp_setup.exe` (2026-11-27)
+
+Owner's scenario: a new player opens one file, gives the disc and Title Update 2, the game is installed
+next to it, then the launcher asks for the gamertag (XUID generated) and builds the shaders.
+
+### Package
+
+`tools/make_package.ps1` -> `dist\gbmp_package` (87 MB, no game files, no profile, no .bat files with the
+owner's XUID): gbmp.exe + SDK DLLs, `gbmp_setup.exe`, `gbmp_launcher.exe`, `rexglue.exe` (SDK CLI, for the
+achievements metadata), `shadercompiler\`, VC++ runtime, README (`tools/package_readme.txt`), LICENSE,
+THIRD-PARTY-NOTICES.
+
+### gbmp_setup.exe (same window code as the launcher, built with `GBMP_SETUP`; `src/setup.cpp`, `src/install.cpp`)
+
+1. **Disc**: an `.iso` (XDVDFS: the game partition at 0xFD90000 = XGD2, also tried 0x2080000 XGD3,
+   0x18300000 XGD1, 0 = XISO; directory trees read directly, no extraction tool) or a folder with the
+   disc's files. Needs `ghost_360_MP.xex` and the 20 archives of `kGameAssets`.
+2. **Title Update 2**: the STFS package (`TU_14KE1VK_...G1`, read-only layout: block b at page
+   b + b/170 + 1 (+1 from block 170), hash-table chain for non-consecutive files; the same layout as
+   `tools/stfs_ex.py`) or a loose `ghost_360_MP.xexp`.
+   Both are prefilled when they lie next to the setup (or one folder up).
+3. **Install**:
+   - `default.xex` first (a wrong disc / update fails before anything is copied): `tools/applyxexp.py` in C++
+     (AES-128-CBC with the retail key and SHA-1 through BCrypt; "basic" decompression; header + image delta
+     records; LZX with the old bytes as window reference = libmspack with the new `lzxd_xmem_set_reference`,
+     because its `lzxd_set_reference_data` only accepts LZX DELTA streams), then the file format header set
+     to size 8 / no encryption / no compression - **the step 1 recipe found now**: `default.xex` = patched
+     header with that change + patched image. Checked against `kXexTu2Sha256`.
+   - The disc's root files except `default.xex` (campaign), `ghost_360_MP.xex` and `*.rar`, plus `video\`,
+     copied to `game\` (`.part` then rename; same-size files skipped on a repeated install; free space checked).
+   - `rexglue.exe init achievements game\default.xex metadata`, then the multiplayer filter of
+     `tools/achievements_mp_only.py` (ids 131-140, `only_listed = true`); the tool's `logs\` folder removed.
+   - Starts `gbmp_launcher.exe --first-run` and closes.
+   Command line for tests: `gbmp_setup --source <iso|folder> --update <TU|xexp> [--install]`.
+
+### Launcher first start (`--first-run`, or no settings.toml)
+
+"Welcome" window: gamertag (prefilled from the Windows user name, 1-15 printable ASCII), the generated XUID
+with a note; Continue (or Enter) -> "Shaders" window: Build now (the progress window of section 9) / Later
+(then Play builds them).
+
+### Checks (this PC)
+
+- Install from the redump ISO + the TU package: **about 16 s** (files in the OS cache) for 88 files 6.1 GB +
+  default.xex; then the launcher opened with the Welcome window.
+- `game\` against `work\game`: same 89 files, **all byte-identical** (default.xex included).
+  `metadatachievements.toml` (apart from the generation time) and all 51 icons identical to `dist\gbmp\metadata`.
+- The folder made by extract-xiso is accepted as well (88 files, the `.rar` parts left out).
+- Welcome -> Enter -> Shaders prompt seen (screenshots); the shader build itself is section 9.
+
+### Not done / open
+
+- Games on Demand (SVOD) downloads are not read: no sample to test with. Archives (.zip/.7z/.rar) must be
+  unpacked first.
+- Russian texts: none yet (English UI as the launcher).
+- Not run end to end by the owner yet: new package -> setup -> launcher -> shaders -> match.
+

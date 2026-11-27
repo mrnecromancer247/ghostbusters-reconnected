@@ -13,6 +13,9 @@ namespace launcher {
 /** SHA-256 of the decrypted, TU2-patched multiplayer default.xex (tools/applyxexp.py output). */
 constexpr const char* kXexTu2Sha256 = "411ec4b8df39ead1ffe57aec364761be0cbbfb14cc05fda0eb1e81aa48dde63c";
 
+/** The archives the multiplayer build reads (CheckGameFolder; the setup requires them on the disc). */
+extern const char* const kGameAssets[20];
+
 struct GameCheck {
   bool folder = false;
   bool xex = false;

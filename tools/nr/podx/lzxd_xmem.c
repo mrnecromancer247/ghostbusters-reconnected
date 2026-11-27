@@ -387,6 +387,20 @@ int lzxd_set_reference_data(struct lzxd_stream *lzx,
     return MSPACK_ERR_OK;
 }
 
+/* gbmp: reference data for a regular (not LZX DELTA) stream, as the Xbox 360 XEX delta patches use:
+ * the window starts with `data` at its end (only its last window_size bytes can be referenced). */
+int lzxd_xmem_set_reference(struct lzxd_stream *lzx, const unsigned char *data, unsigned int length)
+{
+    if (!lzx || lzx->offset) return MSPACK_ERR_ARGS;
+    if (length > lzx->window_size) {
+        data += length - lzx->window_size;
+        length = lzx->window_size;
+    }
+    if (length) lzx->sys->copy((void *)data, &lzx->window[lzx->window_size - length], length);
+    lzx->ref_data_size = length;
+    return MSPACK_ERR_OK;
+}
+
 void lzxd_set_output_length(struct lzxd_stream *lzx, off_t out_bytes) {
   if (lzx && out_bytes > 0) lzx->length = out_bytes;
 }

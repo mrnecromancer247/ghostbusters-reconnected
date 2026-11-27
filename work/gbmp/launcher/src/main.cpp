@@ -5,6 +5,9 @@
 // it (gbmp.toml, the command line). Window and input: SDL3 (the SDK's build); drawing: Dear ImGui
 // with Direct3D 11 (the SDK builds SDL3 without its 2D renderer).
 //
+// The same file builds gbmp_setup.exe (GBMP_SETUP): the installer of the game files (setup.h).
+//   gbmp_setup.exe [--source <iso or folder>] [--update <TU package or .xexp>] [--install]
+//
 // usage: gbmp_launcher.exe [--data <folder>] [--tab <graphics|display|network|profile|game|input>] [--play]
 //                          [--build-shaders]
 //   --data: another user_data folder (e.g. a second test profile); --tab: tab shown first;
@@ -14,7 +17,11 @@
 #include "gfx.h"
 #include "i18n.h"
 #include "settings.h"
+#ifdef GBMP_SETUP
+#include "setup.h"
+#else
 #include "ui.h"
+#endif
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -131,30 +138,43 @@ void DestroyTexture(ImTextureID texture) {
 int main(int argc, char** argv) {
   std::filesystem::path data;
   std::string tab;
-  bool play = false, build_shaders = false;
+  bool play = false, build_shaders = false, first_run = false, install = false;
+  std::filesystem::path source, update;
   for (int i = 1; i < argc; ++i) {
     if (std::string(argv[i]) == "--play") play = true;
     if (std::string(argv[i]) == "--build-shaders") build_shaders = true;
+    if (std::string(argv[i]) == "--first-run") first_run = true;
+    if (std::string(argv[i]) == "--install") install = true;
   }
+  auto u8path = [](const char* a) { return std::filesystem::path(reinterpret_cast<const char8_t*>(a)); };
   for (int i = 1; i + 1 < argc; ++i) {
-    if (std::string(argv[i]) == "--data") data = std::filesystem::path(reinterpret_cast<const char8_t*>(argv[i + 1]));
+    if (std::string(argv[i]) == "--data") data = u8path(argv[i + 1]);
     if (std::string(argv[i]) == "--tab") tab = argv[i + 1];
+    if (std::string(argv[i]) == "--source") source = u8path(argv[i + 1]);
+    if (std::string(argv[i]) == "--update") update = u8path(argv[i + 1]);
   }
   launcher::Paths paths = launcher::MakePaths(data);
 
+#ifdef GBMP_SETUP
+  const char* title = "gbmp setup";
+  const int width = 820, height = 600;
+#else
+  const char* title = "gbmp launcher";
+  const int width = 980, height = 760;
+#endif
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "gbmp launcher", SDL_GetError(), nullptr);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, SDL_GetError(), nullptr);
     return 1;
   }
   float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
   if (scale <= 0) scale = 1.0f;
-  SDL_Window* window = SDL_CreateWindow("gbmp launcher", static_cast<int>(980 * scale), static_cast<int>(760 * scale),
+  SDL_Window* window = SDL_CreateWindow(title, static_cast<int>(width * scale), static_cast<int>(height * scale),
                                         SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
   HWND hwnd = window ? static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                                                 SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr))
                      : nullptr;
   if (!hwnd || !CreateDevice(hwnd)) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "gbmp launcher", "Cannot create the Direct3D 11 device.", window);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, "Cannot create the Direct3D 11 device.", window);
     return 1;
   }
   SDL_SetWindowMinimumSize(window, static_cast<int>(720 * scale), static_cast<int>(520 * scale));
@@ -175,7 +195,12 @@ int main(int argc, char** argv) {
   ImGui_ImplDX11_Init(g_device, g_context);
 
   {
-    launcher::App app(paths, window, tab, play, build_shaders);
+#ifdef GBMP_SETUP
+    launcher::SetupApp app(paths.exe_dir, window, source, update, install);
+    (void)play, (void)build_shaders, (void)first_run;
+#else
+    launcher::App app(paths, window, tab, play, build_shaders, first_run);
+#endif
     bool running = true;
     while (running) {
       SDL_Event e;
@@ -210,7 +235,9 @@ int main(int argc, char** argv) {
       ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
       g_swapchain->Present(1, 0);
     }
+#ifndef GBMP_SETUP
     app.SaveIfChanged();
+#endif
   }
 
   ImGui_ImplDX11_Shutdown();

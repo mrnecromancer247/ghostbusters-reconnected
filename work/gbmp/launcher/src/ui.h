@@ -22,7 +22,8 @@ namespace launcher {
 
 class App {
  public:
-  App(Paths paths, SDL_Window* window, std::string initial_tab = {}, bool play = false, bool build_shaders = false);
+  App(Paths paths, SDL_Window* window, std::string initial_tab = {}, bool play = false, bool build_shaders = false,
+      bool first_run = false);
   ~App();
 
   /** Draws one frame of the UI; returns false when the launcher should close. */
@@ -42,6 +43,7 @@ class App {
   void ShaderCacheStatus();
   void StartShaderBuild(bool play_after);
   void ShaderBuildPopup();
+  void WelcomePopups();
   void SaveNativeIfChanged();
   void TabDisplay();
   void TabNetwork();
@@ -108,6 +110,7 @@ class App {
   std::string initial_tab_;  // --tab <name>: tab selected in the first frame
   bool play_at_start_ = false;  // --play
   bool build_at_start_ = false;  // --build-shaders
+  int welcome_ = 0;  // first start (--first-run from the setup, or no settings.toml): 1 gamertag, 2 shaders
 
   std::string status_;
   bool status_error_ = false;

@@ -2,6 +2,8 @@
 
 #include "shader_cache.h"
 
+#include "lzx_mem.h"
+
 #include <algorithm>
 #include <cstring>
 #include <format>
@@ -11,12 +13,6 @@
 #include <string_view>
 #include <unordered_set>
 #include <vector>
-
-extern "C" {
-#include "lzx.h"
-#include "mspack.h"
-void lzxd_xmem_set_no_odd_pad(int on);  // tools/nr/podx/lzxd_xmem.c
-}
 
 namespace launcher {
 
@@ -57,73 +53,7 @@ std::string StampText(const fs::path& exe_dir, const fs::path& game_root, std::s
 }
 
 uint32_t Be32(const uint8_t* p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
-uint32_t Be16(const uint8_t* p) { return uint32_t(p[0]) << 8 | p[1]; }
 uint32_t Le32(const uint8_t* p) { return uint32_t(p[3]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[1]) << 8 | p[0]; }
-
-// ---- LZX (libmspack) over memory: as tools/nr/podx/podx.cpp ----
-
-struct MemFile {
-  const uint8_t* in = nullptr;
-  uint8_t* out = nullptr;
-  size_t size = 0, pos = 0;
-};
-int MemRead(mspack_file* f, void* buf, int bytes) {
-  auto* m = reinterpret_cast<MemFile*>(f);
-  const size_t n = std::min<size_t>(size_t(bytes), m->size - m->pos);
-  std::memcpy(buf, m->in + m->pos, n);
-  m->pos += n;
-  return int(n);
-}
-int MemWrite(mspack_file* f, void* buf, int bytes) {
-  auto* m = reinterpret_cast<MemFile*>(f);
-  const size_t n = std::min<size_t>(size_t(bytes), m->size - m->pos);
-  std::memcpy(m->out + m->pos, buf, n);
-  m->pos += n;
-  return int(n);
-}
-void* MemAlloc(mspack_system*, size_t bytes) { return std::calloc(bytes, 1); }
-void MemFree(void* p) { std::free(p); }
-void MemCopy(void* src, void* dst, size_t n) { std::memmove(dst, src, n); }
-
-// One 128 KB chunk of a .PODLZX: XMemCompress frames (a u16 compressed size, or 0xFF + u16 output
-// size + u16 compressed size) whose bytes together are one LZX bitstream.
-bool DecodeChunk(const uint8_t* data, size_t avail, uint8_t* out, size_t out_size) {
-  std::vector<uint8_t> stream;
-  stream.reserve(avail + 64);
-  size_t pos = 0, produced = 0;
-  while (produced < out_size) {
-    if (pos + 2 > avail) return false;
-    uint32_t frame_out = 0x8000, frame_in;
-    if (data[pos] == 0xFF) {
-      if (pos + 5 > avail) return false;
-      frame_out = Be16(data + pos + 1);
-      frame_in = Be16(data + pos + 3);
-      pos += 5;
-    } else {
-      frame_in = Be16(data + pos);
-      pos += 2;
-    }
-    if (frame_in == 0 || pos + frame_in > avail) return false;
-    stream.insert(stream.end(), data + pos, data + pos + frame_in);
-    pos += frame_in;
-    produced += frame_out;
-  }
-  stream.insert(stream.end(), 64, 0);  // (the decoder reads ahead)
-  mspack_system sys{};
-  sys.read = MemRead;
-  sys.write = MemWrite;
-  sys.alloc = MemAlloc;
-  sys.free = MemFree;
-  sys.copy = MemCopy;
-  MemFile src{stream.data(), nullptr, stream.size(), 0};
-  MemFile dst{nullptr, out, out_size, 0};
-  lzxd_stream* lzx = lzxd_init(&sys, reinterpret_cast<mspack_file*>(&src), reinterpret_cast<mspack_file*>(&dst), 17,
-                               0, 0x8000, off_t(out_size), 0);
-  if (!lzx) return false;
-  const int r = lzxd_decompress(lzx, off_t(out_size));
-  lzxd_free(lzx);
-  return r == 0;
-}
 
 // A .PODLZX archive, memory-mapped; files read by their offset in the unpacked archive.
 class Pod {
@@ -217,15 +147,7 @@ class Pod {
         cache.data.assign(sizes_[i], 0);
         const size_t base = i ? i * kChunk : 16 + 4 * sizes_.size();
         const size_t end = std::min(size_, (i + 1) * kChunk);
-        lzxd_xmem_set_no_odd_pad(0);
-        if (!DecodeChunk(data_ + base, end - base, cache.data.data(), cache.data.size())) {
-          // Some chunks were written without the pad byte after odd-length uncompressed blocks.
-          lzxd_xmem_set_no_odd_pad(1);
-          cache.data.assign(sizes_[i], 0);
-          const bool ok = DecodeChunk(data_ + base, end - base, cache.data.data(), cache.data.size());
-          lzxd_xmem_set_no_odd_pad(0);
-          if (!ok) return false;
-        }
+        if (!DecodeXmemChunk(data_ + base, end - base, cache.data.data(), cache.data.size())) return false;
         cache.index = i;
       }
       const uint64_t in_chunk = at - start_[i];

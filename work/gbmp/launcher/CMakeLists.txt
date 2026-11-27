@@ -25,15 +25,12 @@ set(XENOSRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../deps/XenosRecomp" CACH
 find_package(SDL3 CONFIG REQUIRED)
 find_package(Vulkan REQUIRED)  # headers only: the loader is opened at run time
 
-add_executable(gbmp_launcher WIN32
+set(UI_SOURCES
   src/main.cpp
-  src/ui.cpp
   src/settings.cpp
-  src/system_info.cpp
-  src/profile.cpp
   src/game_files.cpp
   src/i18n.cpp
-  src/shader_cache.cpp
+  src/lzx_mem.cpp
   ${PODX}/lzxd_xmem.c
   ${MSPACK}/system.c
   src/launcher.rc
@@ -44,20 +41,34 @@ add_executable(gbmp_launcher WIN32
   ${THIRD}/imgui/backends/imgui_impl_sdl3.cpp
   ${THIRD}/imgui/backends/imgui_impl_dx11.cpp)
 
-target_include_directories(gbmp_launcher PRIVATE
-  src
-  ${MSPACK}
-  ${THIRD}/imgui
-  ${THIRD}/imgui/backends
-  ${THIRD}/tomlplusplus
-  ${THIRD}/stb)
+add_executable(gbmp_launcher WIN32
+  ${UI_SOURCES}
+  src/ui.cpp
+  src/system_info.cpp
+  src/profile.cpp
+  src/shader_cache.cpp)
 
-target_compile_definitions(gbmp_launcher PRIVATE
-  UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS VK_NO_PROTOTYPES)
+# The installer of the game files (disc image or files + Title Update 2): same window code, GBMP_SETUP.
+add_executable(gbmp_setup WIN32
+  ${UI_SOURCES}
+  src/setup.cpp
+  src/install.cpp)
+target_compile_definitions(gbmp_setup PRIVATE GBMP_SETUP)
 
-target_link_libraries(gbmp_launcher PRIVATE
-  SDL3::SDL3 Vulkan::Headers
-  d3d11 d3dcompiler dxgi iphlpapi ws2_32 ole32 oleaut32 shell32 bcrypt)
+foreach(t gbmp_launcher gbmp_setup)
+  target_include_directories(${t} PRIVATE
+    src
+    ${MSPACK}
+    ${THIRD}/imgui
+    ${THIRD}/imgui/backends
+    ${THIRD}/tomlplusplus
+    ${THIRD}/stb)
+  target_compile_definitions(${t} PRIVATE
+    UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS VK_NO_PROTOTYPES)
+  target_link_libraries(${t} PRIVATE
+    SDL3::SDL3 Vulkan::Headers
+    d3d11 d3dcompiler dxgi iphlpapi ws2_32 ole32 oleaut32 shell32 bcrypt)
+endforeach()
 
 # SDL3.dll next to the launcher (gbmp.exe uses the same one).
 add_custom_command(TARGET gbmp_launcher POST_BUILD

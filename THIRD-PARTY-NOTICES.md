@@ -13,7 +13,7 @@ repository.
 
 | Component | Used in | License |
 |---|---|---|
-| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) (runtime DLLs `rex*.dll`, headers) | `gbmp.exe` | BSD 3-Clause |
+| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) (runtime DLLs `rex*.dll`, headers; `rexglue.exe` CLI) | `gbmp.exe`; `gbmp_setup.exe` runs `rexglue.exe init achievements` | BSD 3-Clause |
 | [SDL3](https://github.com/libsdl-org/SDL) (`SDL3.dll`) | `gbmp.exe`, `gbmp_launcher.exe` | zlib |
 | [Dear ImGui](https://github.com/ocornut/imgui) 1.92.5 (core, SDL3 and Direct3D 11 backends) | `gbmp_launcher.exe` (and the SDK's overlay) | MIT |
 | [toml++](https://github.com/marzer/tomlplusplus) | `gbmp_launcher.exe` (and the SDK) | MIT |
@@ -32,7 +32,7 @@ The full license texts are in the corresponding `LICENSE` files of those project
 |---|---|---|---|
 | [ng2recomp](https://github.com/gamboozino/ng2recomp) (c) gamboozino and contributors | GPL-3.0-or-later | facts only so far: the XDK D3D function map method and names (`docs/d3d-map-*.md`), device layout, used to find our functions | `work/gbmp/src/gbmp_d3dtrace.cpp`, `tools/nr/match_ng2.py`, `reports/d3d_map.md` |
 | [pgr4-native](https://github.com/shaunsingh/pgr4-native) | MIT | the D3D register-shadow table and entry-point scan method (`scripts/analysis/scan_d3d_surface.py`), re-implemented | `tools/nr/gen_index.py`, `reports/d3d_map.md` |
-| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c`, built into `tools/nr/podx` and `gbmp_launcher.exe` (shader cache step) |
+| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c`, built into `tools/nr/podx`, `gbmp_launcher.exe` (shader cache step) and `gbmp_setup.exe` (Title Update delta patch: `lzxd_xmem_set_reference`) |
 
 ## References consulted, nothing copied
 

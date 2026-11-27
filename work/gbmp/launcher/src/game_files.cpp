@@ -12,17 +12,13 @@ namespace launcher {
 
 namespace fs = std::filesystem;
 
-namespace {
-
 // Archives the multiplayer build reads (the disc's MP file set; video\ and banners are optional).
-const char* const kAssets[] = {
+const char* const kGameAssets[20] = {
     "COMMON.PODLZX",     "LANGUAGE.PODLZX",    "MP_COMMON.PODLZX", "MP_LANGUAGE.PODLZX", "MP_XB2ENPKG.POD",
     "MP_XB2ENSND.POD",   "MP_XB2MODEL.PODLZX", "MP_XB2MUSND.POD",  "MP_XB2PKG.PODLZX",   "MP_XB2PKGART.PODLZX",
     "MP_XB2SET.PODLZX",  "MP_XB2SOUND.POD",    "XB2MODEL.PODLZX",  "XB2PKG.PODLZX",      "XB2PKG02.PODLZX",
     "XB2PKGART.PODLZX",  "XB2PKGEN.POD",       "XB2PKGENSND.POD",  "XB2PKGSND.POD",      "XB2SET.PODLZX",
 };
-
-}  // namespace
 
 GameCheck CheckGameFolder(const fs::path& game_root) {
   GameCheck c;
@@ -31,7 +27,7 @@ GameCheck CheckGameFolder(const fs::path& game_root) {
   const fs::path xex = game_root / "default.xex";
   c.xex = fs::is_regular_file(xex, ec);
   if (c.xex) c.xex_size = fs::file_size(xex, ec);
-  for (const char* a : kAssets) {
+  for (const char* a : kGameAssets) {
     ++c.assets_total;
     if (fs::is_regular_file(game_root / a, ec))
       ++c.assets_found;

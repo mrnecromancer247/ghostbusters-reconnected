@@ -124,7 +124,7 @@ void ImportFromBatFiles(const fs::path& dir, Settings& s) {
 
 }  // namespace
 
-App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bool build_shaders)
+App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bool build_shaders, bool first_run)
     : paths_(std::move(paths)),
       window_(window),
       initial_tab_(std::move(initial_tab)),
@@ -132,6 +132,7 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bo
       build_at_start_(build_shaders) {
   std::string error;
   const bool existed = Load(paths_, s_, error);
+  if (first_run || !existed) welcome_ = 1;
   if (!error.empty()) load_error_ = std::format("settings.toml: {} (defaults are used)", error);
   // First run next to the .bat files of the package: keep their player profile.
   if (!existed) ImportFromBatFiles(paths_.exe_dir, s_);
@@ -292,6 +293,7 @@ bool App::Frame() {
   ImGui::EndChild();
   BottomBar();
   Popups();
+  WelcomePopups();
   ShaderBuildPopup();
   ImGui::End();
   if (build_at_start_) {
@@ -1442,6 +1444,72 @@ void App::ShaderBuildPopup() {
     if (ImGui::Button(T("Close"))) ImGui::CloseCurrentPopup();
   }
   ImGui::EndPopup();
+}
+
+namespace {
+void DimWrapped(const char* text) {
+  ImGui::PushStyleColor(ImGuiCol_Text, kDim);
+  ImGui::TextWrapped("%s", text);
+  ImGui::PopStyleColor();
+}
+}  // namespace
+
+void App::WelcomePopups() {
+  auto center = [] {
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30, 0));
+  };
+  const ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
+  if (welcome_ == 1 && !ImGui::IsPopupOpen("###welcome")) ImGui::OpenPopup("###welcome");
+  center();
+  if (ImGui::BeginPopupModal((std::string(T("Welcome")) + "###welcome").c_str(), nullptr, flags)) {
+    ImGui::TextWrapped("%s", T("Choose your gamertag: the name other players see in matches (1-15 letters, digits "
+                               "or symbols)."));
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
+    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+    ImGui::InputText("##welcome_tag", gamertag_input_, 16);
+    const bool valid = ValidGamertag(gamertag_input_);
+    if (!valid) ImGui::TextColored(kBad, "%s", T("1-15 characters, Latin letters, digits and symbols."));
+    ImGui::Spacing();
+    ImGui::TextWrapped("%s", std::format("{} {}", T("Your player ID (XUID):"), s_.xuid).c_str());
+    DimWrapped(T("Made for this installation: your statistics and achievements are kept under "
+                                     "it. Every PC in a match needs its own; the Profile tab can change it."));
+    ImGui::Spacing();
+    ImGui::BeginDisabled(!valid);
+    if (ImGui::Button(T("Continue")) || (valid && ImGui::IsKeyPressed(ImGuiKey_Enter))) {
+      s_.gamertag = gamertag_input_;
+      SaveIfChanged();
+      welcome_ = 2;
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndDisabled();
+    ImGui::EndPopup();
+  }
+  if (welcome_ == 2) {
+    if (s_.renderer != "native" || cache_.Ready() || !cache_.compiler || !game_check_.xex) {
+      welcome_ = 0;
+    } else if (!ImGui::IsPopupOpen("###shaderask")) {
+      ImGui::OpenPopup("###shaderask");
+    }
+  }
+  center();
+  if (ImGui::BeginPopupModal((std::string(T("Shaders")) + "###shaderask").c_str(), nullptr, flags)) {
+    ImGui::TextWrapped("%s", T("The game's renderer needs its shaders translated from your game files once. This "
+                               "takes several minutes; the PC stays usable. Build them now?"));
+    DimWrapped(T("Otherwise it is done when you press Play the first time."));
+    ImGui::Spacing();
+    if (ImGui::Button(T("Build now"))) {
+      welcome_ = 0;
+      ImGui::CloseCurrentPopup();
+      StartShaderBuild(false);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Later"))) {
+      welcome_ = 0;
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
 }
 
 // ---------------------------------------------------------------- popups
