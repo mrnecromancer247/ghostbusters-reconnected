@@ -14,8 +14,11 @@ about 5 GB of free disk space.
    it build the shader cache (several minutes, once).
 3. Play. Later starts: gbmp_launcher.exe.
 
-Playing together: in the game, Create Match to host; search for a match to join. The search asks
-every network of the PC (LAN, Wi-Fi, Radmin VPN, Hamachi, ...). Tailscale has no broadcast: add the
+Playing together: in the game, Create Match to host; search for a match to join.
+Let a player at 60 FPS host: the host moves the ghosts, and a host at 30 FPS makes them move in
+steps for the players at 60. (Graphics tab: the Xbox 360 GPU emulation, under "Compatibility /
+debugging", always runs at 30 FPS - only for PCs where the native renderer does not work.)
+The search asks every network of the PC (LAN, Wi-Fi, Radmin VPN, Hamachi, ...). Tailscale has no broadcast: add the
 host's address on the launcher's Network tab. UDP ports 1000 and 3100 must be allowed in the
 firewall (Network tab -> Check firewall).
 

@@ -66,6 +66,14 @@ void Help(const char* text) {
   }
 }
 
+void Wrapped(const ImVec4& color, const char* text) {
+  ImGui::PushStyleColor(ImGuiCol_Text, color);
+  ImGui::TextWrapped("%s", text);
+  ImGui::PopStyleColor();
+}
+
+void DimWrapped(const char* text) { Wrapped(kDim, text); }
+
 void Section(const char* title) {
   ImGui::Spacing();
   ImGui::SeparatorText(title);
@@ -334,14 +342,28 @@ bool App::Frame() {
 
 void App::TabGraphics() {
   Section(T("Renderer"));
-  if (ImGui::RadioButton(T("Native (Vulkan, up to 60 FPS) - recommended"), s_.renderer == "native"))
-    s_.renderer = "native";
-  Help(T("The game's draws rendered directly with Vulkan (gbmp.nr_primary): 30 or 60 FPS, ambient occlusion, "
-         "sharpening, MSAA, about half the GPU load of the emulation. Needs the shader cache built from your game "
-         "files once (done before the first start)."));
-  if (ImGui::RadioButton(T("Xbox 360 GPU emulation (30 FPS)"), s_.renderer == "emulated")) s_.renderer = "emulated";
-  Help(T("The console's GPU emulated (Direct3D 12 or Vulkan), always at the console's 30 FPS: above 30 FPS "
-         "the emulation lights characters wrongly. For comparison or when the native renderer has a problem."));
+  if (s_.renderer == "native") {
+    ImGui::TextUnformatted(T("Native renderer (Vulkan, 30 or 60 FPS)"));
+    Help(T("The game's draws rendered directly with Vulkan (gbmp.nr_primary): 30 or 60 FPS, ambient occlusion, "
+           "sharpening, anti-aliasing, about half the GPU load of the emulation. Needs the shader cache built from "
+           "your game files once (done before the first start)."));
+  } else {
+    Wrapped(kWarn, T("Xbox 360 GPU emulation is on (compatibility mode, 30 FPS). Switch back below."));
+  }
+
+  // The emulation: a reference for the native renderer and a fallback where it does not work.
+  if (s_.renderer == "emulated") ImGui::SetNextItemOpen(true, ImGuiCond_Appearing);
+  if (ImGui::CollapsingHeader(T("Compatibility / debugging"))) {
+    ImGui::Indent();
+    DimWrapped(T("Only if the native renderer does not work on this PC, or to compare with it. The emulation of the "
+                 "Xbox 360 GPU always runs at the console's 30 FPS and needs about twice the GPU power. In a match "
+                 "the host moves the ghosts: if you host at 30 FPS, players at 60 FPS see them move in steps."));
+    if (ImGui::RadioButton(T("Native (Vulkan) - recommended"), s_.renderer == "native")) s_.renderer = "native";
+    if (ImGui::RadioButton(T("Xbox 360 GPU emulation (30 FPS)"), s_.renderer == "emulated")) s_.renderer = "emulated";
+    Help(T("The console's GPU emulated (Direct3D 12 or Vulkan). Above 30 FPS it lights characters wrongly, so it "
+           "is kept at 30."));
+    ImGui::Unindent();
+  }
 
   if (s_.renderer == "emulated") {
     ImGui::Indent();
@@ -517,7 +539,8 @@ void App::GraphicsNative() {
   if (ImGui::RadioButton(T("30 FPS"), ng_.frame_limit == 30)) ng_.frame_limit = 30;
   Help(T("60: the engine's own 60 Hz lock, as the PC version's \"Lock to 60Hz\" (the game keeps its normal "
          "speed). 30: the console's rate; each picture is shown for exactly two refreshes, so motion stays even. "
-         "Players at 30 and at 60 can play in one match."));
+         "Players at 30 and at 60 can play in one match; the host moves the ghosts, so let a player at 60 create "
+         "the match, or everyone at 60 sees the ghosts move in steps."));
 
   Section(T("Image"));
   ImGui::Checkbox(T("Ambient occlusion"), &ng_.ao);
@@ -705,6 +728,8 @@ void App::TabNetwork() {
                            "match to join. The search asks every network of this PC at once - LAN, Wi-Fi, Radmin VPN, "
                            "Hamachi, ZeroTier - and the host answers each player with its address on that network."));
   ImGui::PopTextWrapPos();
+  DimWrapped(T("Who should host: a player at 60 FPS (Graphics tab: native renderer, frame limit 60). The host moves "
+               "the ghosts; a host at 30 FPS makes them move in steps for players at 60."));
 
   Section(T("Host addresses to ask directly"));
   ImGui::PushTextWrapPos(0);
@@ -1454,14 +1479,6 @@ void App::ShaderBuildPopup() {
   }
   ImGui::EndPopup();
 }
-
-namespace {
-void DimWrapped(const char* text) {
-  ImGui::PushStyleColor(ImGuiCol_Text, kDim);
-  ImGui::TextWrapped("%s", text);
-  ImGui::PopStyleColor();
-}
-}  // namespace
 
 void App::WelcomePopups() {
   auto center = [] {
