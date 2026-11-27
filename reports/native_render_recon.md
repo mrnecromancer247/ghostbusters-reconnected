@@ -1300,4 +1300,6 @@ Owner's request: SMAA between FXAA and MSAA, one of the three at a time.
   frames; the dev build (1998-4849 listed pipelines) draws it at once, which is why it did not come back.
   Fix: `tools/make_package.ps1` ships the Release build's `cache\gbmp_pipelines.bin` (shader hashes and draw
   states, ~4,800 records, no game data) as `ng2-pipelines-seed.bin` next to gbmp.exe: NG2's seed, made in
-  the background at every start. To check on the next package run: `... and N from the seed` in the log.
+  the background at every start. Checked: a clean package installed from the ISO logged `making 0 listed
+  pipelines and 2020 from the seed` (the records for MSAA off), and its draw reports over the first 25 s
+  had no draws left out.
