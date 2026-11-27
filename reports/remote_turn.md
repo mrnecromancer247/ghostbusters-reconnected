@@ -108,3 +108,26 @@ Two native x1 copies on one PC (dist\gbmp), host left, client right.
   on the UPDATE send on the host (watch.py-style hardware breakpoint, or a hook on the Net-Z send
   path once found) and log per-object send times; then see whether the game or Net-Z limits the
   rate and raise it for ghosts; check bandwidth (bundling, qBuffer 16-bit limit).
+
+### Where the ghost update rate is decided (2026-11-27, night; in progress)
+
+Diagnostics `--gbmp.net_update_log=true` (src/gbmp_netupdates.cpp, off by default): Net-Z UPDATE sends /
+receives per duplicated object and dataset, and who asks for the updates, every 5 s (`gbmp-netupd` lines).
+
+- Net-Z message dispatcher sub_824FAA88 (jump table 0x824FAAD8): UPDATE = type 2, receive handler
+  sub_824F6C38 -> sub_824D4A78(stream, &handle, dataset). Messages are created by sub_824F69D8(proto, type);
+  the UPDATE one by sub_824F6BE8, called only from sub_825366E8 (send), called from the dataset update
+  sub_825378D0, called (datasets 1-3) from DOEntity's generated sub_8261C1A0 (virtual, thunk sub_8261C370),
+  from Net-Z's whole-object update sub_824D06B0, from DOEntity sub_8261AC58, from the game's sub_825FA998,
+  from the game entity's virtual sub_823BF7F0 (master: then sub_8243AEF8 -> sub_82439EC8 packs a 2 KB
+  per-team buffer with dirty flags - scores / stats, not positions).
+- Measured (two native 60 copies, one PC): the host's main DOEntity sends an UPDATE of datasets 2+3 every
+  frame (55-58 a second, 17 ms apart) and it arrives (21 ms apart); a second object 1 a second. **Net-Z does
+  not throttle.** Yet one ghost's position updates 6-10 a second (remoterate.py): **the game puts a ghost
+  into the unreliable buffer only every few frames.**
+- The client sends its own DOEntity only 24-37 times a second (gaps up to 333 ms) although it runs at 60:
+  the host sees the client's hunter less often than the other way round (to look at too).
+- Next: find where actors' state goes into the DOEntity unreliable buffer (per-actor net variables:
+  PC build keeps CNetVar_* / C*_NetHistory, CActorBase pos/orient, CCharacter PositionData/OrientData,
+  CPhysicsObject MovementData) and the rule that picks which actors go in a frame (interval, priority,
+  size budget); then let ghosts in every frame or two.

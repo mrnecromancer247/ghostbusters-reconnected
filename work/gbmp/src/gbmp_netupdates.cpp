@@ -1,0 +1,148 @@
+// gbmp - diagnostics (gbmp.net_update_log): how often Net-Z sends and receives UPDATE messages per
+// duplicated object and dataset (remote ghosts move in steps on a client: reports/remote_turn.md).
+//  - send: sub_825366E8 (r4 = the duplicated object, r6 = dataset index) builds the UPDATE message
+//    (sub_824F6BE8 creates message type 2); called by the dataset update sub_825378D0;
+//  - receive: sub_824D4A78 (r4 -> object handle u32, r5 = dataset index), called by the UPDATE
+//    handler sub_824F6C38 (message type 2 in the dispatcher sub_824FAA88's jump table).
+// Every 5 s: per direction, the number of objects updated and, for the most updated ones, updates per
+// second and the median / maximum interval. Changes nothing.
+
+#include "generated/default/gbmp_funcs.h"
+#include "gbmp_settings.h"
+
+#include <rex/logging/log_category.h>
+#include <rex/ppc/hook.h>
+
+#include <windows.h>
+
+#include <algorithm>
+#include <cstring>
+#include <format>
+#include <map>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace gbmp::netupdates {
+namespace {
+
+using rex::u32;
+using rex::u8;
+
+struct Track {
+  std::vector<double> times;
+};
+
+std::mutex g_mutex;
+std::map<std::pair<u32, u32>, Track> g_sent, g_received;  // (object, dataset)
+std::map<std::pair<u32, u32>, u32> g_requests;  // (return address, object) -> calls of the dataset update
+double g_window = 0;
+
+double Now() {
+  static const double inv = [] {
+    LARGE_INTEGER f;
+    QueryPerformanceFrequency(&f);
+    return 1.0 / static_cast<double>(f.QuadPart);
+  }();
+  LARGE_INTEGER c;
+  QueryPerformanceCounter(&c);
+  return static_cast<double>(c.QuadPart) * inv;
+}
+
+bool Enabled() {
+  static const bool on = Settings().net_update_log.Get();
+  return on;
+}
+
+std::string Summary(std::map<std::pair<u32, u32>, Track>& m, double secs) {
+  std::vector<std::pair<size_t, std::pair<u32, u32>>> order;
+  size_t total = 0;
+  std::map<u32, size_t> per_dataset;
+  for (auto& [k, t] : m) {
+    order.push_back({t.times.size(), k});
+    total += t.times.size();
+    per_dataset[k.second] += t.times.size();
+  }
+  std::sort(order.rbegin(), order.rend());
+  std::string out = std::format("{} objects, {:.1f} updates/s (", m.size(), total / secs);
+  for (auto& [d, n] : per_dataset) out += std::format("ds{} {:.1f}/s ", d, n / secs);
+  out += ")";
+  for (size_t i = 0; i < order.size() && i < 6; ++i) {
+    auto& t = m[order[i].second].times;
+    std::vector<double> gaps;
+    for (size_t j = 1; j < t.size(); ++j) gaps.push_back((t[j] - t[j - 1]) * 1000.0);
+    std::sort(gaps.begin(), gaps.end());
+    const double med = gaps.empty() ? 0 : gaps[gaps.size() / 2], mx = gaps.empty() ? 0 : gaps.back();
+    out += std::format("; {:08X}/ds{} {:.1f}/s med {:.0f} max {:.0f} ms", order[i].second.first, order[i].second.second,
+                       t.size() / secs, med, mx);
+  }
+  return out;
+}
+
+void Note(std::map<std::pair<u32, u32>, Track>& m, u32 object, u32 dataset) {
+  const double now = Now();
+  std::lock_guard lock(g_mutex);
+  if (g_window == 0) g_window = now;
+  m[{object, dataset}].times.push_back(now);
+  if (now - g_window >= 5.0) {
+    const double secs = now - g_window;
+    if (!g_sent.empty()) REXLOG_INFO("gbmp-netupd: sent {}", Summary(g_sent, secs));
+    if (!g_received.empty()) REXLOG_INFO("gbmp-netupd: received {}", Summary(g_received, secs));
+    if (!g_requests.empty()) {
+      std::string r;
+      for (auto& [k, n] : g_requests) r += std::format(" {:08X}<-{:08X}:{:.1f}/s", k.second, k.first, n / secs);
+      REXLOG_INFO("gbmp-netupd: dataset update requests (object<-return address):{}", r);
+    }
+    g_requests.clear();
+    g_sent.clear();
+    g_received.clear();
+    g_window = now;
+  }
+}
+
+u32 Rd32(const u8* base, u32 a) {
+  u32 v;
+  std::memcpy(&v, base + a, 4);
+  return _byteswap_ulong(v);
+}
+
+void NoteRequest(u32 lr, u32 object) {
+  std::lock_guard lock(g_mutex);
+  ++g_requests[{lr, object}];
+}
+
+}  // namespace
+}  // namespace gbmp::netupdates
+
+using namespace gbmp::netupdates;
+
+// UPDATE message built for (object r4, dataset r6).
+REX_HOOK_RAW(sub_825366E8) {
+  if (Enabled()) Note(g_sent, ctx.r4.u32, ctx.r6.u32 & 0xFF);
+  __imp__sub_825366E8(ctx, base);
+}
+
+// UPDATE received for (handle [r4], dataset r5).
+REX_HOOK_RAW(sub_824D4A78) {
+  if (Enabled() && ctx.r4.u32) Note(g_received, Rd32(base, ctx.r4.u32), ctx.r5.u32 & 0xFF);
+  __imp__sub_824D4A78(ctx, base);
+}
+
+// The dataset update (calls the UPDATE send): who asks for it (return address) and for which object.
+REX_HOOK_RAW(sub_825378D0) {
+  if (Enabled()) NoteRequest(static_cast<u32>(ctx.lr), ctx.r3.u32);
+  __imp__sub_825378D0(ctx, base);
+}
+
+// DOEntity's dataset update (Net-Z generated: datasets 1-3 in turn); reached through the thunk
+// sub_8261C370 (a plain branch), so the return address is the game's code that asks for it.
+REX_HOOK_RAW(sub_8261C1A0) {
+  if (Enabled()) NoteRequest(static_cast<u32>(ctx.lr), 0xE0000000u | (ctx.r3.u32 & 0x0FFFFFFF));
+  __imp__sub_8261C1A0(ctx, base);
+}
+
+// Net-Z's update of a whole duplicated object (calls sub_8261C1A0): who asks for it.
+REX_HOOK_RAW(sub_824D06B0) {
+  if (Enabled()) NoteRequest(static_cast<u32>(ctx.lr), 0xD0000000u | (ctx.r3.u32 & 0x0FFFFFFF));
+  __imp__sub_824D06B0(ctx, base);
+}

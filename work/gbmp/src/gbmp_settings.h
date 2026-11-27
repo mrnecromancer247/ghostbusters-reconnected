@@ -85,6 +85,9 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, start_trace, false,
               "Diagnostics: log Net-Z job steps (session start / arbitration), their retries, the pre-match wait "
               "loop and CGame::loop with the main thread's frame state (gbmp-start lines)");
+  REX_SETTING(bool, net_update_log, false,
+              "Diagnostics: every 5 s log how often Net-Z sends and receives UPDATE messages per duplicated "
+              "object and dataset (gbmp-netupd lines)", rex::kStartupOnly);
   REX_SETTING(bool, frame_log, true, "Log frame pacing statistics once per second (gbmp-frame lines)");
   REX_SETTING(rex::i32, decouple_check, 0,
               "Diagnostics: number of memory comparisons around render-only frames to log (0 = off)",
