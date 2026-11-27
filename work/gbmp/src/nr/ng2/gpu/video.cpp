@@ -219,6 +219,7 @@ struct HostTexture {
   RenderFormat format = RenderFormat::UNKNOWN;
   uint32_t width = 0;
   uint32_t height = 0;
+  uint32_t levels = 0;  // gbmp: mip levels (cube textures, to update one in place)
   RenderSampleCounts samples = RenderSampleCount::COUNT_1;
   std::unique_ptr<RenderTextureView> view;  // for the texture heap
   uint32_t descriptor = 0;                    // in the texture heap, 0 = none
@@ -4436,7 +4437,12 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
                     (mipsSize ? XXH3_64bits(mipData, mipsSize) * 0x9E3779B97F4A7C15ull : 0);
     if (hash != cached.contentHash || !cached.host) {
       cached.contentHash = hash;
-      if (cached.host) {
+      // gbmp: the same size and levels (a light probe the CPU keeps updating): new contents in place,
+      // same texture, view and descriptor; otherwise a new texture.
+      bool inPlace = cached.host && cached.host->width == width && cached.host->height == height &&
+                     cached.host->format == info.format && cached.host->levels == layout.levels.size() &&
+                     !std::getenv("GBMP_NR_CUBE_RECREATE");
+      if (cached.host && !inPlace) {
         g_garbage[g_frame].push_back(std::move(cached.host));
       }
       std::vector<uint8_t> bytes(data, data + guestSize);
@@ -4447,17 +4453,23 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
         SwapRedBlue565(bytes);
         SwapRedBlue565(mips);
       }
-      auto host = std::make_unique<HostTexture>();
-      host->width = width;
-      host->height = height;
-      host->format = info.format;
-      RenderTextureDesc desc =
-          RenderTextureDesc::Texture2D(width, height, levelCount, info.format, RenderTextureFlag::CUBE);
-      desc.arraySize = 6;
-      host->texture = g_device->createTexture(desc);
-      if (!host->texture) {
-        REXLOG_ERROR("video: no {}x{} cube texture", width, height);
-        return 0;
+      std::unique_ptr<HostTexture> host;
+      if (inPlace) {
+        host = std::move(cached.host);
+      } else {
+        host = std::make_unique<HostTexture>();
+        host->width = width;
+        host->height = height;
+        host->format = info.format;
+        host->levels = levelCount;
+        RenderTextureDesc desc =
+            RenderTextureDesc::Texture2D(width, height, levelCount, info.format, RenderTextureFlag::CUBE);
+        desc.arraySize = 6;
+        host->texture = g_device->createTexture(desc);
+        if (!host->texture) {
+          REXLOG_ERROR("video: no {}x{} cube texture", width, height);
+          return 0;
+        }
       }
       Transition(*host, RenderTextureLayout::COPY_DEST);
       for (uint32_t level = 0; level < levelCount; level++) {
@@ -4479,6 +4491,10 @@ uint32_t LookUpCubeTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
         }
       }
       Transition(*host, RenderTextureLayout::SHADER_READ);
+      if (inPlace) {
+        cached.host = std::move(host);
+        return cached.host->descriptor;
+      }
       RenderTextureViewDesc viewDesc;
       viewDesc.format = info.format;
       viewDesc.dimension = RenderTextureViewDimension::TEXTURE_CUBE;
@@ -8340,6 +8356,10 @@ void SetInterpolation(int32_t mode) {
 
 void SetSyncPipelines(bool on) {
   REXCVAR_SET(async_pipelines, !on);
+}
+
+void SetRenderScale(double scale) {
+  REXCVAR_SET(render_scale, scale);
 }
 
 void SetPreferredDevice(const std::string& name) {
