@@ -1,0 +1,68 @@
+# Remote hunter turns in steps (2026-11-27)
+
+Owner's observation: when the other hunter turns in place, the turn looks jerky, on both sides.
+
+## Measurement
+- Two instances on one PC: left = Xenos emulation, `--gbmp.decouple=false` (30 fps), right = native
+  renderer, `--gbmp.nr_primary=true --gpu.driver=null --gbmp.decouple=false --gbmp.native_hz=60`.
+  Logs `reports/run/turn_emu30.log`, `turn_native60.log`.
+- Tool: `tools/fps/turnrate.py <pid> <game hex | log> [seconds] [csv]` - walks all actors
+  ([game +0x1D910], next +596) at ~250 Hz from outside, logs every change of position +120 and
+  Euler angles +132 with the frame counter [0x84475050]. Game object 0x83748C78 in both processes.
+- The right hunter turned in place (short stick flicks), both processes were sampled at the same time
+  (`turn3_right_self.csv`, actor F8C4F0A8 = own hunter; `turn3_left_sees.csv`, actor F90BF3F0 = the
+  same hunter on the left). Position constant, only the yaw (angle 1) changes.
+
+## Result
+| | turn after one flick |
+|---|---|
+| Own hunter (right, 60 Hz) | smooth: -70 deg/s at once, then down every frame to -9 deg/s in ~0.35 s |
+| Same hunter on the left | **steps**: about -70..-90 deg/s for 3-4 frames, then -25 deg/s for 5 frames, then **back** +6 deg/s decaying over ~1 s |
+
+- The receiver changes the angle every frame, but at a constant speed that jumps every 3-5 frames
+  (~100-170 ms at 30 fps). Inference: it extrapolates with the last angular velocity received
+  (OrientData = angles + angular velocity, netcode_findings.md), and a new sample arrives about
+  every 130 ms. Each new sample = a jump in speed (a visible jerk); after the last one the turn
+  overshoots and slowly turns back.
+- Same picture in the first run (`turn_left_sees_right.csv`): runs of constant speed 2-7 frames long.
+- This is how the game itself replicates the turn (not our FPS or render code); whether the console
+  looked the same is not checked.
+
+## Body turn smoothing: tried and rejected
+A render-only smoothing of the remote hunter's heading (first the angle, then the turn speed, time
+constants 100-450 ms) was built and rejected by the owner: the hunter slid around while turning, and
+the body turn in place is smooth in the original anyway. Reverted; the patch is not kept in the repo.
+
+## The real jerk: aim (upper body looking up / down, left / right)
+The owner clarified: the turn in place is smooth; what jerks is the aim animation.
+- Remote copy = actor +4 != 0 (proxyflag.py: on the host only the other hunter has it, on a client
+  nearly all actors, its own hunter 0). Ghostbuster vtable 0x820444E0.
+- aimfind.py (whole object, owner vs copy, hunter standing, aiming up / down): pitch fields
+  +0x68C and +0x29D0 (degrees, equal) and +0x8E34 (radians). The property table names aimHeading /
+  aimPitch (CGhostbuster, sub_8226DCA8), but the offsets decoded from it hold zeros: not these.
+- fieldrate.py (`aim2.csv`): on the owner the pitch changes every frame, smoothly; on the copy
+  only in 106 of 450 frames (every 2-3 frames at 30 fps, ~80 ms) and is **held** in between. The
+  body heading is extrapolated by the game; the aim is not.
+
+## What was found after that
+- The upper body jerk (captures/aim/aim1.mp4, frames 124-135: legs stand, torso / arms / gun
+  jump) comes from two animation parameters of the Ghostbuster: aim yaw (+0x694, degrees,
+  clamped +-50) and aim pitch (+0x68C); copies at +0x29D8 / +0x29D0 (memcpy). A remote copy
+  changes them only when a network sample arrives (~12-18 a second) and holds them in between.
+- The game sets them every frame through the animation parameter setter sub_826587A8 (controller,
+  parameter, &value; clamps, stores at entry +12). Writing the fields anywhere else is overwritten
+  before the pose is built. Found with tools/fps/watch.py: a hardware write watchpoint attached for
+  a moment as a debugger (heldfind.py finds fields that change in held steps).
+- The body heading of a remote copy is set every frame through CActorBase setOrient
+  (sub_82625270, via sub_82627CE8) from the last sample extrapolated with the received turn speed.
+  A turn starts at full speed (~126 deg/s) in one frame, in the original as well
+  (captures/aim/aim4_zero.mp4).
+- Remote copy = actor +4 != 0; Ghostbuster vtable 0x820444E0. Physical-heap guest addresses are
+  read from outside at host 0x100000000 + address; objects move between matches.
+
+## Smoothing tried and removed (owner's decision: everything as in the original)
+- Aim: hook on sub_826587A8, the value replaced right after the game's write (linear from sample
+  to sample, optional first-order lag). The owner saw it work; a turn animation starting from a
+  lagging aim then snapped the upper body; a fast catch-up while the body turns reduced it.
+- Body turn: hook on setOrient, turn speed smoothed in the simulation. Result looked strange.
+- All of it was reverted (game code as at dafbdb8); the last version is not kept in the repo.
