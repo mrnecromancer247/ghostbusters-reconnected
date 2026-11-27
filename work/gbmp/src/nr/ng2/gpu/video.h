@@ -33,6 +33,16 @@ void SetSyncPipelines(bool on);
 // gbmp: ng2recomp's frame interpolation (gbmp.nr_interpolation): 0 off, 1 a picture each refresh,
 // 2 each second refresh, 3 one picture between the game's frames.
 void SetInterpolation(int32_t mode);
+// gbmp: screen-space ambient occlusion (gbmp.nr_ao, nr_ao_strength): quality 0 off, 1 low, 2 medium,
+// 3 high; strength 0-1.
+void SetAmbientOcclusion(int32_t quality, double strength);
+// gbmp: CAS sharpening (on, sharpness 0-1) and MSAA (0 off, 2, 4, 8) at the start (gbmp.nr_cas,
+// nr_cas_sharpness, nr_msaa).
+void SetPostEffects(bool cas, double sharpness, int32_t msaa);
+// gbmp: the FPS counter in the top-right corner shown (gbmp.nr_fps; the F8 menu changes it).
+void SetFpsCounter(bool shown);
+// gbmp: F8, the graphics menu (AO, CAS, MSAA, FPS counter) open / closed.
+void ToggleAoMenu();
 // gbmp: only every n-th frame shown (the others drawn, not presented). 1 = all.
 void SetShowEvery(int32_t n);
 // gbmp: internal resolution (gbmp.nr_render_scale): render targets at this many times the game's size.

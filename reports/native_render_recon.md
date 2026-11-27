@@ -1185,3 +1185,53 @@ the ambient term only (probe cubes / lightmaps) through the material shaders.
   Normal view: floors one colour (up), walls facing left/right their own colours, the column
   facing the camera, clean silhouettes. Depth, linearisation and normals are right: stage 2 can
   build on them.
+
+### 7.9 Ambient occlusion (GTAO), CAS, MSAA and the F8 graphics menu (2026-11-27)
+
+- **GTAO** (ground-truth ambient occlusion, Jimenez et al. 2016; the horizon search and slice
+  integral after Intel's XeGTAO, MIT, rewritten for this renderer): `shaders/ao_ps.hlsl` writes
+  visibility and view z into an R16G16_FLOAT texture, `ao_apply_ps.hlsl` filters it over 4x4 texels
+  weighted by view-z closeness (the size of the 4x4 Bayer jitter of slices and steps), upscales it and
+  the pipeline multiplies the scene's colour by it (alpha kept). Shared code in `ao_common.hlsli`.
+  Runs at the 7.8 insertion point (after the scene's depth resolve, before effects and post), from
+  the projection solved from the draws. Quality: Low (half resolution, 2 slices x 3 steps), Medium
+  (half, 3 x 4), High (full, 4 x 6). Strength 0-1 = the AO raised to that power. Radius 1 view unit
+  (`GBMP_NR_AO_RADIUS`), falloff over its outer 61.5%, power 1.5 (`GBMP_NR_AO_POWER`).
+  `GBMP_NR_AO_DEBUG=3` shows the AO alone.
+- **Cost** (RTX 3070 Laptop, `NG2_PROFILE=1`): Medium at 1x 0.18 ms (AO) + 0.24 ms (apply); at
+  render scale 2 (AO texture 1280x720) about 0.5 + 0.4 ms. Characters, props and the player are in
+  it; translucent ghosts are not (they don't write depth), as it should be.
+- **Bug found: reading upload memory back.** The first version read each draw's c0..c3 from the
+  upload buffer, which is write-combined GPU memory: ~40 us a draw, ~65 ms a frame, the match at
+  14 fps with AO on (the stage 1 debug runs had the same drops). Now read from the guest's register
+  block (big-endian). With it AO costs nothing on the CPU (60 fps, 3-4 ms a frame in draws).
+- **CAS** (contrast adaptive sharpening, after AMD FidelityFX CAS, MIT; `shaders/cas_ps.hlsl`) on the
+  final picture right after the game's composite (pixel shader `2F82069F5DBC7C5C`, once a frame in
+  every match trace, followed by the HUD's ~13 draws), so the HUD is left as drawn. The final target
+  is HDR (`R16G16B16A16_FLOAT`, the game's 7e3, glow above 1 until the present): the shader must not
+  clamp to 1 (a `saturate` there cut the lamps' glow off).
+- **Bug found: the composite is an inline draw.** It is drawn with BeginVertices (the game writes its
+  vertices after the call; the renderer records it at the next hooked call). Flushing it at once to
+  run the post pass drew it with the last frame's vertices: the whole picture's colours shifted
+  whenever CAS or FXAA was on (found with a split-screen switch, `GBMP_NR_POST_SPLIT=1`, a 20 s
+  recording with the box toggled every second, R/G/B of the untouched half 164/97/74 on vs
+  181/119/104 off, and a bisection of the pass by the sharpness slider: even "do nothing but flush"
+  shifted it). Now the pass runs inside FlushPendingDraw right after the composite is submitted.
+  An FXAA pass was written as well and removed at the owner's request.
+- **MSAA** 2x / 4x / 8x / off through ng2recomp's `antialiasing` cvar: RunSwap's ApplyRenderScale
+  makes the targets again at the next frame (checked: off, 2, 4, 8, 2, 4 in a match).
+- **F8 menu** (`gbmp_hotkeys.cpp` polls F8 while this instance's window is in front): a panel in the
+  top-right corner drawn with GDI into a bitmap when something changes, uploaded and alpha-blended at
+  present. Mouse (polled, no window procedure) and keys (Up / Down / Left / Right / Enter / Space).
+  Rows: Ambient occlusion (on, strength 0-1 with a mark at 0.3, quality), Sharpening (CAS) (on,
+  sharpness 0-1, mark 0.5), MSAA (on, 2x / 4x / 8x), FPS counter (on). Changes are not saved.
+- **FPS counter** in the top-right corner (frames a second and ms a frame over half a second; green
+  from 55, yellow from 30, red below); the menu opens under it.
+- **Defaults (owner):** AO on, Medium, strength 0.3; CAS on, 0.5; MSAA off (the menu offers 4x);
+  FPS counter on. Settings: `gbmp.nr_ao` (0-3), `nr_ao_strength`, `nr_cas`, `nr_cas_sharpness`,
+  `nr_msaa` (0/2/4/8), `nr_fps`.
+- **Frame drops** seen in a match at render scale 2 (14% of seconds at 50-58 fps, frames at 18-20 ms
+  for a while, few spikes over 25 ms) were there before this work too (earlier native 60 runs:
+  13-44% of seconds below 59, many more spikes); a separate task.
+- Run with `--gbmp.decouple=false --gbmp.native_hz=60` (else the old decouple mode renders 60 with
+  the simulation at 30 and the ghosts' translucent effect moves at 30).

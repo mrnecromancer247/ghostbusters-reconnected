@@ -1,4 +1,5 @@
-// gbmp - window hotkeys: F11 or Alt+Enter toggles fullscreen / window.
+// gbmp - window hotkeys: F11 or Alt+Enter toggles fullscreen / window; F8 the native renderer's
+// ambient occlusion menu.
 //
 // The SDK applies `ui.fullscreen` live (UISystem watches the setting and calls the UI driver on
 // its thread), so a toggle only flips the setting through the registry. A small host thread polls
@@ -7,6 +8,8 @@
 // two do not fight.
 
 #include "gbmp_hotkeys.h"
+
+#include "nr/nr.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/setting.h>
@@ -34,6 +37,7 @@ bool Down(int vk) {
 
 void Run(rex::SettingsRegistry* registry) {
   bool was_pressed = false;
+  bool ao_was_pressed = false;
   for (;;) {
     std::this_thread::sleep_for(std::chrono::milliseconds(30));
     const bool pressed = OwnWindowInFront() && (Down(VK_F11) || (Down(VK_MENU) && Down(VK_RETURN)));
@@ -46,6 +50,12 @@ void Run(rex::SettingsRegistry* registry) {
       }
     }
     was_pressed = pressed;
+    // F8: the native renderer's graphics menu (AO, CAS, MSAA).
+    const bool ao_pressed = OwnWindowInFront() && Down(VK_F8);
+    if (ao_pressed && !ao_was_pressed) {
+      gbmp::nr::ToggleAoMenu();
+    }
+    ao_was_pressed = ao_pressed;
   }
 }
 

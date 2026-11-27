@@ -103,6 +103,10 @@ bool Ready() {
   ng2::video::SetInterpolation(gbmp::Settings().nr_interpolation.Get());
   ng2::video::SetShowEvery(gbmp::Settings().nr_show_every.Get());
   ng2::video::SetRenderScale(gbmp::Settings().nr_render_scale.Get());
+  ng2::video::SetAmbientOcclusion(gbmp::Settings().nr_ao.Get(), gbmp::Settings().nr_ao_strength.Get());
+  ng2::video::SetPostEffects(gbmp::Settings().nr_cas.Get(), gbmp::Settings().nr_cas_sharpness.Get(),
+                             gbmp::Settings().nr_msaa.Get());
+  ng2::video::SetFpsCounter(gbmp::Settings().nr_fps.Get());
   const bool ok = ng2::video::CreateHostDevice();
   if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");
   g_state = ok ? 2 : 3;
@@ -118,6 +122,10 @@ void SetGuestBase(uint8_t* base) {
 bool Enabled() {
   static const bool on = gbmp::Settings().nr_window.Get() || gbmp::Settings().nr_primary.Get();
   return on;
+}
+
+void ToggleAoMenu() {
+  ng2::video::ToggleAoMenu();
 }
 
 uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t* code, uint32_t codeSize) {

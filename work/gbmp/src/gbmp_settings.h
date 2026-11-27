@@ -145,6 +145,26 @@ class GbmpSettings : public rex::SettingOwner {
               "Native renderer: internal resolution, render targets at this many times the game's size each way "
               "(1, 1.5, 2-8; 1.5 is 1920x1080 from 720p)",
               rex::Range{1.0, 8.0}, rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_ao, 2,
+              "Native renderer: ambient occlusion (GTAO, contact shadows in corners and under objects) at the "
+              "start. 0 off, 1 low, 2 medium (half resolution), 3 high (full resolution, about 4x the cost). "
+              "F8 in the game opens a menu to change it",
+              rex::Range{0, 3}, rex::kStartupOnly);
+  REX_SETTING(double, nr_ao_strength, 0.3,
+              "Native renderer: ambient occlusion strength at the start, 0-1 (1: full)",
+              rex::Range{0.0, 1.0}, rex::kStartupOnly);
+  REX_SETTING(bool, nr_cas, true,
+              "Native renderer: contrast adaptive sharpening (CAS) of the picture, before the HUD, at the start",
+              rex::kStartupOnly);
+  REX_SETTING(double, nr_cas_sharpness, 0.5, "Native renderer: CAS sharpness at the start, 0-1",
+              rex::Range{0.0, 1.0}, rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_msaa, 0,
+              "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "
+              "menu then offers 4x), 2 (the game's own), 4, 8. All of these change in the game in the F8 menu",
+              rex::Range{0, 8}, rex::kStartupOnly);
+  REX_SETTING(bool, nr_fps, true,
+              "Native renderer: an FPS counter in the window's top-right corner (the F8 menu turns it off)",
+              rex::kStartupOnly);
   REX_SETTING(std::string, nr_shader_cache, "",
               "Native renderer: shader cache built from the game files (tools/nr/build_shader_cache.ps1). "
               "Empty = <exe dir>\\cache\\gbmp_shaders.bin",

@@ -106,6 +106,12 @@ extern const uint8_t g_debug_ps[];
 extern const size_t g_debug_ps_size;
 extern const uint8_t g_ao_debug_ps[];  // gbmp: ambient occlusion
 extern const size_t g_ao_debug_ps_size;
+extern const uint8_t g_ao_ps[];
+extern const size_t g_ao_ps_size;
+extern const uint8_t g_ao_apply_ps[];
+extern const size_t g_ao_apply_ps_size;
+extern const uint8_t g_cas_ps[];
+extern const size_t g_cas_ps_size;
 
 REXCVAR_DEFINE_DOUBLE(render_scale, 1.0, "Video",
                       "Internal resolution: render targets at this many times the game's size "
@@ -348,6 +354,8 @@ std::unique_ptr<RenderShader> g_copy7e3MsShader;
 std::unique_ptr<RenderShader> g_scaleShader;
 std::unique_ptr<RenderShader> g_debugShader;
 std::unique_ptr<RenderShader> g_aoDebugShader;  // gbmp: ambient occlusion (RunAmbientOcclusion)
+std::unique_ptr<RenderShader> g_aoShader;
+std::unique_ptr<RenderShader> g_aoApplyShader;
 std::unique_ptr<RenderShader> g_depthCopyShader;
 std::unique_ptr<RenderShader> g_depthCopyMsShader;
 // Copy pipelines by pixel shader and destination format.
@@ -5381,8 +5389,10 @@ struct PendingDraw {
   InlineData data;
   float widen = 1.0f;  // the Options header's: x by this much from its left edge
   bool movie = false;  // a movie the game draws itself (a scroll's): 2D at other aspects
+  HostTexture* postTarget = nullptr;  // gbmp: the final composite's target: CAS once it is drawn
 };
 std::optional<PendingDraw> g_pendingDraw;
+void RunPostEffects(HostTexture& target);
 
 
 std::atomic<int64_t> g_modeRefreshNs{0};  // the display mode's refresh (SDL), 0 not known
@@ -5631,6 +5641,9 @@ void FlushPendingDraw() {
     pending.record.indexed = true;
   }
   SubmitDraw(pending.record);
+  if (pending.postTarget) {
+    RunPostEffects(*pending.postTarget);
+  }
 }
 
 // Captures a draw from the device state; records it now, or keeps it for
@@ -5754,7 +5767,12 @@ void NoteDrawSkip(int reason, uint64_t example) {
 // k * row 3 + m (z_clip = k * w + m), and rows 0 and 1 are xs (ys) times the view's right (up) axis
 // plus cx (cy) times row 3. Trace of Lost Island: all 2,380 scene draws give xs 0.958, ys 1.704
 // (16:9), k 1.0001, m -0.25 (near 0.25, far ~2500).
-// Stage 1: GBMP_NR_AO_DEBUG=1 shows the distance, =2 the normals rebuilt from the depth.
+// gbmp.nr_ao / nr_ao_strength (SetAmbientOcclusion), changed in the game with the F8 menu (AoMenu):
+// quality 1 low (half resolution, 2 slices x 3 steps), 2 medium (half, 3 x 4), 3 high (full, 4 x 6);
+// strength 0-1, the AO raised to that power (0 none, 1 as computed). Two passes: ao_ps (visibility + view z into an R16G16_FLOAT texture), ao_apply_ps (4x4
+// depth-aware filter, upscale, the scene's colour multiplied by it).
+// Test switches: GBMP_NR_AO_DEBUG=1 distance, =2 normals, =3 the AO alone (in place of the colour);
+// GBMP_NR_AO_RADIUS (view units, default 1), GBMP_NR_AO_POWER (default 1.5).
 struct AoProjection {
   const HostTexture* depth = nullptr;  // the depth target the projection was drawn with
   uint64_t frame = ~0ull;              // g_frameCount then
@@ -5765,7 +5783,13 @@ struct AoProjection {
   uint64_t draws = 0;  // draws that gave it this frame
 };
 AoProjection g_aoProjection;
-std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_aoPipelines;  // by format | samples << 16
+std::atomic<bool> g_aoOn{false};      // nr_ao > 0 at start; the F8 menu's check box
+std::atomic<int32_t> g_aoQuality{2};  // 1 low, 2 medium, 3 high
+std::atomic<float> g_aoStrength{0.3f};  // 0-1
+std::atomic<bool> g_aoMenuOpen{false};  // F8 (AoMenu)
+std::unique_ptr<HostTexture> g_aoTexture;  // visibility, view z
+// By kind (0 debug, 1 AO, 2 apply, 3 AO alone) << 24 | samples << 16 | format.
+std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_aoPipelines;
 
 int AoDebugMode() {
   static const int mode = [] {
@@ -5775,16 +5799,32 @@ int AoDebugMode() {
   return mode;
 }
 
-bool AoActive() { return AoDebugMode() > 0; }
+float AoTuning(const char* name, float fallback) {
+  const char* v = std::getenv(name);
+  return v && *v ? float(std::atof(v)) : fallback;
+}
 
-// A draw into a color + depth pair: its projection, if its c0..c3 (little-endian, as uploaded) is one.
+// 0 off, else the quality (1 low, 2 medium, 3 high).
+int32_t AoLevel() {
+  return g_aoOn.load(std::memory_order_relaxed) ? std::clamp(g_aoQuality.load(std::memory_order_relaxed), 1, 3) : 0;
+}
+
+bool AoActive() { return AoLevel() > 0 || AoDebugMode() > 0; }
+
+// A draw into a color + depth pair: its projection, if its c0..c3 is one. Read from the guest's
+// register block (big-endian), never from the upload: that is write-combined GPU memory, and reading
+// it back cost ~40 us a draw (the match at 14 fps instead of 60).
 void CaptureAoProjection(uint32_t device, const HostTexture* depth, const uint64_t (&vsMask)[4],
-                         const uint8_t* vsConstants) {
+                         const uint32_t* vsSource) {
   if (!depth || (vsMask[0] & 0xF) != 0xF) {
     return;
   }
   float c[4][4];
-  std::memcpy(c, vsConstants, sizeof(c));
+  for (int r = 0; r < 4; r++) {
+    for (int i = 0; i < 4; i++) {
+      c[r][i] = std::bit_cast<float>(rex::byte_swap(vsSource[r * 4 + i]));
+    }
+  }
   auto dot3 = [](const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
   float n3 = dot3(c[3], c[3]);
   if (!(n3 > 1e-12f && n3 < 1e12f)) {
@@ -5829,10 +5869,64 @@ void CaptureAoProjection(uint32_t device, const HostTexture* depth, const uint64
   g_aoProjection = p;
 }
 
-// After the game resolved depthTarget into resolved (R32_FLOAT, same host pixels): the AO pass on
+// A full-screen triangle with this pipeline into target (viewport width x height).
+void DrawAoPass(RenderPipeline* pipeline, HostTexture& target, uint32_t width, uint32_t height,
+                uint64_t params, uint32_t depthIndex, uint32_t aoIndex) {
+  BindFramebuffer(&target, nullptr);
+  auto* commandList = CommandList();
+  RenderViewport viewport(0.0f, 0.0f, float(width), float(height));
+  RenderRect scissor(0, 0, int32_t(width), int32_t(height));
+  struct {
+    uint64_t params;
+    uint32_t depthIndex, aoIndex, pad0, pad1;
+  } constants = {params, depthIndex, aoIndex, 0, 0};
+  static_assert(sizeof(constants) == 24);
+  commandList->setGraphicsPipelineLayout(g_pipelineLayout.get());
+  commandList->setPipeline(pipeline);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 0);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 1);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 2);
+  commandList->setGraphicsDescriptorSet(g_samplerDescriptorSet.get(), 3);
+  commandList->setGraphicsPushConstants(0, &constants, 0, sizeof(constants));
+  commandList->setViewports(&viewport, 1);
+  commandList->setScissors(&scissor, 1);
+  commandList->drawInstanced(3, 1, 0, 0);
+}
+
+RenderPipeline* AoPipeline(uint32_t kind, RenderShader* shader, RenderFormat format, RenderSampleCounts samples) {
+  auto& pipeline = g_aoPipelines[kind << 24 | uint32_t(samples) << 16 | uint32_t(format)];
+  if (!pipeline && shader) {
+    RenderGraphicsPipelineDesc desc;
+    desc.pipelineLayout = g_pipelineLayout.get();
+    desc.vertexShader = g_fullscreenShader.get();
+    desc.pixelShader = shader;
+    desc.renderTargetFormat[0] = format;
+    desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
+    if (kind == 2) {
+      // colour x AO, alpha kept
+      auto& blend = desc.renderTargetBlend[0];
+      blend.blendEnabled = true;
+      blend.srcBlend = RenderBlend::ZERO;
+      blend.dstBlend = RenderBlend::SRC_COLOR;
+      blend.blendOp = RenderBlendOperation::ADD;
+      blend.srcBlendAlpha = RenderBlend::ZERO;
+      blend.dstBlendAlpha = RenderBlend::ONE;
+      blend.blendOpAlpha = RenderBlendOperation::ADD;
+      blend.renderTargetWriteMask = uint8_t(RenderColorWriteEnable::RED) |
+                                    uint8_t(RenderColorWriteEnable::GREEN) |
+                                    uint8_t(RenderColorWriteEnable::BLUE);
+    }
+    desc.renderTargetCount = 1;
+    desc.multisampling.sampleCount = samples;
+    pipeline = g_device->createGraphicsPipeline(desc);
+  }
+  return pipeline.get();
+}
+
+// After the game resolved depthTarget into resolved (R32_FLOAT, same host pixels): the AO passes on
 // the color target bound with it.
 void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture& resolved) {
-  if (!AoActive() || !g_aoDebugShader) {
+  if (!AoActive() || !g_aoShader || !g_aoApplyShader || !g_aoDebugShader) {
     return;
   }
   const AoProjection& p = g_aoProjection;
@@ -5845,13 +5939,17 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   if (!color || color->halfScale != depthTarget.halfScale) {
     return;
   }
+  const int debug = AoDebugMode();
+  const int32_t level = AoLevel();
+  const bool full = level >= 3;
   static uint64_t logged = 0;
   if (logged++ % 1800 == 0) {
     REXLOG_INFO("video: AO projection xs {:.4f} ys {:.4f} cx {:.4f} cy {:.4f} k {:.6f} m {:.4f} "
-                "z {:.2f} {:.2f} vp {:.1f} {:.1f} {:.1f} {:.1f} ({} draws), depth {}x{}, color {}x{} x{}",
+                "z {:.2f} {:.2f} vp {:.1f} {:.1f} {:.1f} {:.1f} ({} draws), depth {}x{}, color {}x{} x{}, "
+                "setting {} debug {}",
                 p.xs, p.ys, p.cx, p.cy, p.k, p.m, p.zScale, p.zOffset, p.vpXScale, p.vpXOffset,
                 p.vpYScale, p.vpYOffset, p.draws, resolved.width, resolved.height, color->width,
-                color->height, uint32_t(color->samples));
+                color->height, uint32_t(color->samples), level, debug);
   }
 
   SetDescriptor(resolved);
@@ -5860,40 +5958,147 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   }
   Transition(resolved, RenderTextureLayout::SHADER_READ);
 
-  auto& pipeline = g_aoPipelines[uint32_t(color->format) | uint32_t(color->samples) << 16];
-  if (!pipeline) {
-    RenderGraphicsPipelineDesc desc;
-    desc.pipelineLayout = g_pipelineLayout.get();
-    desc.vertexShader = g_fullscreenShader.get();
-    desc.pixelShader = g_aoDebugShader.get();
-    desc.renderTargetFormat[0] = color->format;
-    desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
-    desc.renderTargetCount = 1;
-    desc.multisampling.sampleCount = color->samples;
-    pipeline = g_device->createGraphicsPipeline(desc);
-    if (!pipeline) {
-      return;
-    }
-  }
-
-  float params[16] = {p.xs, p.ys, p.cx, p.cy,
+  const uint32_t aoScale = full ? 1 : 2;  // host pixels per AO texel
+  const uint32_t aoWidth = (resolved.width + aoScale - 1) / aoScale;
+  const uint32_t aoHeight = (resolved.height + aoScale - 1) / aoScale;
+  static const float radius = std::max(0.01f, AoTuning("GBMP_NR_AO_RADIUS", 1.0f));
+  static const float power = std::max(0.1f, AoTuning("GBMP_NR_AO_POWER", 1.5f));
+  const float strength = std::clamp(g_aoStrength.load(std::memory_order_relaxed), 0.0f, 1.0f);
+  static constexpr float kSlices[4] = {3, 2, 3, 4}, kSteps[4] = {4, 3, 4, 6};  // by quality (debug: 0)
+  // XeGTAO's falloff: full weight up to 38.5% of the radius, none at the radius.
+  const float falloffRange = 0.615f * radius;
+  const float falloffFrom = radius - falloffRange;
+  const float guestPerHost = 2.0f / float(depthTarget.halfScale);
+  float params[28] = {p.xs, p.ys, p.cx, p.cy,
                       p.k, p.m, p.zScale, p.zOffset,
                       p.vpXScale, p.vpXOffset, p.vpYScale, p.vpYOffset,
-                      2.0f / float(depthTarget.halfScale), float(AoDebugMode()),
-                      float(resolved.width), float(resolved.height)};
+                      guestPerHost, float(debug), float(resolved.width), float(resolved.height),
+                      radius, -1.0f / falloffRange, falloffFrom / falloffRange + 1.0f, power,
+                      float(aoScale), kSlices[level], kSteps[level], strength,
+                      float(aoWidth), float(aoHeight),
+                      // radius in host pixels: at most a sixth of the picture's height, at least 2 AO texels
+                      float(resolved.height) / 6.0f, 2.0f * float(aoScale)};
   Upload upload = Allocate(sizeof(params), 16);
   std::memcpy(upload.data, params, sizeof(params));
 
-  BindFramebuffer(color, nullptr);
+  const uint32_t width = std::min(color->width, resolved.width);
+  const uint32_t height = std::min(color->height, resolved.height);
+  if (debug == 1 || debug == 2) {
+    if (RenderPipeline* pipeline = AoPipeline(0, g_aoDebugShader.get(), color->format, color->samples)) {
+      DrawAoPass(pipeline, *color, width, height, upload.address, resolved.descriptor, 0);
+    }
+    return;
+  }
+
+  auto& ao = g_aoTexture;
+  if (ao && (ao->width != aoWidth || ao->height != aoHeight)) {
+    g_garbage[g_frame].push_back(std::move(ao));
+  }
+  if (!ao) {
+    ao = std::make_unique<HostTexture>();
+    ao->width = aoWidth;
+    ao->height = aoHeight;
+    ao->format = RenderFormat::R16G16_FLOAT;
+    ao->texture = g_device->createTexture(RenderTextureDesc::Texture2D(
+        aoWidth, aoHeight, 1, ao->format, RenderTextureFlag::RENDER_TARGET));
+    if (!ao->texture) {
+      ao.reset();
+      return;
+    }
+    REXLOG_INFO("video: AO texture {}x{} ({} resolution)", aoWidth, aoHeight, full ? "full" : "half");
+  }
+  RenderPipeline* aoPipeline = AoPipeline(1, g_aoShader.get(), ao->format, RenderSampleCount::COUNT_1);
+  RenderPipeline* applyPipeline =
+      AoPipeline(debug == 3 ? 3 : 2, g_aoApplyShader.get(), color->format, color->samples);
+  if (!aoPipeline || !applyPipeline) {
+    return;
+  }
+  DrawAoPass(aoPipeline, *ao, aoWidth, aoHeight, upload.address, resolved.descriptor, 0);
+  SetDescriptor(*ao);
+  if (!ao->descriptor) {
+    return;
+  }
+  Transition(*ao, RenderTextureLayout::SHADER_READ);
+  DrawAoPass(applyPipeline, *color, width, height, upload.address, resolved.descriptor, ao->descriptor);
+}
+
+// gbmp: CAS on the final picture ------------------------------------------------------
+// The match's last full-screen pass, the composite (pixel shader 2F82069F5DBC7C5C: the scene, its
+// bloom and colour into the 1280x720 final target, once a frame in every match trace), is followed by
+// the HUD (about 13 draws) and the resolve to the front buffer. CAS (sharpening) runs right after the
+// composite, so the HUD's text is left as drawn. The final target is copied, then CAS (copy ->
+// target). The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
+constexpr uint64_t kFinalCompositePixelShader = 0x2F82069F5DBC7C5C;
+std::atomic<bool> g_casOn{true};
+std::atomic<float> g_casSharpness{0.5f};  // 0-1
+std::atomic<int32_t> g_msaaSamples{4};  // 2, 4 or 8 when MSAA is on (the antialiasing cvar; 0 off)
+std::unique_ptr<RenderShader> g_casShader;
+std::unique_ptr<HostTexture> g_postTemps[1];
+std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_postPipelines;  // kind << 24 | format
+
+bool PostActive() { return g_casOn.load(std::memory_order_relaxed); }
+
+HostTexture* PostTemp(int index, const HostTexture& like) {
+  auto& temp = g_postTemps[index];
+  if (temp && (temp->width != like.width || temp->height != like.height || temp->format != like.format)) {
+    g_garbage[g_frame].push_back(std::move(temp));
+  }
+  if (!temp) {
+    temp = std::make_unique<HostTexture>();
+    temp->width = like.width;
+    temp->height = like.height;
+    temp->format = like.format;
+    temp->halfScale = like.halfScale;
+    temp->texture = g_device->createTexture(RenderTextureDesc::Texture2D(
+        like.width, like.height, 1, like.format, RenderTextureFlag::RENDER_TARGET));
+    if (!temp->texture) {
+      temp.reset();
+      return nullptr;
+    }
+  }
+  SetDescriptor(*temp);
+  return temp->descriptor ? temp.get() : nullptr;
+}
+
+// Test switch GBMP_NR_POST_SPLIT=1: CAS reaches the final picture's left half only (the right half
+// as the game drew it), to compare them in one frame.
+bool PostSplit() {
+  static const bool split = [] {
+    const char* v = std::getenv("GBMP_NR_POST_SPLIT");
+    return v && *v == '1';
+  }();
+  return split;
+}
+
+// One full-screen pass: source (sampled) into dest (its left half only when split).
+void DrawPostPass(uint32_t kind, RenderShader* shader, HostTexture& source, HostTexture& dest, float param,
+                  bool split = false) {
+  auto& pipeline = g_postPipelines[kind << 24 | uint32_t(dest.format)];
+  if (!pipeline && shader) {
+    RenderGraphicsPipelineDesc desc;
+    desc.pipelineLayout = g_pipelineLayout.get();
+    desc.vertexShader = g_fullscreenShader.get();
+    desc.pixelShader = shader;
+    desc.renderTargetFormat[0] = dest.format;
+    desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
+    desc.renderTargetCount = 1;
+    pipeline = g_device->createGraphicsPipeline(desc);
+  }
+  if (!pipeline) {
+    return;
+  }
+  Transition(source, RenderTextureLayout::SHADER_READ);
+  BindFramebuffer(&dest, nullptr);
   auto* commandList = CommandList();
-  uint32_t width = std::min(color->width, resolved.width);
-  uint32_t height = std::min(color->height, resolved.height);
-  RenderViewport viewport(0.0f, 0.0f, float(width), float(height));
-  RenderRect scissor(0, 0, int32_t(width), int32_t(height));
+  RenderViewport viewport{0.0f, 0.0f, float(dest.width), float(dest.height)};
+  RenderRect scissor(0, 0, int32_t(split ? dest.width / 2 : dest.width), int32_t(dest.height));
   struct {
-    uint64_t params;
-    uint32_t depthIndex, pad;
-  } constants = {upload.address, resolved.descriptor, 0};
+    uint32_t texture, sampler;
+    float invWidth, invHeight, param;
+    uint32_t pad;
+  } constants = {source.descriptor, SAMPLER_LINEAR_CLAMP, 1.0f / float(source.width), 1.0f / float(source.height),
+                 param, 0};
+  static_assert(sizeof(constants) == 24);
   commandList->setGraphicsPipelineLayout(g_pipelineLayout.get());
   commandList->setPipeline(pipeline.get());
   commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 0);
@@ -5904,6 +6109,23 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   commandList->setViewports(&viewport, 1);
   commandList->setScissors(&scissor, 1);
   commandList->drawInstanced(3, 1, 0, 0);
+}
+
+// After the composite drew into target: CAS on it, in place.
+void RunPostEffects(HostTexture& target) {
+  if (!g_casOn.load() || !g_casShader || target.samples != RenderSampleCount::COUNT_1) {
+    return;
+  }
+  HostTexture* copy = PostTemp(0, target);
+  if (!copy) {
+    return;
+  }
+  Transition(target, RenderTextureLayout::COPY_SOURCE);
+  Transition(*copy, RenderTextureLayout::COPY_DEST);
+  RenderBox box(0, 0, int32_t(target.width), int32_t(target.height));
+  CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(copy->texture.get()),
+                                   RenderTextureCopyLocation::Subresource(target.texture.get()), 0, 0, 0, &box);
+  DrawPostPass(2, g_casShader.get(), *copy, target, std::clamp(g_casSharpness.load(), 0.0f, 1.0f), PostSplit());
 }
 
 void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count,
@@ -6282,7 +6504,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   }
   ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
   if (target && AoActive()) {  // gbmp: the scene's projection, for ambient occlusion
-    CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsConstants.data);
+    CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsSource);
   }
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
@@ -6661,6 +6883,17 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   } else {
     SubmitDraw(record);
   }
+  // gbmp: the final composite: CAS on its target before the HUD, once it is drawn. It is an
+  // inline draw (BeginVertices: the game writes its vertices after the call), so it is drawn at the
+  // next hooked call (FlushPendingDraw) and the passes follow it there. (Flushing it here drew it with
+  // the last frame's vertices: the picture's colours changed whenever CAS (or FXAA, since removed) was on.)
+  if (ps && ps->entry->hash == kFinalCompositePixelShader && target && PostActive()) {
+    if (inlineData && g_pendingDraw) {
+      g_pendingDraw->postTarget = target;
+    } else {
+      RunPostEffects(*target);
+    }
+  }
 }
 
 // Present ---------------------------------------------------------------------
@@ -6858,6 +7091,475 @@ void TraceFrame(HostTexture* frontBuffer) {
     }
     REXLOG_INFO("video: trace done: {}", g_traceDir);
   }
+}
+
+// A bitmap overlay (the menu, the FPS counter) on the GPU: made at its size, uploaded when its serial
+// changed. Before the frame's render pass (it records a copy).
+HostTexture* UploadOverlay(std::unique_ptr<HostTexture>& texture, const std::vector<uint8_t>& rgba, uint32_t width,
+                           uint32_t height, uint64_t serial, uint64_t& uploaded) {
+  if (rgba.empty() || !width || !height) {
+    return nullptr;
+  }
+  if (texture && (texture->width != width || texture->height != height)) {
+    g_garbage[g_frame].push_back(std::move(texture));
+  }
+  if (!texture) {
+    texture = std::make_unique<HostTexture>();
+    texture->width = width;
+    texture->height = height;
+    texture->format = RenderFormat::R8G8B8A8_UNORM;
+    texture->texture =
+        g_device->createTexture(RenderTextureDesc::Texture2D(width, height, 1, RenderFormat::R8G8B8A8_UNORM));
+    if (!texture->texture) {
+      texture.reset();
+      return nullptr;
+    }
+    SetDescriptor(*texture);
+    uploaded = 0;
+  }
+  if (uploaded != serial) {
+    uploaded = serial;
+    uint32_t rowBytes = width * 4;
+    uint32_t pitch = (rowBytes + 255) & ~255u;
+    Upload upload = AllocateCopySource(uint64_t(pitch) * height, 512);
+    for (uint32_t y = 0; y < height; y++) {
+      std::memcpy(upload.data + uint64_t(y) * pitch, rgba.data() + uint64_t(y) * rowBytes, rowBytes);
+    }
+    Transition(*texture, RenderTextureLayout::COPY_DEST);
+    CommandList()->copyTextureRegion(
+        RenderTextureCopyLocation::Subresource(texture->texture.get()),
+        RenderTextureCopyLocation::PlacedFootprint(upload.buffer, RenderFormat::R8G8B8A8_UNORM, width, height, 1,
+                                                   pitch / 4, upload.offset));
+  }
+  Transition(*texture, RenderTextureLayout::SHADER_READ);
+  return texture->descriptor ? texture.get() : nullptr;
+}
+
+// gbmp: the FPS counter in the window's top-right corner (gbmp.nr_fps, the F8 menu's check box): the
+// game's frames a second (presents) and their average time, over half a second.
+std::atomic<bool> g_fpsShown{true};
+struct FpsCounter {
+  std::chrono::steady_clock::time_point since{};
+  uint32_t frames = 0;
+  int32_t fps10 = -1;    // frames a second x 10, as shown
+  int32_t ms10 = 0;      // ms a frame x 10
+  uint32_t scale = 0;
+  std::vector<uint8_t> rgba;
+  uint32_t width = 0, height = 0;
+  uint64_t serial = 0, uploaded = 0;
+  std::unique_ptr<HostTexture> texture;
+  int32_t x = 0, y = 0;
+};
+FpsCounter g_fps;
+constexpr int32_t kFpsWidth = 150, kFpsHeight = 30;
+
+void RenderFpsBitmap(FpsCounter& counter) {
+  const int32_t s = int32_t(counter.scale);
+  const int32_t w = kFpsWidth * s, h = kFpsHeight * s;
+  BITMAPINFO info = {};
+  info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = w;
+  info.bmiHeader.biHeight = -h;
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  HDC dc = CreateCompatibleDC(nullptr);
+  HBITMAP bitmap = dc ? CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+  if (!bitmap || !bits) {
+    if (dc) DeleteDC(dc);
+    return;
+  }
+  HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
+  RECT all = {0, 0, w, h};
+  HBRUSH brush = CreateSolidBrush(RGB(22, 22, 28));
+  FillRect(dc, &all, brush);
+  DeleteObject(brush);
+  auto makeFont = [&](int32_t size, int weight) {
+    return CreateFontW(-size * s, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                       CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+  };
+  HFONT big = makeFont(18, FW_SEMIBOLD), smallFont = makeFont(13, FW_NORMAL);
+  HGDIOBJ oldFont = SelectObject(dc, big);
+  SetBkMode(dc, TRANSPARENT);
+  const int32_t fps = (counter.fps10 + 5) / 10;
+  const COLORREF color = fps >= 55 ? RGB(120, 230, 130) : fps >= 30 ? RGB(240, 210, 90) : RGB(250, 110, 100);
+  wchar_t text[32];
+  swprintf(text, 32, L"%d FPS", fps);
+  SetTextColor(dc, color);
+  TextOutW(dc, 10 * s, 4 * s, text, int(wcslen(text)));
+  swprintf(text, 32, L"%.1f ms", counter.ms10 / 10.0);
+  SelectObject(dc, smallFont);
+  SetTextColor(dc, RGB(190, 190, 200));
+  SIZE size = {};
+  GetTextExtentPoint32W(dc, text, int(wcslen(text)), &size);
+  TextOutW(dc, w - 10 * s - size.cx, 8 * s, text, int(wcslen(text)));
+  GdiFlush();
+  counter.width = uint32_t(w);
+  counter.height = uint32_t(h);
+  counter.rgba.resize(size_t(w) * h * 4);
+  const uint8_t* source = static_cast<const uint8_t*>(bits);
+  for (size_t i = 0; i < size_t(w) * h; i++) {
+    counter.rgba[i * 4 + 0] = source[i * 4 + 2];
+    counter.rgba[i * 4 + 1] = source[i * 4 + 1];
+    counter.rgba[i * 4 + 2] = source[i * 4 + 0];
+    counter.rgba[i * 4 + 3] = 210;
+  }
+  SelectObject(dc, oldFont);
+  SelectObject(dc, oldBitmap);
+  DeleteObject(big);
+  DeleteObject(smallFont);
+  DeleteObject(bitmap);
+  DeleteDC(dc);
+  counter.serial++;
+}
+
+// Called once a frame at present: counts it; the counter on the GPU when it is shown, else null.
+HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
+  FpsCounter& counter = g_fps;
+  auto now = std::chrono::steady_clock::now();
+  if (counter.since.time_since_epoch().count() == 0) {
+    counter.since = now;
+  }
+  counter.frames++;
+  double elapsed = std::chrono::duration<double>(now - counter.since).count();
+  bool changed = false;
+  if (elapsed >= 0.5) {
+    int32_t fps10 = int32_t(std::lround(double(counter.frames) / elapsed * 10.0));
+    int32_t ms10 = int32_t(std::lround(elapsed * 1000.0 / double(counter.frames) * 10.0));
+    changed = fps10 / 10 != counter.fps10 / 10 || ms10 != counter.ms10;
+    counter.fps10 = fps10;
+    counter.ms10 = ms10;
+    counter.frames = 0;
+    counter.since = now;
+  }
+  if (!g_fpsShown.load() || !g_device || !swapWidth || !swapHeight || counter.fps10 < 0) {
+    return nullptr;
+  }
+  uint32_t scale = std::max(1u, swapHeight / 720);
+  counter.x = std::max(0, int32_t(swapWidth) - int32_t((kFpsWidth + 16) * scale));
+  counter.y = int32_t(16 * scale);
+  if (changed || scale != counter.scale || counter.rgba.empty()) {
+    counter.scale = scale;
+    RenderFpsBitmap(counter);
+  }
+  return UploadOverlay(counter.texture, counter.rgba, counter.width, counter.height, counter.serial,
+                       counter.uploaded);
+}
+
+// gbmp: the F8 graphics menu -----------------------------------------------------------
+// A small panel in the window's top-right corner (the top-left is where overlays such as RivaTuner's
+// sit; under the FPS counter when it is shown): ambient occlusion (on, strength 0-1, quality), CAS
+// sharpening (on, sharpness 0-1), MSAA (on, 2x / 4x / 8x: the antialiasing cvar, applied at the next
+// frame by RunSwap's ApplyRenderScale), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
+// GetAsyncKeyState / GetCursorPos, no window procedure involved) and so do the keys: Up / Down choose
+// a row, Left / Right change it, Enter / Space toggle. Only while this process's window is in front.
+// The panel is drawn with GDI into a bitmap when something on it changes, uploaded as a texture and
+// blended over the picture at present. Changes are not saved (the gbmp.nr_* settings set the start).
+enum class MenuRowKind { kCheck, kSlider, kChoice };
+struct MenuRow {
+  const wchar_t* label;
+  MenuRowKind kind;
+  int32_t parent;  // the check row that turns this one on (-1: none)
+  const wchar_t* choices[3];
+  int32_t mark;  // a slider's mark: its default, 0-100
+};
+constexpr MenuRow kMenuRows[] = {
+    {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0},
+    {L"Strength", MenuRowKind::kSlider, 0, {}, 30},
+    {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0},
+    {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0},
+    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50},
+    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0},
+    {L"Samples", MenuRowKind::kChoice, 5, {L"2x", L"4x", L"8x"}, 0},
+    {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0},
+};
+constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
+
+// Every row's value: a check 0 / 1, a slider 0-100, a choice 0-2.
+struct MenuValues {
+  int32_t v[kMenuRowCount] = {};
+  bool operator==(const MenuValues&) const = default;
+};
+
+MenuValues ReadMenuValues() {
+  MenuValues m;
+  m.v[0] = g_aoOn.load();
+  m.v[1] = int32_t(std::lround(g_aoStrength.load() * 100.0f));
+  m.v[2] = std::clamp(g_aoQuality.load(), 1, 3) - 1;
+  m.v[3] = g_casOn.load();
+  m.v[4] = int32_t(std::lround(g_casSharpness.load() * 100.0f));
+  m.v[5] = REXCVAR_GET(antialiasing) >= 2;
+  int32_t samples = g_msaaSamples.load();
+  m.v[6] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
+  m.v[7] = g_fpsShown.load();
+  return m;
+}
+
+void WriteMenuValues(const MenuValues& m) {
+  g_aoOn = m.v[0] != 0;
+  g_aoStrength = float(m.v[1]) / 100.0f;
+  g_aoQuality = m.v[2] + 1;
+  g_casOn = m.v[3] != 0;
+  g_casSharpness = float(m.v[4]) / 100.0f;
+  g_fpsShown = m.v[7] != 0;
+  int32_t samples = m.v[6] == 2 ? 8 : m.v[6] == 1 ? 4 : 2;
+  g_msaaSamples = samples;
+  int32_t antialiasing = m.v[5] ? samples : 0;
+  if (REXCVAR_GET(antialiasing) != antialiasing) {
+    REXCVAR_SET(antialiasing, antialiasing);  // (RunSwap: ApplyRenderScale, targets made again)
+  }
+}
+
+struct MenuView {
+  MenuValues values;
+  int32_t selected = 0;
+  uint32_t scale = 0;
+  bool operator==(const MenuView&) const = default;
+};
+struct AoMenu {
+  int32_t selected = 0;
+  int32_t dragging = -1;  // the slider row being dragged
+  bool buttonWas = false;
+  bool keysWere[6] = {};
+  MenuView drawn;
+  std::vector<uint8_t> rgba;
+  uint32_t width = 0, height = 0;
+  uint64_t serial = 0, uploaded = 0;
+  std::unique_ptr<HostTexture> texture;
+  int32_t x = 0, y = 0;  // top-left in swapchain pixels
+};
+AoMenu g_aoMenu;
+std::unique_ptr<RenderPipeline> g_aoMenuPipeline;
+
+// Layout in units (x the menu's scale): rows from y 44, 34 tall; controls from x 160.
+constexpr int32_t kMenuWidth = 390, kMenuTop = 44, kMenuRowHeight = 34;
+constexpr int32_t kMenuHeight = kMenuTop + kMenuRowCount * kMenuRowHeight + 10;
+constexpr int32_t kMenuControlX = 160, kMenuSliderWidth = 150, kMenuButtonWidth = 64, kMenuButtonStep = 68;
+int32_t MenuRowY(int32_t row) { return kMenuTop + row * kMenuRowHeight; }
+
+void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
+  const int32_t s = int32_t(view.scale);
+  const int32_t w = kMenuWidth * s, h = kMenuHeight * s;
+  BITMAPINFO info = {};
+  info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = w;
+  info.bmiHeader.biHeight = -h;  // top-down
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  HDC dc = CreateCompatibleDC(nullptr);
+  HBITMAP bitmap = dc ? CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+  if (!bitmap || !bits) {
+    if (dc) DeleteDC(dc);
+    return;
+  }
+  HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
+  auto fill = [&](int32_t x, int32_t y, int32_t width, int32_t height, COLORREF color) {
+    RECT r = {x * s, y * s, (x + width) * s, (y + height) * s};
+    HBRUSH brush = CreateSolidBrush(color);
+    FillRect(dc, &r, brush);
+    DeleteObject(brush);
+  };
+  auto makeFont = [&](int32_t size, int weight) {
+    return CreateFontW(-size * s, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                       CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+  };
+  HFONT titleFont = makeFont(17, FW_SEMIBOLD), normalFont = makeFont(15, FW_NORMAL);
+  HFONT boldFont = makeFont(15, FW_SEMIBOLD), smallFont = makeFont(12, FW_NORMAL);
+  HGDIOBJ oldFont = SelectObject(dc, normalFont);
+  SetBkMode(dc, TRANSPARENT);
+  auto text = [&](int32_t x, int32_t y, const wchar_t* t, HFONT font, COLORREF color) {
+    SelectObject(dc, font);
+    SetTextColor(dc, color);
+    TextOutW(dc, x * s, y * s, t, int(wcslen(t)));
+  };
+  auto textWidth = [&](const wchar_t* t, HFONT font) {
+    SIZE size = {};
+    SelectObject(dc, font);
+    GetTextExtentPoint32W(dc, t, int(wcslen(t)), &size);
+    return int32_t(size.cx / s);
+  };
+  const COLORREF background = RGB(22, 22, 28), rowSelected = RGB(44, 46, 58), accent = RGB(86, 156, 255);
+  const COLORREF white = RGB(235, 235, 240), grey = RGB(150, 150, 160), dark = RGB(70, 72, 84);
+  const COLORREF line = RGB(48, 50, 60);
+
+  fill(0, 0, kMenuWidth, kMenuHeight, background);
+  fill(0, 0, kMenuWidth, 3, accent);
+  text(16, 12, L"Graphics", titleFont, white);
+  text(kMenuWidth - 16 - textWidth(L"F8 to close", smallFont), 16, L"F8 to close", smallFont, grey);
+  fill(6, MenuRowY(view.selected), kMenuWidth - 12, kMenuRowHeight, rowSelected);
+
+  for (int32_t row = 0; row < kMenuRowCount; row++) {
+    const MenuRow& r = kMenuRows[row];
+    const int32_t y = MenuRowY(row);
+    const int32_t value = view.values.v[row];
+    const bool active = r.parent < 0 || view.values.v[r.parent] != 0;
+    const COLORREF labelColor = active ? white : grey;
+    if (r.kind == MenuRowKind::kCheck && row > 0) {
+      fill(12, y, kMenuWidth - 24, 1, line);  // a line between the groups
+    }
+    text(r.parent < 0 ? 16 : 30, y + 7, r.label, r.parent < 0 ? boldFont : normalFont, labelColor);
+    if (r.kind == MenuRowKind::kCheck) {
+      fill(kMenuControlX, y + 8, 18, 18, value ? accent : dark);
+      fill(kMenuControlX + 2, y + 10, 14, 14, value ? accent : background);
+      if (value) {
+        for (int32_t i = 0; i < 4; i++) fill(kMenuControlX + 3 + i, y + 16 + i, 2, 2, white);
+        for (int32_t i = 0; i < 7; i++) fill(kMenuControlX + 7 + i, y + 19 - i, 2, 2, white);
+      }
+      text(kMenuControlX + 28, y + 7, value ? L"On" : L"Off", normalFont, value ? white : grey);
+    } else if (r.kind == MenuRowKind::kSlider) {
+      int32_t knob = kMenuControlX + value * kMenuSliderWidth / 100;
+      fill(kMenuControlX, y + 16, kMenuSliderWidth, 3, dark);
+      fill(kMenuControlX, y + 16, knob - kMenuControlX, 3, active ? accent : grey);
+      fill(kMenuControlX + r.mark * kMenuSliderWidth / 100, y + 12, 1, 11, grey);  // the default
+      fill(knob - 5, y + 10, 10, 15, active ? white : grey);
+      wchar_t number[16];
+      swprintf(number, 16, L"%.2f", value / 100.0);
+      text(kMenuControlX + kMenuSliderWidth + 12, y + 7, number, normalFont, labelColor);
+    } else {
+      for (int32_t i = 0; i < 3; i++) {
+        int32_t bx = kMenuControlX + i * kMenuButtonStep;
+        bool chosen = value == i;
+        fill(bx, y + 4, kMenuButtonWidth, 26, chosen ? (active ? accent : grey) : dark);
+        int32_t tw = textWidth(r.choices[i], normalFont);
+        text(bx + (kMenuButtonWidth - tw) / 2, y + 7, r.choices[i], normalFont, chosen ? RGB(255, 255, 255) : labelColor);
+      }
+    }
+  }
+
+  GdiFlush();
+  menu.width = uint32_t(w);
+  menu.height = uint32_t(h);
+  menu.rgba.resize(size_t(w) * h * 4);
+  const uint8_t* source = static_cast<const uint8_t*>(bits);
+  for (size_t i = 0; i < size_t(w) * h; i++) {
+    menu.rgba[i * 4 + 0] = source[i * 4 + 2];
+    menu.rgba[i * 4 + 1] = source[i * 4 + 1];
+    menu.rgba[i * 4 + 2] = source[i * 4 + 0];
+    menu.rgba[i * 4 + 3] = 235;
+  }
+  SelectObject(dc, oldFont);
+  SelectObject(dc, oldBitmap);
+  DeleteObject(titleFont);
+  DeleteObject(normalFont);
+  DeleteObject(boldFont);
+  DeleteObject(smallFont);
+  DeleteObject(bitmap);
+  DeleteDC(dc);
+  menu.serial++;
+}
+
+// This process's window in front: it, else null.
+HWND OwnForegroundWindow() {
+  HWND w = GetForegroundWindow();
+  DWORD pid = 0;
+  if (w) GetWindowThreadProcessId(w, &pid);
+  return w && pid == GetCurrentProcessId() ? w : nullptr;
+}
+
+// The menu's input (mouse and keys), while it is open.
+void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
+  AoMenu& menu = g_aoMenu;
+  HWND window = OwnForegroundWindow();
+  auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
+  if (!window) {
+    menu.buttonWas = false;
+    menu.dragging = -1;
+    return;
+  }
+  MenuValues values = ReadMenuValues();
+  const MenuValues before = values;
+
+  // Mouse: client pixels to swapchain pixels to menu units.
+  POINT point = {};
+  RECT client = {};
+  GetCursorPos(&point);
+  ScreenToClient(window, &point);
+  GetClientRect(window, &client);
+  float px = float(point.x) * float(swapWidth) / float(std::max<LONG>(client.right, 1));
+  float py = float(point.y) * float(swapHeight) / float(std::max<LONG>(client.bottom, 1));
+  float ux = (px - float(menu.x)) / float(scale), uy = (py - float(menu.y)) / float(scale);
+  int32_t hoverRow = ux >= 0 && ux < kMenuWidth && uy >= kMenuTop
+                         ? int32_t((uy - float(kMenuTop)) / float(kMenuRowHeight)) : -1;
+  if (hoverRow >= kMenuRowCount) hoverRow = -1;
+  bool button = down(VK_LBUTTON);
+  if (button && !menu.buttonWas && hoverRow >= 0) {
+    const MenuRow& r = kMenuRows[hoverRow];
+    menu.selected = hoverRow;
+    if (r.kind == MenuRowKind::kCheck) {
+      values.v[hoverRow] = !values.v[hoverRow];
+    } else if (r.kind == MenuRowKind::kSlider) {
+      if (ux >= kMenuControlX - 8 && ux <= kMenuControlX + kMenuSliderWidth + 8) menu.dragging = hoverRow;
+    } else {
+      for (int32_t i = 0; i < 3; i++) {
+        float bx = float(kMenuControlX + i * kMenuButtonStep);
+        if (ux >= bx && ux < bx + kMenuButtonWidth) values.v[hoverRow] = i;
+      }
+    }
+  }
+  if (!button) menu.dragging = -1;
+  if (menu.dragging >= 0) {
+    float v = std::clamp((ux - float(kMenuControlX)) / float(kMenuSliderWidth), 0.0f, 1.0f);
+    values.v[menu.dragging] = int32_t(std::lround(v * 20.0f)) * 5;
+  }
+  menu.buttonWas = button;
+
+  // Keys (on press): Up, Down, Left, Right, Enter, Space.
+  static constexpr int kKeys[6] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_SPACE};
+  for (int i = 0; i < 6; i++) {
+    bool now = down(kKeys[i]);
+    if (now && !menu.keysWere[i]) {
+      if (i == 0) menu.selected = (menu.selected + kMenuRowCount - 1) % kMenuRowCount;
+      if (i == 1) menu.selected = (menu.selected + 1) % kMenuRowCount;
+      int32_t step = i == 2 ? -1 : i == 3 ? 1 : 0;
+      int32_t& v = values.v[menu.selected];
+      switch (kMenuRows[menu.selected].kind) {
+        case MenuRowKind::kCheck:
+          if (step || i >= 4) v = !v;
+          break;
+        case MenuRowKind::kSlider:
+          v = std::clamp(v + step * 5, 0, 100);
+          break;
+        case MenuRowKind::kChoice:
+          v = std::clamp(v + step, 0, 2);
+          break;
+      }
+    }
+    menu.keysWere[i] = now;
+  }
+  if (!(values == before)) {
+    WriteMenuValues(values);
+    if (menu.dragging < 0) {
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, MSAA {} {}x, FPS {}", values.v[0],
+                  values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0, values.v[5],
+                  2 << values.v[6], values.v[7]);
+    }
+  }
+}
+
+// The menu on the GPU when it is open (its input polled, its bitmap redrawn when it changed), else
+// null. Before the frame's render pass (it records a copy).
+HostTexture* AoMenuTexture(uint32_t swapWidth, uint32_t swapHeight) {
+  AoMenu& menu = g_aoMenu;
+  if (!g_aoMenuOpen.load() || !g_device || !swapWidth || !swapHeight) {
+    menu.dragging = -1;
+    return nullptr;
+  }
+  uint32_t scale = std::max(1u, swapHeight / 720);
+  menu.x = std::max(0, int32_t(swapWidth) - int32_t((kMenuWidth + 16) * scale));
+  menu.y = int32_t((16 + (g_fpsShown.load() ? kFpsHeight + 8 : 0)) * scale);  // below the FPS counter
+  PollMenu(swapWidth, swapHeight, scale);
+  MenuView view;
+  view.values = ReadMenuValues();
+  view.selected = menu.selected;
+  view.scale = scale;
+  if (!(view == menu.drawn) || menu.rgba.empty()) {
+    menu.drawn = view;
+    RenderMenuBitmap(view, menu);
+  }
+  return UploadOverlay(menu.texture, menu.rgba, menu.width, menu.height, menu.serial, menu.uploaded);
 }
 
 // Full-screen movies (the attract trailer): the movie stand-in
@@ -7072,6 +7774,15 @@ void Present(HostTexture* frontBuffer) {
 
   // On the game thread: what reads its memory or the textures' layouts.
   HostTexture* movie = MovieTexture();
+  // gbmp: the FPS counter and the F8 menu, over the picture
+  HostTexture* fpsCounter = g_swapChain ? FpsTexture(g_swapChain->getWidth(), g_swapChain->getHeight()) : nullptr;
+  const uint32_t fpsDescriptor = fpsCounter ? fpsCounter->descriptor : 0;
+  const int32_t fpsX = g_fps.x, fpsY = g_fps.y;
+  const uint32_t fpsWidth = fpsCounter ? fpsCounter->width : 0, fpsHeight = fpsCounter ? fpsCounter->height : 0;
+  HostTexture* aoMenu = g_swapChain ? AoMenuTexture(g_swapChain->getWidth(), g_swapChain->getHeight()) : nullptr;
+  const uint32_t aoMenuDescriptor = aoMenu ? aoMenu->descriptor : 0;
+  const int32_t aoMenuX = g_aoMenu.x, aoMenuY = g_aoMenu.y;
+  const uint32_t aoMenuWidth = aoMenu ? aoMenu->width : 0, aoMenuHeight = aoMenu ? aoMenu->height : 0;
   if (frontBuffer) {
     Transition(*frontBuffer, RenderTextureLayout::SHADER_READ);
   }
@@ -7326,6 +8037,26 @@ void Present(HostTexture* frontBuffer) {
         l->setScissors(&scissor, 1);
         l->drawInstanced(3, 1, 0, 0);
       }
+      auto drawOverlay = [&](uint32_t descriptor, int32_t x, int32_t y, uint32_t width, uint32_t height) {
+        if (!descriptor || !g_aoMenuPipeline) {
+          return;
+        }
+        RenderViewport viewport{float(x), float(y), float(width), float(height)};
+        RenderRect scissor(x, y, x + int32_t(width), y + int32_t(height));
+        int32_t constants[3] = {int32_t(descriptor), -x, -y};
+        l->setGraphicsPipelineLayout(g_pipelineLayout.get());
+        l->setPipeline(g_aoMenuPipeline.get());
+        l->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 0);
+        l->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 1);
+        l->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 2);
+        l->setGraphicsDescriptorSet(g_samplerDescriptorSet.get(), 3);
+        l->setGraphicsPushConstants(0, constants, 0, sizeof(constants));
+        l->setViewports(&viewport, 1);
+        l->setScissors(&scissor, 1);
+        l->drawInstanced(3, 1, 0, 0);
+      };
+      drawOverlay(fpsDescriptor, fpsX, fpsY, fpsWidth, fpsHeight);
+      drawOverlay(aoMenuDescriptor, aoMenuX, aoMenuY, aoMenuWidth, aoMenuHeight);
       if (shotPicture >= 0 && source == frontBuffer) {
         TakeInterpShot(l, frontBuffer, shotPicture);
       }
@@ -7923,11 +8654,24 @@ void CreatePipelines() {
 
   g_rectListShader = CreateShader(g_rect_list_gs, g_rect_list_gs_size);
   g_copyShader = CreateShader(g_copy_ps, g_copy_ps_size);
+  {  // gbmp: the F8 menu, blended over the picture
+    RenderGraphicsPipelineDesc menuDesc;
+    menuDesc.pipelineLayout = g_pipelineLayout.get();
+    menuDesc.vertexShader = g_fullscreenShader.get();
+    menuDesc.pixelShader = g_copyShader.get();
+    menuDesc.renderTargetFormat[0] = BACKBUFFER_FORMAT;
+    menuDesc.renderTargetBlend[0] = RenderBlendDesc::AlphaBlend();
+    menuDesc.renderTargetCount = 1;
+    g_aoMenuPipeline = g_device->createGraphicsPipeline(menuDesc);
+  }
   g_copy7e3Shader = CreateShader(g_copy_7e3_ps, g_copy_7e3_ps_size);
   g_copy7e3MsShader = CreateShader(g_copy_7e3_ms_ps, g_copy_7e3_ms_ps_size);
   g_scaleShader = CreateShader(g_scale_ps, g_scale_ps_size);
   g_debugShader = CreateShader(g_debug_ps, g_debug_ps_size);
   g_aoDebugShader = CreateShader(g_ao_debug_ps, g_ao_debug_ps_size);
+  g_aoShader = CreateShader(g_ao_ps, g_ao_ps_size);
+  g_aoApplyShader = CreateShader(g_ao_apply_ps, g_ao_apply_ps_size);
+  g_casShader = CreateShader(g_cas_ps, g_cas_ps_size);
   g_depthCopyShader = CreateShader(g_depth_copy_ps, g_depth_copy_ps_size);
   g_depthCopyMsShader = CreateShader(g_depth_copy_ms_ps, g_depth_copy_ms_ps_size);
 
@@ -8516,6 +9260,30 @@ void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   RunInlineShaderConstants(first, count, address);
 }
 
+void SetAmbientOcclusion(int32_t quality, double strength) {
+  g_aoOn = quality > 0;
+  g_aoQuality = quality > 0 ? std::clamp(quality, 1, 3) : 2;
+  g_aoStrength = float(std::clamp(strength, 0.0, 1.0));
+}
+
+void SetPostEffects(bool cas, double sharpness, int32_t msaa) {
+  g_casOn = cas;
+  g_casSharpness = float(std::clamp(sharpness, 0.0, 1.0));
+  int32_t samples = msaa >= 8 ? 8 : msaa >= 4 ? 4 : msaa >= 2 ? 2 : 0;
+  g_msaaSamples = samples ? samples : 4;  // (off: the menu's choice stays at 4x)
+  REXCVAR_SET(antialiasing, samples);
+}
+
+void SetFpsCounter(bool shown) {
+  g_fpsShown = shown;
+}
+
+void ToggleAoMenu() {
+  bool open = !g_aoMenuOpen.load();
+  g_aoMenuOpen = open;
+  REXLOG_INFO("video: AO menu {} (F8)", open ? "open" : "closed");
+}
+
 void SetShowEvery(int32_t n) {
   g_showEvery = std::max(n, 1);
 }
@@ -8982,7 +9750,16 @@ void DestroyHostDevice() {
   g_resolveTemps.clear();
   g_copyPipelines.clear();
   g_aoPipelines.clear();
+  g_aoTexture.reset();
+  g_aoMenuPipeline.reset();
+  g_aoMenu.texture.reset();
+  g_fps.texture.reset();
+  g_postPipelines.clear();
+  g_postTemps[0].reset();
+  g_casShader.reset();
   g_aoDebugShader.reset();
+  g_aoShader.reset();
+  g_aoApplyShader.reset();
   g_copyShader.reset();
   g_copy7e3Shader.reset();
   g_copy7e3MsShader.reset();
