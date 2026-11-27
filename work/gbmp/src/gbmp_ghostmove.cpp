@@ -15,7 +15,7 @@
 // and the part that is aimed at move together (unlike a draw-only smoothing, rejected). Cost: the copy
 // trails the host by about one sample interval (~100-150 ms). The real samples are kept here; a new one
 // is recognized by a new history entry or a position other than the one written.
-// gbmp.ghost_snap_distance (default 5 = the original): the snap distance for network copies, the
+// gbmp.ghost_snap_distance (default 0 = placed on the target every frame; 5 = the original): the snap distance for network copies, the
 // constant replaced during the call (a shared, read-only constant pool: page made writable once).
 
 #include "generated/default/gbmp_funcs.h"

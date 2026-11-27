@@ -90,16 +90,16 @@ class GbmpSettings : public rex::SettingOwner {
               "two network samples (shown ~one sample interval, ~100-150 ms, behind the host) instead of "
               "standing still and jumping; the game's steering follows it (gbmp_ghostmove.cpp). Experimental: worse "
               "than the original with the host's uneven samples (1-9 a second)", rex::kStartupOnly);
-  REX_SETTING(double, ghost_snap_distance, 5.0,
+  REX_SETTING(double, ghost_snap_distance, 0.0,
               "Network copies of ghosts (client): distance from the movement target past which the game puts "
               "the ghost there at once instead of steering (5 = the original; 0 = always: the copy follows the host's "
               "samples exactly, for use with ghost_send_hz on the host)", rex::Range{0.0, 100.0});
-  REX_SETTING(double, ghost_smooth_ms, 0.0,
+  REX_SETTING(double, ghost_smooth_ms, 40.0,
               "Network copies of ghosts (client): the copy's placement is moved on by the sample's velocity "
               "each frame and pulled to the host's target with this time constant in ms (0 = off); the game "
               "object itself is placed there (use with ghost_snap_distance 0 and ghost_send_hz on the host)",
               rex::Range{0.0, 500.0});
-  REX_SETTING(double, ghost_send_hz, 0.0,
+  REX_SETTING(double, ghost_send_hz, 60.0,
               "Ghosts on the host: send the ghost's movement (real position + velocity) at least this many "
               "times a second of game time instead of only when the clients' extrapolation drifts (0 = the "
               "original dead-reckoning rule, 3-8 a second; 60 = every frame)", rex::Range{0.0, 60.0});
