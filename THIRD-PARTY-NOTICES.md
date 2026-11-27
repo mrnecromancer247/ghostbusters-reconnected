@@ -22,6 +22,7 @@ repository.
 | [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) (ng2recomp's fork + `deps_changes/xenosrecomp` patches; `shadercompiler/XenosRecomp.exe`, `LICENSE.md` beside it) | the launcher's "Build shader cache" step | MIT |
 | [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (`shadercompiler/dxcompiler.dll`) | XenosRecomp | University of Illinois/NCSA |
 | [{fmt}](https://github.com/fmtlib/fmt) (`shadercompiler/fmt.dll`) | XenosRecomp | MIT |
+| [SMAA](https://github.com/iryoku/smaa) (c) Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro, Diego Gutierrez (`SMAA.hlsl`, `Textures/AreaTex.h`, `SearchTex.h`, from `deps/smaa` at 71c806a, unchanged) | `gbmp.exe` (native renderer: SMAA 1x on the final picture) | MIT |
 
 The full license texts are in the corresponding `LICENSE` files of those projects
 (`rexglue-sdk/LICENSE`, `rexglue-sdk/thirdparty/*/LICENSE*`).

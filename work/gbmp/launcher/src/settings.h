@@ -79,8 +79,10 @@ struct NativeGraphics {
   double ao_strength = 0.3;    // 0..1
   bool cas = true;
   double cas_sharpness = 0.5;  // 0..1
-  bool fxaa = false;           // FXAA and MSAA: one or the other
+  bool fxaa = false;           // FXAA, SMAA and MSAA: one at a time
   int fxaa_quality = 2;        // 1..3
+  bool smaa = false;
+  int smaa_quality = 2;        // 1..3 (SMAA presets MEDIUM, HIGH, ULTRA)
   bool msaa = false;
   int msaa_samples = 4;        // 2, 4, 8
   int frame_limit = 60;        // 30 | 60

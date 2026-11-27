@@ -166,6 +166,11 @@ class GbmpSettings : public rex::SettingOwner {
               "Native renderer: FXAA on the picture, before the HUD, at the start (for old / integrated GPUs, "
               "where MSAA costs too much). 0 off, 1 low, 2 medium, 3 high",
               rex::Range{0, 3}, rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_smaa, 0,
+              "Native renderer: SMAA 1x on the picture, before the HUD, at the start (sharper edges than FXAA, "
+              "cheaper than MSAA). 0 off, 1 low, 2 medium, 3 high (SMAA presets MEDIUM, HIGH, ULTRA). FXAA, SMAA "
+              "and MSAA are one at a time",
+              rex::Range{0, 3}, rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_msaa, 0,
               "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "
               "menu then offers 4x), 2 (the game's own), 4, 8. All of these change in the game in the F8 menu",

@@ -1271,3 +1271,26 @@ the ambient term only (probe cubes / lightmaps) through the material shaders.
   emulation at the console's 30 joined the same match without errors; with three instances on one
   laptop the frame rates dropped (each 1-1.6 cores busy, native 60 down to 52-57 fps, the GPU at 39%):
   the CPU shared, not the network.
+
+### 7.11 SMAA 1x as a third anti-aliasing choice (2026-11-27)
+
+Owner's request: SMAA between FXAA and MSAA, one of the three at a time.
+
+- Reference implementation `deps/smaa` (iryoku/smaa 71c806a, MIT, unchanged): `SMAA.hlsl` through its
+  `SMAA_CUSTOM_SL` hooks (`shaders/smaa_common.hlsli`: bindless textures and the linear clamp sampler from
+  the 24-byte push constants; "point" fetches with the same sampler, all at pixel centres; the vertex-shader
+  parts called per pixel). `AreaTex.h` (RG8 160x560) and `SearchTex.h` (R8 64x16) uploaded once.
+- Passes (video.cpp `RunSmaa`, in `RunPostEffects` where FXAA runs: after the final composite, before the
+  HUD, then CAS): luma edges into RG8 (cleared first: the pass discards pixels without edges; luma taken
+  clamped to 0-1, the picture is HDR), blending weights into RGBA8, neighbourhood blending into the target
+  (nothing clamped). Quality Low / Medium / High = SMAA presets MEDIUM / HIGH / ULTRA (threshold as a push
+  constant, the weight pass compiled per preset: `smaa_weight_{low,medium,high}_ps.hlsl`).
+- F8 menu: rows FXAA, SMAA, MSAA with a quality each; a row's `excludedBy` is now a bit mask, so the one
+  turned on turns the other two off and greys them. `gbmp_graphics.toml`: `smaa`, `smaa_quality` (MSAA kept
+  over SMAA over FXAA when a file has several on). Setting `gbmp.nr_smaa` 0-3. Launcher: Off / FXAA / SMAA /
+  MSAA (reports/launcher.md).
+- Run `ui2d_native_x2` (x2, 60): SMAA Medium + AO + CAS at 60.0 fps, 16.67 ms average, no warnings. Picture
+  judged by the owner in play; no per-pass GPU timing taken yet.
+- Open: once, in an earlier run from the player package (MSAA 4x on, build before SMAA), the owner saw
+  distorted characters on the match results screen; not reproduced in this run (SMAA). Next step if it comes
+  back: the same screen with MSAA 4x, then nr_window comparison with the emulation at 30 fps.

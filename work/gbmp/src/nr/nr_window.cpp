@@ -108,7 +108,8 @@ bool Ready() {
   ng2::video::SetRenderScale(gbmp::Settings().nr_render_scale.Get());
   ng2::video::SetAmbientOcclusion(gbmp::Settings().nr_ao.Get(), gbmp::Settings().nr_ao_strength.Get());
   ng2::video::SetPostEffects(gbmp::Settings().nr_cas.Get(), gbmp::Settings().nr_cas_sharpness.Get(),
-                             gbmp::Settings().nr_fxaa.Get(), gbmp::Settings().nr_msaa.Get());
+                             gbmp::Settings().nr_fxaa.Get(), gbmp::Settings().nr_smaa.Get(),
+                             gbmp::Settings().nr_msaa.Get());
   ng2::video::SetFpsCounter(gbmp::Settings().nr_fps.Get());
   {
     // The frame limit: the engine's own lock (gbmp.native_hz, read each frame) without decouple, the
@@ -130,6 +131,7 @@ bool Ready() {
     if (given(s.nr_cas) || given(s.nr_cas_sharpness)) keep |= ng2::video::kKeepCas;
     if (given(s.nr_msaa)) keep |= ng2::video::kKeepMsaa;
     if (given(s.nr_fxaa)) keep |= ng2::video::kKeepFxaa;
+    if (given(s.nr_smaa)) keep |= ng2::video::kKeepSmaa;
     if (given(s.nr_fps)) keep |= ng2::video::kKeepFps;
     if (given(s.native_hz) || given(s.render_fps)) keep |= ng2::video::kKeepFrameLimit;
     ng2::video::UseGraphicsFile(ExeDir() / "gbmp_graphics.toml", keep);

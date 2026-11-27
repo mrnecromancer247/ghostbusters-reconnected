@@ -84,6 +84,8 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0004-cube-operand-swizzle\0004.diff
    git clone https://github.com/KhronosGroup/Vulkan-Headers.git deps\Vulkan-Headers
    git -C deps\Vulkan-Headers checkout e3b1eec08173d6b825cd3ac88c885a63b621504a
+   git clone https://github.com/iryoku/smaa.git deps\smaa
+   git -C deps\smaa checkout 71c806a838bdd7d517df19192a20f0c61b3ca29d
    tools\nr\build_xenosrecomp.bat
    ```
    The shader cache is built from your own game files (after step 4):

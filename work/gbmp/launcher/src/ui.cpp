@@ -456,6 +456,7 @@ void App::ApplyIntegratedPreset() {
     ng_.frame_limit = 30;
     ng_.fxaa = true;
     ng_.fxaa_quality = 2;
+    ng_.smaa = false;
     ng_.msaa = false;
     ng_.ao = false;
     ng_.cas = true;
@@ -538,22 +539,30 @@ void App::GraphicsNative() {
 
   ImGui::TextUnformatted(T("Anti-aliasing"));
   ImGui::SameLine();
-  if (ImGui::RadioButton(T("Off##aa"), !ng_.msaa && !ng_.fxaa)) ng_.msaa = ng_.fxaa = false;
-  ImGui::SameLine();
-  if (ImGui::RadioButton("MSAA", ng_.msaa)) {
-    ng_.msaa = true;
-    ng_.fxaa = false;
-  }
+  // FXAA, SMAA, MSAA: one at a time (as the F8 menu).
+  if (ImGui::RadioButton(T("Off##aa"), !ng_.msaa && !ng_.fxaa && !ng_.smaa)) ng_.msaa = ng_.fxaa = ng_.smaa = false;
   ImGui::SameLine();
   if (ImGui::RadioButton("FXAA", ng_.fxaa)) {
     ng_.fxaa = true;
-    ng_.msaa = false;
+    ng_.smaa = ng_.msaa = false;
+  }
+  ImGui::SameLine();
+  if (ImGui::RadioButton("SMAA", ng_.smaa)) {
+    ng_.smaa = true;
+    ng_.fxaa = ng_.msaa = false;
+  }
+  ImGui::SameLine();
+  if (ImGui::RadioButton("MSAA", ng_.msaa)) {
+    ng_.msaa = true;
+    ng_.fxaa = ng_.smaa = false;
   }
   ImGui::SameLine();
   if (ng_.msaa) ValueCombo("##msaa", ng_.msaa_samples, {{2, "2x"}, {4, "4x"}, {8, "8x"}}, em * 5);
   if (ng_.fxaa) ValueCombo("##fxaaq", ng_.fxaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
-  Help(T("MSAA: smooth edges at a GPU cost (2x is the console's own). FXAA: a cheap filter on the final picture, "
-         "for old or integrated GPUs. One or the other."));
+  if (ng_.smaa) ValueCombo("##smaaq", ng_.smaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
+  Help(T("FXAA: the cheapest filter on the final picture, for old or integrated GPUs; slightly soft. SMAA: finds "
+         "the edges and blends only them, sharper than FXAA, a little more GPU time. MSAA: smooth geometry edges at "
+         "the highest GPU cost (2x is the console's own). One at a time."));
 
   ImGui::Checkbox(T("FPS counter"), &ng_.fps);
   ImGui::EndDisabled();

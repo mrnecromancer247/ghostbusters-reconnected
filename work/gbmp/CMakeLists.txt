@@ -45,6 +45,8 @@ target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/XenosRecomp/thirdpa
 set(GBMP_SMOLV "${GBMP_DEPS}/XenosRecomp/thirdparty/smol-v/source")
 target_sources(gbmp_common PRIVATE "${GBMP_SMOLV}/smolv.cpp")
 target_include_directories(gbmp_common PRIVATE "${GBMP_SMOLV}" "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2")
+# SMAA's precomputed area and search textures (deps/smaa, MIT)
+target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/smaa/Textures")
 find_package(SDL3 REQUIRED CONFIG)
 target_link_libraries(gbmp_common PUBLIC SDL3::SDL3 dxgi)
 target_compile_definitions(gbmp_common PRIVATE NOMINMAX)
@@ -55,7 +57,9 @@ set(GBMP_DXC "${GBMP_DEPS}/XenosRecomp/thirdparty/dxc-bin/bin/x64/dxc.exe")
 set(GBMP_NR_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/nr_shaders")
 foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_ps:ps_6_0 copy_7e3_ps:ps_6_0
                copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0 ao_debug_ps:ps_6_0
-               ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0 fxaa_ps:ps_6_0)
+               ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0 fxaa_ps:ps_6_0
+               smaa_edge_ps:ps_6_0 smaa_weight_low_ps:ps_6_0 smaa_weight_medium_ps:ps_6_0 smaa_weight_high_ps:ps_6_0
+               smaa_blend_ps:ps_6_0)
   string(REPLACE ":" ";" _parts "${_entry}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _profile)
@@ -65,9 +69,11 @@ foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_p
   add_custom_command(
     OUTPUT "${_cpp}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${GBMP_NR_SHADER_DIR}"
-    COMMAND "${GBMP_DXC}" -T ${_profile} -E main -spirv -fvk-use-dx-layout -HV 2021 -Qstrip_debug -Fo "${_spv}" "${_hlsl}"
+    COMMAND "${GBMP_DXC}" -T ${_profile} -E main -spirv -fvk-use-dx-layout -HV 2021 -Qstrip_debug -I "${GBMP_DEPS}/smaa" -Fo "${_spv}" "${_hlsl}"
     COMMAND ${CMAKE_COMMAND} -DINPUT=${_spv} -DOUTPUT=${_cpp} -DNAME=g_${_name} -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake"
     DEPENDS "${_hlsl}" "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2/gpu/shaders/ao_common.hlsli"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2/gpu/shaders/smaa_common.hlsli"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2/gpu/shaders/smaa_weight.hlsli" "${GBMP_DEPS}/smaa/SMAA.hlsl"
             "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake"
     COMMENT "Compiling ${_name}.hlsl"
     VERBATIM)

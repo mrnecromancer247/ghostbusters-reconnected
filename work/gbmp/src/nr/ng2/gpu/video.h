@@ -39,12 +39,13 @@ void SetInterpolation(int32_t mode);
 void SetAmbientOcclusion(int32_t quality, double strength);
 // gbmp: CAS sharpening (on, sharpness 0-1), FXAA (0 off, 1 low, 2 medium, 3 high) and MSAA (0 off, 2, 4,
 // 8) at the start (gbmp.nr_cas, nr_cas_sharpness, nr_fxaa, nr_msaa).
-void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t msaa);
+void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t smaa, int32_t msaa);
 // gbmp: the FPS counter in the top-right corner shown (gbmp.nr_fps; the F8 menu changes it).
 void SetFpsCounter(bool shown);
 // gbmp: the F8 menu's choices kept in this file: read now over the values set above (but not the groups
 // in keep: given on the command line), written whenever the menu changes something.
-enum : uint32_t { kKeepAo = 1, kKeepCas = 2, kKeepMsaa = 4, kKeepFps = 8, kKeepFxaa = 16, kKeepFrameLimit = 32 };
+enum : uint32_t { kKeepAo = 1, kKeepCas = 2, kKeepMsaa = 4, kKeepFps = 8, kKeepFxaa = 16, kKeepFrameLimit = 32,
+               kKeepSmaa = 64 };
 void UseGraphicsFile(const std::filesystem::path& path, uint32_t keep);
 // gbmp: each frame's picture presented twice (FIFO: every frame two refreshes, the game held to the
 // monitor's pace): the frame limit 30.

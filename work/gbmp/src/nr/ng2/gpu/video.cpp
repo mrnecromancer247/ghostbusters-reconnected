@@ -82,6 +82,9 @@ bool Base720p();  // base_resolution.cpp
 #include "interp.h"
 #include "menu_label.h"
 #include "shader_cache.h"
+// gbmp: SMAA's precomputed textures (deps/smaa/Textures, MIT)
+#include <AreaTex.h>
+#include <SearchTex.h>
 
 
 extern const uint8_t g_fullscreen_vs[];
@@ -114,6 +117,16 @@ extern const uint8_t g_cas_ps[];
 extern const size_t g_cas_ps_size;
 extern const uint8_t g_fxaa_ps[];
 extern const size_t g_fxaa_ps_size;
+extern const uint8_t g_smaa_edge_ps[];
+extern const size_t g_smaa_edge_ps_size;
+extern const uint8_t g_smaa_weight_low_ps[];
+extern const size_t g_smaa_weight_low_ps_size;
+extern const uint8_t g_smaa_weight_medium_ps[];
+extern const size_t g_smaa_weight_medium_ps_size;
+extern const uint8_t g_smaa_weight_high_ps[];
+extern const size_t g_smaa_weight_high_ps_size;
+extern const uint8_t g_smaa_blend_ps[];
+extern const size_t g_smaa_blend_ps_size;
 
 REXCVAR_DEFINE_DOUBLE(render_scale, 1.0, "Video",
                       "Internal resolution: render targets at this many times the game's size "
@@ -6050,25 +6063,34 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   DrawAoPass(applyPipeline, *color, width, height, upload.address, resolved.descriptor, ao->descriptor);
 }
 
-// gbmp: FXAA and CAS on the final picture ---------------------------------------------
+// gbmp: FXAA / SMAA and CAS on the final picture --------------------------------------
 // The match's last full-screen pass, the composite (pixel shader 2F82069F5DBC7C5C: the scene, its
 // bloom and colour into the 1280x720 final target, once a frame in every match trace), is followed by
 // the HUD (about 13 draws) and the resolve to the front buffer. FXAA (anti-aliasing for old /
-// integrated GPUs) and CAS (sharpening) run right after the composite, so the HUD's text is left as
-// drawn. The final target is copied, then FXAA (copy -> temp, or the target alone) and CAS (->
-// target). The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
+// integrated GPUs), SMAA 1x (sharper edges, three passes) and CAS (sharpening) run right after the
+// composite, so the HUD's text is left as drawn. The final target is copied, then FXAA or SMAA (copy ->
+// temp, or the target alone) and CAS (-> target). FXAA, SMAA and MSAA are one at a time. The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
 constexpr uint64_t kFinalCompositePixelShader = 0x2F82069F5DBC7C5C;
 std::atomic<bool> g_casOn{true};
 std::atomic<float> g_casSharpness{0.5f};  // 0-1
 std::atomic<bool> g_fxaaOn{false};
 std::atomic<int32_t> g_fxaaQuality{2};  // 1 low, 2 medium, 3 high
+std::atomic<bool> g_smaaOn{false};
+std::atomic<int32_t> g_smaaQuality{2};  // 1 low, 2 medium, 3 high: SMAA's presets MEDIUM, HIGH, ULTRA
 std::atomic<int32_t> g_msaaSamples{4};  // 2, 4 or 8 when MSAA is on (the antialiasing cvar; 0 off)
 std::unique_ptr<RenderShader> g_casShader, g_fxaaShader;
+// SMAA (deps/smaa, MIT): edge detection, blending weights per quality, neighbourhood blending; its
+// precomputed area (RG8 160x560) and search (R8 64x16) textures; the edges (RG8) and weights (RGBA8)
+// targets at the picture's size.
+std::unique_ptr<RenderShader> g_smaaEdgeShader, g_smaaWeightShaders[3], g_smaaBlendShader;
+std::unique_ptr<HostTexture> g_smaaArea, g_smaaSearch, g_smaaEdges, g_smaaWeights;
+bool g_smaaLookupFailed = false;
 std::unique_ptr<HostTexture> g_postTemps[2];
 std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_postPipelines;  // kind << 24 | format
 
 bool PostActive() {
-  return g_casOn.load(std::memory_order_relaxed) || g_fxaaOn.load(std::memory_order_relaxed);
+  return g_casOn.load(std::memory_order_relaxed) || g_fxaaOn.load(std::memory_order_relaxed) ||
+         g_smaaOn.load(std::memory_order_relaxed);
 }
 
 HostTexture* PostTemp(int index, const HostTexture& like) {
@@ -6144,14 +6166,144 @@ void DrawPostPass(uint32_t kind, RenderShader* shader, HostTexture& source, Host
   commandList->drawInstanced(3, 1, 0, 0);
 }
 
-// After the composite drew into target: FXAA and / or CAS on it, in place.
+// An SMAA target (edges, weights) at the picture's size in its own format.
+HostTexture* SmaaTarget(std::unique_ptr<HostTexture>& temp, const HostTexture& like, RenderFormat format) {
+  if (temp && (temp->width != like.width || temp->height != like.height)) {
+    g_garbage[g_frame].push_back(std::move(temp));
+  }
+  if (!temp) {
+    temp = std::make_unique<HostTexture>();
+    temp->width = like.width;
+    temp->height = like.height;
+    temp->format = format;
+    temp->texture = g_device->createTexture(
+        RenderTextureDesc::Texture2D(like.width, like.height, 1, format, RenderTextureFlag::RENDER_TARGET));
+    if (!temp->texture) {
+      temp.reset();
+      return nullptr;
+    }
+  }
+  SetDescriptor(*temp);
+  return temp->descriptor ? temp.get() : nullptr;
+}
+
+// SMAA's area and search textures, uploaded once (rows padded to 256 bytes for the copy).
+HostTexture* SmaaLookup(std::unique_ptr<HostTexture>& texture, const uint8_t* bytes, uint32_t width, uint32_t height,
+                        uint32_t texelBytes, RenderFormat format) {
+  if (texture) {
+    return texture.get();
+  }
+  auto made = std::make_unique<HostTexture>();
+  made->width = width;
+  made->height = height;
+  made->format = format;
+  made->texture = g_device->createTexture(RenderTextureDesc::Texture2D(width, height, 1, format));
+  if (!made->texture) {
+    return nullptr;
+  }
+  SetDescriptor(*made);
+  if (!made->descriptor) {
+    return nullptr;
+  }
+  const uint32_t rowBytes = width * texelBytes;
+  const uint32_t pitch = (rowBytes + 255) & ~255u;
+  Upload upload = AllocateCopySource(uint64_t(pitch) * height, 512);
+  for (uint32_t y = 0; y < height; y++) {
+    std::memcpy(upload.data + uint64_t(y) * pitch, bytes + uint64_t(y) * rowBytes, rowBytes);
+  }
+  Transition(*made, RenderTextureLayout::COPY_DEST);
+  CommandList()->copyTextureRegion(
+      RenderTextureCopyLocation::Subresource(made->texture.get()),
+      RenderTextureCopyLocation::PlacedFootprint(upload.buffer, format, width, height, 1, pitch / texelBytes,
+                                                 upload.offset));
+  Transition(*made, RenderTextureLayout::SHADER_READ);
+  texture = std::move(made);
+  return texture.get();
+}
+
+// One SMAA pass into dest (cleared first for the edges: their pass skips pixels without edges).
+void DrawSmaaPass(uint32_t kind, RenderShader* shader, HostTexture& dest, HostTexture* t0, HostTexture* t1,
+                  HostTexture* t2, float param, bool clear, bool split) {
+  auto& pipeline = g_postPipelines[kind << 24 | uint32_t(dest.format)];
+  if (!pipeline && shader) {
+    RenderGraphicsPipelineDesc desc;
+    desc.pipelineLayout = g_pipelineLayout.get();
+    desc.vertexShader = g_fullscreenShader.get();
+    desc.pixelShader = shader;
+    desc.renderTargetFormat[0] = dest.format;
+    desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
+    desc.renderTargetCount = 1;
+    pipeline = g_device->createGraphicsPipeline(desc);
+  }
+  if (!pipeline) {
+    return;
+  }
+  for (HostTexture* t : {t0, t1, t2}) {
+    if (t) Transition(*t, RenderTextureLayout::SHADER_READ);
+  }
+  BindFramebuffer(&dest, nullptr);
+  auto* commandList = CommandList();
+  if (clear) {
+    commandList->clearColor(0, RenderColor(0.0f, 0.0f, 0.0f, 0.0f));
+  }
+  RenderViewport viewport{0.0f, 0.0f, float(dest.width), float(dest.height)};
+  RenderRect scissor(0, 0, int32_t(split ? dest.width / 2 : dest.width), int32_t(dest.height));
+  struct {
+    uint32_t tex0, tex1, tex2, sampler;
+    float param;
+    uint32_t pad;
+  } constants = {t0 ? t0->descriptor : 0, t1 ? t1->descriptor : 0, t2 ? t2->descriptor : 0, SAMPLER_LINEAR_CLAMP,
+                 param, 0};
+  static_assert(sizeof(constants) == 24);
+  commandList->setGraphicsPipelineLayout(g_pipelineLayout.get());
+  commandList->setPipeline(pipeline.get());
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 0);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 1);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 2);
+  commandList->setGraphicsDescriptorSet(g_samplerDescriptorSet.get(), 3);
+  commandList->setGraphicsPushConstants(0, &constants, 0, sizeof(constants));
+  commandList->setViewports(&viewport, 1);
+  commandList->setScissors(&scissor, 1);
+  commandList->drawInstanced(3, 1, 0, 0);
+}
+
+// SMAA 1x from source into dest; false (dest untouched) when its textures can't be made.
+bool RunSmaa(HostTexture& source, HostTexture& dest, bool split) {
+  const int32_t quality = std::clamp(g_smaaQuality.load(), 1, 3);
+  if (g_smaaLookupFailed || !g_smaaEdgeShader || !g_smaaBlendShader || !g_smaaWeightShaders[quality - 1]) {
+    return false;
+  }
+  HostTexture* area = SmaaLookup(g_smaaArea, areaTexBytes, AREATEX_WIDTH, AREATEX_HEIGHT, 2, RenderFormat::R8G8_UNORM);
+  HostTexture* search =
+      SmaaLookup(g_smaaSearch, searchTexBytes, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, 1, RenderFormat::R8_UNORM);
+  if (!area || !search) {
+    g_smaaLookupFailed = true;
+    REXLOG_WARN("video: SMAA's lookup textures could not be made: SMAA off");
+    return false;
+  }
+  HostTexture* edges = SmaaTarget(g_smaaEdges, source, RenderFormat::R8G8_UNORM);
+  HostTexture* weights = SmaaTarget(g_smaaWeights, source, RenderFormat::R8G8B8A8_UNORM);
+  if (!edges || !weights) {
+    return false;
+  }
+  // The presets' thresholds: MEDIUM 0.1, HIGH 0.1, ULTRA 0.05.
+  static constexpr float kThreshold[3] = {0.1f, 0.1f, 0.05f};
+  DrawSmaaPass(3, g_smaaEdgeShader.get(), *edges, &source, nullptr, nullptr, kThreshold[quality - 1], true, false);
+  DrawSmaaPass(3 + uint32_t(quality), g_smaaWeightShaders[quality - 1].get(), *weights, edges, area, search, 0.0f,
+               false, false);
+  DrawSmaaPass(7, g_smaaBlendShader.get(), dest, &source, weights, nullptr, 0.0f, false, split);
+  return true;
+}
+
+// After the composite drew into target: FXAA or SMAA, and / or CAS on it, in place.
 void RunPostEffects(HostTexture& target) {
   const bool fxaa = g_fxaaOn.load(), cas = g_casOn.load();
-  if ((!fxaa && !cas) || !g_casShader || !g_fxaaShader || target.samples != RenderSampleCount::COUNT_1) {
+  const bool smaa = !fxaa && g_smaaOn.load();
+  if ((!fxaa && !smaa && !cas) || !g_casShader || !g_fxaaShader || target.samples != RenderSampleCount::COUNT_1) {
     return;
   }
   HostTexture* copy = PostTemp(0, target);
-  HostTexture* between = fxaa && cas ? PostTemp(1, target) : &target;
+  HostTexture* between = (fxaa || smaa) && cas ? PostTemp(1, target) : &target;
   if (!copy || !between) {
     return;
   }
@@ -6165,6 +6317,10 @@ void RunPostEffects(HostTexture& target) {
     DrawPostPass(1, g_fxaaShader.get(), *source, *between, float(std::clamp(g_fxaaQuality.load(), 1, 3)),
                  between == &target && PostSplit());
     source = between;
+  } else if (smaa) {
+    if (RunSmaa(*source, *between, between == &target && PostSplit())) {
+      source = between;
+    }
   }
   if (cas) {
     DrawPostPass(2, g_casShader.get(), *source, target, std::clamp(g_casSharpness.load(), 0.0f, 1.0f), PostSplit());
@@ -7307,9 +7463,11 @@ void SaveGraphicsFile() {
   std::string text = fmt::format(
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
-      "fxaa = {}\nfxaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\nframe_limit = {}\nfps = {}\n",
+      "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
+      "frame_limit = {}\nfps = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
-      g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3),
+      g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
+      std::clamp(g_smaaQuality.load(), 1, 3),
       REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
@@ -7376,6 +7534,10 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     g_fxaaOn = flag("fxaa", g_fxaaOn.load());
     g_fxaaQuality = std::clamp(int32_t(number("fxaa_quality", g_fxaaQuality.load())), 1, 3);
   }
+  if (!(keep & kKeepSmaa)) {
+    g_smaaOn = flag("smaa", g_smaaOn.load());
+    g_smaaQuality = std::clamp(int32_t(number("smaa_quality", g_smaaQuality.load())), 1, 3);
+  }
   if (!(keep & kKeepMsaa)) {
     int32_t samples = int32_t(number("msaa_samples", g_msaaSamples.load()));
     samples = samples >= 8 ? 8 : samples >= 4 ? 4 : 2;
@@ -7391,13 +7553,21 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
       g_frameLimitHandler(g_frameLimit.load());
     }
   }
-  REXLOG_INFO("video: graphics options from {}: AO {} q{} {:.2f}, CAS {} {:.2f}, FXAA {} q{}, MSAA {}, FPS {}",
+  REXLOG_INFO("video: graphics options from {}: AO {} q{} {:.2f}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {}, "
+              "FPS {}",
               path.string(), g_aoOn.load(), g_aoQuality.load(), g_aoStrength.load(), g_casOn.load(),
-              g_casSharpness.load(), g_fxaaOn.load(), g_fxaaQuality.load(), REXCVAR_GET(antialiasing),
+              g_casSharpness.load(), g_fxaaOn.load(), g_fxaaQuality.load(), g_smaaOn.load(), g_smaaQuality.load(),
+              REXCVAR_GET(antialiasing),
               g_fpsShown.load());
-  if (g_fxaaOn.load() && REXCVAR_GET(antialiasing) >= 2) {
-    g_fxaaOn = false;  // (one or the other: MSAA kept)
-    REXLOG_INFO("video: FXAA and MSAA both on: FXAA off");
+  // FXAA, SMAA, MSAA: one at a time (MSAA kept first, then SMAA).
+  if ((g_fxaaOn.load() || g_smaaOn.load()) && REXCVAR_GET(antialiasing) >= 2) {
+    g_fxaaOn = false;
+    g_smaaOn = false;
+    REXLOG_INFO("video: FXAA / SMAA and MSAA both on: MSAA kept");
+  }
+  if (g_fxaaOn.load() && g_smaaOn.load()) {
+    g_fxaaOn = false;
+    REXLOG_INFO("video: FXAA and SMAA both on: SMAA kept");
   }
   REXLOG_INFO("video: frame limit {}", g_frameLimit.load());
 }
@@ -7405,9 +7575,9 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
 // gbmp: the F8 graphics menu -----------------------------------------------------------
 // A small panel in the window's top-right corner (the top-left is where overlays such as RivaTuner's
 // sit; under the FPS counter when it is shown): ambient occlusion (on, strength 0-1, quality), CAS
-// sharpening (on, sharpness 0-1), FXAA for old / integrated GPUs (on, quality), MSAA (on, 2x / 4x /
-// 8x: the antialiasing cvar, applied at the next frame by RunSwap's ApplyRenderScale; FXAA and MSAA are
-// one or the other: the one on locks the other, grey), the frame
+// sharpening (on, sharpness 0-1), FXAA for old / integrated GPUs (on, quality), SMAA (on, quality),
+// MSAA (on, 2x / 4x / 8x: the antialiasing cvar, applied at the next frame by RunSwap's
+// ApplyRenderScale; FXAA, SMAA and MSAA are one at a time: the one on locks the others, grey), the frame
 // limit (30 / 60: g_frameLimitHandler), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
 // GetAsyncKeyState / GetCursorPos, no window procedure involved) and so do the keys: Up / Down choose
 // a row, Left / Right change it, Enter / Space toggle. Only while this process's window is in front.
@@ -7421,21 +7591,26 @@ struct MenuRow {
   const wchar_t* choices[3];
   int32_t mark;         // a slider's mark: its default, 0-100
   const wchar_t* note;  // a check box's note after On / Off, in small type
-  int32_t excludedBy;   // a check row that, on, turns this one off and locks it (-1: none)
+  uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
+// Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
+// 10 samples, 11 frame limit, 12 FPS counter.
+constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9;
 constexpr MenuRow kMenuRows[] = {
-    {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, -1},
-    {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, -1},
-    {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0, nullptr, -1},
-    {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, -1},
-    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, -1},
-    // FXAA and MSAA: one or the other (the one on turns the other off and locks it)
-    {L"FXAA", MenuRowKind::kCheck, -1, {}, 0, L"for old / integrated GPUs", 7},
-    {L"Quality", MenuRowKind::kChoice, 5, {L"Low", L"Medium", L"High"}, 0, nullptr, -1},
-    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 5},
-    {L"Samples", MenuRowKind::kChoice, 7, {L"2x", L"4x", L"8x"}, 0, nullptr, -1},
-    {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, -1},
-    {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, -1},
+    {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
+    {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, 0},
+    {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
+    {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
+    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, 0},
+    // FXAA, SMAA and MSAA: one at a time (the one on turns the others off and locks them)
+    {L"FXAA", MenuRowKind::kCheck, -1, {}, 0, L"for old / integrated GPUs", 1u << kRowSmaa | 1u << kRowMsaa},
+    {L"Quality", MenuRowKind::kChoice, 5, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
+    {L"SMAA", MenuRowKind::kCheck, -1, {}, 0, L"sharper edges than FXAA", 1u << kRowFxaa | 1u << kRowMsaa},
+    {L"Quality", MenuRowKind::kChoice, 7, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
+    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa},
+    {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x", L"8x"}, 0, nullptr, 0},
+    {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
+    {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
 };
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
 int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[2] ? 3 : 2; }
@@ -7453,8 +7628,10 @@ struct MenuValues {
 // A row locked by its exclusive partner being on (or its parent locked): drawn grey, takes no input.
 bool MenuRowLocked(const MenuValues& values, int32_t row) {
   const MenuRow& r = kMenuRows[row];
-  if (r.excludedBy >= 0 && values.v[r.excludedBy] != 0) {
-    return true;
+  for (int32_t other = 0; other < kMenuRowCount; other++) {
+    if ((r.excludedBy >> other & 1) && values.v[other] != 0) {
+      return true;
+    }
   }
   return r.parent >= 0 && MenuRowLocked(values, r.parent);
 }
@@ -7468,11 +7645,13 @@ MenuValues ReadMenuValues() {
   m.v[4] = int32_t(std::lround(g_casSharpness.load() * 100.0f));
   m.v[5] = g_fxaaOn.load();
   m.v[6] = std::clamp(g_fxaaQuality.load(), 1, 3) - 1;
-  m.v[7] = REXCVAR_GET(antialiasing) >= 2;
+  m.v[7] = g_smaaOn.load();
+  m.v[8] = std::clamp(g_smaaQuality.load(), 1, 3) - 1;
+  m.v[9] = REXCVAR_GET(antialiasing) >= 2;
   int32_t samples = g_msaaSamples.load();
-  m.v[8] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
-  m.v[9] = g_frameLimit.load() <= 30 ? 0 : 1;
-  m.v[10] = g_fpsShown.load();
+  m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
+  m.v[11] = g_frameLimit.load() <= 30 ? 0 : 1;
+  m.v[12] = g_fpsShown.load();
   return m;
 }
 
@@ -7484,14 +7663,16 @@ void WriteMenuValues(const MenuValues& m) {
   g_casSharpness = float(m.v[4]) / 100.0f;
   g_fxaaOn = m.v[5] != 0;
   g_fxaaQuality = m.v[6] + 1;
-  g_fpsShown = m.v[10] != 0;
-  const int32_t limit = m.v[9] ? 60 : 30;
+  g_smaaOn = m.v[7] != 0;
+  g_smaaQuality = m.v[8] + 1;
+  g_fpsShown = m.v[12] != 0;
+  const int32_t limit = m.v[11] ? 60 : 30;
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
     g_frameLimitHandler(limit);
   }
-  int32_t samples = m.v[8] == 2 ? 8 : m.v[8] == 1 ? 4 : 2;
+  int32_t samples = m.v[10] == 2 ? 8 : m.v[10] == 1 ? 4 : 2;
   g_msaaSamples = samples;
-  int32_t antialiasing = m.v[7] ? samples : 0;
+  int32_t antialiasing = m.v[9] ? samples : 0;
   if (REXCVAR_GET(antialiasing) != antialiasing) {
     REXCVAR_SET(antialiasing, antialiasing);  // (RunSwap: ApplyRenderScale, targets made again)
   }
@@ -7730,21 +7911,22 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
   if (released && values == before) {
     SaveGraphicsFile();
   }
-  // FXAA and MSAA: one turned on turns the other off (it can't be turned on while the other is: locked).
+  // FXAA, SMAA, MSAA: one turned on turns the others off (they can't be turned on while it is: locked).
   for (int32_t row = 0; row < kMenuRowCount; row++) {
-    const int32_t other = kMenuRows[row].excludedBy;
-    if (other >= 0 && values.v[row] && !before.v[row]) {
-      values.v[other] = 0;
+    if (!values.v[row] || before.v[row]) continue;
+    for (int32_t other = 0; other < kMenuRowCount; other++) {
+      if (kMenuRows[row].excludedBy >> other & 1) values.v[other] = 0;
     }
   }
   if (!(values == before)) {
     WriteMenuValues(values);
     if (menu.dragging < 0) {
       SaveGraphicsFile();
-      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, MSAA {} {}x, limit {}, FPS {}",
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, limit {}, "
+                  "FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
-                  values.v[5], values.v[6] + 1, values.v[7], 2 << values.v[8], values.v[9] ? 60 : 30,
-                  values.v[10]);
+                  values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
+                  values.v[11] ? 60 : 30, values.v[12]);
     }
   }
 }
@@ -8915,6 +9097,11 @@ void CreatePipelines() {
   g_aoApplyShader = CreateShader(g_ao_apply_ps, g_ao_apply_ps_size);
   g_casShader = CreateShader(g_cas_ps, g_cas_ps_size);
   g_fxaaShader = CreateShader(g_fxaa_ps, g_fxaa_ps_size);
+  g_smaaEdgeShader = CreateShader(g_smaa_edge_ps, g_smaa_edge_ps_size);
+  g_smaaWeightShaders[0] = CreateShader(g_smaa_weight_low_ps, g_smaa_weight_low_ps_size);
+  g_smaaWeightShaders[1] = CreateShader(g_smaa_weight_medium_ps, g_smaa_weight_medium_ps_size);
+  g_smaaWeightShaders[2] = CreateShader(g_smaa_weight_high_ps, g_smaa_weight_high_ps_size);
+  g_smaaBlendShader = CreateShader(g_smaa_blend_ps, g_smaa_blend_ps_size);
   g_depthCopyShader = CreateShader(g_depth_copy_ps, g_depth_copy_ps_size);
   g_depthCopyMsShader = CreateShader(g_depth_copy_ms_ps, g_depth_copy_ms_ps_size);
 
@@ -9520,14 +9707,20 @@ void SetAmbientOcclusion(int32_t quality, double strength) {
   g_aoStrength = float(std::clamp(strength, 0.0, 1.0));
 }
 
-void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t msaa) {
+void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t smaa, int32_t msaa) {
   g_casOn = cas;
   g_casSharpness = float(std::clamp(sharpness, 0.0, 1.0));
   g_fxaaOn = fxaa > 0;
   g_fxaaQuality = fxaa > 0 ? std::clamp(fxaa, 1, 3) : 2;
+  g_smaaOn = smaa > 0;
+  g_smaaQuality = smaa > 0 ? std::clamp(smaa, 1, 3) : 2;
   int32_t samples = msaa >= 8 ? 8 : msaa >= 4 ? 4 : msaa >= 2 ? 2 : 0;
-  if (samples && g_fxaaOn.load()) {
-    g_fxaaOn = false;  // (FXAA and MSAA: one or the other, MSAA kept)
+  if (samples) {
+    g_fxaaOn = false;  // (FXAA, SMAA, MSAA: one at a time, MSAA kept, then SMAA)
+    g_smaaOn = false;
+  }
+  if (g_smaaOn.load()) {
+    g_fxaaOn = false;
   }
   g_msaaSamples = samples ? samples : 4;  // (off: the menu's choice stays at 4x)
   REXCVAR_SET(antialiasing, samples);
@@ -10031,6 +10224,13 @@ void DestroyHostDevice() {
   g_postTemps[1].reset();
   g_casShader.reset();
   g_fxaaShader.reset();
+  g_smaaEdgeShader.reset();
+  for (auto& shader : g_smaaWeightShaders) shader.reset();
+  g_smaaBlendShader.reset();
+  g_smaaArea.reset();
+  g_smaaSearch.reset();
+  g_smaaEdges.reset();
+  g_smaaWeights.reset();
   g_aoDebugShader.reset();
   g_aoShader.reset();
   g_aoApplyShader.reset();
