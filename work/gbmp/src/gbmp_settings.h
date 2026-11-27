@@ -85,6 +85,15 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, start_trace, false,
               "Diagnostics: log Net-Z job steps (session start / arbitration), their retries, the pre-match wait "
               "loop and CGame::loop with the main thread's frame state (gbmp-start lines)");
+  REX_SETTING(bool, ghost_predict, false,
+              "Network copies of ghosts (client): between movement samples (~10 a second, sent without a "
+              "velocity) the ghost's steering target moves on with the velocity of the last two samples, "
+              "instead of standing still until the next one (gbmp_ghostmove.cpp)", rex::kStartupOnly);
+  REX_SETTING(double, ghost_snap_distance, 20.0,
+              "Network copies of ghosts (client): distance from the steering target past which the game puts "
+              "the ghost there at once instead of steering. The original 5 units made fast ghosts (dashing, "
+              "pulled by a slime tether) jump 6-10 units several times a second; 5 = as the original",
+              rex::Range{5.0, 100.0});
   REX_SETTING(bool, net_update_log, false,
               "Diagnostics: every 5 s log how often Net-Z sends and receives UPDATE messages per duplicated "
               "object and dataset (gbmp-netupd lines)", rex::kStartupOnly);

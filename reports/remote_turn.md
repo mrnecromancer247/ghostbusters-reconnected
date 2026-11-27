@@ -149,3 +149,18 @@ receives per duplicated object and dataset, and who asks for the updates, every 
   a game the owner is playing.
 - Next: either the host writes the ghost's movement target every frame (find the AI / movement code that
   sets it ~10 Hz), or the client recomputes the target every frame from the last samples (option B).
+
+### Fixed: the hard correction distance (2026-11-27, night)
+
+- On a client, sub_821F83F0 (every frame, network copy of a flying character) steers the ghost to the
+  target p + v*t of the last sample, and **puts it on the target at once when the target is farther than
+  5 units** (distance squared > [0x8201CBA4] = 25.0; vtable +632). A fast ghost (dash, slime tether) trails
+  its target by more than that, so it was snapped 6-10 units several times a second - the steps. Sending
+  more often did not help (tested with the send policies off); predicting the target between samples
+  (gbmp.ghost_predict) did not either.
+- `gbmp.ghost_snap_distance` (src/gbmp_ghostmove.cpp, default 20 units): the constant is replaced during the
+  call for network copies only (shared constant pool: page made writable once - the first try wrote to a
+  read-only page and crashed both copies at match load - and the value put back right after). Owner:
+  "похоже сработало" (two native 60 copies, client watching a tethered ghost).
+- To check further: capture accuracy (the aimed part follows the game object, so it should agree), a
+  ghost teleporting less than 20 units now slides instead of jumping, two PCs.
