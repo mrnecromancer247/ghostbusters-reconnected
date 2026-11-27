@@ -66,3 +66,24 @@ The owner clarified: the turn in place is smooth; what jerks is the aim animatio
   lagging aim then snapped the upper body; a fast catch-up while the body turns reduced it.
 - Body turn: hook on setOrient, turn speed smoothed in the simulation. Result looked strange.
 - All of it was reverted (game code as at dafbdb8); the last version is not kept in the repo.
+
+## Remote ghosts at 60 fps (2026-11-27, evening; open)
+
+Owner: on a client at 60 fps (native, `native_hz` 60) the ghosts move in steps, "updated at 30".
+Two native x1 copies on one PC (dist\gbmp), host left, client right.
+
+- Network pauses: both copies stop sending for 0.15-0.96 s at the same moments (`gbmp-net:
+  traffic/s ... max in-gap`), 9-12 % of match seconds over 200 ms, frames steady at 60, no loss
+  (host out 3185 / client in 3160, Windows UDP receive errors 0). **Not a regression:** the morning
+  build dafbdb8 (before AO / F8 / SMAA; `dist\bisect_dafbdb8`) gives the same (8.8-11.5 %, worst
+  783 ms). Earlier logs: 0.4-3.5 % with one 30 fps copy, 4-6 % with three copies. Suspect: two
+  60 fps copies on one hybrid CPU (i7-12700H, Windows background throttling of the unfocused
+  window); untested: `powercfg /powerthrottling disable /path gbmp.exe`, two PCs.
+- Not the engine frame counters: `--gbmp.native_hz_counters=false` (counters at 60) leaves the
+  ghosts stepping.
+- Polling guest memory from outside at ~1 kHz (tools/fps/ghostrate.py) doubled the pauses: don't run
+  it during a match the owner judges.
+- Next (agreed to continue later): measure remote copies' (actor +4 != 0, not Ghostbusters)
+  position update interval on the client at a low rate, then a render-only smoothing for them in
+  native_hz mode (gbmp.smooth_remote: draw between the last two received positions, ~1 update
+  behind; teleports not smoothed; written before the frame and restored after, as gbmp_objects.cpp).
