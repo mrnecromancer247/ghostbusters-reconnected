@@ -67,7 +67,7 @@ driver's cache is per executable); the main thread is not affected.
 when `dist\gbmp\pgo.dump` appears (`src/gbmp_pgo.cpp`: the game is usually killed, which skips the
 profile runtime's exit handler). `merge` makes `work/gbmp/pgo/gbmp.profdata`; with it present every build
 of the game's code uses it (CMakeLists.txt), `use` rebuilds from scratch. The instrumented build ran a
-solo match at 54.7 fps (324 s played). The profile is not in the repository (local, ignored).
+solo match at 54.7 fps (324 s played). The profile is in the repository (work/gbmp/pgo/gbmp.profdata, ~1.8 MB packed): a clean clone builds with it.
 
 Clean runs (draw worker on, no profiling), 12700H, solo match:
 

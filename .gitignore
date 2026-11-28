@@ -54,4 +54,3 @@ captures/
 
 # ---- PGO raw profiles (merged into work/gbmp/pgo/gbmp.profdata) ----
 work/gbmp/pgo/*.profraw
-work/gbmp/pgo/*.profdata
