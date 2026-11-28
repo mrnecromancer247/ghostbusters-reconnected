@@ -59,3 +59,23 @@ while sound archives loaded). `NG2_DRAW_WORKER=0` turns it off for a comparison.
 Not checked yet: a network match with the worker (fences now pass later; watch for hangs), other GPUs.
 Note: a new gbmp.exe makes the 2020 seed pipelines again for about a minute (4 busy threads; the
 driver's cache is per executable); the main thread is not affected.
+
+## 5. Profile-guided optimization (`step4_gbmp_pgo.bat gen|merge|use`)
+
+`gen` builds an instrumented game (`out/build/win-amd64-pgogen`, copied to `dist\gbmp\gbmp_pgogen.exe`);
+`tools\nr\bench_ab.ps1 -Build pgogen -Pgo` runs it with `LLVM_PROFILE_FILE` set; the profile is written
+when `dist\gbmp\pgo.dump` appears (`src/gbmp_pgo.cpp`: the game is usually killed, which skips the
+profile runtime's exit handler). `merge` makes `work/gbmp/pgo/gbmp.profdata`; with it present every build
+of the game's code uses it (CMakeLists.txt), `use` rebuilds from scratch. The instrumented build ran a
+solo match at 54.7 fps (324 s played). The profile is not in the repository (local, ignored).
+
+Clean runs (draw worker on, no profiling), 12700H, solo match:
+
+| | without PGO | with PGO |
+|---|---|---|
+| average fps | 59.82 | 59.86 |
+| seconds under 59 fps | 10 of 331 (3.0%) | 3 of 317 (0.9%) |
+| 3000-3500 draws a frame | 17.4 ms | 16.7 ms |
+
+Also: `NG2_PROFILE`'s stages now include `record` (the worker's recording on the game's thread):
+1.67 ms a frame on average, up to 3 ms (one profiled match).

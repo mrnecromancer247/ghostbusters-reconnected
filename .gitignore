@@ -51,3 +51,7 @@ tools/fps/rw.txt
 reports/run/*.bin
 tools/pc/.venv/
 captures/
+
+# ---- PGO raw profiles (merged into work/gbmp/pgo/gbmp.profdata) ----
+work/gbmp/pgo/*.profraw
+work/gbmp/pgo/*.profdata

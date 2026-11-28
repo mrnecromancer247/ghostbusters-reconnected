@@ -383,9 +383,10 @@ std::unordered_map<const void*, std::unique_ptr<HostTexture>> g_resolveTemps;
 // NG2_PROFILE=1: time spent per renderer stage, logged once a second.
 // NG2_PROFILE=2 also times each draw on the GPU, logged by shader pair.
 // wait: for the GPU (a frame's fence, the swapchain image), mostly inside the other stages.
-enum class Stage { kDraw, kSync, kTexture, kPipeline, kResolve, kPresent, kWait, kCount };
+// gbmp: record: the draw worker's recording of a call, on the game's thread.
+enum class Stage { kDraw, kSync, kTexture, kPipeline, kResolve, kPresent, kWait, kRecord, kCount };
 constexpr const char* kStageNames[] = {"draw", "sync", "texture", "pipeline", "resolve",
-                                       "present", "wait"};
+                                       "present", "wait", "record"};
 struct Profile {
   bool enabled = [] {
     const char* v = std::getenv("NG2_PROFILE");
@@ -11532,6 +11533,7 @@ void OnDraw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t 
     RunDraw(device, primitive, startVertex, count, indexed, startIndex);
     return;
   }
+  StageTimer timer(Stage::kRecord);  // gbmp
   FlushInline();
   FlushConstantLoads();
   BeginRecord(Rec::kDraw, device);
@@ -11552,6 +11554,7 @@ void OnBeginVertices(uint32_t device, uint32_t primitive, uint32_t vertexCount, 
   if (!vertexData) {
     return;
   }
+  StageTimer timer(Stage::kRecord);  // gbmp
   FlushInline();
   FlushConstantLoads();
   BeginInline(device,
@@ -11572,6 +11575,7 @@ void OnBeginIndexedVertices(uint32_t device, uint32_t primitive, uint32_t baseVe
   if (!vertexData || !indexData) {
     return;
   }
+  StageTimer timer(Stage::kRecord);  // gbmp
   FlushInline();
   FlushConstantLoads();
   BeginInline(device,

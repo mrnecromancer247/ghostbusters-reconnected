@@ -26,12 +26,24 @@ if (GBMP_CPU_ARCH AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_SYSTEM_PRO
   add_compile_options(-march=${GBMP_CPU_ARCH} -ffp-contract=off)
 endif ()
 
+# Profile-guided optimization (reports/perf.md): with pgo/gbmp.profdata present every build of the game's code
+# uses it, except the instrumented one (step4_gbmp_pgo.bat gen; its flags carry -fprofile-instr-generate).
+# Float results do not change (no fast math, no contraction). Ninja does not see a new profile: build from
+# scratch after one (step4_gbmp_pgo.bat use).
+set(GBMP_PGO_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/pgo/gbmp.profdata" CACHE FILEPATH
+    "Clang instrumentation profile for profile-guided optimization, used when it exists")
+if (EXISTS "${GBMP_PGO_PROFILE}" AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_CXX_FLAGS MATCHES "profile-instr")
+  add_compile_options(-fprofile-instr-use=${GBMP_PGO_PROFILE} -Wno-profile-instr-unprofiled
+                      -Wno-profile-instr-out-of-date -Wno-backend-plugin)
+  message(STATUS "PGO profile: ${GBMP_PGO_PROFILE}")
+endif ()
+
 rexglue_project(gbmp OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
 set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp
     src/gbmp_frame.cpp src/gbmp_camera.cpp src/gbmp_objects.cpp src/gbmp_netupdates.cpp src/gbmp_ghostmove.cpp src/gbmp_starttrace.cpp src/gbmp_effects.cpp
-    src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp
+    src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/gbmp_pgo.cpp
     src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
