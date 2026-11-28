@@ -3,7 +3,8 @@
 # The player starts gbmp_setup.exe: it asks for the disc (image or files) and Title Update 2, installs
 # game\ and metadata\ from them, then starts gbmp_launcher.exe (gamertag, XUID, shader cache).
 # Inputs: the gbmp Release build, the launcher build (gbmp_launcher.exe, gbmp_setup.exe, shadercompiler\),
-# the SDK's rexglue.exe (achievements metadata), the Visual C++ runtime DLLs of dist\gbmp, the pipeline seed.
+# the SDK's rexglue.exe (achievements metadata), the Visual C++ runtime DLLs of dist\gbmp and its installer
+# (vc_redist.x64.exe from Visual Studio), the pipeline seed.
 param([string]$Out = "")
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
@@ -26,6 +27,11 @@ $pipelines = "$release\cache\gbmp_pipelines.bin"
 if (Test-Path $pipelines) { Copy-Item $pipelines "$Out\ng2-pipelines-seed.bin" }
 else { Write-Warning "no ${pipelines}: the package has no pipeline seed" }
 Copy-Item "$runtime\msvcp140*.dll", "$runtime\vcruntime140*.dll" $Out
+# The Visual C++ Redistributable installer of the Visual Studio that built it (for a PC where the DLLs
+# next to gbmp.exe are not enough), the newest version found.
+$redist = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\vc_redist.x64.exe" -ErrorAction SilentlyContinue |
+  Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
+if ($redist) { Copy-Item $redist.FullName "$Out\vc_redist.x64.exe" } else { Write-Warning "no vc_redist.x64.exe found" }
 Copy-Item "$root\THIRD-PARTY-NOTICES.md", "$root\LICENSE" $Out
 Copy-Item "$root\tools\package_readme.txt" "$Out\README.txt"
 $size = (Get-ChildItem -Recurse $Out | Measure-Object -Sum Length).Sum / 1MB

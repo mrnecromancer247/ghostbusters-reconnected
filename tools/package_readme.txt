@@ -6,6 +6,8 @@ What you need: your own copy of the game for Xbox 360 and its Title Update 2
     or ghost_360_MP.xexp taken from it.
 Windows 10/11 x64, a GPU with Vulkan (or Direct3D 12 for the emulation), up-to-date GPU driver,
 about 5 GB of free disk space.
+If Windows says a DLL is missing (MSVCP140.dll, VCRUNTIME140.dll): run vc_redist.x64.exe from this
+folder (Microsoft Visual C++ Redistributable 2015-2022, x64) once.
 
 1. Start gbmp_setup.exe. Choose the disc and the title update (found by themselves when they lie
    in this folder), press Install. The game files are copied into game\ (a few minutes); nothing is
