@@ -11617,9 +11617,12 @@ void OnSwap(uint32_t device, uint32_t frontBuffer) {
     uint64_t previous = g_worker.lastSwapRecord;
     SendRecord();
     g_worker.lastSwapRecord = g_worker.queued.load(std::memory_order_relaxed);
-    swaps = previous;
+    // gbmp: with the frame limit 30 (each picture presented twice) the presents pace the game, as they
+    // did on its own thread: wait for this Swap, not the one before (a frame ahead, the game's frame
+    // times jumped between ~20 and ~60 ms and 30 fps moved unevenly).
+    swaps = g_presentTwice.load(std::memory_order_relaxed) ? g_worker.lastSwapRecord : previous;
   }
-  // At most one frame ahead of the worker: the previous Swap replayed.
+  // At most one frame ahead of the worker: the previous Swap replayed (frame limit 30: this one).
   WaitForWorker(swaps);
 }
 

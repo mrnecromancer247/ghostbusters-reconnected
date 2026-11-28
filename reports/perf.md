@@ -106,3 +106,14 @@ inline loads since the last draw. Clears, resolves and Swap compare everything; 
 interpolation. `GBMP_NR_FULLDELTA=1` turns it off. 12700H solo match: record 1.64 -> 1.44 ms a frame
 (-12%): the compare was not the main cost (~0.5 us a call spread over the remaining steps). Waking the
 worker in batches instead of at every call was tried: 1.41 ms, no gain, not kept.
+
+## 8. Frame limit 30 with the draw worker
+
+The limit 30 presents each picture twice so FIFO holds the game to two refreshes a frame. With the draw
+worker the presents moved to the worker, and the game waited at Swap only for the previous Swap: a frame
+ahead, its frame times jumped (~20 to ~60 ms) and 30 fps moved unevenly. Now, while pictures are presented
+twice, Swap waits for its own replay. Found by building older commits (`tools/nr/bisect_build.bat`, a
+worktree per commit) and playing each at 30 on the Intel Xe of this laptop (engine dt over 45 ms, seconds):
+27.11 `4db53eb` 5 of 89, `1cf226d` 10 of 88, today with the worker 295 of 295, today without it 20 of 87,
+fixed 28 of 207. On the laptop's RTX 3070 (hybrid: the panel is on the Intel GPU) the limit 30 was never
+even (`4db53eb`: 62 of 113): not fixed yet.
