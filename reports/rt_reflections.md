@@ -128,3 +128,9 @@ on the proton pack. Slime is wet and moving: SSR would make it look glossy, but 
 
 So the gain depends on the map: big on Reading Room (and expected on Streets / Office by the
 census), small on the underground maps.
+
+Same map, later in the round: **slime puddles on the floor are large and fully reflective**
+(slime decals, `decal_slime*` materials) — a flat floor-level surface like the Reading Room tiles,
+and they appear on every map wherever slime lands (dynamic decals). Equipment cases show a medium
+violet tint (metal), the stone rim of the grate and the paper on the floor none. So even the
+underground maps have a real SSR target during play: the slime puddles.
