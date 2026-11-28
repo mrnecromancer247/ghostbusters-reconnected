@@ -1,0 +1,85 @@
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -81,6 +81,12 @@
+ #define g_NdcTransform             vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1720, 8)
+ #define g_AlphaFunc                vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 1736)
+ #define g_ResolutionScale          vk::RawBufferLoad<float>(g_PushConstants.SharedConstants + 1740)
++// gbmp: reflections (envReflect): 1760 mode, 1776 inverse view x projection (4 rows), 1840 viewport
++// (guest pixels = scale * ndc + offset: x scale, x offset, y scale, y offset), 1856 depth (z scale, z offset)
++#define g_ReflectMode              vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 1760)
++#define g_ReflectInvViewProj(i)    vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1776 + (i) * 16)
++#define g_ReflectViewport          vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1840)
++#define g_ReflectDepth             vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1856)
+ 
+ [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
+ 
+@@ -241,6 +247,37 @@
+     return SAMPLE(g_TextureCubeDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)], g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
+ }
+ 
++// gbmp: the reflection cube ("probeEnvMap") of the translated pixel shaders. Mode 0 is the game's
++// fetch; the debug modes show the cube's direction (1) and the pixel's world position as a 1-unit
++// grid (2), from the frame's inverse view x projection (renderer: ReflectionView).
++float4 envReflect(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, inout CubeMapData cubeMapData,
++                  float4 position)
++{
++    float4 value = tfetchCube(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, cubeMapData);
++#ifdef __spirv__
++    uint mode = g_ReflectMode;
++    if (mode == 1)
++    {
++        float3 direction = normalize(cubeMapData.cubeMapDirections[texCoord.z]);
++        return float4(direction * 0.5 + 0.5, value.a);
++    }
++    if (mode == 2)
++    {
++        float4 viewport = g_ReflectViewport;
++        float4 depth = g_ReflectDepth;
++        float2 guest = position.xy / g_ResolutionScale;
++        float4 ndc = float4((guest.x - viewport.y) / viewport.x, (guest.y - viewport.w) / viewport.z,
++                            (position.z - depth.y) / depth.x, 1.0);
++        float4 world = float4(dot(g_ReflectInvViewProj(0), ndc), dot(g_ReflectInvViewProj(1), ndc),
++                              dot(g_ReflectInvViewProj(2), ndc), dot(g_ReflectInvViewProj(3), ndc));
++        float3 p = world.xyz / world.w;
++        float3 grid = step(0.92, frac(p));
++        return float4(max(grid, frac(p) * 0.3), value.a);
++    }
++#endif
++    return value;
++}
++
+ float4 tfetchR11G11B10(uint4 value)
+ {
+     if (g_SpecConstants() & SPEC_CONSTANT_R11G11B10_NORMAL)
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -417,7 +417,19 @@
+         break;
+     }
+ 
+-    out += dimension;
++    // gbmp: the reflection cube goes through envReflect (shader_common.h), which also gets the
++    // pixel's position: the renderer can replace or debug the reflection there.
++    bool envReflect = isPixelShader && instr.opcode == FetchOpcode::TextureFetch &&
++                      instr.dimension == TextureDimension::TextureCube && strcmp(constNamePtr, "probeEnvMap") == 0;
++    if (envReflect)
++    {
++        out.resize(out.size() - strlen("tfetch"));
++        out += "envReflect";
++    }
++    else
++    {
++        out += dimension;
++    }
+ 
+ #ifdef UNLEASHED_RECOMP
+     if (bicubic)
+@@ -436,7 +448,7 @@
+         print(", float2({}, {})", instr.offsetX * 0.5f, instr.offsetY * 0.5f);
+         break;
+     case TextureDimension::TextureCube:
+-        out += ", cubeMapData";
++        out += envReflect ? ", cubeMapData, iPos" : ", cubeMapData";
+         break;
+     }
+ 

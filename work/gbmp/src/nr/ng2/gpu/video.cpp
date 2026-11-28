@@ -1092,6 +1092,9 @@ struct GuestShader {
   uint32_t normalMapSlots = 0;
   // gbmp: the slots of the reflection cube (sampler "probeEnvMap"), same source.
   uint32_t envMapSlots = 0;
+  // gbmp: samples the world's light maps ("radLightMap1"): static level geometry, its c0..c3 is
+  // view x projection (ReflectionView).
+  bool lightmapped = false;
 };
 std::unordered_map<uint32_t, std::unique_ptr<GuestShader>> g_guestShaders;
 GuestShader* IdentifyShaderObject(uint32_t object, bool pixel);  // gbmp (defined below)
@@ -4861,6 +4864,13 @@ struct SharedConstants {
   uint32_t alphaFunc;  // RB_COLORCONTROL alpha_func
   float resolutionScale;  // host pixels per guest pixel (g_resolutionScale)
   float debugColor[4];  // NG2_DEBUG_HIGHLIGHT
+  // gbmp: reflections (envReflect in shader_common.h, XenosRecomp patch 0006). The view of the frame's
+  // lightmapped world draws (ReflectionView): clip = viewProj * world; viewport as AoProjection.
+  uint32_t reflectMode;  // 0 the game's cube, 1 debug: direction, 2 debug: world position
+  uint32_t reflectPad[3];
+  float invViewProj[16];  // rows
+  float reflectViewport[4];  // guest pixels = xy scale * ndc + offset: x scale, x offset, y scale, y offset
+  float reflectDepth[4];     // depth = z scale * ndc + z offset: z scale, z offset, -, -
 };
 static_assert(offsetof(SharedConstants, samplerIndices) == 512);
 static_assert(offsetof(SharedConstants, booleans) == 640);
@@ -4871,6 +4881,10 @@ static_assert(offsetof(SharedConstants, ndcTransform) == 1720);
 static_assert(offsetof(SharedConstants, alphaFunc) == 1736);
 static_assert(offsetof(SharedConstants, resolutionScale) == 1740);
 static_assert(offsetof(SharedConstants, debugColor) == 1744);
+static_assert(offsetof(SharedConstants, reflectMode) == 1760);
+static_assert(offsetof(SharedConstants, invViewProj) == 1776);
+static_assert(offsetof(SharedConstants, reflectViewport) == 1840);
+static_assert(offsetof(SharedConstants, reflectDepth) == 1856);
 
 // Pipeline state that varies per draw (hashed into the pipeline key).
 // The depth bias of a draw (PA_SU_POLY_OFFSET_*) in Vulkan's terms, picked
@@ -5923,6 +5937,125 @@ void CaptureAoProjection(uint32_t device, const HostTexture* depth, const uint64
   g_aoProjection = p;
 }
 
+// gbmp: reflections ------------------------------------------------------------------
+// The translated pixel shaders fetch the reflection cube "probeEnvMap" through envReflect
+// (shader_common.h, XenosRecomp patch 0006), which gets the cube's direction (world space) and the
+// pixel's position. To trace in screen space it needs the frame's view x projection: the c0..c3 of
+// the lightmapped world draws (their world transform is the identity, checked by the statistics
+// below: all of a frame's lightmapped draws should give one matrix).
+// GBMP_NR_REFL_DEBUG=1: the direction as colour; =2: the world position as a 1-unit grid.
+struct ReflectionView {
+  uint64_t frame = ~0ull;
+  float viewProj[16] = {};
+  float invViewProj[16] = {};
+  float viewport[4] = {};
+  float depth[4] = {};
+  bool valid = false;
+};
+ReflectionView g_reflectionView;
+struct ReflectionStats {
+  uint64_t frames = 0, draws = 0, differing = 0, singular = 0;
+  uint64_t lastLog = 0;
+} g_reflectionStats;
+
+int ReflectDebugMode() {
+  static const int mode = [] {
+    const char* v = std::getenv("GBMP_NR_REFL_DEBUG");
+    return v ? std::atoi(v) : 0;
+  }();
+  return mode;
+}
+
+bool InvertMatrix4(const float (&m)[16], float (&out)[16]) {
+  double inv[16], a[16];
+  for (int i = 0; i < 16; i++) {
+    a[i] = m[i];
+  }
+  inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+  inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+  inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+  inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+  inv[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
+  inv[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
+  inv[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
+  inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+  inv[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
+  inv[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
+  inv[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
+  inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
+  inv[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
+  inv[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
+  inv[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
+  inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
+  double det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12];
+  if (!(std::abs(det) > 1e-30)) {
+    return false;
+  }
+  for (int i = 0; i < 16; i++) {
+    out[i] = float(inv[i] / det);
+  }
+  return true;
+}
+
+void CaptureReflectionView(uint32_t device, const GuestShader* ps, const uint64_t (&vsMask)[4],
+                           const uint32_t* vsSource) {
+  if (!ps || !ps->lightmapped || (vsMask[0] & 0xF) != 0xF) {
+    return;
+  }
+  float m[16];
+  for (int i = 0; i < 16; i++) {
+    m[i] = std::bit_cast<float>(rex::byte_swap(vsSource[i]));
+  }
+  ReflectionStats& s = g_reflectionStats;
+  ReflectionView& v = g_reflectionView;
+  s.draws++;
+  if (v.frame == g_frameCount) {  // the frame's view is taken from its first lightmapped draw
+    float diff = 0, size = 0;
+    for (int i = 0; i < 16; i++) {
+      diff = std::max(diff, std::abs(m[i] - v.viewProj[i]));
+      size = std::max(size, std::abs(v.viewProj[i]));
+    }
+    if (diff > 1e-4f * size) {
+      s.differing++;
+    }
+    return;
+  }
+  s.frames++;
+  ReflectionView next;
+  next.frame = g_frameCount;
+  std::memcpy(next.viewProj, m, sizeof(m));
+  if (!InvertMatrix4(m, next.invViewProj)) {
+    s.singular++;
+    return;
+  }
+  auto regf = [&](uint32_t index) { return std::bit_cast<float>(Register(device, index)); };
+  next.viewport[0] = regf(0x210F), next.viewport[1] = regf(0x2110);
+  next.viewport[2] = regf(0x2111), next.viewport[3] = regf(0x2112);
+  next.depth[0] = regf(0x2113), next.depth[1] = regf(0x2114);
+  next.valid = next.viewport[0] != 0.0f && next.viewport[2] != 0.0f && next.depth[0] != 0.0f;
+  v = next;
+  if (ReflectDebugMode() && g_frameCount - s.lastLog >= 300) {
+    s.lastLog = g_frameCount;
+    REXLOG_INFO("video: reflection view: {} frames, {} lightmapped draws, {} with another matrix, {} singular; "
+                "vp {:.3f} {:.3f} {:.3f} {:.3f} z {:.4f} {:.4f}",
+                s.frames, s.draws, s.differing, s.singular, next.viewport[0], next.viewport[1],
+                next.viewport[2], next.viewport[3], next.depth[0], next.depth[1]);
+  }
+}
+
+void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps) {
+  int mode = ReflectDebugMode();
+  const ReflectionView& v = g_reflectionView;
+  if (!mode || !ps || !ps->envMapSlots || !v.valid) {
+    shared.reflectMode = 0;
+    return;
+  }
+  shared.reflectMode = uint32_t(mode);
+  std::memcpy(shared.invViewProj, v.invViewProj, sizeof(v.invViewProj));
+  std::memcpy(shared.reflectViewport, v.viewport, sizeof(v.viewport));
+  std::memcpy(shared.reflectDepth, v.depth, sizeof(v.depth));
+}
+
 // A full-screen triangle with this pipeline into target (viewport width x height).
 void DrawAoPass(RenderPipeline* pipeline, HostTexture& target, uint32_t width, uint32_t height,
                 uint64_t params, uint32_t depthIndex, uint32_t aoIndex) {
@@ -6769,6 +6902,10 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   if (target && AoActive()) {  // gbmp: the scene's projection, for ambient occlusion
     CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsSource);
   }
+  if (target && depth) {  // gbmp: the frame's view, for reflections
+    CaptureReflectionView(device, ps, vs->entry->floatConstantMask, vsSource);
+  }
+  FillReflectionConstants(shared, ps);
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
     const HostTexture* shape = target ? target : depth;
@@ -10691,6 +10828,7 @@ void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_
     shader->colorOutputs = guest::Load32(header + 28) & 0xF;
     shader->normalMapSlots = NormalMapSlots(container);
     shader->envMapSlots = SamplerSlots(container, {"probeEnvMap"});
+    shader->lightmapped = SamplerSlots(container, {"radLightMap1"}) != 0;
   } else {
     // Declared vertex elements (address, usage, usage index) in container order.
     uint32_t header = container + guest::Load32(container + 24);

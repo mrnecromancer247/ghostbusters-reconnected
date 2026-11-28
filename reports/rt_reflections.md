@@ -142,3 +142,29 @@ surfaces facing the camera**: their reflection rays go sideways / back towards t
 mostly off-screen, where SSR has no data (falls back to the cube). This is the case where ray
 tracing (stage 3) would make the difference; SSR alone will mainly improve floors (Reading Room
 tiles, slime puddles).
+
+## 1. Stage 1: envReflect + the frame's view (done)
+
+- **XenosRecomp patch 0006-env-reflect** (`deps_changes/xenosrecomp/0006-env-reflect`): a pixel
+  shader's `tfetchCube` of the sampler named `probeEnvMap` is emitted as
+  `envReflect(..., cubeMapData, iPos)`. `shader_common.h` `envReflect`: mode 0 = the same cube
+  fetch (no visible change), debug modes 1 (direction as colour) and 2 (world position, 1-unit grid).
+  Shader cache rebuilt from the same 11,982 containers: 6.5 min, 74.1 MB (was 73.1).
+- **Renderer** (video.cpp): `SharedConstants` +112 bytes at 1760 (mode, inverse view x projection
+  rows, viewport, depth mapping); `CaptureReflectionView` takes the frame's view x projection from
+  the first draw whose pixel shader samples `radLightMap1` (lightmapped world: c0..c3 = view x
+  projection); `FillReflectionConstants` per draw with an env slot; `GBMP_NR_REFL_DEBUG=1|2`.
+  `GuestShader::lightmapped`; `SamplerSlots(container, names)` generalises `NormalMapSlots`.
+- **Run (Streets, solo match, 60 Hz, scale 2):**
+  - log: 2,101 frames, 546,477 lightmapped draws, **0 with a different matrix**, 0 singular → the
+    world's transform is the identity, the view is reliable; viewport 640/640/-360/360 (1280x720),
+    depth = 1 - ndc (reversed Z, z scale -1, offset 1);
+  - mode 2: the shop windows show a regular world grid in correct perspective (vertical lines x,
+    horizontal y: **y is up**); on the NYPD car (a dynamic object, not lightmapped) the lines follow
+    the curved body as iso-lines and run straight across the flat side windows → the world position
+    is reconstructed correctly from depth for any surface, independent of the object's transform.
+- 60 fps held with the debug mode.
+
+Next (stage 2): copy of the previous frame's scene colour + depth, screen-space march of
+`P + t R` (world) projected with the previous frame's view x projection, result blended over the
+cube by hit confidence; F8 toggle Off / SSR; reflectivity threshold (walls' weak tint skipped).
