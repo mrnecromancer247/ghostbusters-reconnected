@@ -1,0 +1,83 @@
+--- a/plume_render_interface.h
++++ b/plume_render_interface.h
+@@ -44,6 +44,9 @@
+ 
+     struct RenderAccelerationStructure {
+         virtual ~RenderAccelerationStructure() { }
++
++        // gbmp: the address shaders take the structure by (OpConvertUToAccelerationStructureKHR); 0 where unknown.
++        virtual uint64_t getDeviceAddress() const { return 0; }
+     };
+ 
+     struct RenderShader {
+--- a/plume_render_interface_types.h
++++ b/plume_render_interface_types.h
+@@ -1906,6 +1906,9 @@
+         bool raytracing = false;
+         bool raytracingStateUpdate = false;
+ 
++        // gbmp: ray queries in any shader stage (VK_KHR_ray_query), the structure taken by its address.
++        bool rayQuery = false;
++
+         // MSAA.
+         bool sampleLocations = false;
+ 
+--- a/plume_vulkan.h
++++ b/plume_vulkan.h
+@@ -117,6 +117,7 @@
+ 
+         VulkanAccelerationStructure(VulkanDevice *device, const RenderAccelerationStructureDesc &desc);
+         ~VulkanAccelerationStructure() override;
++        uint64_t getDeviceAddress() const override;
+     };
+ 
+     struct VulkanDescriptorSetLayout {
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -86,6 +86,7 @@
+     static const std::unordered_set<std::string> OptionalDeviceExtensions = {
+         VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME,
+         VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME,
++        VK_KHR_RAY_QUERY_EXTENSION_NAME,  // gbmp
+         VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME,
+         VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME,
+         VK_EXT_SAMPLE_LOCATIONS_EXTENSION_NAME,
+@@ -1192,6 +1193,13 @@
+         }
+     }
+ 
++    uint64_t VulkanAccelerationStructure::getDeviceAddress() const {
++        VkAccelerationStructureDeviceAddressInfoKHR info = {};
++        info.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR;
++        info.accelerationStructure = vk;
++        return vkGetAccelerationStructureDeviceAddressKHR(device->vk, &info);
++    }
++
+     VulkanAccelerationStructure::~VulkanAccelerationStructure() {
+         if (vk != VK_NULL_HANDLE) {
+             vkDestroyAccelerationStructureKHR(device->vk, vk, nullptr);
+@@ -4591,6 +4599,16 @@
+             accelerationStructureFeatures.accelerationStructure = true;
+             createDeviceChain = &accelerationStructureFeatures;
+         }
++
++        // gbmp: ray queries (traced from pixel shaders), with acceleration structures.
++        VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures = {};
++        const bool rayQuerySupported = rtSupported && supportedOptionalExtensions.find(VK_KHR_RAY_QUERY_EXTENSION_NAME) != supportedOptionalExtensions.end();
++        if (rayQuerySupported) {
++            rayQueryFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR;
++            rayQueryFeatures.pNext = createDeviceChain;
++            rayQueryFeatures.rayQuery = true;
++            createDeviceChain = &rayQueryFeatures;
++        }
+         
+         const bool sampleLocationsSupported = supportedOptionalExtensions.find(VK_EXT_SAMPLE_LOCATIONS_EXTENSION_NAME) != supportedOptionalExtensions.end();
+         if (sampleLocationsSupported) {
+@@ -4822,6 +4840,7 @@
+         capabilities.geometryShader = deviceFeatures.features.geometryShader;
+         capabilities.raytracing = rtSupported;
+         capabilities.raytracingStateUpdate = false;
++        capabilities.rayQuery = rayQuerySupported;
+         capabilities.sampleLocations = sampleLocationsSupported;
+         capabilities.sampleRateShading = deviceFeatures.features.sampleRateShading;
+         capabilities.resolveModes = false;

@@ -1151,6 +1151,12 @@ uint32_t RenderScaleHalves() {
 // Host textures replaced while a frame may still use them: freed once that
 // frame's fence has passed.
 std::vector<std::unique_ptr<HostTexture>> g_garbage[NUM_FRAMES];
+// gbmp: ray tracing's buffers and acceleration structures, the same way (RtUpdate).
+struct RtGarbage {
+  std::vector<std::unique_ptr<RenderAccelerationStructure>> structures;
+  std::vector<std::unique_ptr<RenderBuffer>> buffers;
+};
+RtGarbage g_rtGarbage[NUM_FRAMES];
 uint64_t g_frameCount = 0;
 // Render scale: render targets and the textures resolved from them have this
 // many host pixels per guest pixel each way (render_scale, applied between
@@ -2209,10 +2215,17 @@ class QueuedCommandList final : public RenderCommandList {
   void copyBuffer(const RenderBuffer*, const RenderBuffer*) override { Unused("copyBuffer"); }
   void copyTexture(const RenderTexture*, const RenderTexture*) override { Unused("copyTexture"); }
   void resolveTexture(const RenderTexture*, const RenderTexture*) override { Unused("resolveTexture"); }
-  void buildBottomLevelAS(const RenderAccelerationStructure*, RenderBufferReference,
-                          const RenderBottomLevelASBuildInfo&) override { Unused("buildBottomLevelAS"); }
-  void buildTopLevelAS(const RenderAccelerationStructure*, RenderBufferReference, RenderBufferReference,
-                       const RenderTopLevelASBuildInfo&) override { Unused("buildTopLevelAS"); }
+  // gbmp: ray-traced reflections (RtUpdate)
+  void buildBottomLevelAS(const RenderAccelerationStructure* structure, RenderBufferReference scratch,
+                          const RenderBottomLevelASBuildInfo& info) override {
+    Op([structure, scratch, info](RenderCommandList* l) { l->buildBottomLevelAS(structure, scratch, info); });
+  }
+  void buildTopLevelAS(const RenderAccelerationStructure* structure, RenderBufferReference scratch,
+                       RenderBufferReference instances, const RenderTopLevelASBuildInfo& info) override {
+    Op([structure, scratch, instances, info](RenderCommandList* l) {
+      l->buildTopLevelAS(structure, scratch, instances, info);
+    });
+  }
   void discardTexture(const RenderTexture*) override { Unused("discardTexture"); }
   // (not kept for interpolation: a query written twice)
   void resetQueryPool(const RenderQueryPool* pool, uint32_t first, uint32_t count) override {
@@ -2643,6 +2656,7 @@ void WaitForGPU() {
 
 RenderCommandList* CommandList();
 void PrepareNullTextures();
+void RtUpdate();
 
 // GPU timing (NG2_PROFILE): a mark's index in this frame's pool, or none.
 uint32_t AllocGpuMark(GpuMark kind) {
@@ -2762,6 +2776,8 @@ void ReclaimSlot(uint32_t slot) {
     ForgetTexture(texture.get());
   }
   g_garbage[slot].clear();
+  g_rtGarbage[slot].structures.clear();  // (before the buffers they live in)
+  g_rtGarbage[slot].buffers.clear();
   g_frameLogs[slot].Clear();
 }
 
@@ -2843,6 +2859,7 @@ RenderCommandList* CommandList() {
     g_recording = true;
     BeginGpuTiming(g_frame);
     PrepareNullTextures();
+    RtUpdate();  // gbmp: acceleration structures for the frame's reflections
   }
   return RenderThreadEnabled() ? static_cast<RenderCommandList*>(&g_queuedCommandList)
                                : g_commandLists[g_frame].get();
@@ -3685,6 +3702,21 @@ bool UsesBarycentricVariant(const ShaderCacheEntry* entry) {
   return barycentric && entry && entry->barycentricSpirvSize;
 }
 
+// gbmp: ray-traced reflections (GBMP_NR_RT=1 on a GPU with ray queries): the shader cache's ray query
+// variants (XenosRecomp patch 0008) sit under their shader's hash ^ this.
+constexpr uint64_t kRayQueryVariant = 0x5241595155455259ull;  // "RAYQUERY"
+bool RtActive() {
+  static const bool on = [] {
+    const char* v = std::getenv("GBMP_NR_RT");
+    bool wanted = v && *v != '0';
+    bool able = g_device->getCapabilities().rayQuery;
+    REXLOG_INFO("video: ray-traced reflections {} (ray queries {})", wanted && able ? "on" : "off",
+                able ? "supported" : "not supported");
+    return wanted && able;
+  }();
+  return on;
+}
+
 RenderShader* HostShader(const ShaderCacheEntry* entry) {
   auto& host = g_hostShaders[entry];
   if (!host) {
@@ -3693,10 +3725,17 @@ RenderShader* HostShader(const ShaderCacheEntry* entry) {
       ZSTD_decompress(g_spirvCache.get(), g_spirvCacheDecompressedSize, g_compressedSpirvCache,
                       g_spirvCacheCompressedSize);
     }
-    bool variant = UsesBarycentricVariant(entry);
+    // gbmp: the ray query variant of a shader that fetches the reflection cube, where ray tracing is on.
+    const ShaderCacheEntry* code = entry;
+    if (RtActive()) {
+      if (const ShaderCacheEntry* rayQuery = FindShaderCacheEntry(entry->hash ^ kRayQueryVariant)) {
+        code = rayQuery;
+      }
+    }
+    bool variant = UsesBarycentricVariant(code);
     const uint8_t* encoded =
-        g_spirvCache.get() + (variant ? entry->barycentricSpirvOffset : entry->spirvOffset);
-    uint32_t encodedSize = variant ? entry->barycentricSpirvSize : entry->spirvSize;
+        g_spirvCache.get() + (variant ? code->barycentricSpirvOffset : code->spirvOffset);
+    uint32_t encodedSize = variant ? code->barycentricSpirvSize : code->spirvSize;
     size_t size = smolv::GetDecodedBufferSize(encoded, encodedSize);
     std::vector<uint8_t> spirv(size);
     if (smolv::Decode(encoded, encodedSize, spirv.data(), size)) {
@@ -4879,6 +4918,12 @@ struct SharedConstants {
   float prevViewProj[16];
   float ssr[4];
   float ssr2[4];
+  // Ray-traced reflections (mode 4, the shaders' ray query variant): the TLAS's device address;
+  // rt = ray length (world units), minimum distance (fraction of the view distance), -, -;
+  // rt2 = k, m (z_clip = k * w + m) of this frame's view, debug colouring (1 distance, 2 triangles), -.
+  uint64_t rtTlas;
+  float rt[4];
+  float rt2[4];
 };
 static_assert(offsetof(SharedConstants, samplerIndices) == 512);
 static_assert(offsetof(SharedConstants, booleans) == 640);
@@ -4897,6 +4942,9 @@ static_assert(offsetof(SharedConstants, historyColor) == 1872);
 static_assert(offsetof(SharedConstants, prevViewProj) == 1888);
 static_assert(offsetof(SharedConstants, ssr) == 1952);
 static_assert(offsetof(SharedConstants, ssr2) == 1968);
+static_assert(offsetof(SharedConstants, rtTlas) == 1984);
+static_assert(offsetof(SharedConstants, rt) == 1992);
+static_assert(offsetof(SharedConstants, rt2) == 2008);
 
 // Pipeline state that varies per draw (hashed into the pipeline key).
 // The depth bias of a draw (PA_SU_POLY_OFFSET_*) in Vulkan's terms, picked
@@ -5962,6 +6010,7 @@ struct ReflectionView {
   float invViewProj[16] = {};
   float viewport[4] = {};
   float depth[4] = {};
+  float k = 0, m = 0;  // z_clip = k * w + m
   bool valid = false;
 };
 ReflectionView g_reflectionView;
@@ -6045,6 +6094,13 @@ void CaptureReflectionView(uint32_t device, const GuestShader* ps, const uint64_
   next.viewport[2] = regf(0x2111), next.viewport[3] = regf(0x2112);
   next.depth[0] = regf(0x2113), next.depth[1] = regf(0x2114);
   next.valid = next.viewport[0] != 0.0f && next.viewport[2] != 0.0f && next.depth[0] != 0.0f;
+  {
+    const float* r2 = &m[8];
+    const float* r3 = &m[12];
+    float n3 = r3[0] * r3[0] + r3[1] * r3[1] + r3[2] * r3[2];
+    next.k = n3 > 0 ? (r2[0] * r3[0] + r2[1] * r3[1] + r2[2] * r3[2]) / n3 : 0;
+    next.m = r2[3] - next.k * r3[3];
+  }
   v = next;
   if (ReflectDebugMode() && g_frameCount - s.lastLog >= 300) {
     s.lastLog = g_frameCount;
@@ -6158,6 +6214,9 @@ void CaptureReflectionHistory(uint32_t device, HostTexture& depthTarget, HostTex
   }
 }
 
+uint64_t g_rtTlasAddress = 0;  // (RtUpdate)
+bool RtActive();
+
 void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, const HostTexture* target) {
   int mode = ReflectDebugMode();
   const ReflectionView& v = g_reflectionView;
@@ -6168,6 +6227,17 @@ void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, con
   }
   if (mode == 1 || mode == 2) {
     shared.reflectMode = uint32_t(mode);
+  } else if (RtActive() && g_rtTlasAddress && target && target->width >= HostCoord(1024u, target->halfScale)) {
+    static const float length = std::max(1.0f, AoTuning("GBMP_NR_RT_LENGTH", 200.0f));
+    static const float minimum = std::max(0.0f, AoTuning("GBMP_NR_RT_MIN", 0.002f));
+    static const float debug = AoTuning("GBMP_NR_RT_DEBUG", 1.0f);
+    shared.reflectMode = 4;
+    shared.rtTlas = g_rtTlasAddress;
+    shared.rt[0] = length;
+    shared.rt[1] = minimum;
+    shared.rt2[0] = v.k;
+    shared.rt2[1] = v.m;
+    shared.rt2[2] = debug;
   } else if (g_ssrOn.load(std::memory_order_relaxed) && h.valid && target && h.color &&
              target->width == h.sceneWidth && target->height == h.sceneHeight) {
     shared.reflectMode = 3;
@@ -6327,6 +6397,298 @@ void RtReconNote(uint32_t device, const GuestShader* vs, const GuestShader* ps, 
     }
   }
   r.current.insert({vb, ib, startIndex, count});
+}
+
+// gbmp: ray-traced reflections ----------------------------------------------------------
+// The lightmapped world (static, world transform the identity, FLOAT3 positions: report
+// rt_reflections.md 3) goes into one bottom-level structure per mesh (a draw's vertex buffer, index
+// buffer, first index, count, base vertex), made from the guest's buffers the first time the mesh is
+// drawn (positions and indices swapped to little-endian on the CPU), built at the next frame's start
+// (RtUpdate), at most kRtBuildsPerFrame a frame. The top level holds every mesh drawn in the last
+// kRtKeepFrames frames (so what is behind the camera reflects too), rebuilt when that set changes.
+// The reflective pixel shaders' ray query variant traces it from the pixel (envReflect mode 4).
+struct RtMeshKey {
+  uint32_t vb, ib, startIndex, count, baseVertex, stride, offset;
+  bool wide;
+  bool operator==(const RtMeshKey&) const = default;
+};
+struct RtMeshKeyHash {
+  size_t operator()(const RtMeshKey& k) const {
+    uint64_t h = (uint64_t(k.vb) << 32 | k.ib) * 0x9E3779B97F4A7C15ull;
+    h ^= (uint64_t(k.startIndex) << 32 | k.count) + 0x7F4A7C15ull + (h << 6) + (h >> 2);
+    h ^= (uint64_t(k.baseVertex) << 32 | k.stride << 8 | k.offset | uint64_t(k.wide) << 31) + (h << 6) + (h >> 2);
+    return size_t(h);
+  }
+};
+struct RtMesh {
+  std::vector<float> positions;  // until built
+  std::vector<uint32_t> indices;
+  std::unique_ptr<RenderBuffer> buffer;
+  std::unique_ptr<RenderAccelerationStructure> structure;
+  uint64_t lastSeen = 0;
+  uint32_t triangles = 0;
+  bool built = false;
+};
+constexpr uint32_t kRtBuildsPerFrame = 128;
+constexpr uint64_t kRtKeepFrames = 1800;  // 30 s at 60 fps
+std::unordered_map<RtMeshKey, RtMesh, RtMeshKeyHash> g_rtMeshes;
+std::vector<RtMeshKey> g_rtPending;
+struct RtTopLevel {
+  std::unique_ptr<RenderBuffer> buffer;
+  std::unique_ptr<RenderAccelerationStructure> structure;
+  uint32_t instances = 0;
+} g_rtTop;
+bool g_rtDirty = false;
+struct RtStats {
+  uint64_t meshes = 0, built = 0, evicted = 0, skipped = 0, tlasBuilds = 0, lastLog = 0;
+  uint64_t triangles = 0;
+} g_rtStats;
+
+// A lightmapped world draw: its mesh noted (made on its first draw).
+void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
+                     uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
+                     const SharedConstants& shared) {
+  if (!ps || !ps->lightmapped || !indexed || inlineDraw ||
+      xenos::PrimitiveType(primitive) != xenos::PrimitiveType::kTriangleList || count < 3) {
+    return;
+  }
+  // The position element (usage 0, index 0): FLOAT3 only.
+  int32_t slot = -1;
+  for (size_t i = 0; i < vs->elements.size() && i < 16; i++) {
+    if (vs->elements[i].first == 0 && vs->elements[i].second == 0) {
+      slot = int32_t(i);
+      break;
+    }
+  }
+  if (slot < 0) {
+    return;
+  }
+  uint32_t declaration = guest::Load32(device + guest::device::kDeclaration);
+  bool float3 = false;
+  for (uint32_t e = 0; declaration && e < guest::Load32(declaration + 24) && e < 64; e++) {
+    uint32_t element = declaration + 52 + e * 12;
+    uint32_t usageWord = guest::Load32(element + 8);
+    if (((usageWord >> 16) & 0xFF) == 0 && ((usageWord >> 8) & 0xFF) == 0) {
+      float3 = guest::Load32(element + 4) == 0x2A23B9;
+      break;
+    }
+  }
+  uint32_t indexBuffer = guest::Load32(device + guest::device::kIndexBuffer);
+  if (!float3 || !indexBuffer) {
+    return;
+  }
+  const uint32_t fetchSlot = shared.vertexElements[slot][0];
+  RtMeshKey key;
+  key.vb = shared.vertexFetch[fetchSlot][0] & 0x1FFFFFFC;
+  key.ib = PhysicalAddress(guest::Load32(indexBuffer + 24));
+  key.startIndex = startIndex;
+  key.count = count;
+  key.baseVertex = startVertex;
+  key.stride = shared.vertexElements[slot][2];
+  key.offset = shared.vertexElements[slot][1];
+  key.wide = (guest::Load32(indexBuffer) & 0x80000000) != 0;
+  auto [it, added] = g_rtMeshes.try_emplace(key);
+  RtMesh& mesh = it->second;
+  if (!added) {
+    if (mesh.lastSeen != g_frameCount && mesh.built && mesh.lastSeen + kRtKeepFrames < g_frameCount + 1) {
+      g_rtDirty = true;  // (back after a while: not in the top level any more)
+    }
+    mesh.lastSeen = g_frameCount;
+    return;
+  }
+  mesh.lastSeen = g_frameCount;
+  const uint32_t vbBytes = shared.vertexFetch[fetchSlot][1] & 0x3FFFFFC;
+  const uint32_t endian = shared.vertexFetch[fetchSlot][1] & 3;
+  const uint32_t indexSize = key.wide ? 4 : 2;
+  const uint8_t* indexData = guest::Physical(key.ib + startIndex * indexSize);
+  uint32_t lowest = ~0u, highest = 0;
+  std::vector<uint32_t> indices(count - count % 3);
+  for (uint32_t i = 0; i < indices.size(); i++) {
+    uint32_t index = key.wide ? rex::byte_swap(reinterpret_cast<const uint32_t*>(indexData)[i])
+                              : rex::byte_swap(reinterpret_cast<const uint16_t*>(indexData)[i]);
+    indices[i] = index;
+    lowest = std::min(lowest, index);
+    highest = std::max(highest, index);
+  }
+  const uint64_t firstByte = (uint64_t(lowest) + startVertex) * key.stride * 4 + key.offset * 4;
+  const uint64_t lastByte = (uint64_t(highest) + startVertex) * key.stride * 4 + key.offset * 4 + 12;
+  if (highest - lowest > (1u << 20) || key.stride < 3 || lastByte > vbBytes || (endian != 2 && endian != 0)) {
+    g_rtStats.skipped++;
+    g_rtMeshes.erase(it);
+    return;
+  }
+  const uint32_t vertices = highest - lowest + 1;
+  mesh.positions.resize(size_t(vertices) * 3);
+  const uint8_t* vertexData = guest::Physical(key.vb);
+  for (uint32_t v = 0; v < vertices; v++) {
+    const uint32_t* words =
+        reinterpret_cast<const uint32_t*>(vertexData + (uint64_t(lowest + v) + startVertex) * key.stride * 4 + key.offset * 4);
+    for (uint32_t c = 0; c < 3; c++) {
+      uint32_t word = endian == 2 ? rex::byte_swap(words[c]) : words[c];
+      mesh.positions[v * 3 + c] = std::bit_cast<float>(word);
+    }
+  }
+  for (uint32_t& index : indices) {
+    index -= lowest;
+  }
+  mesh.indices = std::move(indices);
+  mesh.triangles = uint32_t(mesh.indices.size() / 3);
+  g_rtPending.push_back(key);
+  g_rtStats.meshes++;
+}
+
+// At a frame's start: the meshes noted since built, the unused ones dropped, the top level made again
+// when its set changed.
+void RtUpdate() {
+  if (!RtActive()) {
+    return;
+  }
+  RtGarbage& garbage = g_rtGarbage[g_frame];
+  RenderCommandList* list = CommandList();
+  // Not drawn for a while: dropped (a new round's level has new buffers).
+  for (auto it = g_rtMeshes.begin(); it != g_rtMeshes.end();) {
+    if (it->second.lastSeen + kRtKeepFrames * 2 < g_frameCount) {
+      if (it->second.structure) garbage.structures.push_back(std::move(it->second.structure));
+      if (it->second.buffer) garbage.buffers.push_back(std::move(it->second.buffer));
+      if (it->second.built) g_rtDirty = true;
+      g_rtStats.evicted++;
+      it = g_rtMeshes.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  // Pending bottom levels.
+  struct Build {
+    RtMesh* mesh;
+    RenderBottomLevelASBuildInfo info;
+    std::unique_ptr<RenderBuffer> input;
+    uint64_t scratchOffset;
+  };
+  std::vector<Build> builds;
+  uint64_t scratchSize = 0;
+  size_t taken = 0;
+  for (; taken < g_rtPending.size() && builds.size() < kRtBuildsPerFrame; taken++) {
+    auto it = g_rtMeshes.find(g_rtPending[taken]);
+    if (it == g_rtMeshes.end() || it->second.built) {
+      continue;
+    }
+    RtMesh& mesh = it->second;
+    const uint64_t vertexBytes = mesh.positions.size() * sizeof(float);
+    const uint64_t indexOffset = (vertexBytes + 255) & ~255ull;
+    const uint64_t indexBytes = mesh.indices.size() * sizeof(uint32_t);
+    Build build;
+    build.mesh = &mesh;
+    build.input = g_device->createBuffer(
+        RenderBufferDesc::UploadBuffer(indexOffset + indexBytes, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
+    if (!build.input) {
+      break;
+    }
+    auto* bytes = static_cast<uint8_t*>(build.input->map());
+    std::memcpy(bytes, mesh.positions.data(), vertexBytes);
+    std::memcpy(bytes + indexOffset, mesh.indices.data(), indexBytes);
+    build.input->unmap();
+    RenderBottomLevelASMesh geometry(RenderBufferReference(build.input.get(), indexOffset),
+                                     RenderBufferReference(build.input.get(), 0), RenderFormat::R32_UINT,
+                                     RenderFormat::R32G32B32_FLOAT, uint32_t(mesh.indices.size()),
+                                     uint32_t(mesh.positions.size() / 3), 12, true);
+    g_device->setBottomLevelASBuildInfo(build.info, &geometry, 1, false, true);
+    mesh.buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(build.info.accelerationStructureSize));
+    if (!mesh.buffer) {
+      break;
+    }
+    mesh.structure = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
+        RenderAccelerationStructureType::BOTTOM_LEVEL, RenderBufferReference(mesh.buffer.get()),
+        build.info.accelerationStructureSize));
+    build.scratchOffset = scratchSize;
+    scratchSize += (build.info.scratchSize + 255) & ~255ull;
+    builds.push_back(std::move(build));
+  }
+  g_rtPending.erase(g_rtPending.begin(), g_rtPending.begin() + taken);
+  std::vector<RenderBufferBarrier> barriers;
+  if (!builds.empty()) {
+    auto scratch = g_device->createBuffer(
+        RenderBufferDesc::DefaultBuffer(scratchSize, RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH));
+    if (scratch) {
+      barriers.push_back(RenderBufferBarrier(scratch.get(), RenderBufferAccess::WRITE));
+      for (Build& build : builds) {
+        barriers.push_back(RenderBufferBarrier(build.mesh->buffer.get(), RenderBufferAccess::WRITE));
+      }
+      list->barriers(RenderBarrierStage::COMPUTE, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
+      for (Build& build : builds) {
+        list->buildBottomLevelAS(build.mesh->structure.get(), RenderBufferReference(scratch.get(), build.scratchOffset),
+                                 build.info);
+        build.mesh->built = true;
+        build.mesh->positions = {};
+        build.mesh->indices = {};
+        g_rtStats.built++;
+        g_rtStats.triangles += build.mesh->triangles;
+        garbage.buffers.push_back(std::move(build.input));
+      }
+      garbage.buffers.push_back(std::move(scratch));
+      g_rtDirty = true;
+    }
+  }
+  // The top level: every built mesh drawn lately.
+  if (g_rtDirty) {
+    g_rtDirty = false;
+    std::vector<RenderTopLevelASInstance> instances;
+    barriers.clear();
+    for (auto& [key, mesh] : g_rtMeshes) {
+      if (!mesh.built || mesh.lastSeen + kRtKeepFrames < g_frameCount) {
+        continue;
+      }
+      instances.emplace_back(RenderBufferReference(mesh.buffer.get()), uint32_t(instances.size()), 0xFF, 0, true,
+                             RenderAffineTransform());
+      barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
+    }
+    if (g_rtTop.structure) {
+      garbage.structures.push_back(std::move(g_rtTop.structure));
+      garbage.buffers.push_back(std::move(g_rtTop.buffer));
+    }
+    g_rtTlasAddress = 0;
+    g_rtTop.instances = 0;
+    if (!instances.empty()) {
+      RenderTopLevelASBuildInfo info;
+      g_device->setTopLevelASBuildInfo(info, instances.data(), uint32_t(instances.size()), false, true);
+      auto instanceBuffer = g_device->createBuffer(
+          RenderBufferDesc::UploadBuffer(info.instancesBufferData.size(), RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
+      auto scratch = g_device->createBuffer(
+          RenderBufferDesc::DefaultBuffer(info.scratchSize, RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH));
+      g_rtTop.buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(info.accelerationStructureSize));
+      if (instanceBuffer && scratch && g_rtTop.buffer) {
+        std::memcpy(instanceBuffer->map(), info.instancesBufferData.data(), info.instancesBufferData.size());
+        instanceBuffer->unmap();
+        g_rtTop.structure = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
+            RenderAccelerationStructureType::TOP_LEVEL, RenderBufferReference(g_rtTop.buffer.get()),
+            info.accelerationStructureSize));
+        // The bottom levels built, ready to read; the top level's buffers ready to write.
+        barriers.push_back(RenderBufferBarrier(scratch.get(), RenderBufferAccess::WRITE));
+        barriers.push_back(RenderBufferBarrier(g_rtTop.buffer.get(), RenderBufferAccess::WRITE));
+        list->barriers(RenderBarrierStage::COMPUTE, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
+        list->buildTopLevelAS(g_rtTop.structure.get(), RenderBufferReference(scratch.get()),
+                              RenderBufferReference(instanceBuffer.get()), info);
+        // For the frame's pixel shaders.
+        barriers.clear();
+        barriers.push_back(RenderBufferBarrier(g_rtTop.buffer.get(), RenderBufferAccess::READ));
+        for (auto& [key, mesh] : g_rtMeshes) {
+          if (mesh.built) barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
+        }
+        list->barriers(RenderBarrierStage::GRAPHICS, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
+        g_rtTlasAddress = g_rtTop.structure->getDeviceAddress();
+        g_rtTop.instances = uint32_t(instances.size());
+        g_rtStats.tlasBuilds++;
+      }
+      if (instanceBuffer) garbage.buffers.push_back(std::move(instanceBuffer));
+      if (scratch) garbage.buffers.push_back(std::move(scratch));
+    }
+  }
+  if (g_frameCount - g_rtStats.lastLog >= 600) {
+    g_rtStats.lastLog = g_frameCount;
+    REXLOG_INFO("video: RT {} meshes ({} built, {} triangles), {} pending, {} skipped, {} dropped; top level {} "
+                "instances, built {} times, address {:#x}",
+                g_rtMeshes.size(), g_rtStats.built, g_rtStats.triangles, g_rtPending.size(), g_rtStats.skipped,
+                g_rtStats.evicted, g_rtTop.instances, g_rtStats.tlasBuilds, g_rtTlasAddress);
+  }
 }
 
 // A full-screen triangle with this pipeline into target (viewport width x height).
@@ -7180,6 +7542,9 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     const ReflectionView& rv = g_reflectionView;
     if (RtReconOn() && rv.valid && rv.frame == g_frameCount && target->width >= HostCoord(1024u, target->halfScale)) {
       RtReconNote(device, vs, ps, primitive, count, indexed, startIndex, inlineData != nullptr, shared);
+    }
+    if (RtActive() && rv.valid && rv.frame == g_frameCount) {
+      RtNoteWorldDraw(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData != nullptr, shared);
     }
   }
   FillReflectionConstants(shared, ps, target);

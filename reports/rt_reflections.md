@@ -215,3 +215,30 @@ Plan:
   descriptors), blended over the cube.
 - RT-3: props (static non-lightmapped meshes, world matrix from c0..c3), then characters / proton
   streams.
+
+## 4. RT-1: ray queries from the game's pixel shaders (done)
+
+- **No descriptor sets:** the TLAS is passed by its device address in the shared constants (1984) and
+  converted in the shader with `OpConvertUToAccelerationStructureKHR` (DXC `vk::ext_instruction`
+  4447 + capability RayQueryKHR 4472; checked with spirv-val). The scene's pipeline layout is unchanged.
+- **plume 0001-ray-query:** `VK_KHR_ray_query` + feature, `capabilities.rayQuery`,
+  `RenderAccelerationStructure::getDeviceAddress()`.
+- **XenosRecomp 0008-ray-query:** the 2,986 pixel shaders with `envReflect` get a ray query variant
+  (separate cache entry, hash ^ "RAYQUERY"; ps_6_5, Vulkan 1.2 SPIR-V); cache 11,982 → 14,968
+  entries, 74 → 96 MB. GPUs without ray queries keep the plain shaders (`RtActive`).
+- **Renderer** (video.cpp, `GBMP_NR_RT=1`): `RtNoteWorldDraw` makes a mesh (positions + indices
+  swapped, rebased) from each lightmapped world draw the first time it is drawn; `RtUpdate` at the
+  frame's start builds up to 128 BLAS (prefer fast trace), drops meshes unseen for 60 s, rebuilds
+  the TLAS (all meshes drawn in the last 30 s, identity transforms) when the set changes; buffer
+  barriers COMPUTE → COMPUTE → GRAPHICS; buffers / structures freed with the frame slot
+  (`g_rtGarbage`). The draw worker's queued command list forwards the AS builds.
+- `envReflect` mode 4: ray from the pixel's world position (TMin = max(0.02, 0.002 x view distance)),
+  TMax 200; debug output: colour bands every 20 units of hit distance (`GBMP_NR_RT_DEBUG=2`:
+  per-triangle colours).
+- **Run (Reading Room, owner's match, scale 2 on the 12700H + 3070L):** 554 meshes, 42,370
+  triangles, 0 skipped; TLAS 531 instances (rebuilt 100 times while the level was being seen);
+  **60 fps held**. The bands on the pillar and walls show the shapes of the reflected balcony
+  railing and arches: rays hit the right geometry (`reports/rt1_debug_bands.png`).
+
+Next RT-2: the hit's colour (per-instance table: UVs + diffuse + lightmap of the hit triangle,
+barycentrics from the ray query), blended over the cube; F8 toggle.

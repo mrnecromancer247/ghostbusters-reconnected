@@ -1,0 +1,216 @@
+--- a/XenosRecomp/main.cpp
++++ b/XenosRecomp/main.cpp
+@@ -3,6 +3,7 @@
+ #include "dxc_compiler.h"
+ #include <algorithm>
+ #include <thread>
++#include <mutex>
+ 
+ static std::unique_ptr<uint8_t[]> readAllBytes(const char* filePath, size_t& fileSize)
+ {
+@@ -148,6 +149,12 @@
+ 
+         std::atomic<uint32_t> progress = 0;
+         std::atomic<bool> failed = false;
++        // gbmp: pixel shaders that fetch the reflection cube get a second entry, compiled with ray
++        // queries (GBMP_RAY_QUERY), under their hash ^ RAY_QUERY_VARIANT (the renderer uses it where the
++        // GPU has ray queries).
++        constexpr XXH64_hash_t RAY_QUERY_VARIANT = 0x5241595155455259ull;  // "RAYQUERY"
++        std::mutex rayQueryMutex;
++        std::vector<std::pair<XXH64_hash_t, RecompiledShader>> rayQueryShaders;
+ 
+         std::for_each(std::execution::par_unseq, shaders.begin(), shaders.end(), [&](auto& hashShaderPair)
+             {
+@@ -208,6 +215,42 @@
+                         variant->Release();
+                 }
+ 
++                if (recompiler.usesEnvReflect)
++                {
++                    RecompiledShader rq;
++                    rq.data = shader.data;
++                    rq.specConstantsMask = shader.specConstantsMask;
++                    std::copy(std::begin(shader.vertexFetchMask), std::end(shader.vertexFetchMask), rq.vertexFetchMask);
++                    std::copy(std::begin(shader.floatConstantMask), std::end(shader.floatConstantMask), rq.floatConstantMask);
++                    rq.textureSlotMask = shader.textureSlotMask;
++                    IDxcBlob* blob = dxcCompiler.compile(recompiler.out, recompiler.isPixelShader, false, true, false, true);
++                    bool ok = blob != nullptr &&
++                        smolv::Encode(blob->GetBufferPointer(), blob->GetBufferSize(), rq.spirv, smolv::kEncodeFlagStripDebugInfo);
++                    if (blob != nullptr)
++                        blob->Release();
++                    if (ok && recompiler.snapTexCoord6)
++                    {
++                        IDxcBlob* variant = dxcCompiler.compile(recompiler.out, recompiler.isPixelShader, false, true, true, true);
++                        std::vector<uint32_t> variantWords;
++                        if (variant != nullptr)
++                            variantWords = withoutFlatOnPerVertexInputs(variant->GetBufferPointer(), variant->GetBufferSize());
++                        ok = variant != nullptr &&
++                            smolv::Encode(variantWords.data(), variantWords.size() * sizeof(uint32_t), rq.spirvBarycentric, smolv::kEncodeFlagStripDebugInfo);
++                        if (variant != nullptr)
++                            variant->Release();
++                    }
++                    if (!ok)
++                    {
++                        fmt::println(stderr, "SPIR-V ray query variant failed for shader {:016X}", hashShaderPair.first);
++                        failed = true;
++                    }
++                    else
++                    {
++                        std::lock_guard lock(rayQueryMutex);
++                        rayQueryShaders.emplace_back(hashShaderPair.first ^ RAY_QUERY_VARIANT, std::move(rq));
++                    }
++                }
++
+                 size_t currentProgress = ++progress;
+                 if ((currentProgress % 10) == 0 || (currentProgress == shaders.size() - 1))
+                     fmt::println("Recompiling shaders... {}%", currentProgress / float(shaders.size()) * 100.0f);
+@@ -216,6 +259,10 @@
+         if (failed)
+             return 1;
+ 
++        for (auto& [hash, shader] : rayQueryShaders)
++            shaders.emplace(hash, std::move(shader));
++        fmt::println("{} ray query variants", rayQueryShaders.size());
++
+         fmt::println("Creating shader cache...");
+ 
+         // gbmp: an output path ending in ".bin" gets a binary cache file instead of C++, so the cache
+--- a/XenosRecomp/dxc_compiler.h
++++ b/XenosRecomp/dxc_compiler.h
+@@ -8,5 +8,5 @@
+     ~DxcCompiler();
+ 
+     IDxcBlob* compile(const std::string& shaderSource, bool compilePixelShader, bool compileLibrary, bool compileSpirv,
+-        bool barycentric = false);
++        bool barycentric = false, bool rayQuery = false);
+ };
+--- a/XenosRecomp/dxc_compiler.cpp
++++ b/XenosRecomp/dxc_compiler.cpp
+@@ -12,7 +12,7 @@
+ }
+ 
+ IDxcBlob* DxcCompiler::compile(const std::string& shaderSource, bool compilePixelShader, bool compileLibrary, bool compileSpirv,
+-    bool barycentric)
++    bool barycentric, bool rayQuery)
+ {
+     DxcBuffer source{};
+     source.Ptr = shaderSource.c_str();
+@@ -30,7 +30,7 @@
+     else
+     {
+         if (compilePixelShader)
+-            target = barycentric ? L"-T ps_6_1" : L"-T ps_6_0";  // (GetAttributeAtVertex: 6.1)
++            target = rayQuery ? L"-T ps_6_5" : barycentric ? L"-T ps_6_1" : L"-T ps_6_0";  // (GetAttributeAtVertex: 6.1, RayQuery: 6.5)
+         else
+             target = L"-T vs_6_0";
+     }
+@@ -57,6 +57,12 @@
+     // The variant that interpolates the part id itself (NG2: SupDel shaders).
+     if (barycentric)
+         args[argCount++] = L"-DNG2_BARYCENTRIC";
++    // gbmp: the variant that traces reflections with ray queries (SPIR-V 1.4+: Vulkan 1.2).
++    if (rayQuery)
++    {
++        args[argCount++] = L"-DGBMP_RAY_QUERY";
++        args[argCount++] = L"-fspv-target-env=vulkan1.2";
++    }
+ 
+ #ifdef UNLEASHED_RECOMP
+     args[argCount++] = L"-DUNLEASHED_RECOMP";
+--- a/XenosRecomp/shader_recompiler.h
++++ b/XenosRecomp/shader_recompiler.h
+@@ -34,6 +34,7 @@
+     // two parts must get in-between values, as on the console (flat made the
+     // joins of cut limbs show as long stretched triangles).
+     bool snapTexCoord6 = false;
++    bool usesEnvReflect = false;  // gbmp: fetches the reflection cube through envReflect (a ray query variant)
+     const uint8_t* constantTableData = nullptr;
+     std::unordered_map<uint32_t, VertexElement> vertexElements;
+     std::unordered_map<uint32_t, std::string> interpolators;
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -423,6 +423,7 @@
+                       instr.dimension == TextureDimension::TextureCube && strcmp(constNamePtr, "probeEnvMap") == 0;
+     if (envReflect)
+     {
++        usesEnvReflect = true;
+         out.resize(out.size() - strlen("tfetch"));
+         out += "envReflect";
+     }
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -96,6 +96,12 @@
+ #define g_PrevViewProj(i)          vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1888 + (i) * 16)
+ #define g_Ssr                      vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1952)
+ #define g_Ssr2                     vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1968)
++// ray-traced reflections (mode 4, GBMP_RAY_QUERY variant): 1984 the TLAS's device address, 1992 ray length
++// (world units), minimum distance (fraction of the view distance), 2000 k, m (z_clip = k * w + m) of this
++// frame, debug, -
++#define g_RtTlas                   vk::RawBufferLoad<uint64_t>(g_PushConstants.SharedConstants + 1984, 8)
++#define g_Rt                       vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1992)
++#define g_Rt2                      vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 2008)
+ 
+ [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
+ 
+@@ -256,6 +262,46 @@
+     return SAMPLE(g_TextureCubeDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)], g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
+ }
+ 
++#if defined(__spirv__) && defined(GBMP_RAY_QUERY)
++// gbmp: the TLAS by its device address (OpConvertUToAccelerationStructureKHR), no descriptor needed.
++[[vk::ext_extension("SPV_KHR_ray_query")]]
++[[vk::ext_capability(/* RayQueryKHR */ 4472)]]
++[[vk::ext_instruction(/* OpConvertUToAccelerationStructureKHR */ 4447)]]
++RaytracingAccelerationStructure gbmpAccelerationStructure(uint64_t address);
++
++// The pixel's world position (as traceScreenReflection) traced along direction through the scene's
++// acceleration structure. rgb: debug colour by hit distance, a: 1 on a hit.
++float4 traceRayReflection(float4 position, float3 direction)
++{
++    float4 viewport = g_ReflectViewport;
++    float4 depthMap = g_ReflectDepth;
++    float2 guest = position.xy / g_ResolutionScale;
++    float4 ndc = float4((guest.x - viewport.y) / viewport.x, (guest.y - viewport.w) / viewport.z,
++                        (position.z - depthMap.y) / depthMap.x, 1.0);
++    float4 world = float4(dot(g_ReflectInvViewProj(0), ndc), dot(g_ReflectInvViewProj(1), ndc),
++                          dot(g_ReflectInvViewProj(2), ndc), dot(g_ReflectInvViewProj(3), ndc));
++    float3 origin = world.xyz / world.w;
++    float4 rt = g_Rt;
++    float4 rt2 = g_Rt2;
++    float viewW = rt2.y / (ndc.z - rt2.x);  // distance from the camera along its view
++    RayDesc ray;
++    ray.Origin = origin;
++    ray.Direction = direction;
++    ray.TMin = max(0.02, rt.y * abs(viewW));  // past the surface itself (depth precision)
++    ray.TMax = rt.x;
++    RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> query;
++    query.TraceRayInline(gbmpAccelerationStructure(g_RtTlas), RAY_FLAG_NONE, 0xFF, ray);
++    query.Proceed();
++    if (query.CommittedStatus() != COMMITTED_TRIANGLE_HIT)
++        return 0.0;
++    float t = query.CommittedRayT();
++    uint id = query.CommittedInstanceID() * 7919u + query.CommittedPrimitiveIndex();
++    float3 tint = frac(float3(id * 0.1031, id * 0.1137, id * 0.1379));
++    float3 band = 0.5 + 0.5 * cos(6.2831853 * (t / 20.0 + float3(0.0, 0.33, 0.67)));
++    return float4(rt2.z > 1.5 ? tint : band, 1.0);
++}
++#endif
++
+ #ifdef __spirv__
+ // gbmp: screen-space reflection of the pixel at position (SV_Position, host pixels) along direction
+ // (world): the ray marched through the previous frame's scene depth, projected with that frame's view
+@@ -353,6 +399,14 @@
+     float4 value = tfetchCube(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, cubeMapData);
+ #ifdef __spirv__
+     uint mode = g_ReflectMode;
++#ifdef GBMP_RAY_QUERY
++    if (mode == 4)
++    {
++        float3 direction = normalize(cubeMapData.cubeMapDirections[texCoord.z]);
++        float4 hit = traceRayReflection(position, direction);
++        return float4(lerp(value.rgb, hit.rgb, hit.a), value.a);
++    }
++#endif
+     if (mode == 3)
+     {
+         float3 direction = normalize(cubeMapData.cubeMapDirections[texCoord.z]);
