@@ -4871,6 +4871,14 @@ struct SharedConstants {
   float invViewProj[16];  // rows
   float reflectViewport[4];  // guest pixels = xy scale * ndc + offset: x scale, x offset, y scale, y offset
   float reflectDepth[4];     // depth = z scale * ndc + z offset: z scale, z offset, -, -
+  // Screen-space reflections (mode 3): the previous frame's scene colour and depth (descriptors, host
+  // size), its view x projection, and ssr = k, m (z_clip = k * w + m), thickness, strength;
+  // ssr2 = ray length (world units), steps, hit colour gain, -.
+  uint32_t historyColor, historyDepth;
+  float historySize[2];
+  float prevViewProj[16];
+  float ssr[4];
+  float ssr2[4];
 };
 static_assert(offsetof(SharedConstants, samplerIndices) == 512);
 static_assert(offsetof(SharedConstants, booleans) == 640);
@@ -4885,6 +4893,10 @@ static_assert(offsetof(SharedConstants, reflectMode) == 1760);
 static_assert(offsetof(SharedConstants, invViewProj) == 1776);
 static_assert(offsetof(SharedConstants, reflectViewport) == 1840);
 static_assert(offsetof(SharedConstants, reflectDepth) == 1856);
+static_assert(offsetof(SharedConstants, historyColor) == 1872);
+static_assert(offsetof(SharedConstants, prevViewProj) == 1888);
+static_assert(offsetof(SharedConstants, ssr) == 1952);
+static_assert(offsetof(SharedConstants, ssr2) == 1968);
 
 // Pipeline state that varies per draw (hashed into the pipeline key).
 // The depth bias of a draw (PA_SU_POLY_OFFSET_*) in Vulkan's terms, picked
@@ -6043,17 +6055,278 @@ void CaptureReflectionView(uint32_t device, const GuestShader* ps, const uint64_
   }
 }
 
-void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps) {
-  int mode = ReflectDebugMode();
+// Screen-space reflections (F8 "Reflections (SSR)", gbmp_graphics.toml ssr / ssr_strength): the scene's
+// colour and depth are copied where its depth is resolved whole (after ambient occlusion: opaque
+// geometry only, no particles or post processing), and the next frame's reflective pixels march their
+// reflected ray through that copy, projected with that frame's view x projection (so camera motion is
+// reprojected). Hits are blended over the game's cube; misses keep the cube.
+// Tuning: GBMP_NR_SSR_STEPS (24), GBMP_NR_SSR_LENGTH (ray, world units, 40), GBMP_NR_SSR_THICKNESS
+// (fraction of the distance, 0.04), GBMP_NR_SSR_GAIN (hit colour scale, 1).
+std::atomic<bool> g_ssrOn{false};
+std::atomic<float> g_ssrStrength{1.0f};  // 0-1
+struct ReflectionHistory {
+  std::unique_ptr<HostTexture> color, depth;
+  float viewProj[16] = {};
+  float k = 0, m = 0;
+  uint32_t sceneWidth = 0, sceneHeight = 0;  // the scene's target (taller than the copy: the tiled area)
+  uint64_t frame = ~0ull;
+  bool valid = false;
+} g_reflectionHistory;
+
+HostTexture* HistoryTexture(std::unique_ptr<HostTexture>& slot, uint32_t width, uint32_t height,
+                            RenderFormat format) {
+  if (slot && (slot->width != width || slot->height != height || slot->format != format)) {
+    g_garbage[g_frame].push_back(std::move(slot));
+  }
+  if (!slot) {
+    slot = std::make_unique<HostTexture>();
+    slot->width = width;
+    slot->height = height;
+    slot->format = format;
+    slot->texture = g_device->createTexture(
+        RenderTextureDesc::Texture2D(width, height, 1, format, RenderTextureFlag::RENDER_TARGET));
+    if (!slot->texture) {
+      slot.reset();
+      return nullptr;
+    }
+    REXLOG_INFO("video: reflection history {}x{} format {}", width, height, uint32_t(format));
+  }
+  return slot.get();
+}
+
+void CaptureReflectionHistory(uint32_t device, HostTexture& depthTarget, HostTexture& resolved) {
+  ReflectionHistory& h = g_reflectionHistory;
   const ReflectionView& v = g_reflectionView;
-  if (!mode || !ps || !ps->envMapSlots || !v.valid) {
-    shared.reflectMode = 0;
+  if (!g_ssrOn.load(std::memory_order_relaxed) || ReflectDebugMode() == 1 || ReflectDebugMode() == 2) {
+    h.valid = false;
     return;
   }
-  shared.reflectMode = uint32_t(mode);
+  // The scene: its view found this frame, its depth resolved whole.
+  if (!v.valid || v.frame != g_frameCount || resolved.format != RenderFormat::R32_FLOAT ||
+      resolved.width < HostCoord(1024u, depthTarget.halfScale) || h.frame == g_frameCount) {
+    return;
+  }
+  HostTexture* color = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
+  if (!color || color->halfScale != depthTarget.halfScale) {
+    return;
+  }
+  const uint32_t width = std::min(color->width, resolved.width);
+  const uint32_t height = std::min(color->height, resolved.height);
+  HostTexture* historyColor = HistoryTexture(h.color, width, height, color->format);
+  HostTexture* historyDepth = HistoryTexture(h.depth, width, height, RenderFormat::R32_FLOAT);
+  if (!historyColor || !historyDepth) {
+    h.valid = false;
+    return;
+  }
+  if (color->samples != RenderSampleCount::COUNT_1) {
+    Transition(*color, RenderTextureLayout::RESOLVE_SOURCE);
+    Transition(*historyColor, RenderTextureLayout::RESOLVE_DEST);
+    RenderRect rect(0, 0, int32_t(width), int32_t(height));
+    CommandList()->resolveTextureRegion(historyColor->texture.get(), 0, 0, color->texture.get(), &rect);
+  } else {
+    Transition(*color, RenderTextureLayout::COPY_SOURCE);
+    Transition(*historyColor, RenderTextureLayout::COPY_DEST);
+    RenderBox box(0, 0, int32_t(width), int32_t(height));
+    CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(historyColor->texture.get()),
+                                     RenderTextureCopyLocation::Subresource(color->texture.get()), 0, 0, 0, &box);
+  }
+  Transition(resolved, RenderTextureLayout::COPY_SOURCE);
+  Transition(*historyDepth, RenderTextureLayout::COPY_DEST);
+  RenderBox box(0, 0, int32_t(width), int32_t(height));
+  CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(historyDepth->texture.get()),
+                                   RenderTextureCopyLocation::Subresource(resolved.texture.get()), 0, 0, 0, &box);
+  Transition(resolved, RenderTextureLayout::SHADER_READ);
+  SetDescriptor(*historyColor);
+  SetDescriptor(*historyDepth);
+  Transition(*historyColor, RenderTextureLayout::SHADER_READ);
+  Transition(*historyDepth, RenderTextureLayout::SHADER_READ);
+  std::memcpy(h.viewProj, v.viewProj, sizeof(h.viewProj));
+  // z_clip = k * w + m (rows 2 and 3, as CaptureAoProjection)
+  const float* r2 = &v.viewProj[8];
+  const float* r3 = &v.viewProj[12];
+  float n3 = r3[0] * r3[0] + r3[1] * r3[1] + r3[2] * r3[2];
+  h.k = n3 > 0 ? (r2[0] * r3[0] + r2[1] * r3[1] + r2[2] * r3[2]) / n3 : 0;
+  h.m = r2[3] - h.k * r3[3];
+  h.sceneWidth = color->width;
+  h.sceneHeight = color->height;
+  h.frame = g_frameCount;
+  h.valid = historyColor->descriptor && historyDepth->descriptor && h.m != 0;
+  static uint64_t logged = 0;
+  if (logged++ % 1800 == 0) {
+    REXLOG_INFO("video: SSR history {}x{} (scene {}x{} x{}), k {:.5f} m {:.4f}", width, height, color->width,
+                color->height, uint32_t(color->samples), h.k, h.m);
+  }
+}
+
+void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, const HostTexture* target) {
+  int mode = ReflectDebugMode();
+  const ReflectionView& v = g_reflectionView;
+  const ReflectionHistory& h = g_reflectionHistory;
+  shared.reflectMode = 0;
+  if (!ps || !ps->envMapSlots || !v.valid) {
+    return;
+  }
+  if (mode == 1 || mode == 2) {
+    shared.reflectMode = uint32_t(mode);
+  } else if (g_ssrOn.load(std::memory_order_relaxed) && h.valid && target && h.color &&
+             target->width == h.sceneWidth && target->height == h.sceneHeight) {
+    shared.reflectMode = 3;
+    static const float steps = std::clamp(AoTuning("GBMP_NR_SSR_STEPS", 24.0f), 4.0f, 128.0f);
+    static const float length = std::max(0.1f, AoTuning("GBMP_NR_SSR_LENGTH", 40.0f));
+    static const float thickness = std::max(0.001f, AoTuning("GBMP_NR_SSR_THICKNESS", 0.04f));
+    static const float gain = std::max(0.0f, AoTuning("GBMP_NR_SSR_GAIN", 1.0f));
+    shared.historyColor = h.color->descriptor;
+    shared.historyDepth = h.depth->descriptor;
+    shared.historySize[0] = float(h.color->width);
+    shared.historySize[1] = float(h.color->height);
+    std::memcpy(shared.prevViewProj, h.viewProj, sizeof(h.viewProj));
+    shared.ssr[0] = h.k;
+    shared.ssr[1] = h.m;
+    shared.ssr[2] = thickness;
+    shared.ssr[3] = std::clamp(g_ssrStrength.load(std::memory_order_relaxed), 0.0f, 1.0f);
+    shared.ssr2[0] = length;
+    shared.ssr2[1] = steps;
+    shared.ssr2[2] = gain;
+  } else {
+    return;
+  }
   std::memcpy(shared.invViewProj, v.invViewProj, sizeof(v.invViewProj));
   std::memcpy(shared.reflectViewport, v.viewport, sizeof(v.viewport));
   std::memcpy(shared.reflectDepth, v.depth, sizeof(v.depth));
+}
+
+// gbmp: ray tracing recon (GBMP_NR_RT_RECON=1): what the scene's draws would give an acceleration
+// structure. Per draw into the scene's target: lightmapped (static world) or not, primitive type,
+// triangles, the position element's declaration type, stream stride, vertex buffer and index buffer
+// addresses; per 300 frames a summary: how many of a frame's world draws (by vertex buffer, index
+// buffer, first index, count) were also drawn the frame before (stable geometry: a BLAS built once).
+struct RtReconDraw {
+  uint32_t vb, ib, startIndex, count;
+  bool operator==(const RtReconDraw&) const = default;
+};
+struct RtReconDrawHash {
+  size_t operator()(const RtReconDraw& d) const {
+    return std::hash<uint64_t>()((uint64_t(d.vb) << 32 | d.ib) * 0x9E3779B97F4A7C15ull ^ (uint64_t(d.startIndex) << 32 | d.count));
+  }
+};
+struct RtRecon {
+  uint64_t frame = ~0ull, lastLog = 0, frames = 0;
+  std::unordered_set<RtReconDraw, RtReconDrawHash> current, previous;
+  uint64_t worldDraws = 0, worldTris = 0, otherDraws = 0, otherTris = 0, stableDraws = 0, comparedDraws = 0;
+  uint64_t inlineDraws = 0, unindexed = 0, noPosition = 0;
+  std::map<uint32_t, uint64_t> positionTypes, primitives, strides, vsHashes;  // (vs: world draws)
+  std::unordered_set<uint32_t> vertexBuffers;
+  uint64_t vertexBytes = 0;
+} g_rtRecon;
+
+bool RtReconOn() {
+  static const bool on = [] {
+    const char* v = std::getenv("GBMP_NR_RT_RECON");
+    return v && *v == '1';
+  }();
+  return on;
+}
+
+uint32_t TriangleCount(uint32_t primitive, uint32_t count) {
+  switch (xenos::PrimitiveType(primitive)) {
+    case xenos::PrimitiveType::kTriangleList: return count / 3;
+    case xenos::PrimitiveType::kTriangleStrip:
+    case xenos::PrimitiveType::kTriangleFan: return count >= 3 ? count - 2 : 0;
+    case xenos::PrimitiveType::kQuadList: return count / 4 * 2;
+    default: return 0;
+  }
+}
+
+void RtReconNote(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive, uint32_t count,
+                 bool indexed, uint32_t startIndex, bool inlineDraw, const SharedConstants& shared) {
+  RtRecon& r = g_rtRecon;
+  if (r.frame != g_frameCount) {
+    if (r.frame != ~0ull) {
+      for (const auto& d : r.current) {
+        r.comparedDraws++;
+        r.stableDraws += r.previous.count(d);
+      }
+      r.previous.swap(r.current);
+      r.current.clear();
+      r.frames++;
+    }
+    r.frame = g_frameCount;
+    if (r.frames && r.frames - r.lastLog >= 300) {
+      r.lastLog = r.frames;
+      auto list = [](const std::map<uint32_t, uint64_t>& m, size_t max) {
+        std::vector<std::pair<uint64_t, uint32_t>> v;
+        for (auto& [k, n] : m) v.push_back({n, k});
+        std::sort(v.rbegin(), v.rend());
+        std::string s;
+        for (size_t i = 0; i < v.size() && i < max; i++) s += fmt::format(" {:X}:{}", v[i].second, v[i].first);
+        return s;
+      };
+      double f = double(r.frames);
+      REXLOG_INFO("video: RT recon {} frames: world {:.0f} draws {:.0f} tris / frame, other {:.0f} draws {:.0f} tris; "
+                  "stable world draws {:.1f}%; inline {} unindexed {} no position {}; vertex buffers {} ({:.1f} MB)",
+                  r.frames, r.worldDraws / f, r.worldTris / f, r.otherDraws / f, r.otherTris / f,
+                  r.comparedDraws ? 100.0 * r.stableDraws / r.comparedDraws : 0.0, r.inlineDraws, r.unindexed,
+                  r.noPosition, r.vertexBuffers.size(), r.vertexBytes / 1048576.0);
+      REXLOG_INFO("video: RT recon position types{}; primitives{}; strides{}; world VS{}", list(r.positionTypes, 8),
+                  list(r.primitives, 6), list(r.strides, 8), list(r.vsHashes, 8));
+    }
+  }
+  const uint32_t tris = TriangleCount(primitive, count);
+  const bool world = ps && ps->lightmapped;
+  if (!world) {
+    r.otherDraws++;
+    r.otherTris += tris;
+    return;
+  }
+  r.worldDraws++;
+  r.worldTris += tris;
+  r.primitives[primitive]++;
+  r.vsHashes[uint32_t(vs->entry->hash)]++;
+  if (inlineDraw) {
+    r.inlineDraws++;
+    return;
+  }
+  if (!indexed) {
+    r.unindexed++;
+  }
+  // The position element (usage 0) in the declaration.
+  uint32_t declaration = guest::Load32(device + guest::device::kDeclaration);
+  uint32_t positionType = 0, positionStream = ~0u;
+  for (size_t slot = 0; declaration && slot < vs->elements.size() && slot < 16; slot++) {
+    if (vs->elements[slot].first != 0 || vs->elements[slot].second != 0) {
+      continue;
+    }
+    uint32_t declCount = guest::Load32(declaration + 24);
+    for (uint32_t e = 0; e < declCount && e < 64; e++) {
+      uint32_t element = declaration + 52 + e * 12;
+      uint32_t usageWord = guest::Load32(element + 8);
+      if (((usageWord >> 16) & 0xFF) == 0 && ((usageWord >> 8) & 0xFF) == 0) {
+        positionType = guest::Load32(element + 4);
+        positionStream = guest::Load32(element) >> 16;
+        r.positionTypes[positionType]++;
+        r.strides[guest::Virtual(device + guest::device::kStreamStrides + positionStream)[0] * 4]++;
+        break;
+      }
+    }
+    break;
+  }
+  if (positionStream == ~0u) {
+    r.noPosition++;
+    return;
+  }
+  uint32_t fetchSlot = 95 - std::min(positionStream, 95u);
+  uint32_t vb = shared.vertexFetch[fetchSlot][0] & 0x1FFFFFFC;
+  uint32_t vbBytes = shared.vertexFetch[fetchSlot][1] & 0x3FFFFFC;
+  if (r.vertexBuffers.insert(vb).second) {
+    r.vertexBytes += vbBytes;
+  }
+  uint32_t ib = 0;
+  if (indexed) {
+    if (uint32_t indexBuffer = guest::Load32(device + guest::device::kIndexBuffer)) {
+      ib = guest::Load32(indexBuffer + 24);
+    }
+  }
+  r.current.insert({vb, ib, startIndex, count});
 }
 
 // A full-screen triangle with this pipeline into target (viewport width x height).
@@ -6904,8 +7177,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   }
   if (target && depth) {  // gbmp: the frame's view, for reflections
     CaptureReflectionView(device, ps, vs->entry->floatConstantMask, vsSource);
+    const ReflectionView& rv = g_reflectionView;
+    if (RtReconOn() && rv.valid && rv.frame == g_frameCount && target->width >= HostCoord(1024u, target->halfScale)) {
+      RtReconNote(device, vs, ps, primitive, count, indexed, startIndex, inlineData != nullptr, shared);
+    }
   }
-  FillReflectionConstants(shared, ps);
+  FillReflectionConstants(shared, ps, target);
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
     const HostTexture* shape = target ? target : depth;
@@ -7665,11 +7942,12 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "frame_limit = {}\nfps = {}\n",
+      "frame_limit = {}\nfps = {}\nssr = {}\nssr_strength = {:.2f}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load());
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load(),
+      g_ssrOn.load(), g_ssrStrength.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
   FILE* file = std::fopen(temp.string().c_str(), "wb");
@@ -7748,6 +8026,8 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepFps)) {
     g_fpsShown = flag("fps", g_fpsShown.load());
   }
+  g_ssrOn = flag("ssr", g_ssrOn.load());
+  g_ssrStrength = float(std::clamp(number("ssr_strength", g_ssrStrength.load()), 0.0, 1.0));
   if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
     g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
     if (g_frameLimitHandler) {
@@ -7795,7 +8075,7 @@ struct MenuRow {
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
-// 10 samples, 11 frame limit, 12 FPS counter.
+// 10 samples, 11 frame limit, 12 FPS counter, 13 reflections (SSR), 14 strength.
 constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
@@ -7812,6 +8092,8 @@ constexpr MenuRow kMenuRows[] = {
     {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x", L"8x"}, 0, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
+    {L"Reflections (SSR)", MenuRowKind::kCheck, -1, {}, 0, L"floors, puddles, glass", 0},
+    {L"Strength", MenuRowKind::kSlider, 13, {}, 100, nullptr, 0},
 };
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
 int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[2] ? 3 : 2; }
@@ -7853,6 +8135,8 @@ MenuValues ReadMenuValues() {
   m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
   m.v[11] = g_frameLimit.load() <= 30 ? 0 : 1;
   m.v[12] = g_fpsShown.load();
+  m.v[13] = g_ssrOn.load();
+  m.v[14] = int32_t(std::lround(g_ssrStrength.load() * 100.0f));
   return m;
 }
 
@@ -7867,6 +8151,8 @@ void WriteMenuValues(const MenuValues& m) {
   g_smaaOn = m.v[7] != 0;
   g_smaaQuality = m.v[8] + 1;
   g_fpsShown = m.v[12] != 0;
+  g_ssrOn = m.v[13] != 0;
+  g_ssrStrength = float(m.v[14]) / 100.0f;
   const int32_t limit = m.v[11] ? 60 : 30;
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
     g_frameLimitHandler(limit);
@@ -8124,10 +8410,10 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     if (menu.dragging < 0) {
       SaveGraphicsFile();
       REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, limit {}, "
-                  "FPS {}",
+                  "FPS {}, SSR {} {:.2f}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
-                  values.v[11] ? 60 : 30, values.v[12]);
+                  values.v[11] ? 60 : 30, values.v[12], values.v[13], values.v[14] / 100.0);
     }
   }
 }
@@ -10681,6 +10967,7 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
         // gbmp: the scene's depth resolved whole, in place: ambient occlusion
         if (depth && x1 == 0 && y1 == 0 && dx == 0 && dy == 0) {
           RunAmbientOcclusion(device, *target, *dest);
+          CaptureReflectionHistory(device, *target, *dest);  // gbmp: for screen-space reflections
         }
       } else if (x2 > x1 && y2 > y1) {
         if (target->samples != RenderSampleCount::COUNT_1) {

@@ -168,3 +168,50 @@ tiles, slime puddles).
 Next (stage 2): copy of the previous frame's scene colour + depth, screen-space march of
 `P + t R` (world) projected with the previous frame's view x projection, result blended over the
 cube by hit confidence; F8 toggle Off / SSR; reflectivity threshold (walls' weak tint skipped).
+
+## 2. Stage 2 (SSR) — built, then set aside by the owner
+
+`deps_changes/xenosrecomp/0007-ssr` + video.cpp (`CaptureReflectionHistory`, `FillReflectionConstants`
+mode 3, F8 rows "Reflections (SSR)" / "Strength", `ssr` / `ssr_strength` in gbmp_graphics.toml, off by
+default): the scene's colour and depth copied after the opaque pass (2560x1440 of a 2560x1472 tiled
+target at scale 2 — first build compared the target with the copy's size and never enabled itself;
+fixed), the reflected ray marched through them next frame with the previous view x projection.
+Owner's decision after trying it: **wants real reflections, not screen-space** → ray tracing. SSR
+stays in the branch (off by default) as a possible fallback for GPUs without RT.
+Owner's question: proton streams are missing from reflections — the copy is taken before effects
+are drawn, and the streams are additive, write no depth: no SSR hit possible. For RT they are not
+geometry either: later, as emissive segments from their draws' vertices.
+
+## 3. RT stage 0: what the scene's draws give an acceleration structure
+
+`GBMP_NR_RT_RECON=1` (video.cpp `RtReconNote`): every draw into the scene target while the frame's
+view is known; world = pixel shader samples `radLightMap1`. Run: owner's match, ~7,200 frames.
+
+| | per frame |
+|---|---|
+| world (lightmapped) draws | 245-425 (visible part; culled by the game) |
+| world triangles | 18,500-32,000 |
+| other draws into the scene target | 1,550-2,200 (props, characters, effects, depth-only passes) |
+| other triangles | 210,000-300,000 |
+
+- **All world draws are indexed triangle lists**, none inline, none without a position element.
+- **Position = declaration type 0x2A23B9 (FLOAT3)**, stream stride 24 or 28 bytes: plain big-endian
+  floats in the vertex buffer — usable for a BLAS after an endian swap (once per mesh).
+- World transform = identity (stage 1: one matrix for all lightmapped draws) → positions are world.
+- **99.5-99.9% of a frame's world draws (vertex buffer, index buffer, first index, count) were drawn
+  the frame before** → the geometry is static: build one BLAS per mesh once, cache by buffer address.
+- The whole lightmapped world seen in the run: **556 vertex buffers, 2.2 MB** — small.
+- World VS: 3 shaders cover ~95% (E0306474, 3EE938AC, 7CE54E2C).
+- The "other" draws carry most triangles (props like tables, shelves, cars; characters; effects;
+  depth prepass). Props are needed for a convincing reflection; they have their own world matrix,
+  recoverable per draw as (c0..c3) x (view x projection)^-1 — to be checked.
+
+Plan:
+- RT-1: plume patch (VK_KHR_ray_query + acceleration structure descriptor in the scene's pipeline
+  layout), BLAS per world mesh (endian-swapped FLOAT3 + 16/32-bit indices), TLAS per frame,
+  `envReflect` mode 4 = ray query from the pixel's world position along R; first output the hit
+  distance as colour (proves the pipeline end to end).
+- RT-2: hit shading = diffuse x lightmap of the hit triangle (per-instance table: UV streams, texture
+  descriptors), blended over the cube.
+- RT-3: props (static non-lightmapped meshes, world matrix from c0..c3), then characters / proton
+  streams.

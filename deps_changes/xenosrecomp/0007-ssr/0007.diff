@@ -1,0 +1,130 @@
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -87,6 +87,15 @@
+ #define g_ReflectInvViewProj(i)    vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1776 + (i) * 16)
+ #define g_ReflectViewport          vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1840)
+ #define g_ReflectDepth             vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1856)
++// screen-space reflections (mode 3): 1872 history colour / depth descriptors, 1880 history size (host
++// pixels), 1888 previous view x projection (4 rows), 1952 k, m (z_clip = k * w + m), thickness, strength,
++// 1968 ray length (world units), steps, hit colour gain
++#define g_HistoryColor             vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 1872)
++#define g_HistoryDepth             vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 1876)
++#define g_HistorySize              vk::RawBufferLoad<float2>(g_PushConstants.SharedConstants + 1880)
++#define g_PrevViewProj(i)          vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1888 + (i) * 16)
++#define g_Ssr                      vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1952)
++#define g_Ssr2                     vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1968)
+ 
+ [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
+ 
+@@ -247,15 +256,109 @@
+     return SAMPLE(g_TextureCubeDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)], g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
+ }
+ 
++#ifdef __spirv__
++// gbmp: screen-space reflection of the pixel at position (SV_Position, host pixels) along direction
++// (world): the ray marched through the previous frame's scene depth, projected with that frame's view
++// x projection. rgb: the colour hit, a: confidence (0 a miss).
++float4 traceScreenReflection(float4 position, float3 direction)
++{
++    float4 viewport = g_ReflectViewport;
++    float4 depthMap = g_ReflectDepth;
++    float scale = g_ResolutionScale;
++    float2 guest = position.xy / scale;
++    float4 ndc = float4((guest.x - viewport.y) / viewport.x, (guest.y - viewport.w) / viewport.z,
++                        (position.z - depthMap.y) / depthMap.x, 1.0);
++    float4 world = float4(dot(g_ReflectInvViewProj(0), ndc), dot(g_ReflectInvViewProj(1), ndc),
++                          dot(g_ReflectInvViewProj(2), ndc), dot(g_ReflectInvViewProj(3), ndc));
++    float3 origin = world.xyz / world.w;
++
++    float4 ssr = g_Ssr;
++    float4 ssr2 = g_Ssr2;
++    float4 r0 = g_PrevViewProj(0), r1 = g_PrevViewProj(1), r2 = g_PrevViewProj(2), r3 = g_PrevViewProj(3);
++    float4 start = float4(origin, 1.0);
++    float4 end = float4(origin + direction * ssr2.x, 1.0);
++    float4 c0 = float4(dot(r0, start), dot(r1, start), dot(r2, start), dot(r3, start));
++    float4 c1 = float4(dot(r0, end), dot(r1, end), dot(r2, end), dot(r3, end));
++    const float nearW = 0.3;
++    if (c0.w <= nearW)
++        return 0.0;
++    if (c1.w < nearW)  // towards the camera: stop the ray in front of it
++        c1 = lerp(c0, c1, (c0.w - nearW) / (c0.w - c1.w));
++
++    uint depthIndex = textureHeapIndex(g_HistoryDepth);
++    float2 size = g_HistorySize;
++    uint steps = uint(ssr2.y);
++    // interleaved gradient noise: a different start per pixel (the steps' banding becomes noise)
++    float jitter = frac(52.9829189 * frac(dot(position.xy, float2(0.06711056, 0.00583715))));
++    float previousS = 0.0;
++    float hitS = -1.0;
++    float2 hitUv = 0.0;
++    [loop]
++    for (uint i = 1; i <= steps; i++)
++    {
++        float s = (float(i) - jitter) / float(steps);
++        s *= s;  // denser near the surface
++        float4 c = lerp(c0, c1, s);
++        float3 n = c.xyz / c.w;
++        if (any(abs(n.xy) > 1.0))
++            break;
++        float2 pixel = float2(viewport.x * n.x + viewport.y, viewport.z * n.y + viewport.w) * scale;
++        if (any(pixel < 0.0) || any(pixel >= size))
++            break;
++        float sceneDepth = g_Texture2DDescriptorHeap[depthIndex].Load(int3(pixel, 0)).r;
++        float sceneW = ssr.y / ((sceneDepth - depthMap.y) / depthMap.x - ssr.x);
++        float behind = c.w - sceneW;
++        if (behind > 0.002 * c.w && sceneW > 0.0)
++        {
++            if (behind < ssr.z * c.w)
++            {
++                // refine between the last step in front and this one
++                float lo = previousS, hi = s;
++                [unroll]
++                for (uint j = 0; j < 4; j++)
++                {
++                    float mid = 0.5 * (lo + hi);
++                    float4 cm = lerp(c0, c1, mid);
++                    float3 nm = cm.xyz / cm.w;
++                    float2 pm = float2(viewport.x * nm.x + viewport.y, viewport.z * nm.y + viewport.w) * scale;
++                    float dm = g_Texture2DDescriptorHeap[depthIndex].Load(int3(clamp(pm, 0.0, size - 1.0), 0)).r;
++                    float wm = ssr.y / ((dm - depthMap.y) / depthMap.x - ssr.x);
++                    if (cm.w > wm) hi = mid; else lo = mid;
++                }
++                float4 ch = lerp(c0, c1, hi);
++                float3 nh = ch.xyz / ch.w;
++                hitUv = float2(viewport.x * nh.x + viewport.y, viewport.z * nh.y + viewport.w) * scale / size;
++                hitS = hi;
++            }
++            break;  // behind something: a hit, or hidden behind a thin object (a miss)
++        }
++        previousS = s;
++    }
++    if (hitS < 0.0)
++        return 0.0;
++    float3 color = g_Texture2DDescriptorHeap[textureHeapIndex(g_HistoryColor)].SampleLevel(g_SamplerDescriptorHeap[0], hitUv, 0).rgb;
++    float2 edge = min(hitUv, 1.0 - hitUv) * size / max(size.y * 0.08, 1.0);
++    float confidence = saturate(min(edge.x, edge.y)) * (1.0 - hitS * hitS);
++    return float4(color, confidence);
++}
++#endif
++
+ // gbmp: the reflection cube ("probeEnvMap") of the translated pixel shaders. Mode 0 is the game's
+-// fetch; the debug modes show the cube's direction (1) and the pixel's world position as a 1-unit
+-// grid (2), from the frame's inverse view x projection (renderer: ReflectionView).
++// fetch; mode 3 blends screen-space reflections over it (traceScreenReflection); the debug modes show
++// the cube's direction (1) and the pixel's world position as a 1-unit grid (2), from the frame's inverse
++// view x projection (renderer: ReflectionView).
+ float4 envReflect(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, inout CubeMapData cubeMapData,
+                   float4 position)
+ {
+     float4 value = tfetchCube(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, cubeMapData);
+ #ifdef __spirv__
+     uint mode = g_ReflectMode;
++    if (mode == 3)
++    {
++        float3 direction = normalize(cubeMapData.cubeMapDirections[texCoord.z]);
++        float4 hit = traceScreenReflection(position, direction);
++        return float4(lerp(value.rgb, hit.rgb * g_Ssr2.z, hit.a * g_Ssr.w), value.a);
++    }
+     if (mode == 1)
+     {
+         float3 direction = normalize(cubeMapData.cubeMapDirections[texCoord.z]);
