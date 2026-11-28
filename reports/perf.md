@@ -79,3 +79,10 @@ Clean runs (draw worker on, no profiling), 12700H, solo match:
 
 Also: `NG2_PROFILE`'s stages now include `record` (the worker's recording on the game's thread):
 1.67 ms a frame on average, up to 3 ms (one profiled match).
+
+Profile update (same day): a network Player Match of two instrumented instances on this PC
+(`tools\nr\pgo_net.ps1 -Pgo`, host + client) merged with the solo one
+(`llvm-profdata merge -weighted-input=...`: solo 3, each instance 3), so the network code (Net-Z sync,
+remote players) is not compiled as cold. The match ran with the draw worker on both sides without an
+error. `src/gbmp_pgo.cpp` now writes on each change of `pgo.dump` (left in place, so every instance sees
+it) and resets the counters after a write (later writes append only what ran since).
