@@ -117,3 +117,17 @@ worktree per commit) and playing each at 30 on the Intel Xe of this laptop (engi
 27.11 `4db53eb` 5 of 89, `1cf226d` 10 of 88, today with the worker 295 of 295, today without it 20 of 87,
 fixed 28 of 207. On the laptop's RTX 3070 (hybrid: the panel is on the Intel GPU) the limit 30 was never
 even (`4db53eb`: 62 of 113): not fixed yet.
+
+## 9. The PC engine's "Render in parallel with simulation" (not on the Xbox 360)
+
+The 2009 PC `ghost_w32.exe` (refs/pc2009) and the Remastered `ghost.exe` carry a debug option "Render in
+parallel with simulation" (category "Rendering", above "Render set shadows" / "Render without 30Hz lock" /
+"Render with 60Hz lock"). The Xbox 360 MP image has the list without it. In the Remastered exe nothing
+references it (the debug menu is gone). In the 2009 exe it is registered at 0x586F70 (flag 0x9964F3) and read
+in the loop function 0x58C600 (single player, class CGame, vtable 0x90CAC4): after the update (vcall +0x84) and
+0x58C510 / 0x5887D0 / 0x600DC0, the render (0x588650) is submitted to the engine's CJobQueue (0x19028AC)
+instead of running inline (0x586C50); the main thread goes on with the rest of the iteration (sound, debug
+commands, misc) and waits for the job (0x729B40) before the flip (vcalls +0xA0 / +0xA4). So the render
+overlaps only the rest of the same frame, not the next frame's simulation. On the 360 little work follows the
+render phase, so the same scheme would gain little; a real render(N) || simulate(N+1) pipeline is not in the
+engine. Tools: tools/pc/pcx.py (Remastered, x64), tools/pc/pc32.py (2009, x86).
