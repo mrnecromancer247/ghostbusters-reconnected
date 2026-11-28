@@ -1,0 +1,33 @@
+--- a/XenosRecomp/main.cpp
++++ b/XenosRecomp/main.cpp
+@@ -1,6 +1,8 @@
+ #include "shader.h"
+ #include "shader_recompiler.h"
+ #include "dxc_compiler.h"
++#include <algorithm>
++#include <thread>
+ 
+ static std::unique_ptr<uint8_t[]> readAllBytes(const char* filePath, size_t& fileSize)
+ {
+@@ -245,8 +247,20 @@
+                     blob.insert(blob.end(), shader.spirvBarycentric.begin(), shader.spirvBarycentric.end());
+                 }
+                 fmt::println("Compressing SPIRV cache...");
++                // gbmp: zstd's own worker threads (one per core): the single-threaded level 19 took ~80 s
++                // of a ~7 min build on 12 cores. Same format; the game decompresses it as before.
+                 std::vector<uint8_t> packed(ZSTD_compressBound(blob.size()));
+-                packed.resize(ZSTD_compress(packed.data(), packed.size(), blob.data(), blob.size(), 19));
++                ZSTD_CCtx* cctx = ZSTD_createCCtx();
++                ZSTD_CCtx_setParameter(cctx, ZSTD_c_compressionLevel, 19);
++                ZSTD_CCtx_setParameter(cctx, ZSTD_c_nbWorkers, int((std::max)(1u, std::thread::hardware_concurrency())));
++                size_t packedSize = ZSTD_compress2(cctx, packed.data(), packed.size(), blob.data(), blob.size());
++                ZSTD_freeCCtx(cctx);
++                if (ZSTD_isError(packedSize))
++                {
++                    fmt::println(stderr, "zstd compression failed: {}", ZSTD_getErrorName(packedSize));
++                    return 1;
++                }
++                packed.resize(packedSize);
+                 std::vector<uint8_t> file;
+                 auto head = [&](auto value) {
+                     const uint8_t* p = reinterpret_cast<const uint8_t*>(&value);

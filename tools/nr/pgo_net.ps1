@@ -2,8 +2,9 @@
 # instance 1 with its own profile dist\gbmp\user_inst1, ports +10), windows side by side. Logs:
 # reports\run\<Name>_i0.log / _i1.log. -Pgo: the instrumented build's profiles (work\gbmp\pgo\gbmp-<pid>.profraw,
 # written when dist\gbmp\pgo.dump appears).
-#   powershell -ExecutionPolicy Bypass -File tools\nr\pgo_net.ps1 [-Build pgogen] [-Name net_pgo] [-Pgo]
-param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo)
+# -Scale: gbmp.nr_render_scale of both (0: the launcher's); -Gpu1: gbmp.nr_gpu of instance 1 (e.g. Intel).
+#   powershell -ExecutionPolicy Bypass -File tools\nr\pgo_net.ps1 [-Build pgogen] [-Name net_pgo] [-Pgo] [-Scale 1] [-Gpu1 Intel]
+param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo, [double]$Scale = 0, [string]$Gpu1 = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $dist = "$root\dist\gbmp"
 $exe = if ($Build -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$Build.exe" }
@@ -29,6 +30,8 @@ foreach ($i in 0, 1) {
          -replace '^--app\.user_root=.*', "--app.user_root=$dist\user_inst1"
     }
   }
+  if ($Scale -gt 0) { $a = $a | ForEach-Object { $_ -replace '^--gbmp\.nr_render_scale=.*', "--gbmp.nr_render_scale=$Scale" } }
+  if ($i -eq 1 -and $Gpu1) { $a = $a | ForEach-Object { $_ -replace '^--gbmp\.nr_gpu=.*', "--gbmp.nr_gpu=$Gpu1" } }
   $log = "$root\reports\run\$($Name)_i$i.log"
   if (Test-Path $log) { Remove-Item $log -Confirm:$false }
   $a += "--log.file_name=$log"

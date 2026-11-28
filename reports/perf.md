@@ -86,3 +86,12 @@ Profile update (same day): a network Player Match of two instrumented instances 
 remote players) is not compiled as cold. The match ran with the draw worker on both sides without an
 error. `src/gbmp_pgo.cpp` now writes on each change of `pgo.dump` (left in place, so every instance sees
 it) and resets the counters after a write (later writes append only what ran since).
+
+## 6. Shader cache build (launcher, one-time)
+
+12700H (20 threads), `gbmp_launcher --build-shaders`: reading the archives takes seconds; translation
+(XenosRecomp + DXC, `std::execution::par_unseq`) keeps 18-19 threads busy for ~350 s; the zstd level 19
+compression of the 273 MB SPIR-V blob ran on one thread for ~80 s. With zstd's worker threads
+(`deps_changes/xenosrecomp/0005-parallel-zstd`): 438 -> 362 s, the cache 73.08 -> 73.09 MB, loaded as before.
+AVX would not help here: the time is DXC's compiler passes (a prebuilt dxcompiler.dll) and the GPU driver's
+pipeline compilation, neither built by us.
