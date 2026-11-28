@@ -242,3 +242,23 @@ rate, e.g. 30 Hz) and measure traffic; the client's code stays original.
   through it too** (vtable 0x820444E0 logged on both sides): a snap every frame showed white smoke around the
   other player on both sides and the trap's light effect was missing. Restricted to non-Ghostbusters (ghost
   class seen: vtable 0x82027BC8): owner "да, ты починил".
+
+### Network test with friends (2026-11-28, 4 players over Radmin VPN, package 1cf226d)
+
+Defaults on: host `ghost_send_hz` 60, client `ghost_snap_distance` 0, `ghost_smooth_ms` 40. Host Sumi, the
+owner a client, ~30 min of matches.
+
+- Owner: "Все было в порядке" (ghosts smooth on the client).
+- Client log: 45-50 movement samples a second per ghost from the host (sum up to ~400/s with many ghosts);
+  smoothing active all match; 264 teleports (> 20 units, taken at once) in ~28 min, i.e. spawns / warps.
+- Classes smoothed besides the first ghost class 0x82027BC8: 0x8202D260 (flyer, "flyer_med.dfm"),
+  0x8202BF80 ("FlyerMedium"), 0x820633D8 ("proxy_scuttler.cit"), 0x8200B310, 0x8200E290, 0x8206B9B0 - enemy
+  classes (constructor strings), no artifacts reported. Ghostbusters (0x820444E0) excluded.
+- Traffic per client: ~11 KB/s in, ~6 KB/s out on average, peak 25 KB/s in; 100-140 packets/s; in-match
+  gaps 30-100 ms. Host (Sumi, 3 clients): ~35 KB/s out.
+- Owner's frame rate 45-59 FPS, no frames over 100 ms.
+- Not about ghosts: one player (DualSense) crashed at the match's 13th minute (no log from that PC; the host
+  saw its traffic stop, then a 6 s timeout) and said his character stopped after captures "as if something
+  with the controls" - suspected: gamepad vibration (on by default in the launcher, off in all our tests)
+  flooding the DualSense over Bluetooth; not checked. Two players not seeing each other in the first
+  attempt: step5_net.md 5.4.

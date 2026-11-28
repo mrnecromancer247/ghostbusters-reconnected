@@ -22,7 +22,38 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
 | 5.3c | LIVE statistics (Most Wanted, career cash, ranks) stored locally per XUID | done; persists across restarts |
 | 5.4 | Two PCs on a LAN (host and client from a copied build, `dist/`) | joined and played, 2026-11-25; needs a different `gbmp.xuid` on each PC (the same XUID makes the client resolve the host to itself: "match failed") and `gbmp.public_ip` when a VPN adapter (Radmin, WARP) is present |
 | 5.5 | Launcher `gbmp_launcher.exe`; no Host/Join: `gbmp.net_mode=auto`, match search on every network adapter (LAN, Radmin, Hamachi, ...), host answers with the address of the adapter the search came in through | done 2026-11-26, `reports/launcher.md`; two instances on one PC found each other through LAN and Radmin and played |
-| — | Host migration, internet play, more than 2 players | not tested |
+| 5.6 | Smooth ghosts on clients (see below) | done 2026-11-28, `reports/remote_turn.md`; 4 players over Radmin: smooth, ~11 KB/s in, ~6 KB/s out per client |
+| 5.7 | Players on PCs with several networks (home LAN + Radmin) see each other in any join order | done 2026-11-28, `reports/step5_net.md` 5.4; checked with three copies on one PC |
+| — | Host migration | not tested |
+
+### Smooth ghosts on clients
+
+On the host every ghost moved smoothly, but on clients ghosts jerked: they crawled behind, then jumped
+forward. Two causes, both in the original game:
+
+1. **The host sent a ghost's movement rarely.** The ghost movement property uses its own dead-reckoning rule
+   (`sub_821EDC80`): send only when the client's prediction (last position + velocity × time) is off by more
+   than ~0.1 unit standing, ~1 unit at speed. That gave 3-8 updates a second, unevenly, sometimes nothing for
+   0.8-2.3 s. The values themselves are right: the host sends the ghost's real position and physics velocity,
+   not an AI target.
+2. **The client could not keep up.** The client's own steering (`sub_821F83F0`) moves a copy at most ~0.4
+   units a frame, while a ghost under a capture stream moves up to 3.4. The copy fell 3-5 units behind until
+   the hard correction (5 units) snapped it forward: a sawtooth.
+
+The fix:
+
+- **Host** (`gbmp.ghost_send_hz`, default 60): the movement of ghosts the host owns is sent every frame,
+  not by the dead-reckoning rule. Clients receive 45-50 updates a second per ghost. Ghostbusters (players)
+  keep the original rule.
+- **Client** (`gbmp.ghost_snap_distance` 0 + `gbmp.ghost_smooth_ms` 40): each frame a ghost copy is placed
+  at a smoothed point that runs on with the received velocity and is pulled toward the real position (40 ms
+  time constant), instead of steering behind it and snapping. A jump of more than 20 units (spawn,
+  teleport) is taken at once. Applied to ghosts and other enemy copies only: Ghostbuster copies keep the
+  original code (with it they showed white smoke around the other player and the trap lost its light).
+- Cost: about 11 KB/s in and 6 KB/s out per client with four players (peak 25 KB/s).
+
+All three settings set to the original values (`ghost_send_hz=0`, `ghost_snap_distance=5`,
+`ghost_smooth_ms=0`) give back the original behaviour.
 
 ## Repository layout
 
@@ -127,9 +158,12 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
 | `gbmp.xuid` / `gbmp.gamertag` | `0x0009000047420001+N` / `GBPlayer<N+1>` | player profile |
 | `gbmp.net_mode` | `auto` | `auto` (Create Match hosts, a match search asks every adapter's broadcast address, loopback and `gbmp.join`) / `host` / `join` / `off` |
 | `gbmp.join` | — | host addresses `IP[:dir_port]`, comma-separated, that a search asks directly (networks without broadcast, e.g. Tailscale) |
-| `gbmp.bind_ip` / `gbmp.public_ip` | `0.0.0.0` / route to the first `gbmp.join` address, else first non-loopback IPv4 | socket address / address in the own XNADDR (peers are reached at the address their packets come from; a host tells each client its address on that client's network) |
+| `gbmp.bind_ip` / `gbmp.public_ip` | `0.0.0.0` / route to the first `gbmp.join` address, else first non-loopback IPv4 | socket address / address in the own XNADDR (peers are reached at the address their packets come from; a host tells each client its address on that client's network; a peer that does not answer at its XNADDR address is probed at its other addresses and the other players are asked where they reach it). The launcher's "Network for the game" sets `public_ip` |
 | `gbmp.port` | 1000 (+10·N) | real port of the title's VDP socket (the title sees 1000) |
 | `gbmp.dir_port` | 3100 (+10·N) | session directory port |
+| `gbmp.ghost_send_hz` | 60 | host: movement updates a second for the ghosts it owns (0 = the original dead-reckoning rule, 3-8 a second) |
+| `gbmp.ghost_snap_distance` | 0 | client: distance at which a ghost copy is put on its target (0 = every frame; 5 = original) |
+| `gbmp.ghost_smooth_ms` | 40 | client: time constant of the smoothed ghost position (0 = off) |
 | `gbmp.focus_input` | true | gamepad input only for the focused window |
 | `gbmp.late_frame_start` | false | start each frame (pad read, simulation, render) as late as its recent cost allows before the next Flip: about 14 ms less input latency, same 30 Hz simulation; less headroom for GPU-thread stalls |
 | `gbmp.late_frame_margin_ms` | 6 | time kept free before the next Flip is due, on top of the slowest of the last 60 frames |
