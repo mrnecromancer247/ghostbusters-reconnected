@@ -726,7 +726,8 @@ void SleepBeforeFrameWait(PPCContext& ctx, u8* base) {
   const auto lr = ctx.lr;
   for (;;) {
     sub_82757DA8(ctx, base);
-    const int32_t elapsed = ctx.r3.s32 - static_cast<int32_t>(Rd32(base, game + kFrameTimeLastOffset));
+    // (the clock is 32-bit and wraps about every 30 minutes: wrapping subtraction, as the title's subf)
+    const int32_t elapsed = static_cast<int32_t>(ctx.r3.u32 - Rd32(base, game + kFrameTimeLastOffset));
     const double left = (wait - elapsed) / kGetTimeTicksPerSecond - kFrameWaitMargin;
     if (elapsed < 0 || left <= 0.0) break;
     LARGE_INTEGER due;
