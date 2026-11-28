@@ -1,0 +1,106 @@
+# Ray-traced / screen-space reflections — stage 0 (recon)
+
+Branch `rt-reflections`. Goal: find out whether better reflections (SSR first, ray tracing as an
+option) can be added to the native renderer, and where they would plug in. No game run in this
+stage: static analysis of the game's own shaders only.
+
+## 0.1 Method
+
+- Shader containers extracted as for the shader cache (`tools/nr/podx` + `tools/nr/pod_shaders.py
+  --dump`, MP_XB2PKGART, MP_XB2SET, MP_XB2PKG, XB2PKGART + XEX image): 11,982 distinct containers
+  (game data, kept outside the repository).
+- New tool `tools/rt/shader_names.py`: reads each container's D3DX constant table (big-endian,
+  container +16) and reports sampler / float constant names per pixel shader, sampler sets, and the
+  files each shader comes from.
+- One typical shader translated to HLSL with XenosRecomp's single-file mode
+  (`XenosRecomp <container> <out.hlsl> shader_common.h`) to see how the reflection term is built.
+
+## 0.2 How the game does reflections today
+
+- **One mechanism: `probeEnvMap`**, a cube map (64x64 DXT1 per the earlier character shader
+  analysis, report native_render_recon 7.x). No planar reflections, no screen-space pass, no
+  reflection-specific float constants (no `envStrength`, `fresnel`, ... in any constant table;
+  the whole float-constant list is lighting, fog, shadows, texture transforms and a few post passes).
+- Pixel shaders: 9,798 distinct containers; **2,986 (30%) sample `probeEnvMap`**.
+
+| lighting kind (by samplers) | no env | env | env + specular map |
+|---|---|---|---|
+| world (lightmapped: `radLightMap1..3`) | 735 | 242 | 138 |
+| probe-lit objects / characters (`lightingProbeCube`) | 1,190 | 326 | 225 |
+| other (FX, decals, unlit, post) | 4,887 | 1,262 | 793 |
+
+- Lightmapped world shaders with an env map exist on every MP map. Most per set package:
+  Streets 104 of 273, Reading Room 61 of 126, Office 31 of 184, Rotunda 28, Rooftop 24; fewest:
+  Lost Island / Altar 8, Basement Stacks 8. Streets and Reading Room are the best test maps.
+- Named `.mtb` materials with env: proton pack (incl. gold), PKE screens and lights, goggle lens,
+  eyes of all characters, slime (decals, tether, mine, splats). The world materials live inside the
+  `.pkg` sets without readable names.
+
+### The reflection term (world shader `9a6b2b2efef243f2`, Streets; diffuse + normal + specular + env + lightmaps)
+
+```
+N   = tangent frame (interpolators) * normal2DTex
+R   = reflect(-V, N)                       // world space, V from an interpolator
+env = probeEnvMap(R).rgb
+alb = lerp(diffuse.rgb, env, specular2DTex.a)   // reflectivity = specular map alpha
+out = alb * radiosity lighting (radLightMap1..3, shadow) ...
+```
+
+So per pixel the shader already has everything a better reflection needs: **world-space reflection
+direction, a reflectivity mask (specular alpha) and the fallback (the cube)**. The env colour is
+blended into the albedo **before** lighting, so a post pass cannot simply replace it in the final
+colour: the substitute has to go in at the cube fetch inside the game's shader, or the shader must
+write the parts a post pass needs.
+
+## 0.3 What the native renderer offers
+
+- **plume has DXR / Vulkan ray tracing**: acceleration structures (`createAccelerationStructure`,
+  `buildBottomLevelAS`, `buildTopLevelAS`), ray tracing pipelines and `traceRays` with shader
+  binding tables, on Vulkan and D3D12. No inline ray query (RayQuery in pixel/compute shaders):
+  only the full RT pipeline.
+- We translate every shader ourselves (XenosRecomp) → the cube fetch of `probeEnvMap` can be
+  recognised at translation time (sampler name from the constant table) and changed.
+- Post passes already hook into the frame (GTAO after the scene depth resolve, CAS/FXAA/SMAA after
+  the composite) — the same pattern fits an SSR pass.
+- GPU headroom: 3070L ~6.8 ms/frame at 60 fps in matches (CPU is the limit), so a 1-2 ms pass is
+  affordable. Hardware RT: all players' dGPUs so far (3070L, 4060L, 4080S, 5070 Ti); not Iris Xe.
+
+## 0.4 Hard parts
+
+1. **Where the result goes.** Because env is lerped into the albedo before lighting, the clean
+   point is the `tfetchCube(probeEnvMap, R)` itself. A full-screen SSR/RT pass runs after the scene,
+   too late for that. Options:
+   - a) *MRT + post*: the patched shader writes a second target with R (packed), reflectivity and
+     the factor that multiplies env in the final colour (lighting × reflectivity); the post pass
+     adds `factor * (ssr - env)`. The factor is not generic: it needs per-shader-family handling.
+   - b) *Previous-frame lookup*: the patched cube fetch samples last frame's SSR/RT reflection
+     buffer (reprojected) and falls back to the cube. One shader change, no MRT, one frame of lag
+     (fine for reflections, standard in many engines). **Recommended first try.**
+2. **Geometry for ray tracing.** Vertices reach us as guest vertex buffers + Xenos vertex shaders
+   (skinning and projection in the shader). For BLAS we need world-space triangles: static world
+   geometry could be captured once per round (stream-out / compute replay of the VS for draws using
+   lightmapped shaders, plus the world matrix); characters and props per frame would cost too much
+   at 2,000-4,000 draws/frame. RT = static world only.
+3. **Shading at the hit point.** The game's pixel shaders cannot run as hit shaders. A simplified
+   material: albedo texture + lightmap at the hit (the world is lightmapped — that is actually a
+   good fit) — needs the hit's UVs, textures per instance (bindless table).
+4. **Camera.** SSR needs view/projection (and inverse) per frame; RT needs world↔view. The game
+   provides `cProjectionInverse` to a few post shaders; the full matrices have to be found in the
+   VS constants (engine RE work, as for GTAO's depth).
+
+## 0.5 Proposed stages
+
+| stage | work | result |
+|---|---|---|
+| 1 | XenosRecomp patch: `probeEnvMap` fetch → `envReflect(R, cube)` helper, routed through a renderer-owned buffer; F8 toggle off = original | infrastructure, no visible change |
+| 2 | SSR pass (Hi-Z march in the scene depth + colour of the previous frame), result in a reflection buffer; patched fetch reads it (option b), cube on miss / off-screen; F8: Off / SSR | sharper reflections on floors, puddles, glass of Streets / Reading Room |
+| 3 (optional) | RT for the static world: BLAS per round from lightmapped draws, `traceRays` only for SSR misses, hit shading = albedo × lightmap; F8: SSR+RT (dGPU with RT only) | off-screen reflections |
+
+Stage 1-2 are the realistic target; stage 3 only if stage 2 looks worth it. Before stage 1 a short
+game run (owner's command) to check that `probeEnvMap` surfaces are visible enough in the test
+maps (wet streets, polished floors) — if they are small, the effort is not worth it.
+
+## 0.6 Open questions for the owner
+
+- Start stage 1 (translation patch + toggle), or first a run where the env term is forced to a
+  bright colour so the reflective surfaces are seen in the game?
