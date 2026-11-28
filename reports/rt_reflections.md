@@ -120,3 +120,11 @@ Reading Room (owner's match, start of a survival round):
 
 Conclusion: worth it — stage 1 (fetch helper + toggle) and stage 2 (SSR on the floor-class surfaces)
 have a large, visible target in at least this map.
+
+Second map (underground stacks / sewer level, candles and a floor grate; census: few env world
+shaders): **almost no reflective world surfaces** — stone floor, walls, wood all without tint.
+Magenta only on slime (drips from the ceiling, the slime trail on the floor, a ghost's stream) and
+on the proton pack. Slime is wet and moving: SSR would make it look glossy, but the area is small.
+
+So the gain depends on the map: big on Reading Room (and expected on Streets / Office by the
+census), small on the underground maps.
