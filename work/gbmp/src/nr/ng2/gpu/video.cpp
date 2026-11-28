@@ -226,6 +226,7 @@ enum : uint32_t {
   DESCRIPTOR_NULL_2D,
   DESCRIPTOR_NULL_3D,
   DESCRIPTOR_NULL_CUBE,
+  DESCRIPTOR_DEBUG_CUBE,  // gbmp: magenta cube, GBMP_NR_ENV_DEBUG=1 binds it as probeEnvMap
   DESCRIPTOR_FIRST_FREE,
 };
 enum : uint32_t { SAMPLER_LINEAR_CLAMP, SAMPLER_FIRST_FREE };
@@ -1089,6 +1090,8 @@ struct GuestShader {
   // Pixel shaders: the sampler slots of their normal maps (bit n = slot n),
   // by the names in the container's constant table.
   uint32_t normalMapSlots = 0;
+  // gbmp: the slots of the reflection cube (sampler "probeEnvMap"), same source.
+  uint32_t envMapSlots = 0;
 };
 std::unordered_map<uint32_t, std::unique_ptr<GuestShader>> g_guestShaders;
 GuestShader* IdentifyShaderObject(uint32_t object, bool pixel);  // gbmp (defined below)
@@ -3380,7 +3383,7 @@ void PrepareNullTextures() {
       continue;
     }
     Transition(texture, RenderTextureLayout::COPY_DEST);
-    uint32_t layers = i == DESCRIPTOR_NULL_CUBE ? 6 : 1;
+    uint32_t layers = i == DESCRIPTOR_NULL_CUBE || i == DESCRIPTOR_DEBUG_CUBE ? 6 : 1;
     for (uint32_t layer = 0; layer < layers; layer++) {
       CommandList()->copyTextureRegion(
           RenderTextureCopyLocation::Subresource(texture.texture.get(), 0, layer),
@@ -6554,6 +6557,13 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                   uint32_t(fetch.mag_filter), uint32_t(fetch.mip_filter), descriptor);
     }
     if (descriptor && fetch.dimension == xenos::DataDimension::kCube) {  // gbmp: a cube view
+      static const bool envDebug = [] {  // GBMP_NR_ENV_DEBUG=1: reflective surfaces show magenta
+        const char* v = std::getenv("GBMP_NR_ENV_DEBUG");
+        return v && *v == '1';
+      }();
+      if (envDebug && ps && (ps->envMapSlots >> slot & 1)) {
+        descriptor = DESCRIPTOR_DEBUG_CUBE;
+      }
       shared.textureIndices[2][slot] = descriptor;
       shared.samplerIndices[slot] = GetSampler(fetch, false);
     } else if (descriptor) {
@@ -9087,11 +9097,15 @@ void CreatePipelines() {
       desc.dimension = RenderTextureDimension::TEXTURE_3D;
       desc.arraySize = 1;
       viewDesc.dimension = RenderTextureViewDimension::TEXTURE_3D;
-    } else if (i == DESCRIPTOR_NULL_CUBE) {
+    } else if (i == DESCRIPTOR_NULL_CUBE || i == DESCRIPTOR_DEBUG_CUBE) {
       desc.dimension = RenderTextureDimension::TEXTURE_2D;
       desc.arraySize = 6;
       desc.flags = RenderTextureFlag::CUBE;
       viewDesc.dimension = RenderTextureViewDimension::TEXTURE_CUBE;
+      if (i == DESCRIPTOR_DEBUG_CUBE) {
+        viewDesc.componentMapping = RenderComponentMapping(RenderSwizzle::ONE, RenderSwizzle::ZERO,
+                                                           RenderSwizzle::ONE, RenderSwizzle::ONE);
+      }
     } else {
       desc.dimension = RenderTextureDimension::TEXTURE_2D;
       desc.arraySize = 1;
@@ -10592,7 +10606,7 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
 // (D3DXSHADER_CONSTANTTABLE after a size word, at the container's +16;
 // 20-byte constant infos, offsets from the table): samplers named
 // NormalSampler or BumpSampler.
-uint32_t NormalMapSlots(uint32_t container) {
+uint32_t SamplerSlots(uint32_t container, std::initializer_list<std::string_view> names) {
   constexpr uint16_t kSamplerSet = 3;
   constexpr uint32_t kTableHeader = 28, kInfoSize = 20, kNameMax = 32;
   uint32_t offset = guest::Load32(container + 16);
@@ -10616,11 +10630,15 @@ uint32_t NormalMapSlots(uint32_t container) {
     const char* chars = reinterpret_cast<const char*>(guest::Virtual(table + nameAt));
     std::string_view name(chars, strnlen(chars, std::min(kNameMax, size - nameAt)));
     uint32_t index = guest::Load16(info + 6);
-    if ((name == "NormalSampler" || name == "BumpSampler") && index < 32) {
+    if (index < 32 && std::find(names.begin(), names.end(), name) != names.end()) {
       slots |= 1u << index;
     }
   }
   return slots;
+}
+
+uint32_t NormalMapSlots(uint32_t container) {
+  return SamplerSlots(container, {"NormalSampler", "BumpSampler"});
 }
 
 void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_t knownHash);
@@ -10672,6 +10690,7 @@ void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_
     uint32_t header = container + guest::Load32(container + 24);
     shader->colorOutputs = guest::Load32(header + 28) & 0xF;
     shader->normalMapSlots = NormalMapSlots(container);
+    shader->envMapSlots = SamplerSlots(container, {"probeEnvMap"});
   } else {
     // Declared vertex elements (address, usage, usage index) in container order.
     uint32_t header = container + guest::Load32(container + 24);

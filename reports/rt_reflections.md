@@ -104,3 +104,19 @@ maps (wet streets, polished floors) — if they are small, the effort is not wor
 
 - Start stage 1 (translation patch + toggle), or first a run where the env term is forced to a
   bright colour so the reflective surfaces are seen in the game?
+
+## 0.7 Run: reflective surfaces in the game (GBMP_NR_ENV_DEBUG=1)
+
+Debug switch in video.cpp: `GBMP_NR_ENV_DEBUG=1` binds a magenta cube (`DESCRIPTOR_DEBUG_CUBE`)
+in every slot named `probeEnvMap` (pixel shader constant table, `SamplerSlots`), so each surface
+shows magenta in proportion to its reflectivity. Native primary mode, 60 Hz, scale 2.
+
+Reading Room (owner's match, start of a survival round):
+- **the tiled floor is strongly reflective** and covers roughly a third of the picture: the best
+  possible SSR case (flat, large, camera looks at it at a grazing angle);
+- walls, pillars, balcony and ceiling show a weak tint (low reflectivity): not worth tracing,
+  keep the cube there (threshold on reflectivity);
+- proton pack tubes / metal parts reflective; carpet runner, wooden furniture, books are not.
+
+Conclusion: worth it — stage 1 (fetch helper + toggle) and stage 2 (SSR on the floor-class surfaces)
+have a large, visible target in at least this map.
