@@ -65,6 +65,9 @@ class GbmpSettings : public rex::SettingOwner {
               "With native_hz 30 or less (the F8 menu's frame limit 30) and the native renderer: each frame's "
               "picture is presented twice, so V-Sync shows it exactly two refreshes and 30 fps moves evenly. "
               "The simulation's dt stays the real time");
+  REX_SETTING(bool, frame_wait_sleep, true,
+              "The engine's frame rate wait sleeps on a high-resolution timer instead of polling the clock "
+              "the whole time (less CPU load and heat; the last 0.8 ms is still the engine's own wait)");
   REX_SETTING(bool, measure, false,
               "Diagnostics: once a second in a match, log the game clock against real time and the camera's "
               "horizontal speed (gbmp-measure lines)");

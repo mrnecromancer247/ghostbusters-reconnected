@@ -131,3 +131,23 @@ commands, misc) and waits for the job (0x729B40) before the flip (vcalls +0xA0 /
 overlaps only the rest of the same frame, not the next frame's simulation. On the 360 little work follows the
 render phase, so the same scheme would gain little; a real render(N) || simulate(N+1) pipeline is not in the
 engine. Tools: tools/pc/pcx.py (Remastered, x64), tools/pc/pc32.py (2009, x86).
+
+## 10. The engine's frame wait sleeps instead of spinning (`gbmp.frame_wait_sleep`, on by default)
+
+Solo Player Match on the 12700H, frame limit 60, PGO + draw worker build, sampled with
+`tools/fps/tsampler.py` (timestamped main-thread samples): every second at 60 fps except the round loads.
+The main thread in play: game code 43% (~7 ms), our renderer 8% (1.3 ms), and 46% waiting: 24% in
+`CGameBase::computeFrameTime` (`sub_826343E8`), which holds 1/Hz by polling `xb2int_getTime` (`sub_82757DA8`,
+QPC through `sub_829A8528` / `sub_829A8548`) in a busy loop, and 23% in `Sleep(1)` of the Flip's fence wait.
+The game-code profile is flat (the hottest function 2% self).
+
+The hook (gbmp_frame.cpp) sleeps on a high-resolution waitable timer until 0.8 ms before the end of the wait
+(the same ticks: `float [0x820D5E54] / Hz` since `[game+412]`), then the title's own loop waits out the rest,
+so dt and the frame rate are the title's. Second match with it (`bench_sleep_90.log`): the busy loop
+21.5% -> 2.7% of the main thread in play; dt avg 0.01667, frames held at 60; in 411 seconds at 60 fps 9 had
+a present gap over 20 ms (the dips that remain coincide with sound streaming / round changes). The owner
+saw no difference in smoothness. Gain: one core no longer at full load for ~4 ms of each frame (power and
+heat on laptops), not a shorter frame. In the menu the wait hardly runs (0-2%).
+
+Startup (low priority, not changed): 5.7 s of the boot is the Intel Vulkan driver (`igvk64.dll`) loading
+in our process even when the game uses the NVIDIA GPU; `VK_LOADER_DRIVERS_DISABLE=*igvk*` makes it 0.15 s.

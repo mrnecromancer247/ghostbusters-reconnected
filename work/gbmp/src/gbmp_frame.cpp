@@ -704,6 +704,47 @@ REX_HOOK_RAW(sub_826F17E0) {
 }
 
 
+// gbmp.frame_wait_sleep: CGameBase::computeFrameTime (sub_826343E8(r3 game, f1 Hz)) holds the frame rate
+// by polling xb2int_getTime (sub_82757DA8, QPC in 1/1179648 s ticks) in a busy loop until
+// 1179648 / Hz ticks (float [0x820D5E54] / Hz, truncated) have passed since the last frame ([r3+412]).
+// That kept one core at full load for the rest of every frame (a quarter of the main thread at 60 fps).
+// Here the thread sleeps on a high-resolution waitable timer until shortly before that moment; the
+// title's own loop then waits out the rest, so dt and the frame rate stay the title's.
+constexpr u32 kFrameWaitTicksConst = 0x820D5E54;
+constexpr u32 kFrameTimeLastOffset = 412;
+constexpr double kGetTimeTicksPerSecond = 1179648.0;
+constexpr double kFrameWaitMargin = 0.0008;  // seconds left to the title's loop (timer wake-up lateness)
+void SleepBeforeFrameWait(PPCContext& ctx, u8* base) {
+  thread_local HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                                      TIMER_ALL_ACCESS);
+  const double hz = ctx.f1.f64;
+  if (!timer || !(hz > 0.0)) return;
+  const int32_t wait = static_cast<int32_t>(RdF32(base, kFrameWaitTicksConst) / static_cast<float>(hz));
+  const u32 game = ctx.r3.u32;
+  const auto r3 = ctx.r3;
+  const auto f1 = ctx.f1;
+  const auto lr = ctx.lr;
+  for (;;) {
+    sub_82757DA8(ctx, base);
+    const int32_t elapsed = ctx.r3.s32 - static_cast<int32_t>(Rd32(base, game + kFrameTimeLastOffset));
+    const double left = (wait - elapsed) / kGetTimeTicksPerSecond - kFrameWaitMargin;
+    if (elapsed < 0 || left <= 0.0) break;
+    LARGE_INTEGER due;
+    due.QuadPart = -static_cast<LONGLONG>(left * 1e7);  // relative, 100 ns units
+    if (due.QuadPart == 0 || !SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) break;
+    WaitForSingleObject(timer, INFINITE);
+  }
+  ctx.r3 = r3;
+  ctx.f1 = f1;
+  ctx.lr = lr;
+}
+
+REX_HOOK_RAW(sub_826343E8) {
+  if (gbmp::Settings().frame_wait_sleep.Get()) SleepBeforeFrameWait(ctx, base);
+  __imp__sub_826343E8(ctx, base);
+}
+
+
 // gbmp.native_hz diagnostics: the physics step (sub_8269FB58(physics, f1 dt, r5 substeps): runs r5
 // substeps of dt / r5). Logged once per second: calls, dt and substeps seen, the caller.
 REX_HOOK_RAW(sub_8269FB58) {
