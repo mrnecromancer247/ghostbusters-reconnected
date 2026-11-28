@@ -6337,6 +6337,48 @@ void RunPostEffects(HostTexture& target) {
   }
 }
 
+// gbmp: the draw worker's recording compares only the constant registers the current shaders read
+// (BeginRecord). Draw publishes, per guest shader object, the 4-register groups its float constant
+// mask touches, with the address of its microcode (an object reused for another shader has other
+// microcode: the recording then compares every register, as before it was published again).
+struct ConstantGroups {
+  uint32_t code;    // the object's microcode address when published
+  uint64_t groups;  // bit g: registers 4g..4g+3 are read
+};
+std::mutex g_constantGroupsMutex;
+std::unordered_map<uint32_t, ConstantGroups> g_constantGroups;  // (under its mutex) by shader object
+
+uint32_t ShaderCodeAddress(uint32_t object, bool pixel) {
+  return guest::Load32(object + (pixel ? 24 : 32));
+}
+
+uint64_t ConstantGroupsOf(const uint64_t (&mask)[4]) {
+  uint64_t groups = 0;
+  for (uint32_t g = 0; g < 64; g++) {
+    if ((mask[g / 16] >> ((g % 16) * 4)) & 0xF) {
+      groups |= 1ull << g;
+    }
+  }
+  return groups;
+}
+
+bool DrawWorkerEnabled();
+
+void PublishConstantGroups(uint32_t object, bool pixel, const GuestShader* shader) {
+  if (!object || !shader || !shader->entry || !DrawWorkerEnabled()) {
+    return;
+  }
+  uint32_t code = ShaderCodeAddress(object, pixel);
+  static std::unordered_map<uint32_t, uint32_t> published;  // (the drawing thread's) object -> code
+  auto it = published.find(object);
+  if (it != published.end() && it->second == code) {
+    return;
+  }
+  published[object] = code;
+  std::lock_guard lock(g_constantGroupsMutex);
+  g_constantGroups[object] = {code, ConstantGroupsOf(shader->entry->floatConstantMask)};
+}
+
 void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count,
           bool indexed, uint32_t startIndex, const InlineData* inlineData = nullptr) {
   StageTimer timer(Stage::kDraw);
@@ -6355,6 +6397,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   }
   RenderShader* vertexShader = vs ? GetHostShader(*vs) : nullptr;
   RenderShader* pixelShader = ps ? GetHostShader(*ps) : nullptr;
+  PublishConstantGroups(guest::Load32(device + guest::device::kVertexShader), false, vs);  // gbmp
+  PublishConstantGroups(guest::Load32(device + guest::device::kPixelShader), true, ps);
   // No pixel shader: a depth-only draw (Z prepass, shadow casters).
   bool depthOnly = guest::Load32(device + guest::device::kPixelShader) == 0;
   if (!vertexShader || (!pixelShader && !depthOnly) || count == 0) {
@@ -10938,6 +10982,11 @@ struct DrawWorker {
   bool failed = false;  // (producer) no guest memory: the calls run at once
   // gbmp: inline constant loads noted since the last draw (their data is written after the call).
   std::vector<InlineConstantLoad> pendingLoads;
+  // gbmp: the constant groups the recording compares (BeginRecord): the shaders' (a cache of
+  // g_constantGroups), and those of inline loads sent since the last draw (always compared, so the
+  // mirror holds them when the draw notes the loads).
+  std::unordered_map<uint32_t, ConstantGroups> constantGroups;
+  uint64_t forcedVsGroups = 0, forcedPsGroups = 0;
 
   // The worker's side: guest memory for the mirror and the staging.
   uint32_t mirror = 0, staging = 0, stagingUsed = 0, stagingHalf = 0;
@@ -10973,8 +11022,49 @@ void Put(const T& value) {
   Put(&value, sizeof(value));
 }
 
-// Starts a record: its header, then the device's changed blocks.
-void BeginRecord(Rec type, uint32_t device) {
+// gbmp: the float constant groups (4 registers, one 64-byte block) a draw needs compared: those its
+// vertex and pixel shaders read, plus the ones inline loads wrote since the last draw. All of them
+// when a shader is not known yet (or its object holds other microcode now), with frame interpolation
+// (it captures whole banks) or with GBMP_NR_FULLDELTA=1.
+void DrawConstantGroups(uint32_t device, uint64_t& vsGroups, uint64_t& psGroups) {
+  auto& w = g_worker;
+  static const bool full = std::getenv("GBMP_NR_FULLDELTA") != nullptr;
+  auto lookup = [&](uint32_t object, bool pixel) -> uint64_t {
+    if (!object) {
+      return 0;  // no pixel shader: a depth-only draw reads no pixel constants
+    }
+    uint32_t code = ShaderCodeAddress(object, pixel);
+    auto it = w.constantGroups.find(object);
+    if (it != w.constantGroups.end() && it->second.code == code) {
+      return it->second.groups;
+    }
+    ConstantGroups found{};
+    {
+      std::lock_guard lock(g_constantGroupsMutex);
+      auto shared = g_constantGroups.find(object);
+      if (shared == g_constantGroups.end() || shared->second.code != code) {
+        return ~0ull;
+      }
+      found = shared->second;
+    }
+    w.constantGroups[object] = found;
+    return found.groups;
+  };
+  if (full || InterpEnabled()) {
+    vsGroups = psGroups = ~0ull;
+  } else {
+    vsGroups = lookup(guest::Load32(device + guest::device::kVertexShader), false) | w.forcedVsGroups;
+    psGroups = lookup(guest::Load32(device + guest::device::kPixelShader), true) | w.forcedPsGroups;
+  }
+  w.forcedVsGroups = w.forcedPsGroups = 0;
+}
+
+// Starts a record: its header, then the device's changed blocks (gbmp: of the float constants, only
+// the groups given; the others keep their last sent copy in the shadow and are sent once a draw needs
+// them).
+constexpr uint32_t kVsConstantBlock = (0x780 - kWindowBegin) / kBlock;   // 12: VS register 0
+constexpr uint32_t kPsConstantBlock = (0x1780 - kWindowBegin) / kBlock;  // 76: PS register 0
+void BeginRecord(Rec type, uint32_t device, uint64_t vsGroups = ~0ull, uint64_t psGroups = ~0ull) {
   auto& w = g_worker;
   w.record.clear();
   Put(RecHeader{type, 0});
@@ -10988,6 +11078,16 @@ void BeginRecord(Rec type, uint32_t device) {
   uint32_t count = 0;
   const uint8_t* dev = guest::Virtual(device);
   for (uint32_t off = kWindowBegin; off < kWindowEnd; off += kBlock) {
+    uint32_t block = (off - kWindowBegin) / kBlock;
+    if (block >= kVsConstantBlock && block < kVsConstantBlock + 64) {
+      if (!((vsGroups >> (block - kVsConstantBlock)) & 1)) {
+        continue;
+      }
+    } else if (block >= kPsConstantBlock && block < kPsConstantBlock + 64) {
+      if (!((psGroups >> (block - kPsConstantBlock)) & 1)) {
+        continue;
+      }
+    }
     if (std::memcmp(dev + off, w.shadow + off, kBlock) == 0) {
       continue;
     }
@@ -11091,6 +11191,9 @@ void FlushConstantLoads() {
   BeginPlainRecord(Rec::kConstants);
   Put(uint32_t(w.pendingLoads.size()));
   for (const InlineConstantLoad& load : w.pendingLoads) {
+    for (uint32_t r = load.first; r < load.first + load.count && r < 512; r++) {
+      (r < 256 ? w.forcedVsGroups : w.forcedPsGroups) |= 1ull << ((r & 255) / 4);
+    }
     Put(load.first);
     Put(load.count);
     for (uint32_t i = 0; i < load.count * 4; i++) {
@@ -11126,7 +11229,9 @@ void PutDrawCopies(uint32_t device, bool indexed) {
 void BeginInline(uint32_t device, const InlineArgs& args, uint32_t vertexData,
                  uint32_t indexData) {
   auto& w = g_worker;
-  BeginRecord(Rec::kInline, device);
+  uint64_t vsGroups, psGroups;
+  DrawConstantGroups(device, vsGroups, psGroups);  // gbmp
+  BeginRecord(Rec::kInline, device, vsGroups, psGroups);
   PutSurfaces(device);
   Put(args);
   PutDrawCopies(device, false);
@@ -11536,7 +11641,9 @@ void OnDraw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t 
   StageTimer timer(Stage::kRecord);  // gbmp
   FlushInline();
   FlushConstantLoads();
-  BeginRecord(Rec::kDraw, device);
+  uint64_t vsGroups, psGroups;
+  DrawConstantGroups(device, vsGroups, psGroups);  // gbmp
+  BeginRecord(Rec::kDraw, device, vsGroups, psGroups);
   PutSurfaces(device);
   Put(DrawArgs{primitive, startVertex, count, indexed ? 1u : 0u, startIndex});
   PutDrawCopies(device, indexed);

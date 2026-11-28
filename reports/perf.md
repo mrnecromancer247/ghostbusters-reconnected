@@ -95,3 +95,14 @@ compression of the 273 MB SPIR-V blob ran on one thread for ~80 s. With zstd's w
 (`deps_changes/xenosrecomp/0005-parallel-zstd`): 438 -> 362 s, the cache 73.08 -> 73.09 MB, loaded as before.
 AVX would not help here: the time is DXC's compiler passes (a prebuilt dxcompiler.dll) and the GPU driver's
 pipeline compilation, neither built by us.
+
+## 7. Cheaper recording on the game's thread (draw worker)
+
+`BeginRecord` compared the whole device window (174 blocks of 64 bytes, ~11 KB) at every call. Draw
+calls now compare only the float constant blocks their shaders read (`DrawConstantGroups`: the shaders'
+constant masks, published by the drawing thread per shader object and its microcode address; a shader
+not published yet, or an object holding other microcode, compares everything), plus the registers of
+inline loads since the last draw. Clears, resolves and Swap compare everything; so does frame
+interpolation. `GBMP_NR_FULLDELTA=1` turns it off. 12700H solo match: record 1.64 -> 1.44 ms a frame
+(-12%): the compare was not the main cost (~0.5 us a call spread over the remaining steps). Waking the
+worker in batches instead of at every call was tried: 1.41 ms, no gain, not kept.
