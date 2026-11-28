@@ -20,10 +20,11 @@ Copy-Item "$release\gbmp.exe", "$release\*.dll" $Out
 Copy-Item "$launcher\gbmp_launcher.exe", "$launcher\gbmp_setup.exe", "$launcher\SDL3.dll" $Out
 Copy-Item -Recurse "$launcher\shadercompiler" "$Out\shadercompiler"
 Copy-Item "$sdkbin\rexglue.exe" $Out
-# Pipeline seed: the pipelines recorded in our own play (cache\gbmp_pipelines.bin of the Release build:
-# shader hashes and draw states, no game data). The native renderer makes them in the background at
-# every start, so a new install does not leave draws out the first time an effect or screen appears.
-$pipelines = "$release\cache\gbmp_pipelines.bin"
+# Pipeline seed: the pipelines recorded in our own play (work\gbmp\pipelines\gbmp_pipelines_seed.bin,
+# grown with tools\nr\merge_pipelines.py from players' cache\gbmp_pipelines.bin: shader hashes and draw
+# states, no game data). The native renderer makes them in the background at every start, so a new
+# install does not leave draws out the first time an effect or screen appears.
+$pipelines = "$root\work\gbmp\pipelines\gbmp_pipelines_seed.bin"
 if (Test-Path $pipelines) { Copy-Item $pipelines "$Out\ng2-pipelines-seed.bin" }
 else { Write-Warning "no ${pipelines}: the package has no pipeline seed" }
 Copy-Item "$runtime\msvcp140*.dll", "$runtime\vcruntime140*.dll" $Out
