@@ -221,7 +221,27 @@ struct Peer {
   u16 real_vdp = 0;
   u16 dir_port = 0;
   XnAddr xnaddr{};
+  // real_ip is the source address of a packet from this peer (or of its answer to our hello), so it
+  // is reachable. An address read from an XNADDR (relayed by the game) may be one of the peer's
+  // other adapters (its home LAN while we share only a VPN with it): such a peer is probed.
+  bool confirmed = false;
+  std::vector<u32> alt_ips;  // other addresses of the peer (its own list, or what other peers see)
+  int probes = 0;
+  std::int64_t next_probe_ms = 0;
+  std::int64_t confirmed_ms = 0;  // when real_ip was last confirmed
 };
+
+std::int64_t NowMs();
+// A probe goes to several addresses of a peer and each answers: the first answer is kept, the others
+// (reachable too) within this time do not move the peer again.
+constexpr std::int64_t kKeepConfirmedMs = 3000;
+
+void AddAltIps(Peer& e, const std::vector<u32>& ips) {
+  for (u32 ip : ips)
+    if (ip && ip != e.real_ip && e.alt_ips.size() < 8 &&
+        std::find(e.alt_ips.begin(), e.alt_ips.end(), ip) == e.alt_ips.end())
+      e.alt_ips.push_back(ip);
+}
 
 std::mutex g_peers_mutex;
 std::vector<Peer> g_peers;
@@ -252,15 +272,28 @@ bool SameIdentity(const XnAddr& a, const XnAddr& b) {
 // of a packet from that peer (reachable for sure), so it replaces a different stored address.
 // Otherwise (an address read from an XNADDR) an existing entry of the same identity keeps its
 // address.
+// `p.confirmed`: p.real_ip is a packet source (an existing entry at that address becomes confirmed).
 Peer& UpsertPeerLocked(const Peer& p, bool observed = false) {
   for (Peer& e : g_peers) {
     if (SameIdentity(e.xnaddr, p.xnaddr)) {
-      if (observed && (e.real_ip != p.real_ip || e.real_vdp != p.real_vdp)) {
+      const std::int64_t now = NowMs();
+      const bool keep = e.confirmed && now - e.confirmed_ms < kKeepConfirmedMs;
+      if (observed && !keep && (e.real_ip != p.real_ip || e.real_vdp != p.real_vdp)) {
         REXLOG_INFO("gbmp-net: peer {} now at {}:{} (was {}:{})", IpStr(e.synthetic), IpStr(p.real_ip), p.real_vdp,
                     IpStr(e.real_ip), e.real_vdp);
+        const u32 old_ip = e.real_ip;
         e.real_ip = p.real_ip;
         e.real_vdp = p.real_vdp;
+        std::erase(e.alt_ips, e.real_ip);
+        AddAltIps(e, {old_ip});
+        e.confirmed = true;
+        e.confirmed_ms = now;
       }
+      if ((observed || p.confirmed) && e.real_ip == p.real_ip && e.real_vdp == p.real_vdp) {
+        if (!e.confirmed) e.confirmed_ms = now;  // the window starts at the first confirmation
+        e.confirmed = true;
+      }
+      AddAltIps(e, p.alt_ips);
       if (p.dir_port) e.dir_port = p.dir_port;
       return e;
     }
@@ -269,10 +302,16 @@ Peer& UpsertPeerLocked(const Peer& p, bool observed = false) {
     if (e.real_ip == p.real_ip && e.real_vdp == p.real_vdp) {
       if (Get32(&p.xnaddr[0]) || Get32(&p.xnaddr[4]) || HasGbmpIdentity(p.xnaddr)) e.xnaddr = p.xnaddr;
       if (p.dir_port) e.dir_port = p.dir_port;
+      if (p.confirmed && !e.confirmed) {
+        e.confirmed = true;
+        e.confirmed_ms = NowMs();
+      }
+      AddAltIps(e, p.alt_ips);
       return e;
     }
   }
   Peer n = p;
+  if (n.confirmed) n.confirmed_ms = NowMs();
   n.synthetic = kSyntheticNet | (g_next_synthetic++ & 0xFFFF);
   g_peers.push_back(n);
   REXLOG_INFO("gbmp-net: peer {} = {}:{} (dir {}) xnaddr.abOnline={}", IpStr(n.synthetic), IpStr(n.real_ip),
@@ -333,15 +372,32 @@ void HookReceive(u32 type, u32 protocol, u32& address, u16& port) {
     port = kGuestVdpPort;  // from self
   } else {
     std::lock_guard lock(g_peers_mutex);
+    // An entry with a gbmp identity wins over an "unannounced sender" one at the same address (the
+    // latter is made when packets come before the peer's address was confirmed).
     Peer* found = nullptr;
     for (Peer& p : g_peers) {
       if (p.real_ip == address && port >= p.real_vdp && port < p.real_vdp + 10) {
-        found = &p;
-        break;
+        if (!found || (!HasGbmpIdentity(found->xnaddr) && HasGbmpIdentity(p.xnaddr))) found = &p;
+        if (HasGbmpIdentity(found->xnaddr)) break;
       }
+    }
+    // A peer with several adapters may send from another of its addresses than the one we send to
+    // (it picked the LAN for us while we picked Radmin for it): its other known addresses count too,
+    // when exactly one peer has that address.
+    if (!found || !HasGbmpIdentity(found->xnaddr)) {
+      Peer* alt = nullptr;
+      int matches = 0;
+      for (Peer& p : g_peers)
+        if (HasGbmpIdentity(p.xnaddr) && port >= p.real_vdp && port < p.real_vdp + 10 &&
+            std::find(p.alt_ips.begin(), p.alt_ips.end(), address) != p.alt_ips.end()) {
+          alt = &p;
+          ++matches;
+        }
+      if (matches == 1) found = alt;
     }
     if (!found && IsTitleDatagram(type, protocol)) {
       Peer p;
+      p.confirmed = true;
       p.real_ip = address;
       p.real_vdp = port;
       Put32(&p.xnaddr[0], address);
@@ -424,6 +480,19 @@ void MaybeLogTraffic() {
 constexpr char kQuery[4] = {'G', 'B', 'M', 'Q'};
 constexpr char kReply[4] = {'G', 'B', 'M', 'R'};
 constexpr char kHello[4] = {'G', 'B', 'M', 'H'};
+// Address discovery between clients (older builds ignore these and the address lists appended to
+// queries and hellos):
+// ack   "GBMA" + own XNADDR + address list: answer to a hello, confirms the address it came from;
+// where "GBMW" + own XNADDR + XNADDR of a peer that does not answer: asked of the peers that do;
+// is-at "GBMI" + that XNADDR + address list: where the answering peer reaches it (first) and the
+//       peer's other addresses.
+// Address list: count byte + IPv4s (big endian).
+constexpr char kAck[4] = {'G', 'B', 'M', 'A'};
+constexpr char kWhere[4] = {'G', 'B', 'M', 'W'};
+constexpr char kIsAt[4] = {'G', 'B', 'M', 'I'};
+constexpr int kMaxProbes = 12;            // hellos to a silent peer, kProbeIntervalMs apart
+constexpr std::int64_t kProbeIntervalMs = 700;
+constexpr int kAskAfterProbes = 2;        // then also ask the peers that answer
 
 std::mutex g_session_mutex;
 std::optional<SessionAd> g_session;                       // host: published session
@@ -513,6 +582,40 @@ void SendTo(u32 ip, u16 port, const std::vector<u8>& data) {
 // A search reaches us once per shared network (LAN, Radmin, ...), so a query only adds an unknown
 // peer (move = false). A hello comes from the adapter the peer's game traffic uses (it is sent to
 // the host address the peer picked), so it moves a known peer there (move = true).
+void AppendAddressList(std::vector<u8>& b, const std::vector<u32>& ips) {
+  const size_t n = std::min<size_t>(ips.size(), 16);
+  b.push_back(static_cast<u8>(n));
+  for (size_t i = 0; i < n; ++i) AppendU32(b, ips[i]);
+}
+
+std::vector<u32> ReadAddressList(const u8* p, size_t n) {
+  std::vector<u32> out;
+  if (n < 1) return out;
+  const size_t count = p[0];
+  for (size_t i = 0; i < count && 1 + 4 * (i + 1) <= n; ++i) {
+    const u32 ip = Get32(p + 1 + 4 * i);
+    if (ip && (ip >> 24) != 127) out.push_back(ip);
+  }
+  return out;
+}
+
+std::vector<u32> OwnAddresses() {
+  std::vector<u32> out;
+  const u32 pub = Cfg().public_ip;
+  if (pub && (pub >> 24) != 127) out.push_back(pub);
+  for (const LocalAdapter& a : LocalAdapters())
+    if (std::find(out.begin(), out.end(), a.ip) == out.end()) out.push_back(a.ip);
+  return out;
+}
+
+// tag + own XNADDR + own address list (hello, ack, query)
+std::vector<u8> OwnPacket(const char (&tag)[4]) {
+  std::vector<u8> b(tag, tag + 4);
+  b.insert(b.end(), OwnXnAddr().begin(), OwnXnAddr().end());
+  AppendAddressList(b, OwnAddresses());
+  return b;
+}
+
 void RegisterFromPacket(const u8* p, size_t n, u32 source_ip, bool move) {
   if (n < kXnAddrSize) return;
   XnAddr x{};
@@ -520,8 +623,111 @@ void RegisterFromPacket(const u8* p, size_t n, u32 source_ip, bool move) {
   if (IsOwn(x)) return;
   Peer peer = PeerFromXnAddr(x, source_ip);
   peer.real_ip = source_ip;
+  peer.confirmed = true;
+  peer.alt_ips = ReadAddressList(p + kXnAddrSize, n - kXnAddrSize);
+  std::erase(peer.alt_ips, source_ip);
   std::lock_guard lock(g_peers_mutex);
   UpsertPeerLocked(peer, move);
+}
+
+// A peer known only from an XNADDR (the game relays the address each machine put in its own
+// XNADDR, which can be an adapter we cannot reach: a home LAN while we share only Radmin) and that
+// has not answered: hello again at its address and its other addresses; after a few tries ask the
+// peers that do answer where they reach it (the host always does: the peer's packets came to it).
+void ProbePeers() {
+  struct Out {
+    u32 ip;
+    u16 port;
+    std::vector<u8> data;
+  };
+  std::vector<Out> out;
+  const std::int64_t now = NowMs();
+  auto due = [now](const Peer& p) {
+    return !p.confirmed && p.dir_port && HasGbmpIdentity(p.xnaddr) && p.probes < kMaxProbes &&
+           (!p.next_probe_ms || now >= p.next_probe_ms);
+  };
+  {
+    std::lock_guard lock(g_peers_mutex);
+    if (std::none_of(g_peers.begin(), g_peers.end(), due)) return;
+  }
+  const std::vector<u8> hello = OwnPacket(kHello);  // adapter list: not under the peers lock
+  {
+    std::lock_guard lock(g_peers_mutex);
+    std::vector<Endpoint> helpers;
+    for (const Peer& h : g_peers)
+      if (h.confirmed && h.dir_port && HasGbmpIdentity(h.xnaddr)) helpers.push_back(Endpoint{h.real_ip, h.dir_port});
+    for (Peer& p : g_peers) {
+      if (p.confirmed || !p.dir_port || !HasGbmpIdentity(p.xnaddr) || p.probes >= kMaxProbes) continue;
+      if (!p.next_probe_ms) {  // XnAddrToInAddr has just sent the first hello
+        p.next_probe_ms = now + kProbeIntervalMs;
+        continue;
+      }
+      if (now < p.next_probe_ms) continue;
+      ++p.probes;
+      p.next_probe_ms = now + kProbeIntervalMs;
+      out.push_back(Out{p.real_ip, p.dir_port, hello});
+      for (u32 ip : p.alt_ips) out.push_back(Out{ip, p.dir_port, hello});
+      if (p.probes >= kAskAfterProbes) {
+        std::vector<u8> ask(kWhere, kWhere + 4);
+        ask.insert(ask.end(), OwnXnAddr().begin(), OwnXnAddr().end());
+        ask.insert(ask.end(), p.xnaddr.begin(), p.xnaddr.end());
+        for (const Endpoint& h : helpers) out.push_back(Out{h.ip, h.port, ask});
+      }
+      if (p.probes == kAskAfterProbes || p.probes == kMaxProbes) {
+        std::string alts;
+        for (u32 ip : p.alt_ips) alts += " " + IpStr(ip);
+        REXLOG_INFO("gbmp-net: peer {} at {}:{} does not answer{} (other addresses:{}; asked {} peers)",
+                    IpStr(p.synthetic), IpStr(p.real_ip), p.dir_port,
+                    p.probes == kMaxProbes ? ", giving up" : "", alts.empty() ? " none" : alts, helpers.size());
+      }
+    }
+  }
+  for (const Out& o : out) SendTo(o.ip, o.port, o.data);
+}
+
+void AnswerWhere(const u8* p, size_t n, u32 src_ip, u16 src_port) {
+  if (n < 2 * kXnAddrSize) return;
+  RegisterFromPacket(p, kXnAddrSize, src_ip, false);
+  XnAddr target{};
+  std::memcpy(target.data(), p + kXnAddrSize, kXnAddrSize);
+  std::vector<u32> ips;
+  if (IsOwn(target)) {
+    ips = OwnAddresses();
+  } else {
+    std::lock_guard lock(g_peers_mutex);
+    for (const Peer& e : g_peers) {
+      if (!SameIdentity(e.xnaddr, target)) continue;
+      if (e.confirmed) ips.push_back(e.real_ip);
+      for (u32 ip : e.alt_ips) ips.push_back(ip);
+      break;
+    }
+  }
+  if (ips.empty()) return;
+  std::vector<u8> b(kIsAt, kIsAt + 4);
+  b.insert(b.end(), target.begin(), target.end());
+  AppendAddressList(b, ips);
+  SendTo(src_ip, src_port, b);
+}
+
+void TakeIsAt(const u8* p, size_t n, u32 src_ip) {
+  if (n < kXnAddrSize) return;
+  XnAddr target{};
+  std::memcpy(target.data(), p, kXnAddrSize);
+  const std::vector<u32> ips = ReadAddressList(p + kXnAddrSize, n - kXnAddrSize);
+  std::lock_guard lock(g_peers_mutex);
+  for (Peer& e : g_peers) {
+    if (!SameIdentity(e.xnaddr, target) || e.confirmed) continue;
+    const size_t before = e.alt_ips.size();
+    AddAltIps(e, ips);
+    if (e.alt_ips.size() != before) {
+      std::string list;
+      for (u32 ip : ips) list += " " + IpStr(ip);
+      REXLOG_INFO("gbmp-net: peer {}: {} reaches it at{}; trying", IpStr(e.synthetic), IpStr(src_ip), list);
+      e.next_probe_ms = 1;  // probe on the next pass
+      e.probes = std::min(e.probes, kMaxProbes - 4);
+    }
+    break;
+  }
 }
 
 bool IsOwnPacket(const u8* p, size_t n) {
@@ -537,6 +743,7 @@ void DirectoryThread() {
     sockaddr_in from{};
     int from_len = sizeof(from);
     MaybeLogTraffic();
+    ProbePeers();
     const int n = recvfrom(g_dir, reinterpret_cast<char*>(buf.data()), static_cast<int>(buf.size()), 0,
                            reinterpret_cast<sockaddr*>(&from), &from_len);
     if (n < 4) {
@@ -578,8 +785,17 @@ void DirectoryThread() {
       REXLOG_INFO("gbmp-net: directory query from {}:{} -> session, host address {}", IpStr(src_ip), src_port,
                   IpStr(local));
     } else if (std::memcmp(buf.data(), kHello, 4) == 0) {
+      if (IsOwnPacket(buf.data() + 4, n - 4)) continue;
       RegisterFromPacket(buf.data() + 4, n - 4, src_ip, true);
+      SendTo(src_ip, src_port, OwnPacket(kAck));
       REXLOG_INFO("gbmp-net: hello from {}:{}", IpStr(src_ip), src_port);
+    } else if (std::memcmp(buf.data(), kAck, 4) == 0) {
+      if (IsOwnPacket(buf.data() + 4, n - 4)) continue;
+      RegisterFromPacket(buf.data() + 4, n - 4, src_ip, true);
+    } else if (std::memcmp(buf.data(), kWhere, 4) == 0) {
+      AnswerWhere(buf.data() + 4, n - 4, src_ip, src_port);
+    } else if (std::memcmp(buf.data(), kIsAt, 4) == 0) {
+      TakeIsAt(buf.data() + 4, n - 4, src_ip);
     } else if (std::memcmp(buf.data(), kReply, 4) == 0) {
       std::lock_guard lock(g_reply_mutex);
       if (g_collecting) {
@@ -661,9 +877,7 @@ u32 XnAddrToInAddr(const XnAddr& x) {
     ip = e.real_ip;
   }
   if (dir && g_dir != INVALID_SOCKET) {  // announce ourselves so the peer can map our packets
-    std::vector<u8> hello(kHello, kHello + 4);
-    hello.insert(hello.end(), OwnXnAddr().begin(), OwnXnAddr().end());
-    SendTo(ip, dir, hello);
+    SendTo(ip, dir, OwnPacket(kHello));
   }
   return synthetic;
 }
@@ -757,8 +971,7 @@ std::vector<SessionAd> Search(u32 timeout_ms, size_t max_results, std::optional<
     g_replies.clear();
     g_collecting = true;
   }
-  std::vector<u8> q(kQuery, kQuery + 4);
-  q.insert(q.end(), OwnXnAddr().begin(), OwnXnAddr().end());
+  const std::vector<u8> q = OwnPacket(kQuery);
   for (const Endpoint& t : targets) SendTo(t.ip, t.port, q);
 
   // The whole timeout is waited for when broadcasting, so that distant hosts (VPN at 300+ ms)

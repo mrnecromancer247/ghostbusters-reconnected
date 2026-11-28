@@ -44,6 +44,7 @@ struct Settings {
   int dir_port = 3100;              // gbmp.dir_port
   int instance = 0;                 // gbmp.instance (several copies on one PC)
   std::vector<std::string> hosts;   // gbmp.join: addresses a match search asks directly (Tailscale, ...)
+  std::string net_adapter;          // gbmp.public_ip = this adapter's IPv4 at Play ("" = automatic)
 
   // Profile
   std::string gamertag;             // gbmp.gamertag

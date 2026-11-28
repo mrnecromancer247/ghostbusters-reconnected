@@ -85,6 +85,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
       if (auto v = e.value<std::string>()) s.hosts.push_back(*v);
   }
 
+  Get(t, "network", "adapter", s.net_adapter);
+
   Get(t, "profile", "gamertag", s.gamertag);
   Get(t, "profile", "xuid", s.xuid);
 
@@ -130,7 +132,8 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
                               {"window_height", s.window_height},
                               {"monitor", s.monitor_name},
                               {"letterbox", s.letterbox}}},
-      {"network", toml::table{{"port", s.port}, {"dir_port", s.dir_port}, {"instance", s.instance}, {"hosts", hosts}}},
+      {"network", toml::table{{"port", s.port}, {"dir_port", s.dir_port}, {"instance", s.instance}, {"hosts", hosts},
+                                          {"adapter", s.net_adapter}}},
       {"profile", toml::table{{"gamertag", s.gamertag}, {"xuid", s.xuid}}},
       {"game", toml::table{{"game_root", s.game_root}, {"user_root", s.user_root}, {"after_play", s.after_play}}},
       {"input", toml::table{{"focus_input", s.focus_input},

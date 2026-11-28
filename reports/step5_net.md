@@ -366,3 +366,41 @@ Facts from the run17 logs (host and client):
 - Each console keeps both players' statistics locally (both write the same values). On two PCs client and host will hold copies; the stores are not synchronized between PCs.
 - The TrueSkill view 0xFFFF0000 (`1000800A/B`) is not saved (not in XVC2).
 - The mapping of mask bits to specific ghosts was not analyzed.
+
+## 5.4. Peers on PCs with several networks (2026-11-28)
+
+### Problem (network test with friends, 4 players over Radmin VPN)
+- First attempt: two players did not see each other (lobby and match: the last slot stayed "Recruiting..."), the
+  other two saw everyone. One of the two (aleoo) has a home LAN and Radmin; its `public_ip` was picked
+  automatically (first non-loopback IPv4) = the LAN address 192.168.1.29, which went into its XNADDR.
+- A peer is learned either directly (its query / hello: the packet's source address, always reachable) or
+  from the XNADDR the game relays through the host (the address the peer put there itself). The host
+  (Tornberry) had aleoo's real Radmin address; Sumi got aleoo's XNADDR (LAN address, unreachable over Radmin)
+  and its hello was lost; aleoo never got Sumi's address, so neither side could start. The owner saw aleoo
+  only because both are on the same LAN.
+- Second attempt worked by luck of order (aleoo joined the host directly, the next player received a packet
+  from aleoo first). New XUIDs and the Radmin "Private" profile were not the cause.
+- Sumi crashed in the first attempt (null read at guest 0x4 in sub_82290188, a network apply of a physics
+  object, called through the Net-Z update path sub_82619F10); probably a consequence of the split view of
+  the session, not proven.
+
+### Fix (`work/gbmp/src/gbmp_transport.cpp`)
+- Hello is answered (`GBMA`); the answer's source address confirms the peer. A peer known only from an
+  XNADDR is "unconfirmed" and probed: hello again every 0.7 s at its address and its other addresses; after
+  2 tries the confirmed peers are asked (`GBMW`) where they reach it, and they answer (`GBMI`) with that
+  address first plus the peer's other addresses; up to 12 tries.
+- Queries, hellos and answers carry the sender's own address list (all adapters); older builds ignore the
+  tail and the new messages.
+- After a confirmation the address is kept for 3 s (several answers to one probe do not move the peer back
+  and forth). Incoming game packets are also matched against a peer's other known addresses (when only one
+  peer has that address): a peer may send from another adapter than the one we send to.
+- Launcher: Network tab, "Network for the game" (Automatic or an adapter by name; at Play its current IPv4
+  is passed as `gbmp.public_ip`; Automatic passes nothing, so a hand-set `public_ip` in gbmp.toml stays).
+
+### Check (three copies on one PC, native renderer)
+- HostA hosts; BadB (`public_ip=192.0.2.1`) and BadC (`public_ip=192.0.2.2`), both unreachable, join in that
+  order. BadC: "does not answer ... asked 1 peers" -> HostA "reaches it at 26.30.231.73 ..." -> "now at
+  26.30.231.73:1010" in 2 s; all three see each other in the lobby, the match starts (arbitration of 3) and
+  plays with no packets from unknown senders (max gap 36-47 ms) (reports/run/addr3c_i*.log).
+- Not checked: two PCs on different networks; the launcher combo was not looked at (built only). All
+  players need this build.

@@ -758,6 +758,33 @@ void App::TabNetwork() {
   ImGui::EndDisabled();
   if (!host.empty() && !ValidHost(host)) ImGui::TextColored(kWarn, "%s", T("Not an IPv4 address (IP or IP:port)."));
 
+  Section(T("Network for the game"));
+  {
+    const char* automatic = T("Automatic");
+    std::string current = s_.net_adapter.empty() ? automatic : s_.net_adapter;
+    const auto chosen = std::find_if(net_.begin(), net_.end(), [&](const NetAdapter& a) { return a.name == s_.net_adapter; });
+    if (!s_.net_adapter.empty()) {
+      if (chosen != net_.end()) current += "  (" + IpToString(chosen->ip) + ")";
+      else current += std::string("  [") + T("not connected, automatic") + "]";
+    }
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 26);
+    if (ImGui::BeginCombo(T("Network"), current.c_str())) {
+      if (ImGui::Selectable(automatic, s_.net_adapter.empty())) s_.net_adapter.clear();
+      for (size_t i = 0; i < net_.size(); ++i) {
+        const NetAdapter& a = net_[i];
+        ImGui::PushID(static_cast<int>(i));
+        const std::string label = std::format("{}  ({})", a.name, IpToString(a.ip));
+        if (ImGui::Selectable(label.c_str(), a.name == s_.net_adapter)) s_.net_adapter = a.name;
+        ImGui::PopID();
+      }
+      ImGui::EndCombo();
+    }
+    Help(T("The address this PC gives the other players (gbmp.public_ip). Choose the network you all play over "
+           "(Radmin VPN, Hamachi, ...) when this PC is also on another one, such as a home LAN: a player who is "
+           "not on that LAN could otherwise fail to reach you and not see you in the lobby. Automatic: the "
+           "game picks one and the players exchange their other addresses."));
+  }
+
   Section(T("This PC's addresses"));
   ImGui::TextColored(kDim, "%s", T("Give a player one of these if the search does not find your match."));
   if (ImGui::BeginTable("##addr", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
@@ -1305,6 +1332,13 @@ std::wstring App::CommandLine(std::string& summary) {
     if (monitors_[i] == s_.monitor_name) monitor = static_cast<int>(i) + 1;
   std::string join;
   for (const auto& h : s_.hosts) join += (join.empty() ? "" : ",") + h;
+  std::string public_ip;  // the chosen network's current address (it can change: DHCP, VPN reconnect)
+  if (!s_.net_adapter.empty())
+    for (const NetAdapter& n : NetAdapters())
+      if (n.name == s_.net_adapter) {
+        public_ip = IpToString(n.ip);
+        break;
+      }
 
   std::vector<std::pair<std::string, std::string>> a = {
       {"title.game_root", PathText(Resolve(paths_, s_.game_root))},
@@ -1333,6 +1367,8 @@ std::wstring App::CommandLine(std::string& summary) {
       {"hid.left_stick_deadzone", std::format("{:.2f}", s_.left_deadzone)},
       {"hid.right_stick_deadzone", std::format("{:.2f}", s_.right_deadzone)},
   };
+  // Only when chosen: otherwise a public_ip set by hand in gbmp.toml stays in effect.
+  if (!public_ip.empty()) a.push_back({"gbmp.public_ip", public_ip});
   if (native) {
     // The frame limit and the image options come from gbmp_graphics.toml (shared with the F8 menu):
     // given here they would override the menu's choices.
