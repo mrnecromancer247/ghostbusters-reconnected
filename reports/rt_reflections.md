@@ -134,3 +134,11 @@ Same map, later in the round: **slime puddles on the floor are large and fully r
 and they appear on every map wherever slime lands (dynamic decals). Equipment cases show a medium
 violet tint (metal), the stone rim of the grate and the paper on the floor none. So even the
 underground maps have a real SSR target during play: the slime puddles.
+
+Streets (proton stream on a ghost): the road, sidewalk and crossings are **not** reflective (dry
+asphalt). Reflective: **window glass of every building** (fully), the large **shop window** on the
+left, **car bodies** (NYPD car), street lamp heads, pack metal. These are mostly **vertical
+surfaces facing the camera**: their reflection rays go sideways / back towards the camera, i.e.
+mostly off-screen, where SSR has no data (falls back to the cube). This is the case where ray
+tracing (stage 3) would make the difference; SSR alone will mainly improve floors (Reading Room
+tiles, slime puddles).
