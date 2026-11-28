@@ -19,5 +19,5 @@ Rule agreed with the project owner (2026-11-24): minimal network-related SDK fix
 | 0012-achievement-only-listed | src/xam/achievement_manager.cpp | top-level only_listed = true in achievements.toml drops XDBF achievements missing from the file (F7 shows the 10 MP ones) (approved; after 0010) |
 | 0013-hid-user-device | include/rex/hid/input_system.h, src/hid/assignment.cpp, input_internal.h, input_system.cpp | `hid.user_device`: the pad that plays as user 0 (`xinput:N`, `pad:VVVV:PPPP:SERIAL`, `name:NAME[#K]`); other pads become users 1-3 (approved; launcher controller choice) |
 | 0014-present-every | include/rex/gpu/graphics_system.h, src/gpu/xenos/xenos_graphics_driver_base.h/.cpp, src/gpu/xenos/d3d12/command_processor.cpp | `gpu.present_every`: D3D12 presents only every Nth guest frame (emulated 30 fps beside the native 60 from one game) (requested by the owner) |
-
+| 0015-command-stream-gate | include/rex/gpu/graphics_system.h, src/gpu/graphics_system.cpp, src/gpu/xenos/command_processor.h/.cpp | `rex::gpu::SetCommandStreamGate`: the command processor runs a kick's commands (fences) once the host renderer's draw worker has drawn the calls recorded before it (approved, performance task) |
 Build/install after changes: `step4_sdk.bat` (Release, `cmake --install` into `rexglue-sdk\out\install\win-amd64`), then `step4_gbmp.bat build`.

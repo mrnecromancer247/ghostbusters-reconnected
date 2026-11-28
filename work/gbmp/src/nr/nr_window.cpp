@@ -103,6 +103,7 @@ bool Ready() {
   ng2::video::SetPipelineListPath(ExeDir() / "cache" / "gbmp_pipelines.bin");
   ng2::video::SetPreferredDevice(gbmp::Settings().nr_gpu.Get());
   ng2::video::SetSyncPipelines(gbmp::Settings().nr_sync_pipelines.Get());
+  ng2::video::SetDrawWorker(gbmp::Settings().nr_draw_worker.Get());
   ng2::video::SetInterpolation(gbmp::Settings().nr_interpolation.Get());
   ng2::video::SetShowEvery(gbmp::Settings().nr_show_every.Get());
   ng2::video::SetRenderScale(gbmp::Settings().nr_render_scale.Get());

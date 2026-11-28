@@ -1,0 +1,61 @@
+# Performance: where the frame goes, x86-64-v3, the draw worker (2026-11-28)
+
+## 1. Network test logs (4 players, 13 min match)
+
+Frame time grows linearly with draws per frame on every PC; up to ~1500 draws a frame all hold 60.
+At 3500-4000 draws a frame: 7800X3D + 4080 SUPER 21.9 ms, 9950X + 5070 Ti 22.7 ms, 12700H + 3070
+Laptop 26.3 ms, 7735HS + 4060 Laptop 32.1 ms. The two desktops are equal with different GPUs and the
+laptops' gap follows single-thread CPU speed, not the GPU: one thread limits the frame.
+Tool: `tools/nr/drawcost.py <log>` (frame time by draws per frame, cost per draw).
+
+## 2. Where the main thread's time goes (12700H, solo Player Match)
+
+`NG2_PROFILE=1` plus the title's own profiler (`tools/fps/prof.py`, every 15 s by
+`tools/nr/bench_capture.ps1`; `tools/nr/phases.py`, `tools/nr/zoneself.py`):
+
+- the game's main thread was busy 900-980 ms of each second; the GPU took 6.8 ms a frame (median);
+- our renderer on that thread: ~6.3 ms a frame (draw 4.7, textures 0.9, sync 0.5), up to 9 ms;
+- the game's own code: ~10 ms (render pass, `CRenderPacket_renderPacketList` self time 8.4 ms in
+  frames over 17 ms with our draw hooks inside it; simulation 3.4-3.9 ms).
+
+`NG2_PROFILE`'s thread scan every 5 s makes a ~50 ms frame: compare frame times only between runs
+that both profile or both don't.
+
+## 3. x86-64-v3 (AVX2 / BMI2 / MOVBE)
+
+`GBMP_CPU_ARCH=x86-64-v3` (work/gbmp/CMakeLists.txt, `step4_gbmp_v3.bat`, `-ffp-contract=off` so
+float results stay identical to the SSE build). 99,647 MOVBE in the exe instead of 621. Measured: main
+thread 926 -> 904 ms/s, render packet self time 8.38 -> 7.97 ms: 2-5%, within the noise of two matches.
+Not shipped (the option stays, empty by default).
+
+## 4. The draw worker (`gbmp.nr_draw_worker`, on by default)
+
+ng2recomp's worker (video.cpp): the game's thread only records each Direct3D call (the device's
+changed 64-byte blocks, the arguments, copies of what the game reuses at once); a thread of its own
+replays the records against a mirror of the device in guest memory and reads vertex/index buffers,
+textures and shaders later. What gbmp needed:
+
+- guest memory for the mirror (system heap) and the immediate-mode staging (physical, 4 MB):
+  `src/nr/guest_alloc.cpp` (`GuestMemory::Allocate`);
+- the fences: with `gpu.driver=null` the SDK's command processor writes them as it runs the stream,
+  so SDK patch 0015 (`sdk_changes/0015-command-stream-gate`) holds a kick's commands until the worker
+  has drawn every call recorded before it; memory the game reuses after a fence was drawn first;
+- gbmp's own calls in order with the draws: inline shader constants (bone palettes; their values are
+  copied at the next draw's call, the command buffer they are in may be reused) and the predicated
+  tiling extent, as records `kConstants` / `kTiling`.
+
+Clean runs (no profiling), 12700H, solo match:
+
+| | SSE build | x86-64-v3 | draw worker |
+|---|---|---|---|
+| average fps | 59.06 | 58.58 | 59.76 |
+| seconds under 59 / 57 fps | 43 / 27 of 242 | 71 / 50 of 331 | 5 / 2 of 190 |
+| 3000-3500 draws a frame | 19-21 ms | 19-20 ms | 16.9 ms |
+
+Profiled: render packet self time 8.4 -> 3.2 ms, frames over 17 ms 127 of 279 -> 14 of 210. The
+dips left are the heaviest moments of the game's own code (one second at 53 fps: ~3300 draws a frame
+while sound archives loaded). `NG2_DRAW_WORKER=0` turns it off for a comparison.
+
+Not checked yet: a network match with the worker (fences now pass later; watch for hangs), other GPUs.
+Note: a new gbmp.exe makes the 2020 seed pipelines again for about a minute (4 busy threads; the
+driver's cache is per executable); the main thread is not affected.

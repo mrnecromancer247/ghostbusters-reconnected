@@ -31,6 +31,8 @@ void SetWritesGuestMemory(bool on);
 void SetPreferredDevice(const std::string& name);
 // gbmp: pipelines made at the draw that needs them (gbmp.nr_sync_pipelines) instead of in the background.
 void SetSyncPipelines(bool on);
+// gbmp: the draw worker (gbmp.nr_draw_worker; env NG2_DRAW_WORKER=0/1 overrides), before any call is drawn.
+void SetDrawWorker(bool on);
 // gbmp: ng2recomp's frame interpolation (gbmp.nr_interpolation): 0 off, 1 a picture each refresh,
 // 2 each second refresh, 3 one picture between the game's frames.
 void SetInterpolation(int32_t mode);

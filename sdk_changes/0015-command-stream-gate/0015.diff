@@ -1,0 +1,104 @@
+--- a/include/rex/gpu/graphics_system.h
++++ b/include/rex/gpu/graphics_system.h
+@@ -87,4 +87,20 @@
+   virtual FrameStats GetFrameStats() const = 0;
+ };
+ 
++/**
++ * Gate of the command stream, for a host renderer that draws the title's Direct3D calls later on a
++ * thread of its own (the title's memory a draw reads must not be reused before it is drawn). At
++ * each kick (the ring buffer's write pointer written, on the title's thread) the tag function's
++ * value is taken; before the command processor executes the commands up to that kick (fences, the
++ * read pointer write-back and so on), it calls the wait function with that tag. Tags only grow;
++ * 0 means nothing to wait for. Set once, before the title runs; null functions remove the gate.
++ */
++using CommandStreamTagFunction = u64 (*)();
++using CommandStreamWaitFunction = void (*)(u64 tag);
++REX_GPU_API void SetCommandStreamGate(CommandStreamTagFunction tag, CommandStreamWaitFunction wait);
++/** The tag of a kick now (0 without a gate). */
++REX_GPU_API u64 CommandStreamGateTag();
++/** Waits until the work tagged `tag` is done (returns at once without a gate or for tag 0). */
++REX_GPU_API void CommandStreamGateWait(u64 tag);
++
+ }  // namespace rex::gpu
+--- a/src/gpu/graphics_system.cpp
++++ b/src/gpu/graphics_system.cpp
+@@ -1,6 +1,7 @@
+ #include "gpu/graphics_system.h"
+ 
+ #include <algorithm>
++#include <atomic>
+ 
+ #include <rex/frame_pacing.h>
+ #include <rex/logging/log_category.h>
+@@ -12,6 +13,30 @@
+ #include "gpu/graphics_state.h"
+ 
+ namespace rex::gpu {
++
++namespace {
++std::atomic<CommandStreamTagFunction> g_stream_tag{nullptr};
++std::atomic<CommandStreamWaitFunction> g_stream_wait{nullptr};
++}  // namespace
++
++void SetCommandStreamGate(CommandStreamTagFunction tag, CommandStreamWaitFunction wait) {
++  g_stream_wait.store(wait, std::memory_order_release);
++  g_stream_tag.store(tag, std::memory_order_release);
++}
++
++u64 CommandStreamGateTag() {
++  auto tag = g_stream_tag.load(std::memory_order_acquire);
++  return tag ? tag() : 0;
++}
++
++void CommandStreamGateWait(u64 tag) {
++  if (!tag) {
++    return;
++  }
++  if (auto wait = g_stream_wait.load(std::memory_order_acquire)) {
++    wait(tag);
++  }
++}
+ 
+ namespace {
+ 
+--- a/src/gpu/xenos/command_processor.h
++++ b/src/gpu/xenos/command_processor.h
+@@ -394,6 +394,9 @@
+ 
+   std::unique_ptr<rex::platform::Event> write_ptr_index_event_;
+   std::atomic<u32> write_ptr_index_;
++  // The command stream gate's tag of the last kick (SetCommandStreamGate), stored before the
++  // write pointer.
++  std::atomic<u64> write_tag_{0};
+ 
+   /** Register writes beyond the emulated register file range, kept for dependent packet logic. */
+   std::unordered_map<u32, u32> extended_register_values_;
+--- a/src/gpu/xenos/command_processor.cpp
++++ b/src/gpu/xenos/command_processor.cpp
+@@ -21,6 +21,7 @@
+ 
+ #include <rex/bit.h>
+ #include <rex/frame_pacing.h>
++#include <rex/gpu/graphics_system.h>
+ #include <rex/platform/perf.h>
+ #include <rex/logging/log_category.h>
+ #include <rex/chrono.h>
+@@ -292,6 +293,9 @@
+     }
+     REX_ASSERT(read_ptr_index_ != write_ptr_index);
+ 
++    // (the gate's tag is stored before the write pointer: at least that kick's)
++    CommandStreamGateWait(write_tag_.load(std::memory_order_acquire));
++
+     read_ptr_index_ = ExecutePrimaryBuffer(read_ptr_index_, write_ptr_index);
+ 
+     if (read_ptr_writeback_ptr_) {
+@@ -325,6 +329,7 @@
+ }
+ 
+ void CommandProcessor::UpdateWritePointer(u32 value) {
++  write_tag_.store(CommandStreamGateTag(), std::memory_order_release);
+   write_ptr_index_ = value;
+   write_ptr_index_event_->Set();
+ }

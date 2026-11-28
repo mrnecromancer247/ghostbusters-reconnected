@@ -158,6 +158,11 @@ class GbmpSettings : public rex::SettingOwner {
               "Native renderer: part of the name of the Vulkan device to use (e.g. Intel, NVIDIA); empty = the "
               "fastest kind (discrete first). The devices found are listed in the log",
               rex::kStartupOnly);
+  REX_SETTING(bool, nr_draw_worker, true,
+              "Native renderer: the game's thread only records each Direct3D call; a thread of its own reads the "
+              "game's state and draws (the game's main thread is the limit of the frame rate: this takes ~5 ms a "
+              "frame off it). Env NG2_DRAW_WORKER=0/1 overrides",
+              rex::kStartupOnly);
   REX_SETTING(bool, nr_sync_pipelines, false,
               "Native renderer: make a pipeline at the first draw that needs it (a short hitch the first time an "
               "effect appears) instead of in the background (the effect is left out until it is made). Pipelines "

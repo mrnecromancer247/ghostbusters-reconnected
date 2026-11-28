@@ -44,4 +44,11 @@ void ToggleAoMenu();
 // XXH3 of a container given as its two parts (the cache's key).
 uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t* code, uint32_t codeSize);
 
+// The draw worker (ng2/gpu/video.cpp, NG2_DRAW_WORKER=1), guest_alloc.cpp: guest memory (0: none)
+// and the command stream gate (the command processor runs the commands of a kick once the worker
+// has drawn the calls recorded before it).
+uint32_t AllocGuestPhysical(uint32_t size);
+uint32_t AllocGuestSystem(uint32_t size);
+void SetCommandStreamGate(uint64_t (*tag)(), void (*wait)(uint64_t));
+
 }  // namespace gbmp::nr

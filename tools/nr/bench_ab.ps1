@@ -1,0 +1,18 @@
+# A/B run of two gbmp builds with the launcher's own arguments (dist\gbmp\user_data\logs\last_launch.txt),
+# each with its own log: reports\run\bench_<Build>_<Run>.log. Compare with tools\nr\drawcost.py.
+#   powershell -ExecutionPolicy Bypass -File tools\nr\bench_ab.ps1 -Build gbmp [-Run 1] [-Profile] [-NoWorker]
+# Build: gbmp (dist\gbmp\gbmp.exe) or a copy dist\gbmp\gbmp_<Build>.exe put there for a comparison.
+# -NoWorker: the draw worker off (NG2_DRAW_WORKER=0). -Profile: NG2_PROFILE=1 (its 5-s thread scan makes a
+# ~50 ms frame every 5 s: compare frame times only between runs that both profile or both don't).
+param([string]$Build = "gbmp", [int]$Run = 1, [switch]$Profile, [switch]$NoWorker)
+$root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
+$dist = "$root\dist\gbmp"
+$exe = if ($Build -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$Build.exe" }
+$log = "$root\reports\run\bench_$($Build)_$Run.log"
+if (Test-Path $log) { Remove-Item $log -Confirm:$false }
+$a = Get-Content "$dist\user_data\logs\last_launch.txt" | Where-Object { $_ -and $_ -notmatch '^--log\.file_name=' }
+$a += "--log.file_name=$log"
+if ($NoWorker) { $env:NG2_DRAW_WORKER = "0" }  # the draw worker (gbmp.nr_draw_worker, on by default)
+if ($Profile) { $env:NG2_PROFILE = "1" }  # renderer stages, thread CPU, GPU time (video.cpp)
+$p = Start-Process -FilePath $exe -ArgumentList $a -WorkingDirectory $dist -PassThru
+"started $Build (pid $($p.Id)), log $log"

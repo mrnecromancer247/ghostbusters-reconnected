@@ -13,12 +13,25 @@ if (REXSDK_DIR)
 else ()
   find_package(rexglue 0.11.0 REQUIRED CONFIG)
 endif ()
+
+# CPU baseline of the game's own code (recompiled guest code, hooks, native renderer); set before
+# rexglue_project, which creates gbmp_recompiled. The SDK libraries keep their x86-64-v2 floor.
+# x86-64-v3 = AVX2, BMI1/2, FMA, MOVBE (Haswell / Zen 1 and newer): every big-endian guest memory
+# access can become one MOVBE and the VMX128 emulation AVX. Measured 2026-11-28 (reports/perf.md):
+# 2-5% on the game's main thread, not shipped; step4_gbmp_v3.bat builds it.
+# -ffp-contract=off: no fused multiply-add, so float results stay bit-identical to the SSE build and
+# players on a v2 and a v3 build simulate the same. Empty = SDK default (SSE4.1).
+set(GBMP_CPU_ARCH "" CACHE STRING "-march for the game code, e.g. x86-64-v3 (empty = SDK default)")
+if (GBMP_CPU_ARCH AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$")
+  add_compile_options(-march=${GBMP_CPU_ARCH} -ffp-contract=off)
+endif ()
+
 rexglue_project(gbmp OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
 set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp
     src/gbmp_frame.cpp src/gbmp_camera.cpp src/gbmp_objects.cpp src/gbmp_netupdates.cpp src/gbmp_ghostmove.cpp src/gbmp_starttrace.cpp src/gbmp_effects.cpp
-    src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp
+    src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp
     src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.

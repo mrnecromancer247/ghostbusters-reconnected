@@ -19,6 +19,7 @@ bool Base720p();  // base_resolution.cpp
 #include "../movie/movie.h"
 #include "prompts.h"
 #include "win_display.h"
+#include "../../nr.h"  // gbmp: the draw worker's guest memory (guest_alloc.cpp)
 
 #include <atomic>
 #include <bit>
@@ -5698,6 +5699,7 @@ void FlushPendingDraw() {
 // usual way (the device's copy then differs from what it held at the load).
 struct InlineConstantLoad {
   uint32_t first, count, address;  // first register (0-255 VS, 256-511 PS), registers, guest address
+  std::vector<float> values;       // (draw worker: copied at the next draw's call; then address unused)
 };
 std::vector<InlineConstantLoad> g_inlineLoads;
 struct InlineOverlay {
@@ -5713,7 +5715,8 @@ void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
       uint32_t r = load.first + i;
       InlineOverlay& o = g_inlineOverlay[r];
       for (uint32_t c = 0; c < 4; c++) {
-        o.value[c] = guest::LoadFloat(load.address + (i * 4 + c) * 4);
+        o.value[c] = load.values.empty() ? guest::LoadFloat(load.address + (i * 4 + c) * 4)
+                                         : load.values[i * 4 + c];
       }
       uint32_t at = r < 256 ? device + 0x780 + r * 16 : device + 0x1780 + (r - 256) * 16;
       std::memcpy(o.deviceWords, guest::Virtual(at), 16);
@@ -5768,7 +5771,13 @@ void RunInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) 
     }
   }
   std::lock_guard lock(g_mutex);
-  g_inlineLoads.push_back({first, count, address});
+  g_inlineLoads.push_back({first, count, address, {}});
+}
+
+// gbmp: the draw worker's replay of inline loads, their values copied at the call.
+void RunInlineShaderConstantValues(uint32_t first, uint32_t count, std::vector<float> values) {
+  std::lock_guard lock(g_mutex);
+  g_inlineLoads.push_back({first, count, 0, std::move(values)});
 }
 
 // gbmp: draws left out by reason, once a second in the log (stage 1b diagnostics).
@@ -9697,8 +9706,12 @@ void MarkFrameStart() {
   g_frameStartNs = std::chrono::steady_clock::now().time_since_epoch().count();
 }
 
+bool RecordInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address);  // (draw worker)
+
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
-  RunInlineShaderConstants(first, count, address);
+  if (!RecordInlineShaderConstants(first, count, address)) {
+    RunInlineShaderConstants(first, count, address);
+  }
 }
 
 void SetAmbientOcclusion(int32_t quality, double strength) {
@@ -9757,6 +9770,8 @@ void SetInterpolation(int32_t mode) {
   REXCVAR_SET(frame_interpolation, mode);
 }
 
+void SetDrawWorker(bool on);  // (after the worker)
+
 void SetSyncPipelines(bool on) {
   REXCVAR_SET(async_pipelines, !on);
 }
@@ -9773,7 +9788,7 @@ void SetWritesGuestMemory(bool on) {
   g_writesGuestMemory = on;
 }
 
-void SetTilingExtent(uint32_t width, uint32_t height) {
+void RunTilingExtent(uint32_t width, uint32_t height) {
   g_tilingWidth = width;
   g_tilingHeight = height;
 }
@@ -10858,7 +10873,9 @@ constexpr uint32_t kMirrorSize = 0x4800;
 // physical memory (the drawing takes its physical address).
 constexpr uint32_t kStagingHalf = 2u << 20;
 
-enum class Rec : uint32_t { kDraw, kInline, kClear, kResolve, kSwap };
+// gbmp: kConstants (inline shader constant loads, values copied at the next draw's call), kTiling
+// (the predicated tiling extent): no device delta, no surfaces.
+enum class Rec : uint32_t { kDraw, kInline, kClear, kResolve, kSwap, kConstants, kTiling };
 struct RecHeader {
   Rec type;
   uint32_t bytes;  // the whole record, this header and the delta included
@@ -10918,6 +10935,8 @@ struct DrawWorker {
     std::thread::id thread;  // the one writing its data
   } inl;
   bool failed = false;  // (producer) no guest memory: the calls run at once
+  // gbmp: inline constant loads noted since the last draw (their data is written after the call).
+  std::vector<InlineConstantLoad> pendingLoads;
 
   // The worker's side: guest memory for the mirror and the staging.
   uint32_t mirror = 0, staging = 0, stagingUsed = 0, stagingHalf = 0;
@@ -10927,16 +10946,19 @@ struct DrawWorker {
 // on it.
 DrawWorker& g_worker = *new DrawWorker;
 
+// gbmp: set by SetDrawWorker (gbmp.nr_draw_worker) before the first call; NG2_DRAW_WORKER=0/1 overrides.
+std::atomic<bool> g_drawWorkerWanted{false};
+
 bool DrawWorkerEnabled() {
-  static const bool on = [] {
+  static const int env = [] {
     const char* v = std::getenv("NG2_DRAW_WORKER");
-    return v && v[0] == '1';
+    return v && (v[0] == '0' || v[0] == '1') ? v[0] - '0' : -1;
   }();
-  return on;
+  return env >= 0 ? env == 1 : g_drawWorkerWanted.load(std::memory_order_relaxed);
 }
 
-uint32_t AllocGuest(uint32_t) {
-  return 0;  // gbmp: no guest heap access here; the draw worker (NG2_DRAW_WORKER, off) reports it can't start
+uint32_t AllocGuest(uint32_t size) {
+  return gbmp::nr::AllocGuestPhysical(size);  // gbmp: nr/guest_alloc.cpp
 }
 
 void Put(const void* data, size_t bytes) {
@@ -10991,6 +11013,14 @@ void PutSurfaces(uint32_t device) {
 
 void DrawWorkerThread();
 
+// gbmp: a record without the device's delta (kConstants, kTiling).
+void BeginPlainRecord(Rec type) {
+  auto& w = g_worker;
+  w.record.clear();
+  Put(RecHeader{type, 0});
+  Put(uint32_t(0));  // (no changed blocks)
+}
+
 // The worker is used (under the producer lock): started on first use; without
 // its guest memory the calls run at once.
 bool Recording() {
@@ -11000,7 +11030,7 @@ bool Recording() {
   }
   if (!w.started) {
     // The mirror is only read through virtual addresses: the system heap.
-    w.mirror = 0;  // gbmp: (see AllocGuest)
+    w.mirror = gbmp::nr::AllocGuestSystem(kMirrorSize);  // gbmp: nr/guest_alloc.cpp
     w.staging = AllocGuest(kStagingHalf * 2);
     if (!w.mirror || !w.staging) {
       REXLOG_WARN("video: draw worker: no guest memory for it, the calls run at once");
@@ -11010,6 +11040,9 @@ bool Recording() {
     REXLOG_INFO("video: draw worker on (mirror {:#x}, staging {:#x})", w.mirror, w.staging);
     w.started = true;
     w.thread = std::thread(DrawWorkerThread);
+    // gbmp: the null GPU driver runs a kick's commands (fences the game waits on before it reuses
+    // memory a draw reads) once the worker has drawn the calls recorded before the kick.
+    gbmp::nr::SetCommandStreamGate(&RecordedCalls, &WaitForRecordedCalls);
   }
   return true;
 }
@@ -11044,6 +11077,26 @@ void FlushInline() {
   if (w.inl.indexBytes) {
     Put(guest::Virtual(w.inl.indexData), w.inl.indexBytes);
   }
+  SendRecord();
+}
+
+// gbmp: the inline constant loads noted since the last draw, their values read now (at the next
+// draw's call the game has written them), as one record before the draw's.
+void FlushConstantLoads() {
+  auto& w = g_worker;
+  if (w.pendingLoads.empty()) {
+    return;
+  }
+  BeginPlainRecord(Rec::kConstants);
+  Put(uint32_t(w.pendingLoads.size()));
+  for (const InlineConstantLoad& load : w.pendingLoads) {
+    Put(load.first);
+    Put(load.count);
+    for (uint32_t i = 0; i < load.count * 4; i++) {
+      Put(guest::LoadFloat(load.address + i * 4));
+    }
+  }
+  w.pendingLoads.clear();
   SendRecord();
 }
 
@@ -11185,7 +11238,7 @@ void Replay(const uint8_t* p) {
     std::memcpy(mirror + off, at + 4, kBlock);
     at += 4 + kBlock;
   }
-  if (header->type != Rec::kSwap) {
+  if (header->type != Rec::kSwap && header->type != Rec::kConstants && header->type != Rec::kTiling) {
     for (uint32_t i = 0; i < kSurfaceCount; i++) {
       uint32_t present;
       std::memcpy(&present, at, 4);
@@ -11262,6 +11315,28 @@ void Replay(const uint8_t* p) {
       w.stagingUsed = 0;
       break;
     }
+    case Rec::kConstants: {
+      uint32_t loads;
+      std::memcpy(&loads, at, 4);
+      at += 4;
+      for (uint32_t i = 0; i < loads; i++) {
+        uint32_t first, n;
+        std::memcpy(&first, at, 4);
+        std::memcpy(&n, at + 4, 4);
+        at += 8;
+        std::vector<float> values(size_t(n) * 4);
+        std::memcpy(values.data(), at, values.size() * 4);
+        at += values.size() * 4;
+        RunInlineShaderConstantValues(first, n, std::move(values));
+      }
+      break;
+    }
+    case Rec::kTiling: {
+      uint32_t extent[2];
+      std::memcpy(extent, at, sizeof(extent));
+      RunTilingExtent(extent[0], extent[1]);
+      break;
+    }
   }
 }
 
@@ -11294,6 +11369,35 @@ void DrawWorkerThread() {
 }
 
 }  // namespace
+
+// gbmp: an inline constant load noted for the worker (false: no worker, run at once).
+bool RecordInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
+  std::unique_lock lock(g_worker.producer);
+  if (!Recording()) {
+    return false;
+  }
+  FlushInline();
+  g_worker.pendingLoads.push_back({first, count, address, {}});
+  return true;
+}
+
+void SetTilingExtent(uint32_t width, uint32_t height) {
+  std::unique_lock lock(g_worker.producer);
+  if (!Recording()) {
+    lock.unlock();
+    RunTilingExtent(width, height);
+    return;
+  }
+  FlushInline();
+  BeginPlainRecord(Rec::kTiling);
+  Put(width);
+  Put(height);
+  SendRecord();
+}
+
+void SetDrawWorker(bool on) {
+  g_drawWorkerWanted.store(on, std::memory_order_relaxed);
+}
 
 void StopDrawWorker() {
   auto& w = g_worker;
@@ -11429,6 +11533,7 @@ void OnDraw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t 
     return;
   }
   FlushInline();
+  FlushConstantLoads();
   BeginRecord(Rec::kDraw, device);
   PutSurfaces(device);
   Put(DrawArgs{primitive, startVertex, count, indexed ? 1u : 0u, startIndex});
@@ -11448,6 +11553,7 @@ void OnBeginVertices(uint32_t device, uint32_t primitive, uint32_t vertexCount, 
     return;
   }
   FlushInline();
+  FlushConstantLoads();
   BeginInline(device,
               InlineArgs{primitive, 0, vertexCount, vertexCount, 0, 0, stride, vertexCount * stride, 0},
               vertexData, 0);
@@ -11467,6 +11573,7 @@ void OnBeginIndexedVertices(uint32_t device, uint32_t primitive, uint32_t baseVe
     return;
   }
   FlushInline();
+  FlushConstantLoads();
   BeginInline(device,
               InlineArgs{primitive, baseVertex, vertexCount, indexCount, 1, wideIndices ? 1u : 0u,
                          stride, vertexCount * stride, indexCount * (wideIndices ? 4u : 2u)},
