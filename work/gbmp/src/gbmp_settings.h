@@ -23,6 +23,9 @@ class GbmpSettings : public rex::SettingOwner {
               "Gamertag of user 0, up to 15 ASCII chars. Empty = GBPlayer<instance+1>", rex::kStartupOnly);
   REX_SETTING(bool, focus_input, true,
               "Gamepad input reaches the title only while this window has focus (several instances on one PC)");
+  REX_SETTING(bool, input_log, false,
+              "Diagnostics: log user 0's gamepad state as the title reads it (gbmp-input lines) whenever it changes "
+              "noticeably, with the window focus and the call's result");
 
   // ---- 5.2 direct UDP networking (gbmp_transport / gbmp_xnet) ----
   REX_SETTING(std::string, net_mode, "auto",
