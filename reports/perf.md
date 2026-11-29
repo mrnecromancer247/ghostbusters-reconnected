@@ -176,3 +176,25 @@ code (`step4_gbmp_pgo.bat gen|merge|use`).
 PGO profile retaken (e30d3e2, two solo matches with the instrumented build). Control match with the PGO
 build (`bench_pgo2_1.log`): main thread median 372 ms per second in play (-25% against 497), seconds under
 57 fps 1 of 242; the ~50 ms frames every 5 s in these runs are `NG2_PROFILE`'s thread scan.
+
+## 12. Hitches when ghosts attack on an RTX 4060 Laptop (open)
+
+2-PC matches of 8b8ef52 (client: Ryzen 7735HS + RTX 4060 Laptop, render scale 1.5): single frames missing
+vsync (33 ms) 2-4 times a second while effects fill the screen; host (RTX 3070 Laptop, scale 2) smooth.
+`tools/gbmp_profile.bat` (NG2_PROFILE=2: GPU time by pass and shader pair; NG2_PRESENT_GAPS; nvidia-smi clocks
+twice a second into `user_data\logs\gpu_clocks.csv`) on both PCs:
+
+- Client: seconds with GPU >= 16 ms a frame had missed vsyncs in 72%; the scene's main pass (1920x1104) grew
+  from ~6 to 12-16 ms. The costliest shader pair (vs 335E58E9B6B5C0C2 / ps DA2AC9E97895E5D9, ~300 draws a frame)
+  draws the light shafts, glows and ghost effects (NG2_DEBUG_HIGHLIGHT); its pixel shader is small (1.1 KB,
+  16 registers, NG2_PIPELINE_STATS): the cost is blended pixels.
+- The scene target is guest 2_10_10_10_FLOAT (7e3) as R16G16B16A16_FLOAT, as in Xenia; the 2009 PC version's
+  master back buffer is A16B16G16R16F too (refs/pc2009, "Can't create master back buffer"). Tried and reverted:
+  R11G11B10 alone (black picture: the game reads the scene's alpha later), and R11G11B10 color + an R8 alpha
+  target (XenosRecomp writing oC0.a to SV_Target1): correct picture but no gain, measured by alternating the
+  two each second in one match (NG2_SCENE_SPLIT=blink): 3070L +0.2 ms, 4060L +0.3 ms a frame.
+- The cause on the client: its GPU clock stayed at 780 MHz for the whole match (max 3105) at 93-96 % load,
+  55 C, 20-28 W; NVIDIA "prefer maximum performance" was already set, G-Helper Balanced / Standard, clocks
+  default, on AC. The 3070L in our game: 555-1980 MHz following the load (median 1365, up to 83 W). So the
+  limit is on the laptop's side (ASUS A16 with G-Helper), not in the game. Open: `nvidia-smi -q -d
+  PERFORMANCE,POWER,CLOCK` during play there, or another game's clocks, to find what holds it.
