@@ -14,6 +14,7 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <format>
@@ -56,6 +57,61 @@ std::string Money(int64_t v) {
   }
   return (v < 0 ? "-$" : "$") + out;
 }
+
+int Bits(int64_t v) { return std::popcount(static_cast<uint32_t>(v)); }
+
+}  // namespace
+
+// Progress towards an achievement from the saved statistics (the title's checks,
+// reports/achievements_test.md). Gozer's Most Wanted: the title compares level_complete_A..D with
+// masks of its level table; the 24 level_<location>_<job>_completed counters stand in for them.
+void App::AchievementProgress(const Achievement& a) {
+  const Profile& p = profile_;
+  float f = 0;
+  std::string text;
+  auto count = [&](int64_t have, int64_t need) {
+    f = static_cast<float>(std::min(have, need)) / static_cast<float>(need);
+    text = std::format("{} / {}", std::min(have, need), need);
+  };
+  switch (a.id) {
+    case 131: f = std::min(1.0f, p.Value(kStatMoney) / 100000.0f);
+              text = std::format("{} / {}", Money(std::min<int64_t>(p.Value(kStatMoney), 100000)), Money(100000)); break;
+    case 132: count(a.unlocked, 1); break;
+    case 133: count(Bits(p.Value(kStatPowerupsUsed)), 8); break;
+    case 134: count(Bits(p.Value(kStatTopEarnerCampaign) & 15), 4); break;
+    case 135: count(p.Value(kStatGhostsTrapped), 50); break;
+    case 136: count(p.MostWantedCount(), 3); break;
+    case 137: count(Bits(p.Value(kStatTopEarnerJob)), 6); break;
+    case 138: count(p.MostWantedCount(), 20); break;
+    case 139: {
+      int done = 0;
+      for (uint16_t i = 0; i < 24; ++i) done += p.Value({kStatLevelsFirst.view, uint16_t(kStatLevelsFirst.attr + i)}) > 0;
+      count(done, 24);
+      break;
+    }
+    case 140: {
+      int64_t money = p.Value(kStatMoney), jobs = 0;
+      int awards = 0;
+      for (uint16_t i = 0; i < 3; ++i) awards += Bits(p.Value({kStatAwardsFirst.view, uint16_t(kStatAwardsFirst.attr + i)}));
+      for (uint16_t i = 0; i < 24; ++i) jobs += p.Value({kStatLevelsFirst.view, uint16_t(kStatLevelsFirst.attr + i)});
+      // Each part weighs the same; the text shows all three.
+      f = (std::min(1.0f, money / 2500000.0f) + std::min(1.0f, awards / 30.0f) + std::min(1.0f, jobs / 50.0f)) / 3;
+      text = std::format("{} / {}   {} {} / 30   {} {} / 50", Money(std::min<int64_t>(money, 2500000)), Money(2500000),
+                         T("awards"), std::min(awards, 30), T("jobs"), std::min<int64_t>(jobs, 50));
+      break;
+    }
+    default: return;
+  }
+  if (a.unlocked) {
+    f = 1;
+    text = T("Unlocked");
+  }
+  ImGui::PushStyleColor(ImGuiCol_PlotHistogram, a.unlocked ? ImVec4(0.30f, 0.62f, 0.32f, 1) : ImGui::GetStyleColorVec4(ImGuiCol_PlotHistogram));
+  ImGui::ProgressBar(f, ImVec2(-FLT_MIN, ImGui::GetFontSize() * 1.1f), text.c_str());
+  ImGui::PopStyleColor();
+}
+
+namespace {
 
 void Help(const char* text) {
   ImGui::SameLine();
@@ -232,6 +288,8 @@ void App::ReloadProfile() {
   if (GameRunning()) return;  // the game owns the files while it runs
   uint64_t xuid = 0;
   ParseXuid(s_.xuid, xuid);
+  // Copies installed before the texts lost "Xbox LIVE" show the new ones at once, not after Play.
+  RenameXboxInAchievements(paths_.exe_dir / "metadata" / "achievements.toml");
   profile_loaded_ = profile_.Load(Resolve(paths_, s_.user_root), paths_.exe_dir / "metadata", xuid, profile_error_);
 }
 
@@ -992,13 +1050,9 @@ void App::TabProfile() {
   ImGui::TextColored(kDim, "%s", T("Campaign money exists only during a campaign; the game keeps career money."));
 
   Section(T("Achievements"));
-  int unlocked = 0, score = 0;
-  for (const auto& a : profile_.Achievements())
-    if (a.unlocked) {
-      ++unlocked;
-      score += a.gamerscore;
-    }
-  ImGui::Text("%d / %zu  (%d G)", unlocked, profile_.Achievements().size(), score);
+  int unlocked = 0;
+  for (const auto& a : profile_.Achievements()) unlocked += a.unlocked;
+  ImGui::Text("%d / %zu", unlocked, profile_.Achievements().size());
   const float icon = ImGui::GetFontSize() * 2.6f;
   if (ImGui::BeginTable("##ach", 2, ImGuiTableFlags_SizingStretchSame)) {
     for (const auto& a : profile_.Achievements()) {
@@ -1011,10 +1065,11 @@ void App::TabProfile() {
       }
       ImGui::SameLine();
       ImGui::BeginGroup();
-      ImGui::TextColored(a.unlocked ? kGood : kDim, "%s  %dG", a.label.c_str(), a.gamerscore);
+      ImGui::TextColored(a.unlocked ? kGood : kDim, "%s", a.label.c_str());
       ImGui::PushTextWrapPos(0);
       ImGui::TextColored(kDim, "%s", a.description.c_str());
       ImGui::PopTextWrapPos();
+      AchievementProgress(a);
       ImGui::EndGroup();
     }
     ImGui::EndTable();

@@ -36,6 +36,10 @@ constexpr StatKey kStatMostWantedDlc{1, 0x10};     // mostwanted_ghost_captured_
 constexpr StatKey kStatMostWanted2{2, 0x18};       // mostwanted_ghost_captured2
 constexpr StatKey kStatJobsFirst{1, 0x11};         // job_containment_completed .. job_thieves_completed (0x16)
 constexpr StatKey kStatTopEarnerCampaign{1, 0x3B}; // top_earner_campaign
+constexpr StatKey kStatAwardsFirst{1, 0x02};       // player_awards1 .. player_awards3 (0x04), one bit per award
+constexpr StatKey kStatLevelsFirst{1, 0x1B};       // level_<location>_<job>_completed: 4 locations x 6 jobs (.. 0x32)
+constexpr StatKey kStatTopEarnerJob{1, 0x3C};      // top_earner_job (bit per job type)
+constexpr StatKey kStatPowerupsUsed{2, 0x03};      // which_powerups_used (bit per pickup)
 
 struct Rank {
   int64_t money;

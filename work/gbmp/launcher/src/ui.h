@@ -62,6 +62,8 @@ class App {
   std::wstring CommandLine(std::string& summary);
   void PollGame();
   ImTextureID Icon(const fs::path& png);
+  /** A progress bar under an achievement, from the saved statistics. */
+  void AchievementProgress(const Achievement& a);
   /** The window's background picture (launcher_background.jpg / .png next to the exe), drawn dimmed. */
   void DrawBackground();
   void Status(std::string text, bool error = false);
