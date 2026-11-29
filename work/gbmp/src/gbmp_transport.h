@@ -14,6 +14,8 @@
 
 #include <rex/types.h>
 
+#include "gbmp_stats.h"
+
 #include <array>
 #include <optional>
 #include <string>
@@ -92,6 +94,13 @@ u64 Random64();
 void SetQosData(const std::vector<u8>& data);
 /** QoS data of a host (by its XNADDR) from the last search answer; empty when unknown. */
 std::vector<u8> HostQosData(const XnAddr& host);
+
+// ---- statistics (gbmp_stats) ----
+/**
+ * A write of another player's statistics (the host's XSessionWriteStats for that XUID): sent to that
+ * player's machine ("GBMU"), again until it confirms. Its own statistics come from it ("GBMS").
+ */
+void ForwardStats(u64 xuid, const std::vector<gbmp::stats::Value>& values);
 
 /** Round trip to a peer with game traffic in the last seconds (GBMp / GBMo pings, once a second). */
 struct PeerPing {

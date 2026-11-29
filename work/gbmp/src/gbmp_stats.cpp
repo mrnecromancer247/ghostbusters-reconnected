@@ -26,6 +26,7 @@ struct Key {
 std::mutex g_mutex;
 std::map<u64, std::map<Key, UserData>> g_data;  // XUID -> values
 std::map<u64, bool> g_loaded;
+std::map<u64, bool> g_remote;  // values from the player's own machine, not saved here
 
 std::filesystem::path Dir() {
   static const std::filesystem::path dir = [] {
@@ -168,13 +169,46 @@ void Set(u64 xuid, u32 view, u16 column, const UserData& value) {
   std::lock_guard lock(g_mutex);
   LoadLocked(xuid);
   g_data[xuid][Key{view, column}] = value;
-  SaveLocked(xuid);
+  if (!g_remote[xuid]) SaveLocked(xuid);
+}
+
+std::vector<Value> All(u64 xuid) {
+  std::lock_guard lock(g_mutex);
+  LoadLocked(xuid);
+  std::vector<Value> out;
+  for (const auto& [k, d] : g_data[xuid]) out.push_back(Value{k.view, k.column, d});
+  return out;
+}
+
+bool SetRemote(u64 xuid, const std::vector<Value>& values) {
+  std::lock_guard lock(g_mutex);
+  g_loaded[xuid] = true;
+  auto& m = g_data[xuid];
+  bool changed = false;
+  if (!g_remote[xuid]) {  // first values from that machine: what this one had stored is not theirs
+    g_remote[xuid] = true;
+    changed = !m.empty();
+    m.clear();
+  }
+  for (const Value& v : values) {
+    UserData& d = m[Key{v.view, v.column}];
+    if (d != v.data) {
+      d = v.data;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+bool IsRemote(u64 xuid) {
+  std::lock_guard lock(g_mutex);
+  return g_remote[xuid];
 }
 
 void Flush(u64 xuid) {
   std::lock_guard lock(g_mutex);
   LoadLocked(xuid);
-  SaveLocked(xuid);
+  if (!g_remote[xuid]) SaveLocked(xuid);
 }
 
 size_t Count(u64 xuid) {

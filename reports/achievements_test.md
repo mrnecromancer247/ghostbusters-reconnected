@@ -159,3 +159,22 @@ look follows `gbmp.buttons`:
 Unlocked on the reseeded test profile: 133, 135, 136 (a Most Wanted capture with 2 seeded captured:
 works), 131, 137, 139, 140 at the end of the first job, 134 at the end of the campaign. Not 132 (the
 campaign was not won). Toasts seen live, queued one after another.
+
+## Statistics between players (2026-11-30)
+
+In a match only the host calls `XUserReadStats`, for every player's XUID (the client never does), and
+the client's achievement checks run on the client with the values the host read: on LIVE they came
+from the servers. With a local store the host had nothing for a client, so a client never got a
+career achievement (seen: right window, 133 / 135 never came; copying the client's stats file to the
+host's root made them come). Now (`gbmp_transport.cpp`, `gbmp_stats`):
+
+- every machine sends its own player's statistics to its peers ("GBMS": on hello / ack and every
+  3 s to peers with game traffic); the receiver keeps them in memory for that XUID
+  (`stats::SetRemote`, not on its disk) and answers `XUserReadStats` with them;
+- the host's `XSessionWriteStats` for such an XUID is sent to that player's machine ("GBMU", resent
+  every 0.5 s until acknowledged with "GBMu", up to 40 times), which stores it on its own disk;
+- a peer that never sent its statistics (older build) is handled as before (the host's disk).
+
+Checked (two instances, PS3 look left, Xbox look right, both seeded): the host read 94 values (both
+players); both got 135, 133 and 131 / 137 / 139 / 140 at the end of the job, toasts in both looks.
+The write path was not reached in that run (no `XSessionWriteStats` before the windows were closed).
