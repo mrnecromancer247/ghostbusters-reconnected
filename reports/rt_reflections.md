@@ -310,3 +310,12 @@ a per-frame BLAS; then proton streams.
   meshes no instance uses dropped after 20 s.
 - Not in the scene: proton streams, ghost glow, particles (blended, no depth). Plan RT-5: per-frame
   emissive instances traversed as non-opaque, their light summed in front of the opaque hit.
+- Floor artefact (owner: "strange reflections on the floor"): rays the tiles' normal map bent below
+  the floor dived under it. `traceRayReflection` now takes the surface's plane from the screen
+  derivatives of the position (oriented to the eye) and lifts the direction to >= 0.05 above it.
+- CPU cost (logged every 600 frames): draws noted 0.1-0.8 ms, frame start 3.4-4.6 ms with characters
+  (new GPU buffers for every skinned copy and the top level every frame; per-buffer barriers for all
+  BLAS). Now pooled per frame slot (copies' data / BLAS, scratch, instance buffer, TLAS reused and
+  grown), barriers only for BLAS built this frame: frame start 2.5-2.8 ms (skinning 0.3 ms). Remaining
+  cost: the per-frame top level over ~4,000 instances (map walk, build info, table) — next: keep the
+  static part's instance list and table, update only the skinned copies.

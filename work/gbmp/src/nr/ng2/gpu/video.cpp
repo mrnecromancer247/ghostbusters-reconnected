@@ -6478,6 +6478,10 @@ struct RtMesh {
   std::vector<uint8_t> skinIndices;
   std::vector<float> skinWeights;
   bool dynamic = false;  // a frame's skinned copy (its own BLAS, that frame only)
+  uint64_t poolKey = 0;  // (a skinned copy: its buffers in the frame slot's pool)
+  // The BLAS and its buffer: the mesh's own, or a skinned copy's pooled ones.
+  RenderBuffer* bufferRef = nullptr;
+  RenderAccelerationStructure* structureRef = nullptr;
 };
 struct RtInstanceKey {
   RtMeshKey mesh;
@@ -6519,6 +6523,19 @@ struct RtSkinDraw {
 std::vector<RtSkinDraw> g_rtSkinDraws;
 // This frame's skinned copies (instance + mesh each), their objects freed with the next frame's slot.
 std::deque<std::pair<RtInstance, RtMesh>> g_rtDynamic;
+// Buffers reused frame after frame (each frame slot its own: the GPU may still read the last slot's).
+struct RtDynamicBuffers {
+  std::unique_ptr<RenderBuffer> data, buffer;
+  std::unique_ptr<RenderAccelerationStructure> structure;
+  uint64_t dataSize = 0, asSize = 0, lastFrame = 0;
+};
+struct RtSlotPool {
+  std::unordered_map<uint64_t, RtDynamicBuffers> dynamic;  // by skinned copy (mesh, occurrence)
+  std::unique_ptr<RenderBuffer> blasScratch, tlasScratch, instances, tlasBuffer;
+  std::unique_ptr<RenderAccelerationStructure> tlas;
+  uint64_t blasScratchSize = 0, tlasScratchSize = 0, instancesSize = 0, tlasSize = 0;
+};
+RtSlotPool g_rtPool[NUM_FRAMES];
 bool g_rtHadDynamic = false;
 constexpr uint32_t kRtBuildsPerFrame = 128;
 constexpr uint64_t kRtKeepFrames = 36000;     // the world: 10 min at 60 fps (while its level is loaded)
@@ -6538,6 +6555,7 @@ struct RtStats {
   uint64_t meshes = 0, built = 0, evicted = 0, skipped = 0, tlasBuilds = 0, lastLog = 0;
   uint64_t triangles = 0, propDraws = 0, notAffine = 0, worldInstances = 0, propInstances = 0, propAdded = 0;
   uint64_t skinnedMeshes = 0, rigidMeshes = 0, skinDraws = 0, skinnedVertices = 0;
+  uint64_t noteNs = 0, updateNs = 0, skinNs = 0, frames = 0;  // CPU time (since the last log)
 } g_rtStats;
 
 // A declared vertex element (usage, index): its declaration type, stream and byte offset.
@@ -6845,9 +6863,19 @@ bool RtWhyOn() {
 }
 
 // A draw into the scene: the world's and the props' meshes and instances noted.
+void RtNoteDrawTimed(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
+                     uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
+                     const SharedConstants& shared, const uint32_t* vsSource);
 void RtNoteDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
                 uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
                 const SharedConstants& shared, const uint32_t* vsSource) {
+  auto start = std::chrono::steady_clock::now();
+  RtNoteDrawTimed(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineDraw, shared, vsSource);
+  g_rtStats.noteNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+}
+void RtNoteDrawTimed(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
+                     uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
+                     const SharedConstants& shared, const uint32_t* vsSource) {
   if (!ps || !indexed || inlineDraw || xenos::PrimitiveType(primitive) != xenos::PrimitiveType::kTriangleList ||
       count < 3) {
     g_rtWhy[0]++;
@@ -7080,7 +7108,14 @@ void RtResolveProps() {
 
 // At a frame's start: the props of the last frame placed, the meshes noted since built, the unused
 // ones dropped, the top level made again when its set changed, this frame's instance table.
+void RtUpdateTimed();
 void RtUpdate() {
+  auto start = std::chrono::steady_clock::now();
+  RtUpdateTimed();
+  g_rtStats.updateNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+  g_rtStats.frames++;
+}
+void RtUpdateTimed() {
   if (g_reflections.load(std::memory_order_relaxed) != 2 || !RtActive()) {
     g_rtTableAddress = 0;  // (the meshes kept: back on, they are there)
     g_rtPropDraws.clear();
@@ -7116,14 +7151,22 @@ void RtUpdate() {
       ++it;
     }
   }
-  // Last frame's skinned copies: freed with this slot.
-  for (auto& [instance, mesh] : g_rtDynamic) {
-    if (mesh.structure) garbage.structures.push_back(std::move(mesh.structure));
-    if (mesh.buffer) garbage.buffers.push_back(std::move(mesh.buffer));
-    if (mesh.data) garbage.buffers.push_back(std::move(mesh.data));
-  }
+  // Last frame's skinned copies: their buffers stay in this slot's pool (reused next time).
   g_rtDynamic.clear();
+  RtSlotPool& pool = g_rtPool[g_frame];
+  for (auto it = pool.dynamic.begin(); it != pool.dynamic.end();) {
+    if (it->second.lastFrame + 120 < g_frameCount) {  // (a character gone: its copy's buffers freed)
+      if (it->second.structure) garbage.structures.push_back(std::move(it->second.structure));
+      if (it->second.buffer) garbage.buffers.push_back(std::move(it->second.buffer));
+      if (it->second.data) garbage.buffers.push_back(std::move(it->second.data));
+      it = pool.dynamic.erase(it);
+    } else {
+      ++it;
+    }
+  }
   // The skinned draws of the last frame: their meshes skinned into world space (a copy each).
+  auto skinStart = std::chrono::steady_clock::now();
+  std::unordered_map<RtMeshKey, uint32_t, RtMeshKeyHash> occurrences;
   for (const RtSkinDraw& skin : g_rtSkinDraws) {
     auto source = g_rtMeshes.find(skin.mesh);
     if (source == g_rtMeshes.end() || source->second.skinIndices.empty() || source->second.positions.empty()) {
@@ -7156,6 +7199,7 @@ void RtUpdate() {
     mesh.triangles = from.triangles;
     mesh.dynamic = true;
     mesh.lastSeen = g_frameCount;
+    mesh.poolKey = uint64_t(RtMeshKeyHash()(skin.mesh)) * 31 + occurrences[skin.mesh]++;
     instance.mesh = skin.mesh;
     static constexpr float kIdentity[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
     std::memcpy(instance.transform, kIdentity, sizeof(kIdentity));
@@ -7165,11 +7209,12 @@ void RtUpdate() {
     g_rtStats.skinnedVertices += vertices;
   }
   g_rtSkinDraws.clear();
-  // Pending bottom levels (the skinned copies first, all of them).
+  g_rtStats.skinNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - skinStart).count());
+  // Pending bottom levels (the skinned copies first, all of them; into their pooled buffers).
   struct Build {
     RtMesh* mesh;
     RenderBottomLevelASBuildInfo info;
-    std::unique_ptr<RenderBuffer> input;
+    std::unique_ptr<RenderBuffer> input;  // (a static mesh's: kept with it)
     uint64_t scratchOffset;
   };
   std::vector<Build> builds;
@@ -7192,51 +7237,90 @@ void RtUpdate() {
     const uint64_t indexBytes = mesh.indices.size() * sizeof(uint32_t);
     const uint64_t uvOffset = (indexOffset + indexBytes + 255) & ~255ull;
     const uint64_t uvBytes = mesh.uvs.size() * sizeof(float);
+    const uint64_t dataBytes = uvOffset + uvBytes;
     Build build;
     build.mesh = &mesh;
-    build.input = g_device->createBuffer(
-        RenderBufferDesc::UploadBuffer(uvOffset + uvBytes, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
-    if (!build.input) {
+    RenderBuffer* data = nullptr;
+    RtDynamicBuffers* slot = nullptr;
+    if (mesh.dynamic) {
+      slot = &pool.dynamic[mesh.poolKey];
+      slot->lastFrame = g_frameCount;
+      if (!slot->data || slot->dataSize < dataBytes) {
+        if (slot->data) garbage.buffers.push_back(std::move(slot->data));
+        slot->data = g_device->createBuffer(
+            RenderBufferDesc::UploadBuffer(dataBytes, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
+        slot->dataSize = dataBytes;
+      }
+      data = slot->data.get();
+    } else {
+      build.input = g_device->createBuffer(
+          RenderBufferDesc::UploadBuffer(dataBytes, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
+      data = build.input.get();
+    }
+    if (!data) {
       break;
     }
-    auto* bytes = static_cast<uint8_t*>(build.input->map());
+    auto* bytes = static_cast<uint8_t*>(data->map());
     std::memcpy(bytes, mesh.positions.data(), vertexBytes);
     std::memcpy(bytes + indexOffset, mesh.indices.data(), indexBytes);
     std::memcpy(bytes + uvOffset, mesh.uvs.data(), uvBytes);
-    build.input->unmap();
-    mesh.positionAddress = build.input->getDeviceAddress();
+    data->unmap();
+    mesh.positionAddress = data->getDeviceAddress();
     mesh.indexAddress = mesh.positionAddress + indexOffset;
     mesh.uvAddress = mesh.positionAddress + uvOffset;
-    RenderBottomLevelASMesh geometry(RenderBufferReference(build.input.get(), indexOffset),
-                                     RenderBufferReference(build.input.get(), 0), RenderFormat::R32_UINT,
-                                     RenderFormat::R32G32B32_FLOAT, uint32_t(mesh.indices.size()),
-                                     uint32_t(mesh.positions.size() / 3), 12, true);
+    RenderBottomLevelASMesh geometry(RenderBufferReference(data, indexOffset), RenderBufferReference(data, 0),
+                                     RenderFormat::R32_UINT, RenderFormat::R32G32B32_FLOAT,
+                                     uint32_t(mesh.indices.size()), uint32_t(mesh.positions.size() / 3), 12, true);
     g_device->setBottomLevelASBuildInfo(build.info, &geometry, 1, mesh.dynamic, !mesh.dynamic);
-    mesh.buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(build.info.accelerationStructureSize));
-    if (!mesh.buffer) {
-      break;
+    const uint64_t asBytes = build.info.accelerationStructureSize;
+    if (mesh.dynamic) {
+      if (!slot->buffer || slot->asSize < asBytes) {
+        if (slot->structure) garbage.structures.push_back(std::move(slot->structure));
+        if (slot->buffer) garbage.buffers.push_back(std::move(slot->buffer));
+        slot->buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(asBytes));
+        if (!slot->buffer) {
+          break;
+        }
+        slot->structure = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
+            RenderAccelerationStructureType::BOTTOM_LEVEL, RenderBufferReference(slot->buffer.get()), asBytes));
+        slot->asSize = asBytes;
+      }
+      mesh.bufferRef = slot->buffer.get();
+      mesh.structureRef = slot->structure.get();
+    } else {
+      mesh.buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(asBytes));
+      if (!mesh.buffer) {
+        break;
+      }
+      mesh.structure = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
+          RenderAccelerationStructureType::BOTTOM_LEVEL, RenderBufferReference(mesh.buffer.get()), asBytes));
+      mesh.bufferRef = mesh.buffer.get();
+      mesh.structureRef = mesh.structure.get();
     }
-    mesh.structure = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
-        RenderAccelerationStructureType::BOTTOM_LEVEL, RenderBufferReference(mesh.buffer.get()),
-        build.info.accelerationStructureSize));
     build.scratchOffset = scratchSize;
     scratchSize += (build.info.scratchSize + 255) & ~255ull;
     builds.push_back(std::move(build));
   }
   g_rtPending.erase(g_rtPending.begin(), g_rtPending.begin() + taken);
-  std::vector<RenderBufferBarrier> barriers;
+  std::vector<RenderBufferBarrier> barriers;      // before the top level's build
+  std::vector<RenderBufferBarrier> builtBuffers;  // the bottom levels built this frame
   if (!builds.empty()) {
-    auto scratch = g_device->createBuffer(
-        RenderBufferDesc::DefaultBuffer(scratchSize, RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH));
-    if (scratch) {
-      barriers.push_back(RenderBufferBarrier(scratch.get(), RenderBufferAccess::WRITE));
+    if (!pool.blasScratch || pool.blasScratchSize < scratchSize) {
+      if (pool.blasScratch) garbage.buffers.push_back(std::move(pool.blasScratch));
+      pool.blasScratch = g_device->createBuffer(
+          RenderBufferDesc::DefaultBuffer(scratchSize, RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH));
+      pool.blasScratchSize = pool.blasScratch ? scratchSize : 0;
+    }
+    if (pool.blasScratch) {
+      barriers.push_back(RenderBufferBarrier(pool.blasScratch.get(), RenderBufferAccess::WRITE));
       for (Build& build : builds) {
-        barriers.push_back(RenderBufferBarrier(build.mesh->buffer.get(), RenderBufferAccess::WRITE));
+        barriers.push_back(RenderBufferBarrier(build.mesh->bufferRef, RenderBufferAccess::WRITE));
       }
       list->barriers(RenderBarrierStage::COMPUTE, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
+      barriers.clear();
       for (Build& build : builds) {
-        list->buildBottomLevelAS(build.mesh->structure.get(), RenderBufferReference(scratch.get(), build.scratchOffset),
-                                 build.info);
+        list->buildBottomLevelAS(build.mesh->structureRef,
+                                 RenderBufferReference(pool.blasScratch.get(), build.scratchOffset), build.info);
         build.mesh->built = true;
         build.mesh->positions = {};
         build.mesh->indices = {};
@@ -7244,14 +7328,15 @@ void RtUpdate() {
         if (!build.mesh->dynamic) {
           g_rtStats.built++;
           g_rtStats.triangles += build.mesh->triangles;
+          build.mesh->data = std::move(build.input);  // (the hits read its positions, indices and coordinates)
         }
-        build.mesh->data = std::move(build.input);  // (the hits read its positions, indices and coordinates)
+        builtBuffers.push_back(RenderBufferBarrier(build.mesh->bufferRef, RenderBufferAccess::READ));
       }
-      garbage.buffers.push_back(std::move(scratch));
       g_rtDirty = true;
     }
   }
-  // The top level: every instance of a built mesh (and the skinned copies, rebuilt every frame they exist).
+  // The top level: every instance of a built mesh (and the skinned copies, rebuilt every frame they exist),
+  // into this slot's buffers (grown when too small).
   if (!g_rtDynamic.empty() || g_rtHadDynamic) {
     g_rtDirty = true;
   }
@@ -7259,10 +7344,8 @@ void RtUpdate() {
   if (g_rtDirty) {
     g_rtDirty = false;
     std::vector<RenderTopLevelASInstance> instances;
-    barriers.clear();
     g_rtOrder.clear();
     g_rtStats.worldInstances = g_rtStats.propInstances = 0;
-    std::unordered_set<const RtMesh*> used;
     for (auto& [key, instance] : g_rtInstances) {
       auto mesh = g_rtMeshes.find(instance.mesh);
       if (mesh == g_rtMeshes.end() || !mesh->second.built) {
@@ -7271,12 +7354,9 @@ void RtUpdate() {
       RenderAffineTransform transform;
       std::memcpy(transform.m, instance.transform, sizeof(transform.m));
       g_rtOrder.push_back({&instance, &mesh->second});
-      instances.emplace_back(RenderBufferReference(mesh->second.buffer.get()), uint32_t(instances.size()), 0xFF, 0,
+      instances.emplace_back(RenderBufferReference(mesh->second.bufferRef), uint32_t(instances.size()), 0xFF, 0,
                              true, transform);
       (instance.prop ? g_rtStats.propInstances : g_rtStats.worldInstances)++;
-      if (used.insert(&mesh->second).second) {
-        barriers.push_back(RenderBufferBarrier(mesh->second.buffer.get(), RenderBufferAccess::READ));
-      }
     }
     for (auto& [instance, mesh] : g_rtDynamic) {
       if (!mesh.built) {
@@ -7285,15 +7365,8 @@ void RtUpdate() {
       RenderAffineTransform transform;
       std::memcpy(transform.m, instance.transform, sizeof(transform.m));
       g_rtOrder.push_back({&instance, &mesh});
-      instances.emplace_back(RenderBufferReference(mesh.buffer.get()), uint32_t(instances.size()), 0xFF, 0, true,
+      instances.emplace_back(RenderBufferReference(mesh.bufferRef), uint32_t(instances.size()), 0xFF, 0, true,
                              transform);
-      if (used.insert(&mesh).second) {
-        barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
-      }
-    }
-    if (g_rtTop.structure) {
-      garbage.structures.push_back(std::move(g_rtTop.structure));
-      garbage.buffers.push_back(std::move(g_rtTop.buffer));
     }
     g_rtTlasAddress = 0;
     g_rtTop.instances = 0;
@@ -7302,36 +7375,49 @@ void RtUpdate() {
     } else {
       RenderTopLevelASBuildInfo info;
       g_device->setTopLevelASBuildInfo(info, instances.data(), uint32_t(instances.size()), false, true);
-      auto instanceBuffer = g_device->createBuffer(
-          RenderBufferDesc::UploadBuffer(info.instancesBufferData.size(), RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
-      auto scratch = g_device->createBuffer(
-          RenderBufferDesc::DefaultBuffer(info.scratchSize, RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH));
-      g_rtTop.buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(info.accelerationStructureSize));
-      if (instanceBuffer && scratch && g_rtTop.buffer) {
-        std::memcpy(instanceBuffer->map(), info.instancesBufferData.data(), info.instancesBufferData.size());
-        instanceBuffer->unmap();
-        g_rtTop.structure = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
-            RenderAccelerationStructureType::TOP_LEVEL, RenderBufferReference(g_rtTop.buffer.get()),
-            info.accelerationStructureSize));
-        // The bottom levels built, ready to read; the top level's buffers ready to write.
-        barriers.push_back(RenderBufferBarrier(scratch.get(), RenderBufferAccess::WRITE));
-        barriers.push_back(RenderBufferBarrier(g_rtTop.buffer.get(), RenderBufferAccess::WRITE));
-        list->barriers(RenderBarrierStage::COMPUTE, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
-        list->buildTopLevelAS(g_rtTop.structure.get(), RenderBufferReference(scratch.get()),
-                              RenderBufferReference(instanceBuffer.get()), info);
-        // For the frame's pixel shaders.
-        barriers.clear();
-        barriers.push_back(RenderBufferBarrier(g_rtTop.buffer.get(), RenderBufferAccess::READ));
-        for (const RtMesh* mesh : used) {
-          barriers.push_back(RenderBufferBarrier(mesh->buffer.get(), RenderBufferAccess::READ));
+      auto grow = [&](std::unique_ptr<RenderBuffer>& buffer, uint64_t& size, uint64_t needed, const RenderBufferDesc& desc) {
+        if (!buffer || size < needed) {
+          if (buffer) garbage.buffers.push_back(std::move(buffer));
+          buffer = g_device->createBuffer(desc);
+          size = buffer ? needed : 0;
+          return true;
         }
+        return false;
+      };
+      const uint64_t instanceBytes = info.instancesBufferData.size();
+      grow(pool.instances, pool.instancesSize, instanceBytes,
+           RenderBufferDesc::UploadBuffer(instanceBytes * 2, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
+      grow(pool.tlasScratch, pool.tlasScratchSize, info.scratchSize,
+           RenderBufferDesc::DefaultBuffer(info.scratchSize * 2, RenderBufferFlag::ACCELERATION_STRUCTURE_SCRATCH));
+      if (grow(pool.tlasBuffer, pool.tlasSize, info.accelerationStructureSize,
+               RenderBufferDesc::AccelerationStructureBuffer(info.accelerationStructureSize * 2)) ||
+          !pool.tlas) {
+        if (pool.tlas) garbage.structures.push_back(std::move(pool.tlas));
+        if (pool.tlasBuffer) {
+          pool.tlasSize = info.accelerationStructureSize * 2;
+          pool.tlas = g_device->createAccelerationStructure(RenderAccelerationStructureDesc(
+              RenderAccelerationStructureType::TOP_LEVEL, RenderBufferReference(pool.tlasBuffer.get()), pool.tlasSize));
+        }
+      }
+      if (pool.instances) pool.instancesSize = std::max(pool.instancesSize, instanceBytes);
+      if (pool.instances && pool.tlasScratch && pool.tlasBuffer && pool.tlas) {
+        std::memcpy(pool.instances->map(), info.instancesBufferData.data(), instanceBytes);
+        pool.instances->unmap();
+        // The bottom levels built this frame ready to read; the top level's buffers ready to write.
+        barriers = builtBuffers;
+        barriers.push_back(RenderBufferBarrier(pool.tlasScratch.get(), RenderBufferAccess::WRITE));
+        barriers.push_back(RenderBufferBarrier(pool.tlasBuffer.get(), RenderBufferAccess::WRITE));
+        list->barriers(RenderBarrierStage::COMPUTE, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
+        list->buildTopLevelAS(pool.tlas.get(), RenderBufferReference(pool.tlasScratch.get()),
+                              RenderBufferReference(pool.instances.get()), info);
+        // For the frame's pixel shaders.
+        barriers = builtBuffers;
+        barriers.push_back(RenderBufferBarrier(pool.tlasBuffer.get(), RenderBufferAccess::READ));
         list->barriers(RenderBarrierStage::GRAPHICS, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
-        g_rtTlasAddress = g_rtTop.structure->getDeviceAddress();
+        g_rtTlasAddress = pool.tlas->getDeviceAddress();
         g_rtTop.instances = uint32_t(instances.size());
         g_rtStats.tlasBuilds++;
       }
-      if (instanceBuffer) garbage.buffers.push_back(std::move(instanceBuffer));
-      if (scratch) garbage.buffers.push_back(std::move(scratch));
     }
   }
   // The instance table, this frame's (the materials as last drawn).
@@ -7359,6 +7445,12 @@ void RtUpdate() {
                 g_rtDynamic.size(), g_rtStats.propDraws, g_rtStats.propAdded, g_rtStats.notAffine,
                 g_rtStats.skinnedMeshes, g_rtStats.rigidMeshes, g_rtStats.skinDraws, g_rtStats.skinnedVertices,
                 g_rtStats.tlasBuilds);
+    if (g_rtStats.frames) {
+      double f = double(g_rtStats.frames) * 1e6;
+      REXLOG_INFO("video: RT CPU per frame: draws noted {:.2f} ms, frame start {:.2f} ms (skinning {:.2f} ms)",
+                  g_rtStats.noteNs / f, g_rtStats.updateNs / f, g_rtStats.skinNs / f);
+    }
+    g_rtStats.noteNs = g_rtStats.updateNs = g_rtStats.skinNs = g_rtStats.frames = 0;
     if (RtWhyOn()) {
       std::string types;
       for (auto& [type, n] : g_rtWhyPositionTypes) types += fmt::format(" {:X}:{}", type, n);

@@ -173,7 +173,7 @@
  
  [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
  
-@@ -256,6 +266,102 @@
+@@ -256,6 +266,123 @@
      return SAMPLE(g_TextureCubeDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)], g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
  }
  
@@ -203,6 +203,27 @@
 +    float4 rt = g_Rt;
 +    float4 rt2 = g_Rt2;
 +    float viewW = rt2.y / (ndc.z - rt2.x);  // distance from the camera along its view
++    // The surface's own plane (screen derivatives of the position): a reflection the normal map bends
++    // below it (grazing views of bumpy floors) is lifted back above it, else it would dive under the
++    // floor and hit what lies below.
++    {
++        float4 ndcB = float4(ndc.xy, ndc.z > 0.5 ? ndc.z - 0.25 : ndc.z + 0.25, 1.0);
++        float4 worldB = float4(dot(g_ReflectInvViewProj(0), ndcB), dot(g_ReflectInvViewProj(1), ndcB),
++                               dot(g_ReflectInvViewProj(2), ndcB), dot(g_ReflectInvViewProj(3), ndcB));
++        float3 pointB = worldB.xyz / worldB.w;
++        float viewWB = rt2.y / (ndcB.z - rt2.x);
++        float3 incoming = normalize(viewWB > viewW ? pointB - origin : origin - pointB);  // eye -> surface
++        float3 plane = cross(ddx(origin), ddy(origin));
++        if (dot(plane, plane) > 1e-12)
++        {
++            plane = normalize(plane);
++            if (dot(plane, incoming) > 0.0)
++                plane = -plane;
++            float above = dot(direction, plane);
++            if (above < 0.05)
++                direction = normalize(direction + (0.05 - above) * plane);
++        }
++    }
 +    RayDesc ray;
 +    ray.Origin = origin;
 +    ray.Direction = direction;
@@ -276,7 +297,7 @@
  #ifdef __spirv__
  // gbmp: screen-space reflection of the pixel at position (SV_Position, host pixels) along direction
  // (world): the ray marched through the previous frame's scene depth, projected with that frame's view
-@@ -353,6 +459,15 @@
+@@ -353,6 +480,15 @@
      float4 value = tfetchCube(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, cubeMapData);
  #ifdef __spirv__
      uint mode = g_ReflectMode;
