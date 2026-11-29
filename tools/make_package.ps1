@@ -27,6 +27,9 @@ Copy-Item "$sdkbin\rexglue.exe" $Out
 $pipelines = "$root\work\gbmp\pipelines\gbmp_pipelines_seed.bin"
 if (Test-Path $pipelines) { Copy-Item $pipelines "$Out\ng2-pipelines-seed.bin" }
 else { Write-Warning "no ${pipelines}: the package has no pipeline seed" }
+# Launcher background (optional, not in git: someone else's artwork): work\picture\launcher_background.jpg.
+$background = "$root\work\picture\launcher_background.jpg"
+if (Test-Path $background) { Copy-Item $background $Out } else { Write-Warning "no ${background}: the launcher has a plain background" }
 Copy-Item "$runtime\msvcp140*.dll", "$runtime\vcruntime140*.dll" $Out
 # The Visual C++ Redistributable installer of the Visual Studio that built it (for a PC where the DLLs
 # next to gbmp.exe are not enough), the newest version found.

@@ -62,6 +62,8 @@ class App {
   std::wstring CommandLine(std::string& summary);
   void PollGame();
   ImTextureID Icon(const fs::path& png);
+  /** The window's background picture (launcher_background.jpg / .png next to the exe), drawn dimmed. */
+  void DrawBackground();
   void Status(std::string text, bool error = false);
   bool GameRunning() const { return running_count_ > 0; }
 
@@ -98,6 +100,9 @@ class App {
   std::string profile_error_;
   bool profile_loaded_ = false;
   std::map<std::string, ImTextureID> icons_;
+  ImTextureID background_ = 0;
+  int background_w_ = 0, background_h_ = 0;
+  bool background_tried_ = false;
 
   GameCheck game_check_;
   XexHasher hasher_;

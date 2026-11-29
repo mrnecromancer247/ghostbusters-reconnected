@@ -10,6 +10,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG  // launcher_background.jpg
 #include <stb_image.h>
 
 #include <algorithm>
@@ -250,6 +251,51 @@ ImTextureID App::Icon(const fs::path& png) {
   return tex;
 }
 
+// Background picture: launcher_background.jpg (or .png) next to gbmp_launcher.exe, optional. It covers
+// the window (scaled to fill, the part around kBackgroundFocusY of its height kept in view) under a dark
+// layer, so the controls stay readable; the windows over it are transparent.
+constexpr float kBackgroundFocusY = 0.40f;
+const ImVec4 kBackgroundShade{0.06f, 0.07f, 0.08f, 0.80f};
+
+void App::DrawBackground() {
+  if (!background_tried_) {
+    background_tried_ = true;
+    for (const char* name : {"launcher_background.jpg", "launcher_background.png"}) {
+      std::ifstream f(paths_.exe_dir / name, std::ios::binary);
+      std::vector<unsigned char> data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+      int c = 0;
+      if (unsigned char* px = data.empty() ? nullptr
+                                           : stbi_load_from_memory(data.data(), static_cast<int>(data.size()),
+                                                                   &background_w_, &background_h_, &c, 4)) {
+        background_ = CreateTextureRGBA(px, background_w_, background_h_);
+        stbi_image_free(px);
+        if (background_) break;
+      }
+    }
+  }
+  if (!background_ || background_w_ <= 0 || background_h_ <= 0) return;
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  const ImVec2 p0 = vp->Pos, size = vp->Size;
+  // Cover: the picture's visible part in UV, the same aspect as the window.
+  const float window_aspect = size.x / std::max(1.0f, size.y);
+  const float picture_aspect = static_cast<float>(background_w_) / static_cast<float>(background_h_);
+  ImVec2 uv0(0, 0), uv1(1, 1);
+  if (picture_aspect < window_aspect) {  // taller than the window: a band of its height
+    const float band = picture_aspect / window_aspect;
+    const float top = std::clamp(kBackgroundFocusY - band * 0.5f, 0.0f, 1.0f - band);
+    uv0.y = top;
+    uv1.y = top + band;
+  } else {  // wider: a band of its width, centred
+    const float band = window_aspect / picture_aspect;
+    uv0.x = (1.0f - band) * 0.5f;
+    uv1.x = uv0.x + band;
+  }
+  ImDrawList* dl = ImGui::GetBackgroundDrawList();
+  const ImVec2 p1(p0.x + size.x, p0.y + size.y);
+  dl->AddImage(ImTextureRef(background_), p0, p1, uv0, uv1);
+  dl->AddRectFilled(p0, p1, ImGui::GetColorU32(kBackgroundShade));
+}
+
 // ---------------------------------------------------------------- frame
 
 bool App::Frame() {
@@ -272,6 +318,12 @@ bool App::Frame() {
     }
   }
 
+  DrawBackground();
+  const bool see_through = background_ != 0;
+  if (see_through) {
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+  }
   const ImGuiViewport* vp = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(vp->WorkPos);
   ImGui::SetNextWindowSize(vp->WorkSize);
@@ -305,6 +357,7 @@ bool App::Frame() {
   WelcomePopups();
   ShaderBuildPopup();
   ImGui::End();
+  if (see_through) ImGui::PopStyleColor(2);
   if (build_at_start_) {
     build_at_start_ = false;
     if (game_check_.xex && cache_.compiler) StartShaderBuild(false);
