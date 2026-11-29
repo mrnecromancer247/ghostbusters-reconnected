@@ -96,6 +96,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
 
   Get(t, "input", "focus_input", s.focus_input);
   Get(t, "input", "vibration", s.vibration);
+  Get(t, "input", "buttons", s.buttons);
+  if (s.buttons != "playstation") s.buttons = "xbox";
   Get(t, "input", "controller", s.controller);
   Get(t, "input", "left_deadzone", s.left_deadzone);
   Get(t, "input", "right_deadzone", s.right_deadzone);
@@ -138,6 +140,7 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
       {"game", toml::table{{"game_root", s.game_root}, {"user_root", s.user_root}, {"after_play", s.after_play}}},
       {"input", toml::table{{"focus_input", s.focus_input},
                             {"vibration", s.vibration},
+                            {"buttons", s.buttons},
                             {"controller", s.controller},
                             {"left_deadzone", s.left_deadzone},
                             {"right_deadzone", s.right_deadzone}}},

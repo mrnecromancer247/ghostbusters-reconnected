@@ -1226,6 +1226,16 @@ void App::TabInput() {
     ImGui::TextColored(kDim, "%s %zu", T("Connected:"), controllers_.size());
 
   ImGui::Spacing();
+  ImGui::TextUnformatted(T("Button prompts"));
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("Xbox 360"), s_.buttons != "playstation")) s_.buttons = "xbox";
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("PlayStation 3"), s_.buttons == "playstation")) s_.buttons = "playstation";
+  Help(T("gbmp.buttons: the button pictures in the game's menus and hints, and the look of the achievement "
+         "notifications (Xbox 360: a bar at the bottom; PlayStation 3: a trophy at the top right). The PS3 "
+         "pictures come from the PS3 version's art on the same disc."));
+
+  ImGui::Spacing();
   ImGui::Checkbox(T("Vibration"), &s_.vibration);
   Help(T("Controller rumble (hid.vibration)."));
   ImGui::Checkbox(T("Input only while the game window has focus"), &s_.focus_input);
@@ -1411,6 +1421,7 @@ std::wstring App::CommandLine(std::string& summary) {
       {"hid.shared_pads", s_.controller == "any" ? "true" : "false"},
       {"hid.user_device", s_.controller == "any" ? std::string() : s_.controller},
       {"hid.vibration", s_.vibration ? "true" : "false"},
+      {"gbmp.buttons", s_.buttons},
       // Both renderers without decouple: the engine's own pacing (the emulation at the console's 30 FPS,
       // the native renderer at the frame limit of gbmp_graphics.toml through gbmp.native_hz).
       {"gbmp.decouple", "false"},
