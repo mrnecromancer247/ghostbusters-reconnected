@@ -1098,6 +1098,8 @@ struct GuestShader {
   // gbmp: ray-traced reflections' hit colour: the slots of "diffuse2DTex" and "radLightMap1..3" (-1 none).
   int8_t diffuseSlot = -1;
   int8_t lightmapSlots[3] = {-1, -1, -1};
+  int8_t probeSlot = -1;  // "lightingProbeCube" (props, characters)
+  std::string samplerNames;  // (GBMP_NR_RT_WHY: logged with the shaders left out)
 };
 std::unordered_map<uint32_t, std::unique_ptr<GuestShader>> g_guestShaders;
 GuestShader* IdentifyShaderObject(uint32_t object, bool pixel);  // gbmp (defined below)
@@ -6417,15 +6419,21 @@ void RtReconNote(uint32_t device, const GuestShader* vs, const GuestShader* ps, 
 }
 
 // gbmp: ray-traced reflections ----------------------------------------------------------
-// The lightmapped world (static, world transform the identity, FLOAT3 positions: report
-// rt_reflections.md 3) goes into one bottom-level structure per mesh (a draw's vertex buffer, index
-// buffer, first index, count, base vertex), made from the guest's buffers the first time the mesh is
-// drawn (positions and indices swapped to little-endian on the CPU), built at the next frame's start
-// (RtUpdate), at most kRtBuildsPerFrame a frame. The top level holds every mesh drawn in the last
-// kRtKeepFrames frames (so what is behind the camera reflects too), rebuilt when that set changes.
-// The reflective pixel shaders' ray query variant traces it from the pixel (envReflect mode 4).
+// One bottom-level structure per mesh (a draw's vertex buffer, index buffer, first index, count, base
+// vertex, position element), made from the guest's buffers the first time the mesh is drawn (positions,
+// indices and texture coordinates swapped to little-endian on the CPU), built at the next frame's start
+// (RtUpdate), at most kRtBuildsPerFrame a frame. The top level holds instances of them:
+// - the lightmapped world (static, world transform the identity: report rt_reflections.md 3), kept
+//   kRtKeepFrames after its last draw, so what is behind the camera reflects too;
+// - props: opaque, unskinned, textured draws that are not lightmapped, their world transform recovered
+//   as (view x projection)^-1 x (their c0..c3) with the view of the frame they were drawn in (the
+//   lightmapped draws' one: ReflectionView), kept kRtPropKeepFrames.
+// Rebuilt when that set changes. The reflective pixel shaders' ray query variant traces it from the
+// pixel (envReflect mode 4) and shades the hit from the instance table (RtUpdate, kRtTableEntry bytes an
+// instance).
 struct RtMeshKey {
   uint32_t vb, ib, startIndex, count, baseVertex, stride, offset;
+  uint32_t check;  // a hash of the first indices and vertex words (a new level may reuse the addresses)
   bool wide;
   bool operator==(const RtMeshKey&) const = default;
 };
@@ -6434,43 +6442,86 @@ struct RtMeshKeyHash {
     uint64_t h = (uint64_t(k.vb) << 32 | k.ib) * 0x9E3779B97F4A7C15ull;
     h ^= (uint64_t(k.startIndex) << 32 | k.count) + 0x7F4A7C15ull + (h << 6) + (h >> 2);
     h ^= (uint64_t(k.baseVertex) << 32 | k.stride << 8 | k.offset | uint64_t(k.wide) << 31) + (h << 6) + (h >> 2);
+    h ^= k.check;
     return size_t(h);
   }
 };
-// A mesh's hit data, in the instance table the shaders read (kRtTableEntry bytes): its triangles' indices
-// (3 x uint32 each) and texture coordinates (float4 a vertex: diffuse uv, light map uv) by device address,
-// the diffuse texture and its sampler, the three light maps and theirs (descriptors as drawn last).
+// An instance's shading, in its table entry: the diffuse texture and its sampler, the three light maps
+// and theirs (the world), flags (1: lit by its light probe cube instead), the probe cube (props);
+// descriptors as drawn last.
 struct RtMaterial {
-  uint32_t diffuse = 0, diffuseSampler = 0, lightmaps[3] = {}, lightmapSampler = 0, flags = 0, pad = 0;
+  uint32_t diffuse = 0, diffuseSampler = 0, lightmaps[3] = {}, lightmapSampler = 0, flags = 0, probe = 0;
 };
-constexpr uint32_t kRtTableEntry = 48;
+static_assert(sizeof(RtMaterial) == 32);
+// Table entry: indices address (3 x uint32 a triangle), texture coordinates address (float4 a vertex:
+// diffuse uv, light map uv), RtMaterial, positions address (float3 a vertex), -.
+constexpr uint32_t kRtTableEntry = 64;
+constexpr uint32_t kRtProbeLit = 1;
 struct RtMesh {
   std::vector<float> positions;  // until built
   std::vector<uint32_t> indices;
   std::vector<float> uvs;  // 4 a vertex
   std::unique_ptr<RenderBuffer> data;  // positions | indices | uvs (the BLAS's input, kept for the hits)
-  uint64_t indexAddress = 0, uvAddress = 0;
-  RtMaterial material;
+  uint64_t positionAddress = 0, indexAddress = 0, uvAddress = 0;
   std::unique_ptr<RenderBuffer> buffer;
   std::unique_ptr<RenderAccelerationStructure> structure;
   uint64_t lastSeen = 0;
   uint32_t triangles = 0;
   bool built = false;
+  // Skinned meshes: every vertex on the same bones with the same weights (a rigid thing on bones: its
+  // transform is the weighted sum of those bones), else not traced (characters: later).
+  bool skinned = false, rigid = false;
+  uint32_t boneIndices[4] = {};
+  float boneWeights[4] = {};
+};
+struct RtInstanceKey {
+  RtMeshKey mesh;
+  int32_t transform[12];  // in 1/64 units (identity for the world)
+  bool operator==(const RtInstanceKey&) const = default;
+};
+struct RtInstanceKeyHash {
+  size_t operator()(const RtInstanceKey& k) const {
+    uint64_t h = RtMeshKeyHash()(k.mesh);
+    for (int32_t v : k.transform) {
+      h = (h ^ uint32_t(v)) * 0x100000001B3ull;
+    }
+    return size_t(h);
+  }
+};
+struct RtInstance {
+  RtMeshKey mesh;
+  float transform[12];  // rows 0-2 of the world transform
+  RtMaterial material;
+  uint64_t lastSeen = 0;
+  bool prop = false;
+};
+// A prop's draw, its transform resolved at the next frame's start (its frame's view known by then).
+struct RtPropDraw {
+  RtMeshKey mesh;
+  bool hasWorld;   // cObjectToWorld (c5..c7) declared: world below; else from clip
+  float world[12];
+  float clip[16];  // c0..c3 (cObjectToView): world x view x projection, rows
+  RtMaterial material;
+  uint64_t frame;
 };
 constexpr uint32_t kRtBuildsPerFrame = 128;
-constexpr uint64_t kRtKeepFrames = 1800;  // 30 s at 60 fps
+constexpr uint64_t kRtKeepFrames = 36000;     // the world: 10 min at 60 fps (while its level is loaded)
+constexpr uint64_t kRtPropKeepFrames = 600;   // 10 s
 std::unordered_map<RtMeshKey, RtMesh, RtMeshKeyHash> g_rtMeshes;
+std::unordered_map<RtInstanceKey, RtInstance, RtInstanceKeyHash> g_rtInstances;
+std::vector<RtPropDraw> g_rtPropDraws;
 std::vector<RtMeshKey> g_rtPending;
 struct RtTopLevel {
   std::unique_ptr<RenderBuffer> buffer;
   std::unique_ptr<RenderAccelerationStructure> structure;
   uint32_t instances = 0;
 } g_rtTop;
-std::vector<RtMesh*> g_rtOrder;  // the top level's instances
+std::vector<std::pair<const RtInstance*, const RtMesh*>> g_rtOrder;  // the top level's instances
 bool g_rtDirty = false;
 struct RtStats {
   uint64_t meshes = 0, built = 0, evicted = 0, skipped = 0, tlasBuilds = 0, lastLog = 0;
-  uint64_t triangles = 0;
+  uint64_t triangles = 0, propDraws = 0, notAffine = 0, worldInstances = 0, propInstances = 0, propAdded = 0;
+  uint64_t skinnedMeshes = 0, rigidMeshes = 0;
 } g_rtStats;
 
 // A declared vertex element (usage, index): its declaration type, stream and byte offset.
@@ -6526,41 +6577,66 @@ bool ReadElement2(const uint8_t* at, uint32_t type, uint32_t endian, float& x, f
   }
 }
 
-// A lightmapped world draw: its mesh noted (made on its first draw).
-void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
-                     uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
-                     const SharedConstants& shared) {
-  if (!ps || !ps->lightmapped || !indexed || inlineDraw ||
-      xenos::PrimitiveType(primitive) != xenos::PrimitiveType::kTriangleList || count < 3) {
-    return;
+// Four components of a vertex element as the shaders fetch them (vfetchElement): 8_8_8_8 (x in the low
+// byte of the swapped word; D3DCOLOR's red / blue swapped), 32-bit floats (1-4), 16_16 (FLOAT or not).
+bool ReadElement4(const uint8_t* at, uint32_t type, uint32_t endian, float (&v)[4]) {
+  auto word = [&](uint32_t i) {
+    uint32_t w;
+    std::memcpy(&w, at + i * 4, 4);
+    return endian == 2 ? rex::byte_swap(w) : w;
+  };
+  bool isSigned = (type & 0x100) != 0, integer = (type & 0x200) != 0;
+  v[0] = v[1] = v[2] = 0;
+  v[3] = 1;
+  switch (type & 0x3F) {
+    case 6: {  // 8_8_8_8
+      uint32_t w = word(0);
+      for (int c = 0; c < 4; c++) {
+        uint32_t b = (w >> (c * 8)) & 0xFF;
+        float f = isSigned ? float(int8_t(b)) : float(b);
+        v[c] = integer ? f : f / (isSigned ? 127.0f : 255.0f);
+      }
+      if (type == 0x182886) {
+        std::swap(v[0], v[2]);
+      }
+      return true;
+    }
+    case 36:  // 32_FLOAT
+    case 37:  // 32_32_FLOAT
+    case 57:  // 32_32_32_FLOAT
+    case 38: {  // 32_32_32_32_FLOAT
+      int n = (type & 0x3F) == 36 ? 1 : (type & 0x3F) == 37 ? 2 : (type & 0x3F) == 57 ? 3 : 4;
+      for (int c = 0; c < n; c++) {
+        v[c] = std::bit_cast<float>(word(c));
+      }
+      return true;
+    }
+    case 25:
+    case 31:
+      return ReadElement2(at, type, endian, v[0], v[1]);
+    default:
+      return false;
   }
-  // The position element (usage 0, index 0): FLOAT3 only.
-  int32_t slot = -1;
+}
+
+// The mesh of a draw (made on its first draw: its data read from the guest's buffers now), or null
+// (positions not FLOAT3, out of its buffer...).
+RtMesh* RtMeshOfDraw(uint32_t device, const GuestShader* vs, uint32_t startVertex, uint32_t count,
+                     uint32_t startIndex, const SharedConstants& shared, RtMeshKey& key) {
+  int32_t slot = -1;  // the position element (usage 0, index 0)
   for (size_t i = 0; i < vs->elements.size() && i < 16; i++) {
     if (vs->elements[i].first == 0 && vs->elements[i].second == 0) {
       slot = int32_t(i);
       break;
     }
   }
-  if (slot < 0) {
-    return;
-  }
-  uint32_t declaration = guest::Load32(device + guest::device::kDeclaration);
-  bool float3 = false;
-  for (uint32_t e = 0; declaration && e < guest::Load32(declaration + 24) && e < 64; e++) {
-    uint32_t element = declaration + 52 + e * 12;
-    uint32_t usageWord = guest::Load32(element + 8);
-    if (((usageWord >> 16) & 0xFF) == 0 && ((usageWord >> 8) & 0xFF) == 0) {
-      float3 = guest::Load32(element + 4) == 0x2A23B9;
-      break;
-    }
-  }
+  uint32_t positionType, positionStream, positionOffset;
   uint32_t indexBuffer = guest::Load32(device + guest::device::kIndexBuffer);
-  if (!float3 || !indexBuffer) {
-    return;
+  if (slot < 0 || !indexBuffer || !FindDeclElement(device, 0, 0, positionType, positionStream, positionOffset) ||
+      positionType != 0x2A23B9) {
+    return nullptr;
   }
   const uint32_t fetchSlot = shared.vertexElements[slot][0];
-  RtMeshKey key;
   key.vb = shared.vertexFetch[fetchSlot][0] & 0x1FFFFFFC;
   key.ib = PhysicalAddress(guest::Load32(indexBuffer + 24));
   key.startIndex = startIndex;
@@ -6569,26 +6645,18 @@ void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* 
   key.stride = shared.vertexElements[slot][2];
   key.offset = shared.vertexElements[slot][1];
   key.wide = (guest::Load32(indexBuffer) & 0x80000000) != 0;
+  {
+    uint32_t words[8];
+    std::memcpy(words, guest::Physical(key.ib + startIndex * (key.wide ? 4 : 2)), 16);
+    std::memcpy(words + 4, guest::Physical(key.vb + startVertex * key.stride * 4 + key.offset * 4), 16);
+    key.check = uint32_t(XXH3_64bits(words, sizeof(words)));
+  }
   auto [it, added] = g_rtMeshes.try_emplace(key);
   RtMesh& mesh = it->second;
-  // The textures as drawn now (descriptors can change from draw to draw).
-  auto descriptor = [&](int8_t slot) { return slot >= 0 ? shared.textureIndices[0][slot] : uint32_t(DESCRIPTOR_NULL_2D); };
-  mesh.material.diffuse = descriptor(ps->diffuseSlot);
-  mesh.material.diffuseSampler =
-      ps->diffuseSlot >= 0 ? shared.samplerIndices[ps->diffuseSlot] : uint32_t(SAMPLER_LINEAR_CLAMP);
-  for (int i = 0; i < 3; i++) {
-    mesh.material.lightmaps[i] = descriptor(ps->lightmapSlots[i]);
-  }
-  mesh.material.lightmapSampler =
-      ps->lightmapSlots[0] >= 0 ? shared.samplerIndices[ps->lightmapSlots[0]] : uint32_t(SAMPLER_LINEAR_CLAMP);
-  if (!added) {
-    if (mesh.lastSeen != g_frameCount && mesh.built && mesh.lastSeen + kRtKeepFrames < g_frameCount + 1) {
-      g_rtDirty = true;  // (back after a while: not in the top level any more)
-    }
-    mesh.lastSeen = g_frameCount;
-    return;
-  }
   mesh.lastSeen = g_frameCount;
+  if (!added) {
+    return &mesh;
+  }
   const uint32_t vbBytes = shared.vertexFetch[fetchSlot][1] & 0x3FFFFFC;
   const uint32_t endian = shared.vertexFetch[fetchSlot][1] & 3;
   const uint32_t indexSize = key.wide ? 4 : 2;
@@ -6602,22 +6670,22 @@ void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* 
     lowest = std::min(lowest, index);
     highest = std::max(highest, index);
   }
-  const uint64_t firstByte = (uint64_t(lowest) + startVertex) * key.stride * 4 + key.offset * 4;
   const uint64_t lastByte = (uint64_t(highest) + startVertex) * key.stride * 4 + key.offset * 4 + 12;
-  if (highest - lowest > (1u << 20) || key.stride < 3 || lastByte > vbBytes || (endian != 2 && endian != 0)) {
+  if (indices.empty() || highest - lowest > (1u << 20) || key.stride < 3 || lastByte > vbBytes ||
+      (endian != 2 && endian != 0)) {
     g_rtStats.skipped++;
     g_rtMeshes.erase(it);
-    return;
+    return nullptr;
   }
   const uint32_t vertices = highest - lowest + 1;
   mesh.positions.resize(size_t(vertices) * 3);
   const uint8_t* vertexData = guest::Physical(key.vb);
   for (uint32_t v = 0; v < vertices; v++) {
-    const uint32_t* words =
-        reinterpret_cast<const uint32_t*>(vertexData + (uint64_t(lowest + v) + startVertex) * key.stride * 4 + key.offset * 4);
+    const uint8_t* at = vertexData + (uint64_t(lowest + v) + startVertex) * key.stride * 4 + key.offset * 4;
     for (uint32_t c = 0; c < 3; c++) {
-      uint32_t word = endian == 2 ? rex::byte_swap(words[c]) : words[c];
-      mesh.positions[v * 3 + c] = std::bit_cast<float>(word);
+      uint32_t word;
+      std::memcpy(&word, at + c * 4, 4);
+      mesh.positions[v * 3 + c] = std::bit_cast<float>(endian == 2 ? rex::byte_swap(word) : word);
     }
   }
   for (uint32_t& index : indices) {
@@ -6653,27 +6721,324 @@ void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* 
       mesh.uvs[v * 4 + set * 2 + 1] = y;
     }
   }
+  // Bones (BLENDWEIGHT 1, BLENDINDICES 2): rigid when every vertex has the same ones.
+  uint32_t weightType, weightStream, weightOffset, indexType, indexStream, indexOffset;
+  bool hasIndices = FindDeclElement(device, 2, 0, indexType, indexStream, indexOffset);
+  bool hasWeights = FindDeclElement(device, 1, 0, weightType, weightStream, weightOffset);
+  if (hasIndices || hasWeights) {
+    mesh.skinned = true;
+    mesh.rigid = hasIndices;
+    auto element = [&](uint32_t stream, uint32_t offset, uint32_t type, uint32_t v, float (&out)[4]) {
+      uint32_t streamSlot = 95 - std::min(stream, 95u);
+      uint32_t base = shared.vertexFetch[streamSlot][0] & 0x1FFFFFFC;
+      uint32_t bytes = shared.vertexFetch[streamSlot][1] & 0x3FFFFFC;
+      uint32_t stride = guest::Virtual(device + guest::device::kStreamStrides + stream)[0] * 4;
+      uint64_t at = (uint64_t(lowest + v) + startVertex) * stride + offset;
+      return stride && at + 16 <= bytes &&
+             ReadElement4(guest::Physical(base) + at, type, shared.vertexFetch[streamSlot][1] & 3, out);
+    };
+    float firstIndices[4] = {}, firstWeights[4] = {1, 0, 0, 0};
+    for (uint32_t v = 0; v < vertices && mesh.rigid; v++) {
+      float idx[4], wgt[4] = {1, 0, 0, 0};
+      if (!element(indexStream, indexOffset, indexType, v, idx) ||
+          (hasWeights && !element(weightStream, weightOffset, weightType, v, wgt))) {
+        mesh.rigid = false;
+        break;
+      }
+      if (!hasWeights) {
+        wgt[0] = 1, wgt[1] = wgt[2] = wgt[3] = 0;
+      }
+      if (v == 0) {
+        std::memcpy(firstIndices, idx, sizeof(idx));
+        std::memcpy(firstWeights, wgt, sizeof(wgt));
+      } else {
+        for (int c = 0; c < 4; c++) {
+          bool used = std::abs(wgt[c]) > 1e-3f || std::abs(firstWeights[c]) > 1e-3f;
+          if (std::abs(wgt[c] - firstWeights[c]) > 2e-3f || (used && idx[c] != firstIndices[c])) {
+            mesh.rigid = false;
+          }
+        }
+      }
+    }
+    for (int c = 0; c < 4; c++) {
+      mesh.boneIndices[c] = uint32_t(std::max(0.0f, firstIndices[c]));
+      mesh.boneWeights[c] = firstWeights[c];
+    }
+    if (!mesh.rigid) {
+      g_rtStats.skinnedMeshes++;
+      return &mesh;  // (kept so it is not read again; never built)
+    }
+    g_rtStats.rigidMeshes++;
+  }
   mesh.triangles = uint32_t(mesh.indices.size() / 3);
   g_rtPending.push_back(key);
   g_rtStats.meshes++;
+  return &mesh;
 }
 
-// At a frame's start: the meshes noted since built, the unused ones dropped, the top level made again
-// when its set changed.
+// Why the scene's other draws were left out (GBMP_NR_RT_WHY=1, logged with the stats): 0 not indexed
+// triangles, 1 no "diffuse2DTex", 2 skinned, 3 blended, 4 no c0..c3, 5 position not FLOAT3 / no index
+// buffer, 6 taken; and the position declaration types of those left out by 5, the sampler sets of 1.
+uint64_t g_rtWhy[7] = {};
+std::map<uint32_t, uint64_t> g_rtWhyPositionTypes;
+std::map<std::pair<uint64_t, uint32_t>, uint64_t> g_rtWhyShaders[3];  // (ps hash, blend control): no diffuse, skinned, blended
+bool RtWhyOn() {
+  static const bool on = std::getenv("GBMP_NR_RT_WHY") != nullptr;
+  return on;
+}
+
+// A draw into the scene: the world's and the props' meshes and instances noted.
+void RtNoteDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
+                uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
+                const SharedConstants& shared, const uint32_t* vsSource) {
+  if (!ps || !indexed || inlineDraw || xenos::PrimitiveType(primitive) != xenos::PrimitiveType::kTriangleList ||
+      count < 3) {
+    g_rtWhy[0]++;
+    return;
+  }
+  const bool world = ps->lightmapped;
+  if (!world) {
+    // A prop: textured, unskinned (no bones in fetch slot 94), opaque, its c0..c3 a transform.
+    reg::RB_BLENDCONTROL blend;
+    blend.value = Register(device, 0x2201);
+    // Opaque: no blending, or blended but writing depth (the game draws most solid things with
+    // src alpha / 1 - src alpha, 0x07060706; particles and glass don't write depth).
+    reg::RB_DEPTHCONTROL depthControl;
+    depthControl.value = Register(device, 0x2200);
+    bool opaque = (uint32_t(blend.color_srcblend) == 1 && uint32_t(blend.color_destblend) == 0 &&
+                   uint32_t(blend.color_comb_fcn) == 0) ||
+                  (depthControl.z_enable && depthControl.z_write_enable);
+    // Skinned: bones in fetch slot 94, or blend weights / indices declared (the characters: their bones
+    // come as constants; drawn as they are, their rest pose would be traced).
+    // (bones in fetch slot 94: the bone palette of the interpolation's skinned draws)
+    bool palette = (vs->entry->vertexFetchMask[2] >> 30) & 1;
+    if (ps->diffuseSlot < 0 || palette || !opaque || (vs->entry->floatConstantMask[0] & 0xF) != 0xF) {
+      int why = ps->diffuseSlot < 0 ? 1 : palette ? 2 : !opaque ? 3 : 4;
+      g_rtWhy[why]++;
+      if (RtWhyOn() && why <= 3) {
+        g_rtWhyShaders[why - 1][{ps->entry->hash, blend.value}] += count / 3;
+      }
+      return;
+    }
+  }
+  RtMeshKey key;
+  RtMesh* mesh = RtMeshOfDraw(device, vs, startVertex, count, startIndex, shared, key);
+  if (mesh && mesh->skinned && (world || !mesh->rigid)) {
+    g_rtWhy[2]++;  // a character (several bones): not yet
+    if (RtWhyOn()) {
+      g_rtWhyShaders[1][{ps->entry->hash, 0}] += count / 3;
+    }
+    return;
+  }
+  if (!mesh) {
+    g_rtWhy[5]++;
+    if (RtWhyOn()) {
+      uint32_t type = 0, stream, offset;
+      FindDeclElement(device, 0, 0, type, stream, offset);
+      g_rtWhyPositionTypes[type]++;
+    }
+    return;
+  }
+  g_rtWhy[6]++;
+  // The textures as drawn now (descriptors can change from draw to draw).
+  RtMaterial material;
+  auto descriptor = [&](int8_t slot) { return slot >= 0 ? shared.textureIndices[0][slot] : uint32_t(DESCRIPTOR_NULL_2D); };
+  material.diffuse = descriptor(ps->diffuseSlot);
+  material.diffuseSampler = ps->diffuseSlot >= 0 ? shared.samplerIndices[ps->diffuseSlot] : uint32_t(SAMPLER_LINEAR_CLAMP);
+  for (int i = 0; i < 3; i++) {
+    material.lightmaps[i] = descriptor(ps->lightmapSlots[i]);
+  }
+  material.lightmapSampler =
+      ps->lightmapSlots[0] >= 0 ? shared.samplerIndices[ps->lightmapSlots[0]] : uint32_t(SAMPLER_LINEAR_CLAMP);
+  if (world) {
+    RtInstanceKey instanceKey{key, {64, 0, 0, 0, 0, 64, 0, 0, 0, 0, 64, 0}};
+    auto [it, added] = g_rtInstances.try_emplace(instanceKey);
+    RtInstance& instance = it->second;
+    if (added || instance.lastSeen + kRtKeepFrames < g_frameCount) {
+      g_rtDirty = true;  // (new, or back after it left the top level)
+    }
+    instance.mesh = key;
+    static constexpr float kIdentity[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+    std::memcpy(instance.transform, kIdentity, sizeof(kIdentity));
+    instance.material = material;
+    instance.lastSeen = g_frameCount;
+    return;
+  }
+  material.flags = kRtProbeLit;
+  material.probe = ps->probeSlot >= 0 ? shared.textureIndices[2][ps->probeSlot] : uint32_t(DESCRIPTOR_NULL_CUBE);
+  RtPropDraw draw;
+  draw.mesh = key;
+  const uint32_t* constants = mesh->skinned ? MergeInlineConstants(vsSource, 0) : vsSource;
+  auto reg = [&](uint32_t r, uint32_t c) { return std::bit_cast<float>(rex::byte_swap(constants[r * 4 + c])); };
+  for (int i = 0; i < 16; i++) {
+    draw.clip[i] = reg(i / 4, i % 4);
+  }
+  draw.hasWorld = (vs->entry->floatConstantMask[0] & 0xE0) == 0xE0;  // c5..c7: cObjectToWorld
+  if (draw.hasWorld) {
+    float objectToWorld[12];
+    for (int i = 0; i < 12; i++) {
+      objectToWorld[i] = reg(5 + i / 4, i % 4);
+    }
+    if (mesh->skinned) {
+      // world = cObjectToWorld x sum(weight x bone), bones at c40 + 3 x index (cBoneMatrices)
+      float bone[12] = {};
+      for (int b = 0; b < 4; b++) {
+        if (std::abs(mesh->boneWeights[b]) < 1e-4f || mesh->boneIndices[b] > 63) {
+          continue;
+        }
+        for (int i = 0; i < 12; i++) {
+          bone[i] += mesh->boneWeights[b] * reg(40 + mesh->boneIndices[b] * 3 + i / 4, i % 4);
+        }
+      }
+      for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 4; c++) {
+          float sum = c == 3 ? objectToWorld[r * 4 + 3] : 0.0f;
+          for (int k = 0; k < 3; k++) {
+            sum += objectToWorld[r * 4 + k] * bone[k * 4 + c];
+          }
+          draw.world[r * 4 + c] = sum;
+        }
+      }
+    } else {
+      std::memcpy(draw.world, objectToWorld, sizeof(objectToWorld));
+    }
+  } else if (mesh->skinned) {
+    g_rtWhy[2]++;
+    return;
+  }
+  draw.material = material;
+  draw.frame = g_frameCount;
+  g_rtPropDraws.push_back(draw);
+  g_rtStats.propDraws++;
+}
+
+// The props drawn in the frame whose view is known: their instances. A draw takes the nearest instance
+// of its mesh (within kRtMatchDistance, or kRtMoveDistance of one drawn the frame before: a moving
+// thing), so the recovered transform's rounding noise and moving things make no new copies; its
+// transform is updated when it really changed.
+constexpr float kRtMatchDistance = 0.5f, kRtMoveDistance = 3.0f;
+uint32_t g_rtPropSerial = 0;
+void RtResolveProps() {
+  const ReflectionView& v = g_reflectionView;
+  std::unordered_map<RtMeshKey, std::vector<RtInstance*>, RtMeshKeyHash> candidates;
+  bool any = false;
+  for (const RtPropDraw& draw : g_rtPropDraws) {
+    any |= v.valid && draw.frame == v.frame;
+  }
+  if (any) {
+    for (auto& [key, instance] : g_rtInstances) {
+      if (instance.prop) {
+        candidates[instance.mesh].push_back(&instance);
+      }
+    }
+  }
+  std::unordered_set<const RtInstance*> matched;
+  for (const RtPropDraw& draw : g_rtPropDraws) {
+    if (!v.valid || draw.frame != v.frame) {
+      continue;
+    }
+    float w[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+    if (draw.hasWorld) {
+      std::memcpy(w, draw.world, sizeof(draw.world));
+    } else {
+      // world = (view x projection)^-1 x (world x view x projection)
+      for (int r = 0; r < 4; r++) {
+        for (int c = 0; c < 4; c++) {
+          float sum = 0;
+          for (int k = 0; k < 4; k++) {
+            sum += v.invViewProj[r * 4 + k] * draw.clip[k * 4 + c];
+          }
+          w[r * 4 + c] = sum;
+        }
+      }
+      float scale = std::max({std::abs(w[0]), std::abs(w[5]), std::abs(w[10]), 1e-6f});
+      if (std::abs(w[12]) > 1e-3f * scale || std::abs(w[13]) > 1e-3f * scale || std::abs(w[14]) > 1e-3f * scale ||
+          std::abs(w[15] - 1.0f) > 1e-3f) {
+        g_rtStats.notAffine++;
+        continue;
+      }
+    }
+    RtInstance* best = nullptr;
+    float bestDistance = std::numeric_limits<float>::max();
+    auto list = candidates.find(draw.mesh);
+    if (list != candidates.end()) {
+      for (RtInstance* candidate : list->second) {
+        if (matched.count(candidate)) {
+          continue;
+        }
+        float dx = w[3] - candidate->transform[3], dy = w[7] - candidate->transform[7],
+              dz = w[11] - candidate->transform[11];
+        float distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+        float allowed = candidate->lastSeen + 1 >= draw.frame ? kRtMoveDistance : kRtMatchDistance;
+        if (distance < allowed && distance < bestDistance) {
+          best = candidate;
+          bestDistance = distance;
+        }
+      }
+    }
+    if (!best) {
+      RtInstanceKey key{};
+      key.mesh = draw.mesh;
+      key.transform[0] = -1;  // (a prop: by serial)
+      key.transform[1] = int32_t(++g_rtPropSerial);
+      best = &g_rtInstances[key];
+      best->mesh = draw.mesh;
+      best->prop = true;
+      std::memcpy(best->transform, w, sizeof(best->transform));
+      candidates[draw.mesh].push_back(best);
+      g_rtDirty = true;
+      g_rtStats.propAdded++;
+    } else {
+      float change = 0;
+      for (int i = 0; i < 12; i++) {
+        change = std::max(change, std::abs(w[i] - best->transform[i]));
+      }
+      if (change > 0.02f) {  // (moved: rounding noise is far less)
+        std::memcpy(best->transform, w, sizeof(best->transform));
+        g_rtDirty = true;
+      }
+      if (best->lastSeen + kRtPropKeepFrames < draw.frame) {
+        g_rtDirty = true;
+      }
+    }
+    matched.insert(best);
+    best->material = draw.material;
+    best->lastSeen = draw.frame;
+  }
+  g_rtPropDraws.clear();
+}
+
+// At a frame's start: the props of the last frame placed, the meshes noted since built, the unused
+// ones dropped, the top level made again when its set changed, this frame's instance table.
 void RtUpdate() {
   if (g_reflections.load(std::memory_order_relaxed) != 2 || !RtActive()) {
     g_rtTableAddress = 0;  // (the meshes kept: back on, they are there)
+    g_rtPropDraws.clear();
     return;
   }
   RtGarbage& garbage = g_rtGarbage[g_frame];
   RenderCommandList* list = CommandList();
-  // Not drawn for a while: dropped (a new round's level has new buffers).
+  RtResolveProps();
+  // Instances not drawn for a while leave; meshes no instance used for longer are dropped (a new
+  // round's level has new buffers).
+  for (auto it = g_rtInstances.begin(); it != g_rtInstances.end();) {
+    uint64_t keep = it->second.prop ? kRtPropKeepFrames : kRtKeepFrames;
+    if (it->second.lastSeen + keep < g_frameCount) {
+      g_rtDirty = true;
+      it = g_rtInstances.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  std::unordered_set<RtMeshKey, RtMeshKeyHash> usedMeshes;
+  for (const auto& [key, instance] : g_rtInstances) {
+    usedMeshes.insert(instance.mesh);
+  }
   for (auto it = g_rtMeshes.begin(); it != g_rtMeshes.end();) {
-    if (it->second.lastSeen + kRtKeepFrames * 2 < g_frameCount) {
+    if (!usedMeshes.count(it->first) && it->second.lastSeen + kRtPropKeepFrames * 2 < g_frameCount) {
       if (it->second.structure) garbage.structures.push_back(std::move(it->second.structure));
       if (it->second.buffer) garbage.buffers.push_back(std::move(it->second.buffer));
       if (it->second.data) garbage.buffers.push_back(std::move(it->second.data));
-      if (it->second.built) g_rtDirty = true;
       g_rtStats.evicted++;
       it = g_rtMeshes.erase(it);
     } else {
@@ -6713,8 +7078,9 @@ void RtUpdate() {
     std::memcpy(bytes + indexOffset, mesh.indices.data(), indexBytes);
     std::memcpy(bytes + uvOffset, mesh.uvs.data(), uvBytes);
     build.input->unmap();
-    mesh.indexAddress = build.input->getDeviceAddress() + indexOffset;
-    mesh.uvAddress = build.input->getDeviceAddress() + uvOffset;
+    mesh.positionAddress = build.input->getDeviceAddress();
+    mesh.indexAddress = mesh.positionAddress + indexOffset;
+    mesh.uvAddress = mesh.positionAddress + uvOffset;
     RenderBottomLevelASMesh geometry(RenderBufferReference(build.input.get(), indexOffset),
                                      RenderBufferReference(build.input.get(), 0), RenderFormat::R32_UINT,
                                      RenderFormat::R32G32B32_FLOAT, uint32_t(mesh.indices.size()),
@@ -6749,7 +7115,7 @@ void RtUpdate() {
         build.mesh->positions = {};
         build.mesh->indices = {};
         build.mesh->uvs = {};
-        build.mesh->data = std::move(build.input);  // (the hits read its indices and coordinates)
+        build.mesh->data = std::move(build.input);  // (the hits read its positions, indices and coordinates)
         g_rtStats.built++;
         g_rtStats.triangles += build.mesh->triangles;
       }
@@ -6757,20 +7123,28 @@ void RtUpdate() {
       g_rtDirty = true;
     }
   }
-  // The top level: every built mesh drawn lately.
+  // The top level: every instance of a built mesh.
   if (g_rtDirty) {
     g_rtDirty = false;
     std::vector<RenderTopLevelASInstance> instances;
     barriers.clear();
     g_rtOrder.clear();
-    for (auto& [key, mesh] : g_rtMeshes) {
-      if (!mesh.built || mesh.lastSeen + kRtKeepFrames < g_frameCount) {
+    g_rtStats.worldInstances = g_rtStats.propInstances = 0;
+    std::unordered_set<const RtMesh*> used;
+    for (auto& [key, instance] : g_rtInstances) {
+      auto mesh = g_rtMeshes.find(instance.mesh);
+      if (mesh == g_rtMeshes.end() || !mesh->second.built) {
         continue;
       }
-      g_rtOrder.push_back(&mesh);
-      instances.emplace_back(RenderBufferReference(mesh.buffer.get()), uint32_t(instances.size()), 0xFF, 0, true,
-                             RenderAffineTransform());
-      barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
+      RenderAffineTransform transform;
+      std::memcpy(transform.m, instance.transform, sizeof(transform.m));
+      g_rtOrder.push_back({&instance, &mesh->second});
+      instances.emplace_back(RenderBufferReference(mesh->second.buffer.get()), uint32_t(instances.size()), 0xFF, 0,
+                             true, transform);
+      (instance.prop ? g_rtStats.propInstances : g_rtStats.worldInstances)++;
+      if (used.insert(&mesh->second).second) {
+        barriers.push_back(RenderBufferBarrier(mesh->second.buffer.get(), RenderBufferAccess::READ));
+      }
     }
     if (g_rtTop.structure) {
       garbage.structures.push_back(std::move(g_rtTop.structure));
@@ -6778,7 +7152,9 @@ void RtUpdate() {
     }
     g_rtTlasAddress = 0;
     g_rtTop.instances = 0;
-    if (!instances.empty()) {
+    if (instances.empty()) {
+      g_rtOrder.clear();
+    } else {
       RenderTopLevelASBuildInfo info;
       g_device->setTopLevelASBuildInfo(info, instances.data(), uint32_t(instances.size()), false, true);
       auto instanceBuffer = g_device->createBuffer(
@@ -6801,8 +7177,8 @@ void RtUpdate() {
         // For the frame's pixel shaders.
         barriers.clear();
         barriers.push_back(RenderBufferBarrier(g_rtTop.buffer.get(), RenderBufferAccess::READ));
-        for (auto& [key, mesh] : g_rtMeshes) {
-          if (mesh.built) barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
+        for (const RtMesh* mesh : used) {
+          barriers.push_back(RenderBufferBarrier(mesh->buffer.get(), RenderBufferAccess::READ));
         }
         list->barriers(RenderBarrierStage::GRAPHICS, barriers.data(), uint32_t(barriers.size()), nullptr, 0);
         g_rtTlasAddress = g_rtTop.structure->getDeviceAddress();
@@ -6818,20 +7194,46 @@ void RtUpdate() {
   if (g_rtTlasAddress && !g_rtOrder.empty()) {
     Upload table = Allocate(uint64_t(g_rtOrder.size()) * kRtTableEntry, 16);
     for (size_t i = 0; i < g_rtOrder.size(); i++) {
-      const RtMesh& mesh = *g_rtOrder[i];
+      const RtInstance& instance = *g_rtOrder[i].first;
+      const RtMesh& mesh = *g_rtOrder[i].second;
       uint8_t* entry = table.data + i * kRtTableEntry;
       std::memcpy(entry, &mesh.indexAddress, 8);
       std::memcpy(entry + 8, &mesh.uvAddress, 8);
-      std::memcpy(entry + 16, &mesh.material, sizeof(RtMaterial));
+      std::memcpy(entry + 16, &instance.material, sizeof(RtMaterial));
+      std::memcpy(entry + 48, &mesh.positionAddress, 8);
     }
     g_rtTableAddress = table.address;
   }
   if (g_frameCount - g_rtStats.lastLog >= 600) {
     g_rtStats.lastLog = g_frameCount;
     REXLOG_INFO("video: RT {} meshes ({} built, {} triangles), {} pending, {} skipped, {} dropped; top level {} "
-                "instances, built {} times, address {:#x}",
+                "instances ({} world, {} props; {} prop draws, {} props added, {} not affine; skinned meshes {} rigid {}), built {} times",
                 g_rtMeshes.size(), g_rtStats.built, g_rtStats.triangles, g_rtPending.size(), g_rtStats.skipped,
-                g_rtStats.evicted, g_rtTop.instances, g_rtStats.tlasBuilds, g_rtTlasAddress);
+                g_rtStats.evicted, g_rtTop.instances, g_rtStats.worldInstances, g_rtStats.propInstances,
+                g_rtStats.propDraws, g_rtStats.propAdded, g_rtStats.notAffine, g_rtStats.skinnedMeshes,
+                g_rtStats.rigidMeshes, g_rtStats.tlasBuilds);
+    if (RtWhyOn()) {
+      std::string types;
+      for (auto& [type, n] : g_rtWhyPositionTypes) types += fmt::format(" {:X}:{}", type, n);
+      REXLOG_INFO("video: RT left out: not indexed tris {}, no diffuse {}, skinned {}, blended {}, no c0-c3 {}, "
+                  "position/index {} (types{}), taken {}",
+                  g_rtWhy[0], g_rtWhy[1], g_rtWhy[2], g_rtWhy[3], g_rtWhy[4], g_rtWhy[5], types, g_rtWhy[6]);
+      static const char* kWhy[3] = {"no diffuse", "skinned", "blended"};
+      for (int i = 0; i < 3; i++) {
+        std::vector<std::pair<uint64_t, std::pair<uint64_t, uint32_t>>> top;
+        for (auto& [k, n] : g_rtWhyShaders[i]) top.push_back({n, k});
+        std::sort(top.rbegin(), top.rend());
+        std::string list;
+        for (size_t j = 0; j < top.size() && j < 12; j++) {
+          std::string names;
+          for (auto& [object, shader] : g_guestShaders) {
+            if (shader->entry && shader->entry->hash == top[j].second.first) { names = shader->samplerNames; break; }
+          }
+          list += fmt::format(" {:016X}/{:08X}:{}[{}]", top[j].second.first, top[j].second.second, top[j].first, names);
+        }
+        REXLOG_INFO("video: RT left out ({}, ps/blend: triangles):{}", kWhy[i], list);
+      }
+    }
   }
 }
 
@@ -7687,8 +8089,11 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     if (RtReconOn() && rv.valid && rv.frame == g_frameCount && target->width >= HostCoord(1024u, target->halfScale)) {
       RtReconNote(device, vs, ps, primitive, count, indexed, startIndex, inlineData != nullptr, shared);
     }
-    if (g_reflections.load(std::memory_order_relaxed) == 2 && RtActive() && rv.valid && rv.frame == g_frameCount) {
-      RtNoteWorldDraw(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData != nullptr, shared);
+    // (the scene's draws, before or after the frame's view is known: props are placed at the next frame's start)
+    if (g_reflections.load(std::memory_order_relaxed) == 2 && RtActive() &&
+        target->width >= HostCoord(1024u, target->halfScale)) {
+      RtNoteDraw(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData != nullptr, shared,
+                 vsSource);
     }
   }
   FillReflectionConstants(shared, ps, target);
@@ -11633,6 +12038,16 @@ void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_
     shader->lightmapSlots[0] = firstSlot("radLightMap1");
     shader->lightmapSlots[1] = firstSlot("radLightMap2");
     shader->lightmapSlots[2] = firstSlot("radLightMap3");
+    shader->probeSlot = firstSlot("lightingProbeCube");
+    if (std::getenv("GBMP_NR_RT_WHY")) {
+      static const char* kNames[] = {"diffuse2DTex", "diffuse22DTex", "diff2DTex", "diff32DTex", "diffuse32DTex",
+                                     "normal2DTex", "specular2DTex", "selfIllum2DTex", "mask2DTex", "probeEnvMap",
+                                     "lightingProbeCube", "shadowMap", "radLightMap1", "diffuseCUBETex", "opac2DTex",
+                                     "emissive2DTex", "diff42DTex", "diffuse42DTex"};
+      for (const char* name : kNames) {
+        if (SamplerSlots(container, {name})) shader->samplerNames += std::string(name) + ",";
+      }
+    }
   } else {
     // Declared vertex elements (address, usage, usage index) in container order.
     uint32_t header = container + guest::Load32(container + 24);

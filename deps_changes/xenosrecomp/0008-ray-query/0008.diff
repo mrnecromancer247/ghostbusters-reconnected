@@ -156,7 +156,7 @@
  
 --- a/XenosRecomp/shader_common.h
 +++ b/XenosRecomp/shader_common.h
-@@ -96,6 +96,15 @@
+@@ -96,6 +96,16 @@
  #define g_PrevViewProj(i)          vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1888 + (i) * 16)
  #define g_Ssr                      vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1952)
  #define g_Ssr2                     vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1968)
@@ -166,13 +166,14 @@
 +#define g_RtTlas                   vk::RawBufferLoad<uint64_t>(g_PushConstants.SharedConstants + 1984, 8)
 +#define g_Rt                       vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 1992)
 +#define g_Rt2                      vk::RawBufferLoad<float4>(g_PushConstants.SharedConstants + 2008)
-+// 2024 the instance table (48 bytes an instance: indices address, texture coordinates address, diffuse
-+// texture + sampler, light maps 1-3, light map sampler, flags, -)
++// 2024 the instance table (64 bytes an instance: indices address, texture coordinates address, diffuse
++// texture + sampler, light maps 1-3, light map sampler, flags (1: lit by its probe cube), probe cube,
++// positions address, -)
 +#define g_RtTable                  vk::RawBufferLoad<uint64_t>(g_PushConstants.SharedConstants + 2024, 8)
  
  [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
  
-@@ -256,6 +265,85 @@
+@@ -256,6 +266,102 @@
      return SAMPLE(g_TextureCubeDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)], g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
  }
  
@@ -224,11 +225,11 @@
 +        return float4(frac(float3(id * 0.1031, id * 0.1137, id * 0.1379)), 1.0);
 +    }
 +    // The hit triangle's texture coordinates, from the instance table.
-+    uint64_t entry = g_RtTable + uint64_t(instance) * 48;
++    uint64_t entry = g_RtTable + uint64_t(instance) * 64;
 +    uint64_t indexAddress = vk::RawBufferLoad<uint64_t>(entry, 8);
 +    uint64_t uvAddress = vk::RawBufferLoad<uint64_t>(entry + 8, 8);
 +    uint4 material = vk::RawBufferLoad<uint4>(entry + 16);   // diffuse, its sampler, light maps 1, 2
-+    uint4 material2 = vk::RawBufferLoad<uint4>(entry + 32);  // light map 3, their sampler, flags, -
++    uint4 material2 = vk::RawBufferLoad<uint4>(entry + 32);  // light map 3, their sampler, flags, probe cube
 +    uint3 corners = vk::RawBufferLoad<uint3>(indexAddress + uint64_t(primitive) * 12);
 +    float2 barycentrics = query.CommittedTriangleBarycentrics();
 +    float4 uv = vk::RawBufferLoad<float4>(uvAddress + uint64_t(corners.x) * 16) * (1.0 - barycentrics.x - barycentrics.y) +
@@ -239,10 +240,27 @@
 +    float lod = clamp(log2(max(t, 1e-3)) - rt.z, 0.0, 10.0);
 +    float3 diffuse = g_Texture2DDescriptorHeap[textureHeapIndex(material.x)].SampleLevel(
 +        g_SamplerDescriptorHeap[material.y], uv.xy, lod).rgb;
-+    SamplerState lightmapSampler = g_SamplerDescriptorHeap[material2.y];
-+    float3 light = (g_Texture2DDescriptorHeap[textureHeapIndex(material.z)].SampleLevel(lightmapSampler, uv.zw, 0).rgb +
-+                    g_Texture2DDescriptorHeap[textureHeapIndex(material.w)].SampleLevel(lightmapSampler, uv.zw, 0).rgb +
-+                    g_Texture2DDescriptorHeap[textureHeapIndex(material2.x)].SampleLevel(lightmapSampler, uv.zw, 0).rgb) / 3.0;
++    float3 light;
++    if (material2.z & 1)
++    {
++        // A prop: its light probe cube in the direction of the triangle's normal (facing the ray).
++        uint64_t positionAddress = vk::RawBufferLoad<uint64_t>(entry + 48, 8);
++        float3 p0 = vk::RawBufferLoad<float3>(positionAddress + uint64_t(corners.x) * 12);
++        float3 p1 = vk::RawBufferLoad<float3>(positionAddress + uint64_t(corners.y) * 12);
++        float3 p2 = vk::RawBufferLoad<float3>(positionAddress + uint64_t(corners.z) * 12);
++        float3x4 objectToWorld = query.CommittedObjectToWorld3x4();
++        float3 normal = normalize(mul((float3x3)objectToWorld, cross(p1 - p0, p2 - p0)));
++        if (dot(normal, direction) > 0.0)
++            normal = -normal;
++        light = g_TextureCubeDescriptorHeap[textureHeapIndex(material2.w)].SampleLevel(g_SamplerDescriptorHeap[0], normal, 0).rgb;
++    }
++    else
++    {
++        SamplerState lightmapSampler = g_SamplerDescriptorHeap[material2.y];
++        light = (g_Texture2DDescriptorHeap[textureHeapIndex(material.z)].SampleLevel(lightmapSampler, uv.zw, 0).rgb +
++                 g_Texture2DDescriptorHeap[textureHeapIndex(material.w)].SampleLevel(lightmapSampler, uv.zw, 0).rgb +
++                 g_Texture2DDescriptorHeap[textureHeapIndex(material2.x)].SampleLevel(lightmapSampler, uv.zw, 0).rgb) / 3.0;
++    }
 +    if (output == 3)
 +        return float4(diffuse, 1.0);
 +    if (output == 4)
@@ -258,7 +276,7 @@
  #ifdef __spirv__
  // gbmp: screen-space reflection of the pixel at position (SV_Position, host pixels) along direction
  // (world): the ray marched through the previous frame's scene depth, projected with that frame's view
-@@ -353,6 +441,15 @@
+@@ -353,6 +459,15 @@
      float4 value = tfetchCube(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, cubeMapData);
  #ifdef __spirv__
      uint mode = g_ReflectMode;

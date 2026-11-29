@@ -270,3 +270,27 @@ barycentrics from the ray query), blended over the cube; F8 toggle.
 - Owner asked about normals: the reflecting surface's normal map already bends the ray (the game's
   own reflection vector); the hit's normal map is not used for its lighting yet (the world's light
   maps are radiosity normal mapping: three directional maps weighted by the normal) → next.
+
+## 6. RT-3: props (works; owner: tables, proton pack and trap reflect, characters don't yet)
+
+- Meshes and instances split: one BLAS per mesh, instances (world: identity, kept 10 min while the
+  level is loaded; props: kept 10 s after their last draw) with their own transform and material;
+  mesh keys carry a hash of their first index / vertex words (a new level may reuse addresses).
+- **Prop transform = cObjectToWorld (c5..c7)** — the game's vertex shaders declare cObjectToView c0..c3
+  (object → clip), cObjectToWorld c5..c7, cBoneMatrices c40+ (64 x 3 rows; skinned: p_object =
+  sum(w x bone x p), world = cObjectToWorld x p_object). The first version recovered it as
+  (view x projection)^-1 x c0..c3: float noise changed the instance key every frame (props churned
+  away). Fallback to that only without c5..c7. Instances are matched by proximity (0.5 units, 3 for one
+  drawn the frame before: moving things update instead of leaving trails).
+- **Opaque = no blending, or blending while writing depth**: the game draws most solid objects with
+  src alpha / 1 - src alpha (RB_BLENDCONTROL 0x07060706); `GBMP_NR_RT_WHY=1` logs why draws were left
+  out, with the top pixel shaders, blend state and sampler names.
+- Props are lit by their `lightingProbeCube` in the direction of the hit triangle's normal.
+- Skinned meshes (BLENDWEIGHT / BLENDINDICES declared): characters, not traced yet (first try at
+  "rigid on one bone" found none). Shown in T-pose before the filter; excluded now.
+- Run (Reading Room): 540 world + ~130-750 prop instances, 60 fps. Open: mesh churn (2,775 BLAS built,
+  2,377 dropped in a few minutes; the top level rebuilt ~4,000 times) — some props' buffers change
+  (dynamic geometry?); shaders whose only diffuse is `diffuse22DTex` left out.
+
+Next RT-4: characters — skinning on the GPU (compute from the guest's vertices + cBoneMatrices) into
+a per-frame BLAS; then proton streams.
