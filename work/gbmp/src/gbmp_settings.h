@@ -26,6 +26,10 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(std::string, buttons, "xbox",
               "Button prompts: xbox (Xbox 360) or playstation (the PS3 art on the same disc)",
               rex::Allowed("xbox", "playstation"), rex::kStartupOnly);
+  REX_SETTING(bool, xbox_text, false,
+              "Keep 'Xbox LIVE' / 'Xbox 360' / 'Xbox' in the title's texts. false = replaced (online, "
+              "Controller, ...)",
+              rex::kStartupOnly);
   REX_SETTING(bool, input_log, false,
               "Diagnostics: log user 0's gamepad state as the title reads it (gbmp-input lines) whenever it changes "
               "noticeably, with the window focus and the call's result");
