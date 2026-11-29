@@ -177,6 +177,15 @@ host's root made them come). Now (`gbmp_transport.cpp`, `gbmp_stats`):
   A first version also forwarded the host's write to the owner ("GBMU"): dropped, the owner writes them
   itself and a forwarded copy could overwrite that;
 - a peer that never sent its statistics (older build) is handled as before (the host's disk).
+- guard 1 (host): before answering `XUserReadStats`, a player whose statistics have not arrived is
+  asked again (a hello, answered with its "GBMS") and waited for: 1 s, or 3 round trips when longer
+  (the ping the overlay measures); otherwise answered from this disk with a warning;
+- guard 2 (every machine): a write of our own player's statistics whose career money (view 1,
+  attribute 6) is below the stored value is not stored (warning in the log): the host read zeros for
+  us, and the write would reset the career. Before the exchange this happened to every client: the
+  host had no statistics for it, and its game wrote the career back from zero at the end of a job.
+- The launcher's profile resets work only while the game is closed; the game then reads and sends the
+  reset values, and guard 2 compares with what is on disk now, so it does not undo a reset.
 
 Checked (two instances, PS3 look left, Xbox look right, both seeded): the host read 94 values (both
 players); both got 135, 133 and 131 / 137 / 139 / 140 at the end of the job, toasts in both looks.

@@ -93,6 +93,14 @@ void SetQosData(const std::vector<u8>& data);
 /** QoS data of a host (by its XNADDR) from the last search answer; empty when unknown. */
 std::vector<u8> HostQosData(const XnAddr& host);
 
+// ---- statistics (gbmp_stats) ----
+/**
+ * Asks the machine of a player (the peer whose XNADDR carries that XUID) for its statistics again: a
+ * hello, which it answers with its "GBMS". Returns false when no such peer is known; `wait_ms` is how
+ * long an answer may take (1 s, or 3 round trips to that peer when longer).
+ */
+bool RequestStats(u64 xuid, int& wait_ms);
+
 /** Round trip to a peer with game traffic in the last seconds (GBMp / GBMo pings, once a second). */
 struct PeerPing {
   std::string name;  // gamertag (its ping / pong), else its address

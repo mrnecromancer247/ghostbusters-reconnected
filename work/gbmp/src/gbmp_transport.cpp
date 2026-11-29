@@ -1091,6 +1091,23 @@ bool InAddrToXnAddr(u32 in_addr, XnAddr& out) {
   return false;
 }
 
+bool RequestStats(u64 xuid, int& wait_ms) {
+  Endpoint to{};
+  double rtt = -1.0;
+  {
+    std::lock_guard lock(g_peers_mutex);
+    const Peer* found = nullptr;
+    for (const Peer& p : g_peers)
+      if (p.dir_port && XuidOf(p.xnaddr) == xuid) found = &p;
+    if (!found) return false;
+    to = Endpoint{found->real_ip, found->dir_port};
+    rtt = found->rtt_ms;
+  }
+  wait_ms = std::max(1000, rtt > 0 ? static_cast<int>(3 * rtt) : 0);
+  if (g_dir != INVALID_SOCKET) SendTo(to.ip, to.port, OwnPacket(kHello));
+  return true;
+}
+
 bool KnownInAddr(u32 in_addr) {
   if (in_addr == Cfg().public_ip) return true;
   std::lock_guard lock(g_peers_mutex);

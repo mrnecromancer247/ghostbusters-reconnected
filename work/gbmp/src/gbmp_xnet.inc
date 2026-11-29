@@ -430,6 +430,40 @@ void WriteReadStatsResults(u8* base, u32 buf) {
                 size, res);
     return;
   }
+  // The players' statistics come from their machines (gbmp_transport "GBMS"); one that has not arrived
+  // yet is asked for again and waited for (1 s, or 3 round trips), so the title does not read zeros
+  // for that player: its own machine would then write its career back from zero.
+  {
+    std::vector<u64> missing;
+    int wait_ms = 0;
+    for (u32 r = 0; r < nx; ++r) {
+      const u64 xuid = Rd64(base, xuids + 8 * r);
+      int w = 0;
+      if (xuid && xuid != gbmp::UserXuid() && !gbmp::stats::IsRemote(xuid) && net::RequestStats(xuid, w)) {
+        missing.push_back(xuid);
+        wait_ms = std::max(wait_ms, w);
+      }
+    }
+    if (!missing.empty()) {
+      const auto start = std::chrono::steady_clock::now();
+      const auto all_here = [&] {
+        return std::all_of(missing.begin(), missing.end(), [](u64 x) { return gbmp::stats::IsRemote(x); });
+      };
+      while (!all_here() && std::chrono::steady_clock::now() - start < std::chrono::milliseconds(wait_ms)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
+      const auto waited =
+          std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+      for (u64 x : missing) {
+        if (gbmp::stats::IsRemote(x)) {
+          REXLOG_INFO("gbmp-stats: statistics of {:016X} arrived after {} ms", x, waited);
+        } else {
+          REXLOG_WARN("gbmp-stats: no statistics from the machine of {:016X} after {} ms (an older build?); "
+                      "answered from this disk", x, waited);
+        }
+      }
+    }
+  }
   std::memset(base + res, 0, size);
   u32 off = 8;  // after X_USER_STATS_READ_RESULTS
   auto alloc = [&](u32 n) -> u32 {
@@ -497,6 +531,7 @@ void StoreWriteStats(u8* base, u32 buf, u32 len) {
   const u64 xuid = Rd64(base, buf + (sdk_layout ? 4 : 8));
   const u32 nv = Rd32(base, buf + (sdk_layout ? 12 : 16)), views = Rd32(base, buf + (sdk_layout ? 16 : 20));
   std::string log;
+  std::vector<gbmp::stats::Value> values;
   for (u32 i = 0; i < nv && i < 32 && Readable(base, views + 12 * i, 12); ++i) {
     const u32 view_id = Rd32(base, views + 12 * i), np = Rd32(base, views + 12 * i + 4);
     const u32 props = Rd32(base, views + 12 * i + 8);
@@ -510,10 +545,26 @@ void StoreWriteStats(u8* base, u32 buf, u32 len) {
         log += std::format(" {:08X}=(not in schema, skipped)", pid);
         continue;
       }
-      gbmp::stats::Set(xuid, view_id, attr, d);
+      values.push_back(gbmp::stats::Value{view_id, attr, d});
       log += std::format(" {:08X}->a{:X}={}", pid, attr, UserDataText(d));
     }
   }
+  // Own career money (view 1, attribute 6, player_money) never goes down in the game. A write with less
+  // than the stored value was computed from statistics the host did not have (zeros: an older build,
+  // or they did not arrive): it would reset the career, so it is not stored.
+  if (xuid == gbmp::UserXuid()) {
+    gbmp::stats::UserData stored{};
+    for (const gbmp::stats::Value& v : values) {
+      if (v.view == 1 && v.column == 6 && gbmp::stats::Get(xuid, 1, 6, stored) &&
+          static_cast<std::int64_t>(Rd64Data(v.data)) < static_cast<std::int64_t>(Rd64Data(stored))) {
+        REXLOG_WARN("gbmp-stats: XSessionWriteStats for our player NOT stored: career money {} < stored {} "
+                    "(the host did not have our statistics){}",
+                    static_cast<std::int64_t>(Rd64Data(v.data)), static_cast<std::int64_t>(Rd64Data(stored)), log);
+        return;
+      }
+    }
+  }
+  for (const gbmp::stats::Value& v : values) gbmp::stats::Set(xuid, v.view, v.column, v.data);
   // Another player's statistics live on that player's machine (it sent them, and its game writes them
   // there too): kept in memory here only.
   const bool remote = xuid != gbmp::UserXuid() && gbmp::stats::IsRemote(xuid);
