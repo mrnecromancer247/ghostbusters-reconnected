@@ -1,5 +1,15 @@
 -- Found ReXGlue SDK 0.11.0.0-dev.unknown at (D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/out/install/win-amd64)
+-- PGO profile: D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/pgo/gbmp.profdata
+-- Plume - Building with backends: Vulkan=1 Metal= D3D12=1
+-- Plume - SDL Vulkan integration: OFF
+-- Plume - D3D12 Agility SDK: OFF
+-- Plume - Building examples: OFF
+-- ZSTD VERSION: 1.5.7
+-- CMAKE_INSTALL_PREFIX: C:/Program Files (x86)/gbmp
+-- CMAKE_INSTALL_LIBDIR: lib
+-- ZSTD_LEGACY_SUPPORT defined!
+-- ZSTD_MULTITHREAD_SUPPORT is enabled
 -- Embedded 51 metadata asset(s) into gbmp
--- Configuring done (0.5s)
--- Generating done (0.4s)
+-- Configuring done (0.6s)
+-- Generating done (0.6s)
 -- Build files have been written to: D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/out/build/win-amd64-sdk
