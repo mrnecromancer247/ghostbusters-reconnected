@@ -404,3 +404,14 @@ Facts from the run17 logs (host and client):
   plays with no packets from unknown senders (max gap 36-47 ms) (reports/run/addr3c_i*.log).
 - Not checked: two PCs on different networks; the launcher combo was not looked at (built only). All
   players need this build.
+
+## Ping to the other players (2026-11-30)
+
+The title shows no round trip: the Spark session list's "Ping Time" comes from QoS, which
+`gbmp_xnet.inc` synthesizes (20 / 25 ms), and Net-Z's PRUDP measures its own round trip only for
+retransmits. So the transport measures it: once a second, to every peer with VDP traffic in the
+last 10 s, `GBMp` (own XNADDR, u64 sender time in us, gamertag) goes to the peer's directory port;
+the peer answers `GBMo` with the same time and its gamertag (older builds ignore both: "-- ms").
+Smoothed (0.75 / 0.25), `gbmp::net::PeerPings()`. The native renderer draws one row per peer under
+the FPS counter (gamertag, ms; green < 80, yellow < 150, red); the F8 menu's "Ping" check box (under
+"FPS counter", saved as `ping` in gbmp_graphics.toml; the launcher keeps the key) hides the rows.

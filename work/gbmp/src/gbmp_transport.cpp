@@ -229,6 +229,12 @@ struct Peer {
   int probes = 0;
   std::int64_t next_probe_ms = 0;
   std::int64_t confirmed_ms = 0;  // when real_ip was last confirmed
+  // Ping (GBMp / GBMo on the directory socket, see SendPings): only peers with game traffic.
+  std::int64_t last_game_ms = 0;  // last VDP datagram to or from this peer
+  std::int64_t next_ping_ms = 0;
+  std::int64_t rtt_at_ms = 0;     // last answer
+  double rtt_ms = -1.0;           // smoothed round trip
+  std::string name;               // gamertag from its ping / pong
 };
 
 std::int64_t NowMs();
@@ -347,8 +353,9 @@ void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
   const u16 g_port = port;
   if (IsSynthetic(address)) {
     std::lock_guard lock(g_peers_mutex);
-    for (const Peer& p : g_peers) {
+    for (Peer& p : g_peers) {
       if (p.synthetic == address) {
+        p.last_game_ms = NowMs();
         address = p.real_ip;
         port = static_cast<u16>(p.real_vdp + (port - kGuestVdpPort));
         break;
@@ -408,6 +415,7 @@ void HookReceive(u32 type, u32 protocol, u32& address, u16& port) {
                   IpStr(found->synthetic));
     }
     if (found) {
+      found->last_game_ms = NowMs();
       port = static_cast<u16>(kGuestVdpPort + (port - found->real_vdp));
       address = found->synthetic;
     }
@@ -490,6 +498,12 @@ constexpr char kHello[4] = {'G', 'B', 'M', 'H'};
 constexpr char kAck[4] = {'G', 'B', 'M', 'A'};
 constexpr char kWhere[4] = {'G', 'B', 'M', 'W'};
 constexpr char kIsAt[4] = {'G', 'B', 'M', 'I'};
+// ping  "GBMp" + own XNADDR + u64 sender time (us) + gamertag (count byte + chars): answered with
+// pong  "GBMo" + own XNADDR + the same time + own gamertag. Older builds ignore both.
+constexpr char kPing[4] = {'G', 'B', 'M', 'p'};
+constexpr char kPong[4] = {'G', 'B', 'M', 'o'};
+constexpr std::int64_t kPingIntervalMs = 1000;
+constexpr std::int64_t kGameActiveMs = 10000;  // peers with game traffic this recently are pinged
 constexpr int kMaxProbes = 12;            // hellos to a silent peer, kProbeIntervalMs apart
 constexpr std::int64_t kProbeIntervalMs = 700;
 constexpr int kAskAfterProbes = 2;        // then also ask the peers that answer
@@ -737,6 +751,77 @@ bool IsOwnPacket(const u8* p, size_t n) {
   return IsOwn(x);
 }
 
+std::int64_t NowUs() {
+  return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now().time_since_epoch()).count();
+}
+
+std::vector<u8> PingPacket(const char (&tag)[4], u64 time_us) {
+  std::vector<u8> b(tag, tag + 4);
+  b.insert(b.end(), OwnXnAddr().begin(), OwnXnAddr().end());
+  b.resize(b.size() + 8);
+  Put64(&b[b.size() - 8], time_us);
+  std::string name = UserGamertag();
+  if (name.size() > 31) name.resize(31);
+  b.push_back(static_cast<u8>(name.size()));
+  b.insert(b.end(), name.begin(), name.end());
+  return b;
+}
+
+// p points after the tag: XNADDR, time, name. Returns the peer's name (empty when malformed).
+bool ReadPing(const u8* p, size_t n, XnAddr& x, u64& time_us, std::string& name) {
+  if (n < kXnAddrSize + 9) return false;
+  std::memcpy(x.data(), p, kXnAddrSize);
+  time_us = Get64(p + kXnAddrSize);
+  const size_t len = p[kXnAddrSize + 8];
+  if (kXnAddrSize + 9 + len > n) return false;
+  name.assign(reinterpret_cast<const char*>(p + kXnAddrSize + 9), len);
+  return true;
+}
+
+void SetPeerName(const XnAddr& x, const std::string& name) {
+  if (name.empty()) return;
+  std::lock_guard lock(g_peers_mutex);
+  for (Peer& e : g_peers)
+    if (SameIdentity(e.xnaddr, x)) e.name = name;
+}
+
+void TakePong(const u8* p, size_t n) {
+  XnAddr x{};
+  u64 sent = 0;
+  std::string name;
+  if (!ReadPing(p, n, x, sent, name)) return;
+  const double sample = (NowUs() - static_cast<std::int64_t>(sent)) / 1000.0;
+  if (sample < 0 || sample > 10000) return;
+  std::lock_guard lock(g_peers_mutex);
+  for (Peer& e : g_peers) {
+    if (!SameIdentity(e.xnaddr, x)) continue;
+    e.rtt_ms = e.rtt_ms < 0 ? sample : e.rtt_ms * 0.75 + sample * 0.25;
+    e.rtt_at_ms = NowMs();
+    if (!name.empty()) e.name = name;
+    break;
+  }
+}
+
+// Once a second to every peer with game traffic: the round trip of the directory socket, the same
+// path as the game's datagrams (both are plain UDP between the same two addresses).
+void SendPings() {
+  const std::int64_t now = NowMs();
+  std::vector<Endpoint> to;
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (Peer& p : g_peers) {
+      if (!p.dir_port || !HasGbmpIdentity(p.xnaddr) || !p.last_game_ms || now - p.last_game_ms > kGameActiveMs ||
+          now < p.next_ping_ms)
+        continue;
+      p.next_ping_ms = now + kPingIntervalMs;
+      to.push_back(Endpoint{p.real_ip, p.dir_port});
+    }
+  }
+  if (to.empty()) return;
+  const std::vector<u8> ping = PingPacket(kPing, static_cast<u64>(NowUs()));
+  for (const Endpoint& e : to) SendTo(e.ip, e.port, ping);
+}
+
 void DirectoryThread() {
   std::vector<u8> buf(2048);
   for (;;) {
@@ -744,6 +829,7 @@ void DirectoryThread() {
     int from_len = sizeof(from);
     MaybeLogTraffic();
     ProbePeers();
+    SendPings();
     const int n = recvfrom(g_dir, reinterpret_cast<char*>(buf.data()), static_cast<int>(buf.size()), 0,
                            reinterpret_cast<sockaddr*>(&from), &from_len);
     if (n < 4) {
@@ -792,6 +878,15 @@ void DirectoryThread() {
     } else if (std::memcmp(buf.data(), kAck, 4) == 0) {
       if (IsOwnPacket(buf.data() + 4, n - 4)) continue;
       RegisterFromPacket(buf.data() + 4, n - 4, src_ip, true);
+    } else if (std::memcmp(buf.data(), kPing, 4) == 0) {
+      XnAddr x{};
+      u64 sent = 0;
+      std::string name;
+      if (!ReadPing(buf.data() + 4, n - 4, x, sent, name) || IsOwn(x)) continue;
+      SetPeerName(x, name);
+      SendTo(src_ip, src_port, PingPacket(kPong, sent));
+    } else if (std::memcmp(buf.data(), kPong, 4) == 0) {
+      TakePong(buf.data() + 4, n - 4);
     } else if (std::memcmp(buf.data(), kWhere, 4) == 0) {
       AnswerWhere(buf.data() + 4, n - 4, src_ip, src_port);
     } else if (std::memcmp(buf.data(), kIsAt, 4) == 0) {
@@ -853,7 +948,7 @@ void Start() {
     const int bound = bind(g_dir, reinterpret_cast<sockaddr*>(&local), sizeof(local));
     BOOL broadcast = TRUE;  // searches go to the directed broadcast address of every adapter
     setsockopt(g_dir, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&broadcast), sizeof(broadcast));
-    DWORD timeout_ms = 500;
+    DWORD timeout_ms = 250;
     setsockopt(g_dir, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
     std::thread(DirectoryThread).detach();
     REXLOG_INFO("gbmp-net: transport started: mode={} instance={} public_ip={} bind_ip={} vdp_port={} "
@@ -1052,6 +1147,20 @@ std::vector<u8> HostQosData(const XnAddr& host) {
   for (const auto& [x, data] : g_host_qos)
     if (SameIdentity(x, host) || x == host) return data;
   return {};
+}
+
+std::vector<PeerPing> PeerPings() {
+  std::vector<PeerPing> out;
+  const std::int64_t now = NowMs();
+  std::lock_guard lock(g_peers_mutex);
+  for (const Peer& p : g_peers) {
+    if (!p.last_game_ms || now - p.last_game_ms > kGameActiveMs) continue;
+    PeerPing e;
+    e.name = !p.name.empty() ? p.name : IpStr(p.real_ip);
+    e.ms = p.rtt_ms >= 0 && now - p.rtt_at_ms < 5000 ? static_cast<int>(p.rtt_ms + 0.5) : -1;
+    out.push_back(std::move(e));
+  }
+  return out;
 }
 
 }  // namespace gbmp::net

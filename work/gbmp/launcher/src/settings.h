@@ -88,6 +88,7 @@ struct NativeGraphics {
   int msaa_samples = 4;        // 2, 4, 8
   int frame_limit = 60;        // 30 | 60
   bool fps = true;             // FPS counter
+  bool ping = true;            // other players' round trips under the counter (F8 menu)
 
   bool operator==(const NativeGraphics&) const = default;
 };

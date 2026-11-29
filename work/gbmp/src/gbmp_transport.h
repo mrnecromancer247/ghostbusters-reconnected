@@ -93,4 +93,11 @@ void SetQosData(const std::vector<u8>& data);
 /** QoS data of a host (by its XNADDR) from the last search answer; empty when unknown. */
 std::vector<u8> HostQosData(const XnAddr& host);
 
+/** Round trip to a peer with game traffic in the last seconds (GBMp / GBMo pings, once a second). */
+struct PeerPing {
+  std::string name;  // gamertag (its ping / pong), else its address
+  int ms = -1;       // smoothed round trip, -1 = no answer yet (or an older build)
+};
+std::vector<PeerPing> PeerPings();
+
 }  // namespace gbmp::net

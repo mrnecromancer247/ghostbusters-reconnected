@@ -20,6 +20,7 @@ bool Base720p();  // base_resolution.cpp
 #include "prompts.h"
 #include "win_display.h"
 #include "../../nr.h"  // gbmp: the draw worker's guest memory (guest_alloc.cpp)
+#include "../../../gbmp_transport.h"  // gbmp: peer round trips under the FPS counter
 
 #include <atomic>
 #include <bit>
@@ -7392,6 +7393,8 @@ HostTexture* UploadOverlay(std::unique_ptr<HostTexture>& texture, const std::vec
 // gbmp: the FPS counter in the window's top-right corner (gbmp.nr_fps, the F8 menu's check box): the
 // game's frames a second (presents) and their average time, over half a second.
 std::atomic<bool> g_fpsShown{true};
+// gbmp: the peers' round trips under the counter (the F8 menu's Ping check box, saved as ping).
+std::atomic<bool> g_pingShown{true};
 struct FpsCounter {
   std::chrono::steady_clock::time_point since{};
   uint32_t frames = 0;
@@ -7403,13 +7406,25 @@ struct FpsCounter {
   uint64_t serial = 0, uploaded = 0;
   std::unique_ptr<HostTexture> texture;
   int32_t x = 0, y = 0;
+  // gbmp: one row per peer with game traffic: gamertag and round trip (gbmp_transport PeerPings).
+  std::vector<gbmp::net::PeerPing> pings;
 };
 FpsCounter g_fps;
-constexpr int32_t kFpsWidth = 150, kFpsHeight = 30;
+constexpr int32_t kFpsWidth = 150, kFpsHeight = 30, kPingWidth = 210, kPingRow = 20, kPingRowsMax = 7;
+std::atomic<int32_t> g_fpsHeightUnits{kFpsHeight};  // the counter's height (unscaled), for the F8 menu under it
+
+bool SamePings(const std::vector<gbmp::net::PeerPing>& a, const std::vector<gbmp::net::PeerPing>& b) {
+  if (a.size() != b.size()) return false;
+  for (size_t i = 0; i < a.size(); i++)
+    if (a[i].name != b[i].name || a[i].ms != b[i].ms) return false;
+  return true;
+}
 
 void RenderFpsBitmap(FpsCounter& counter) {
   const int32_t s = int32_t(counter.scale);
-  const int32_t w = kFpsWidth * s, h = kFpsHeight * s;
+  const int32_t rows = int32_t(std::min<size_t>(counter.pings.size(), kPingRowsMax));
+  const int32_t w = (rows ? kPingWidth : kFpsWidth) * s, h = (kFpsHeight + rows * kPingRow + (rows ? 4 : 0)) * s;
+  g_fpsHeightUnits = kFpsHeight + rows * kPingRow + (rows ? 4 : 0);
   BITMAPINFO info = {};
   info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
   info.bmiHeader.biWidth = w;
@@ -7448,6 +7463,23 @@ void RenderFpsBitmap(FpsCounter& counter) {
   SIZE size = {};
   GetTextExtentPoint32W(dc, text, int(wcslen(text)), &size);
   TextOutW(dc, w - 10 * s - size.cx, 8 * s, text, int(wcslen(text)));
+  // gbmp: peers' round trips, one row each: gamertag left, ms right (green / yellow / red).
+  for (int32_t r = 0; r < rows; r++) {
+    const gbmp::net::PeerPing& p = counter.pings[size_t(r)];
+    const int32_t y = (kFpsHeight + 2 + r * kPingRow) * s;
+    std::wstring name(p.name.begin(), p.name.end());
+    SetTextColor(dc, RGB(200, 200, 210));
+    TextOutW(dc, 10 * s, y, name.c_str(), int(name.size()));
+    if (p.ms < 0) {
+      swprintf(text, 32, L"-- ms");
+      SetTextColor(dc, RGB(150, 150, 160));
+    } else {
+      if (p.ms < 1) swprintf(text, 32, L"<1 ms"); else swprintf(text, 32, L"%d ms", p.ms);
+      SetTextColor(dc, p.ms < 80 ? RGB(120, 230, 130) : p.ms < 150 ? RGB(240, 210, 90) : RGB(250, 110, 100));
+    }
+    GetTextExtentPoint32W(dc, text, int(wcslen(text)), &size);
+    TextOutW(dc, w - 10 * s - size.cx, y, text, int(wcslen(text)));
+  }
   GdiFlush();
   counter.width = uint32_t(w);
   counter.height = uint32_t(h);
@@ -7482,6 +7514,12 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
     int32_t fps10 = int32_t(std::lround(double(counter.frames) / elapsed * 10.0));
     int32_t ms10 = int32_t(std::lround(elapsed * 1000.0 / double(counter.frames) * 10.0));
     changed = fps10 / 10 != counter.fps10 / 10 || ms10 != counter.ms10;
+    std::vector<gbmp::net::PeerPing> pings;
+    if (g_pingShown.load()) pings = gbmp::net::PeerPings();
+    if (!SamePings(pings, counter.pings)) {
+      counter.pings = std::move(pings);
+      changed = true;
+    }
     counter.fps10 = fps10;
     counter.ms10 = ms10;
     counter.frames = 0;
@@ -7491,7 +7529,7 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
     return nullptr;
   }
   uint32_t scale = std::max(1u, swapHeight / 720);
-  counter.x = std::max(0, int32_t(swapWidth) - int32_t((kFpsWidth + 16) * scale));
+  counter.x = std::max(0, int32_t(swapWidth) - int32_t(((counter.pings.empty() ? kFpsWidth : kPingWidth) + 16) * scale));
   counter.y = int32_t(16 * scale);
   if (changed || scale != counter.scale || counter.rgba.empty()) {
     counter.scale = scale;
@@ -7518,11 +7556,12 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "frame_limit = {}\nfps = {}\n",
+      "frame_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load());
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load(),
+      g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
   FILE* file = std::fopen(temp.string().c_str(), "wb");
@@ -7601,6 +7640,7 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepFps)) {
     g_fpsShown = flag("fps", g_fpsShown.load());
   }
+  g_pingShown = flag("ping", g_pingShown.load());
   if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
     g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
     if (g_frameLimitHandler) {
@@ -7648,7 +7688,7 @@ struct MenuRow {
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
-// 10 samples, 11 frame limit, 12 FPS counter.
+// 10 samples, 11 frame limit, 12 FPS counter, 13 ping (under the counter).
 constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
@@ -7665,6 +7705,7 @@ constexpr MenuRow kMenuRows[] = {
     {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x", L"8x"}, 0, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
+    {L"Ping", MenuRowKind::kCheck, 12, {}, 0, L"other players", 0},
 };
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
 int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[2] ? 3 : 2; }
@@ -7706,6 +7747,7 @@ MenuValues ReadMenuValues() {
   m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
   m.v[11] = g_frameLimit.load() <= 30 ? 0 : 1;
   m.v[12] = g_fpsShown.load();
+  m.v[13] = g_pingShown.load();
   return m;
 }
 
@@ -7720,6 +7762,7 @@ void WriteMenuValues(const MenuValues& m) {
   g_smaaOn = m.v[7] != 0;
   g_smaaQuality = m.v[8] + 1;
   g_fpsShown = m.v[12] != 0;
+  g_pingShown = m.v[13] != 0;
   const int32_t limit = m.v[11] ? 60 : 30;
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
     g_frameLimitHandler(limit);
@@ -7819,7 +7862,7 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
     const bool locked = MenuRowLocked(view.values, row);
     const bool active = !locked && (r.parent < 0 || view.values.v[r.parent] != 0);
     const COLORREF labelColor = active ? white : grey;
-    if (r.kind == MenuRowKind::kCheck && row > 0) {
+    if (r.kind == MenuRowKind::kCheck && row > 0 && r.parent < 0) {
       fill(12, y, kMenuWidth - 24, 1, line);  // a line between the groups
     }
     text(r.parent < 0 ? 16 : 30, y + 7, r.label, r.parent < 0 ? boldFont : normalFont, labelColor);
@@ -7995,7 +8038,7 @@ HostTexture* AoMenuTexture(uint32_t swapWidth, uint32_t swapHeight) {
   }
   uint32_t scale = std::max(1u, swapHeight / 720);
   menu.x = std::max(0, int32_t(swapWidth) - int32_t((kMenuWidth + 16) * scale));
-  menu.y = int32_t((16 + (g_fpsShown.load() ? kFpsHeight + 8 : 0)) * scale);  // below the FPS counter
+  menu.y = int32_t((16 + (g_fpsShown.load() ? g_fpsHeightUnits.load() + 8 : 0)) * scale);  // below the FPS counter
   PollMenu(swapWidth, swapHeight, scale);
   MenuView view;
   view.values = ReadMenuValues();

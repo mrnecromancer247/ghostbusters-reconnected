@@ -194,6 +194,7 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   integer("msaa_samples", g.msaa_samples);
   integer("frame_limit", g.frame_limit);
   flag("fps", g.fps);
+  flag("ping", g.ping);
   // The game's own limits (video.cpp LoadGraphicsFile).
   g.ao_quality = std::clamp(g.ao_quality, 1, 3);
   g.ao_strength = std::clamp(g.ao_strength, 0.0, 1.0);
@@ -213,9 +214,9 @@ bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "frame_limit = {}\nfps = {}\n",
+      "frame_limit = {}\nfps = {}\nping = {}\n",
       g.ao, g.ao_quality, g.ao_strength, g.cas, g.cas_sharpness, g.fxaa, g.fxaa_quality, g.smaa, g.smaa_quality,
-      g.msaa, g.msaa_samples, g.frame_limit, g.fps);
+      g.msaa, g.msaa_samples, g.frame_limit, g.fps, g.ping);
   const fs::path file = NativeGraphicsFile(paths);
   const fs::path tmp = file.string() + ".tmp";
   {
