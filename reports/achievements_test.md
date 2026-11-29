@@ -171,10 +171,14 @@ host's root made them come). Now (`gbmp_transport.cpp`, `gbmp_stats`):
 - every machine sends its own player's statistics to its peers ("GBMS": on hello / ack and every
   3 s to peers with game traffic); the receiver keeps them in memory for that XUID
   (`stats::SetRemote`, not on its disk) and answers `XUserReadStats` with them;
-- the host's `XSessionWriteStats` for such an XUID is sent to that player's machine ("GBMU", resent
-  every 0.5 s until acknowledged with "GBMu", up to 40 times), which stores it on its own disk;
+- every machine's game writes all players' statistics at the end of a job (`XSessionWriteStats` for
+  each XUID, on the host and on the clients alike: ach_p1 / ach_p2, duo_ps3 / duo_xbox logs), so each
+  player's machine stores its own; another player's values are kept in memory only (not on this disk).
+  A first version also forwarded the host's write to the owner ("GBMU"): dropped, the owner writes them
+  itself and a forwarded copy could overwrite that;
 - a peer that never sent its statistics (older build) is handled as before (the host's disk).
 
 Checked (two instances, PS3 look left, Xbox look right, both seeded): the host read 94 values (both
 players); both got 135, 133 and 131 / 137 / 139 / 140 at the end of the job, toasts in both looks.
-The write path was not reached in that run (no `XSessionWriteStats` before the windows were closed).
+No statistics were written in that run: the job ended with `r4=0 ... fail=1` (lost), and the title
+writes them only after a job that ends with `r4=1` (all earlier logs with writes).

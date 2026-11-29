@@ -3,6 +3,7 @@
 #include "gbmp_transport.h"
 
 #include "gbmp_settings.h"
+#include "gbmp_stats.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/xam/socket_hooks.h>
@@ -823,24 +824,18 @@ void SendPings() {
 }
 
 // ---------- statistics between players ----------
-// In a match the host reads and writes every player's career statistics (LIVE did that from its
-// servers). Here each machine keeps its own player's on disk:
+// In a match only the host reads the players' career statistics (LIVE served them from its servers);
+// every machine writes all players' at the end of a job. Here each machine keeps its own player's on
+// disk and sends them to its peers:
 // stats "GBMS" + own XNADDR + count u16 + entries: the sender's own statistics, to every peer when it
 //       says hello / acks one and every kStatsIntervalMs to peers with game traffic; the receiver keeps
 //       them in memory for the sender's XUID (gbmp::stats::SetRemote) and answers XUserReadStats with them.
-// write "GBMU" + own XNADDR + id u32 + target XUID u64 + count u16 + entries: the host's XSessionWriteStats
-//       for the target's XUID; the target stores them (on its disk) and answers
-// ack   "GBMu" + own XNADDR + id u32. Sent again every kStatsResendMs until acknowledged (kStatsTries).
 // Entry: view u32, column u16, XUSER_DATA 16 bytes (22 bytes); at most kStatsPerPacket per packet.
-// Older builds ignore all three; a peer that never sent "GBMS" is written to this disk as before.
+// Older builds ignore it; a peer that never sent "GBMS" is read from this disk as before.
 constexpr char kStats[4] = {'G', 'B', 'M', 'S'};
-constexpr char kStatsWrite[4] = {'G', 'B', 'M', 'U'};
-constexpr char kStatsAck[4] = {'G', 'B', 'M', 'u'};
 constexpr size_t kStatsEntry = 22;
 constexpr size_t kStatsPerPacket = 48;
 constexpr std::int64_t kStatsIntervalMs = 3000;
-constexpr std::int64_t kStatsResendMs = 500;
-constexpr int kStatsTries = 40;
 
 u64 XuidOf(const XnAddr& x) { return HasGbmpIdentity(x) ? Get64(&x[24]) : 0; }
 
@@ -901,85 +896,6 @@ void TakeStats(const u8* p, size_t n) {
   }
 }
 
-struct PendingStatsWrite {
-  u32 id = 0;
-  u64 xuid = 0;
-  std::vector<u8> packet;
-  int tries = 0;
-  std::int64_t next_ms = 0;
-};
-std::mutex g_stats_mutex;
-std::vector<PendingStatsWrite> g_stats_writes;
-std::map<u64, std::vector<u32>> g_stats_applied;  // per sender XUID: write ids already stored
-u32 g_next_stats_id = 1;
-
-// Where a player's machine is: the peer whose XNADDR carries that XUID.
-bool PeerOfXuid(u64 xuid, Endpoint& out) {
-  std::lock_guard lock(g_peers_mutex);
-  for (const Peer& p : g_peers) {
-    if (p.dir_port && XuidOf(p.xnaddr) == xuid) {
-      out = Endpoint{p.real_ip, p.dir_port};
-      return true;
-    }
-  }
-  return false;
-}
-
-void ResendStatsWrites() {
-  const std::int64_t now = NowMs();
-  std::vector<std::pair<u64, std::vector<u8>>> out;
-  {
-    std::lock_guard lock(g_stats_mutex);
-    for (PendingStatsWrite& w : g_stats_writes) {
-      if (now < w.next_ms) continue;
-      w.next_ms = now + kStatsResendMs;
-      ++w.tries;
-      out.emplace_back(w.xuid, w.packet);
-      if (w.tries == kStatsTries) {
-        REXLOG_WARN("gbmp-stats: write {} for {:016X} not confirmed after {} tries, given up", w.id, w.xuid, w.tries);
-      }
-    }
-    std::erase_if(g_stats_writes, [](const PendingStatsWrite& w) { return w.tries >= kStatsTries; });
-  }
-  for (const auto& [xuid, packet] : out) {
-    Endpoint e{};
-    if (PeerOfXuid(xuid, e)) SendTo(e.ip, e.port, packet);
-  }
-}
-
-void TakeStatsWrite(const u8* p, size_t n, u32 src_ip, u16 src_port) {
-  if (n < kXnAddrSize + 12) return;
-  XnAddr x{};
-  std::memcpy(x.data(), p, kXnAddrSize);
-  const u32 id = Get32(p + kXnAddrSize);
-  const u64 target = Get64(p + kXnAddrSize + 4);
-  std::vector<gbmp::stats::Value> values;
-  if (IsOwn(x) || !ReadStatsEntries(p + kXnAddrSize + 12, n - kXnAddrSize - 12, values)) return;
-  if (target != gbmp::UserXuid()) return;  // not ours: no answer, the sender gives up
-  std::vector<u8> ack(kStatsAck, kStatsAck + 4);
-  ack.insert(ack.end(), OwnXnAddr().begin(), OwnXnAddr().end());
-  ack.resize(ack.size() + 4);
-  Put32(&ack[ack.size() - 4], id);
-  SendTo(src_ip, src_port, ack);
-  {
-    std::lock_guard lock(g_stats_mutex);
-    std::vector<u32>& applied = g_stats_applied[XuidOf(x)];
-    if (std::find(applied.begin(), applied.end(), id) != applied.end()) return;  // a resend
-    applied.push_back(id);
-    if (applied.size() > 256) applied.erase(applied.begin());
-  }
-  for (const gbmp::stats::Value& v : values) gbmp::stats::Set(target, v.view, v.column, v.data);
-  REXLOG_INFO("gbmp-stats: {} values for us from the host's write {} (stored, {} in all)", values.size(), id,
-              gbmp::stats::All(target).size());
-}
-
-void TakeStatsAck(const u8* p, size_t n) {
-  if (n < kXnAddrSize + 4) return;
-  const u32 id = Get32(p + kXnAddrSize);
-  std::lock_guard lock(g_stats_mutex);
-  std::erase_if(g_stats_writes, [id](const PendingStatsWrite& w) { return w.id == id; });
-}
-
 // Own statistics every kStatsIntervalMs to the peers with game traffic (a peer that joins later, or
 // lost a packet, gets them again).
 void SendStatsToPeers() {
@@ -1009,7 +925,6 @@ void DirectoryThread() {
     ProbePeers();
     SendPings();
     SendStatsToPeers();
-    ResendStatsWrites();
     const int n = recvfrom(g_dir, reinterpret_cast<char*>(buf.data()), static_cast<int>(buf.size()), 0,
                            reinterpret_cast<sockaddr*>(&from), &from_len);
     if (n < 4) {
@@ -1062,10 +977,6 @@ void DirectoryThread() {
       SendOwnStats(src_ip, src_port);
     } else if (std::memcmp(buf.data(), kStats, 4) == 0) {
       TakeStats(buf.data() + 4, n - 4);
-    } else if (std::memcmp(buf.data(), kStatsWrite, 4) == 0) {
-      TakeStatsWrite(buf.data() + 4, n - 4, src_ip, src_port);
-    } else if (std::memcmp(buf.data(), kStatsAck, 4) == 0) {
-      TakeStatsAck(buf.data() + 4, n - 4);
     } else if (std::memcmp(buf.data(), kPing, 4) == 0) {
       XnAddr x{};
       u64 sent = 0;
@@ -1178,23 +1089,6 @@ bool InAddrToXnAddr(u32 in_addr, XnAddr& out) {
     }
   }
   return false;
-}
-
-void ForwardStats(u64 xuid, const std::vector<gbmp::stats::Value>& values) {
-  std::lock_guard lock(g_stats_mutex);
-  for (size_t first = 0; first < values.size(); first += kStatsPerPacket) {
-    PendingStatsWrite w;
-    w.id = g_next_stats_id++;
-    w.xuid = xuid;
-    w.packet.assign(kStatsWrite, kStatsWrite + 4);
-    w.packet.insert(w.packet.end(), OwnXnAddr().begin(), OwnXnAddr().end());
-    w.packet.resize(w.packet.size() + 12);
-    Put32(&w.packet[w.packet.size() - 12], w.id);
-    Put64(&w.packet[w.packet.size() - 8], xuid);
-    AppendStatsEntries(w.packet, values, first, std::min(kStatsPerPacket, values.size() - first));
-    g_stats_writes.push_back(std::move(w));  // sent by the directory thread (ResendStatsWrites)
-  }
-  REXLOG_INFO("gbmp-stats: {} values for {:016X} sent to that player's machine", values.size(), xuid);
 }
 
 bool KnownInAddr(u32 in_addr) {

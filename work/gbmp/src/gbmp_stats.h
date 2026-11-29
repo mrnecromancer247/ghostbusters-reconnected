@@ -8,9 +8,9 @@
 // (XDBF section XVC2 in the XEX resources, read from <title.game_root>/default.xex) maps each
 // view's property id to its attribute (column) id. Every column of this title aggregates as LAST,
 // so "last value wins" matches the schema. See reports/step5_net.md 5.3c.
-// In a match the host reads and writes every player's statistics (as from the LIVE servers): each
-// machine keeps only its own player's on disk and sends them to its peers (SetRemote); the host's
-// writes for another player are forwarded to that player's machine (reports/achievements_test.md).
+// In a match only the host reads every player's statistics (as from the LIVE servers), and every
+// machine writes all players' at the end of a job: each machine keeps only its own player's on disk and
+// sends them to its peers (SetRemote) (reports/achievements_test.md).
 #pragma once
 
 #include <rex/types.h>
@@ -40,7 +40,7 @@ struct Value {
 bool Get(u64 xuid, u32 view, u16 column, UserData& out);
 /**
  * Stores a value: in memory, and on disk unless the XUID is a remote player's (SetRemote), whose
- * values live on that player's machine (the caller forwards the write there).
+ * values live on that player's machine.
  */
 void Set(u64 xuid, u32 view, u16 column, const UserData& value);
 /** All stored values of an XUID (own: from disk at first use). */

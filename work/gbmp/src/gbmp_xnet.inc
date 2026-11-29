@@ -497,7 +497,6 @@ void StoreWriteStats(u8* base, u32 buf, u32 len) {
   const u64 xuid = Rd64(base, buf + (sdk_layout ? 4 : 8));
   const u32 nv = Rd32(base, buf + (sdk_layout ? 12 : 16)), views = Rd32(base, buf + (sdk_layout ? 16 : 20));
   std::string log;
-  std::vector<gbmp::stats::Value> written;
   for (u32 i = 0; i < nv && i < 32 && Readable(base, views + 12 * i, 12); ++i) {
     const u32 view_id = Rd32(base, views + 12 * i), np = Rd32(base, views + 12 * i + 4);
     const u32 props = Rd32(base, views + 12 * i + 8);
@@ -512,15 +511,14 @@ void StoreWriteStats(u8* base, u32 buf, u32 len) {
         continue;
       }
       gbmp::stats::Set(xuid, view_id, attr, d);
-      written.push_back(gbmp::stats::Value{view_id, attr, d});
       log += std::format(" {:08X}->a{:X}={}", pid, attr, UserDataText(d));
     }
   }
-  // Another player's statistics live on that player's machine (it sent them): the write goes there.
+  // Another player's statistics live on that player's machine (it sent them, and its game writes them
+  // there too): kept in memory here only.
   const bool remote = xuid != gbmp::UserXuid() && gbmp::stats::IsRemote(xuid);
-  if (remote && !written.empty()) net::ForwardStats(xuid, written);
   REXLOG_INFO("gbmp-stats: XSessionWriteStats(len {}, xuid {:016X}, views {}) stored:{} -> {}", len, xuid, nv, log,
-              remote ? std::string("sent to that player's machine") : gbmp::stats::Directory());
+              remote ? std::string("memory only (that player's machine keeps them)") : gbmp::stats::Directory());
 }
 
 /** Returns true when the message was completed here (ctx.r3 set), false to continue to the SDK. */
