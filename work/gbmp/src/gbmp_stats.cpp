@@ -222,3 +222,37 @@ std::string Directory() {
 }
 
 }  // namespace gbmp::stats
+
+// ---- Most Wanted: Glutton Slimer's job count (title bug) ----
+//
+// sub_82451038(r4 = player, r5 = location code 10/20/30/40 or -1 = any, r6 = job type 0..5 or 6 = any)
+// returns the jobs completed. It turns the code into an index (code / 10 - 1) and clamps a negative one
+// to 0 before testing it, so its own "any location" branch (the job_*_completed totals) is dead code and
+// location -1 counts Library jobs. Only Glutton Slimer (data\mostwantedlist.txt: numJobsCompleted = 60,
+// no locationCode) asks for any location, which made it need 60 Library jobs. This runs that branch.
+#include "generated/default/gbmp_funcs.h"
+
+#include <rex/ppc/hook.h>
+
+#include <cstdlib>
+
+REX_HOOK_RAW(sub_82451038) {
+  const auto location = static_cast<int32_t>(ctx.r5.u32), type = static_cast<int32_t>(ctx.r6.u32);
+  if (location / 10 - 1 >= 0 || type < 0 || type > 6) {
+    __imp__sub_82451038(ctx, base);
+    return;
+  }
+  auto be16 = [&](rex::u32 a) { return static_cast<int16_t>(_byteswap_ushort(*reinterpret_cast<rex::u16*>(base + a))); };
+  auto be32 = [&](rex::u32 a) { return _byteswap_ulong(*reinterpret_cast<rex::u32*>(base + a)); };
+  const int32_t first = be16(0x838BBB04);       // stat index of job_containment_completed (sub_829EAB70)
+  const rex::u32 table = be32(0x82ABF324 + 16);  // statistics entries, 96 bytes each
+  const rex::u32 player = ctx.r4.u32;
+  int32_t total = 0;
+  for (int32_t t = type == 6 ? 0 : type; t < (type == 6 ? 6 : type + 1); ++t) {
+    ctx.r3.u64 = table + static_cast<rex::u32>(static_cast<int16_t>(first + t)) * 96;
+    ctx.r4.u64 = player;
+    sub_82439BD0(ctx, base);  // value of a statistic for a player
+    total += static_cast<int32_t>(ctx.r3.u32);
+  }
+  ctx.r3.u64 = static_cast<rex::u32>(total);
+}

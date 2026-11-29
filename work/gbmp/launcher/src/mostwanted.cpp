@@ -13,8 +13,10 @@ const char* const kJobTypes[6] = {"Containment", "Survival", "Destruction", "Sli
 const char* const kLocations[4] = {"Library", "Times Square", "Museum", "Cemetery"};
 
 // data\mostwantedlist.txt. The kill counters count the classTypeEntry characters of the same
-// statIndex. Glutton Slimer has no location: the title's job counter clamps location -1 to index 0, so
-// it counts Library jobs (reports/achievements_test.md).
+// statIndex. Glutton Slimer has no location: the title's job counter clamped location -1 to Library;
+// gbmp runs the intended branch (job_*_completed, every location; gbmp_stats.cpp hook of
+// sub_82451038). Polar Slimer's "dunks = 20" is never checked: sub_82401D08 skips the dunks test for
+// the name "PolarSlimer" (ghosts_dunks is not a saved statistic), so dunks stays 0 here.
 const MostWantedRule kMostWantedRules[20] = {
     // file             prev loc job jobs kill kills what                                  pw    money  dw  dunks
     {"MW_A1_book",       -1, 0, -1,  1, -1,  0, nullptr,                                   0,     0,  0,  0},
@@ -35,7 +37,7 @@ const MostWantedRule kMostWantedRules[20] = {
     {"MW_D4_uprising",   14, 3,  1, 10, -1,  0, nullptr,                                   0,     0,  0,  0},
     {"MW_E1_rotten",     -1, -1, -1, 0, 16, 10, "green Slimers",                            0,     0,  0,  0},
     {"MW_E2_wee",        16, -1, -1, 0, -1,  0, nullptr,                                   0,     0,  5,  0},
-    {"MW_E3_polar",      17, -1, -1, 0, -1,  0, nullptr,                                   0,     0,  0, 20},
+    {"MW_E3_polar",      17, -1, -1, 0, -1,  0, nullptr,                                   0,     0,  0,  0},
     {"MW_E4_glutton",    18, -1, -1, 60, -1, 0, nullptr,                                   0,     0,  0,  0},
 };
 

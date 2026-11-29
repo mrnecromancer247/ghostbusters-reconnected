@@ -214,8 +214,10 @@ std::vector<Line> GhostLines(const Profile& p, int i) {
                      std::format("{}: {}", T("Capture first"), kMostWanted[r.previous].name)});
   if (r.jobs) {
     if (r.location < 0) {
-      // Glutton Slimer: the title's counter takes location -1 as index 0 (Library).
-      lines.push_back(Need(LocationJobs(p, 0), r.jobs, std::format("{} ({})", T("Jobs completed"), T("the game counts Library jobs"))));
+      // Glutton Slimer: every location (gbmp fixes the title's counter, which counted Library only).
+      int64_t all = 0;
+      for (int l = 0; l < 4; ++l) all += LocationJobs(p, l);
+      lines.push_back(Need(all, r.jobs, std::format("{} ({})", T("Jobs completed"), T("any location"))));
     } else if (r.job_type < 0) {
       lines.push_back(Need(LocationJobs(p, r.location), r.jobs, std::format("{}: {}", T("Jobs completed"), T(kLocations[r.location]))));
     } else {

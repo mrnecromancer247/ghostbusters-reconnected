@@ -66,7 +66,7 @@ spawns in the played location - not set up.
 
 ## Most Wanted ghosts: spawn conditions (exact, from the code)
 
-Table object `0x82ABCB08` (20 entries of 116 bytes, filled at startup), check `sub_82401D08`.
+Table object `0x82ABCB08` (20 entries of 116 bytes, filled at startup from `data\mostwantedlist.txt` in MP_COMMON.PODLZX), check `sub_82401D08`. Kill counters: `special_<classTypeIndex + 1>` (view 2 attr 0x04 + index).
 All of these must hold: the previous ghost of the chain (`+44`) is captured; the current map is in
 the entry's map list (`+60` count, `+64` list; empty for slimers = any map); campaign setting
 `+68` (6 = any); and the entry's own requirements:
@@ -77,7 +77,7 @@ the entry's map list (`+60` count, `+64` list; empty for slimers = any map); cam
 | +84 | `powerups_used` >= | `sub_82450FD8` |
 | +88 | `player_money` >= (float, unused) | `sub_82450A50` |
 | +92 | `objects_destroyed` >= (unused) | `sub_82450CA8` |
-| +96 | `ghosts_dunks` >= (plus a name exception not decoded) | `sub_82450C00` |
+| +96 | `ghosts_dunks` >= (skipped for the name "PolarSlimer", string 0x82098E4C; `ghosts_dunks` is not saved) | `sub_82450C00` |
 | +100 | `ghosts_slime_dunk_wins` >= | `sub_82451008` |
 | +36 / +40 | `special_01 + (+36)` >= +40 (per-ghost counter) | `sub_82451190` |
 | +104 / +108 | `max_location_money_<+104>` >= +108 | `sub_824511C0` |
@@ -85,25 +85,25 @@ the entry's map list (`+60` count, `+64` list; empty for slimers = any map); cam
 | Chain | Ghost | Requirement |
 |---|---|---|
 | A library | Book of Pain | 1 library job |
-| | Captain of the Guard | special counter 1 >= 20 (Paper Ghouls) |
+| | Captain of the Guard | special_02 >= 20 (Centurions, Paper Constructs) |
 | | Olga the Terrible | 5 library jobs |
 | | Dredge | 10 library thief jobs |
 | B Times Square | Smelly Ned | 5 Times Square containment jobs |
 | | Dolnansky the Foreman | powerups used >= 50 |
-| | Grimgreave | special counter 6 >= 20 (Stone Angels / Gargoyles) |
+| | Grimgreave | special_07 >= 20 (Stone Gargoyles) |
 | | Binky | 10 Times Square survival jobs |
 | C museum | Grundel | 5 museum protection jobs |
-| | Sharpshooter Bailey | special counter 9 >= 15 (Union ghosts) |
+| | Sharpshooter Bailey | special_10 >= 15 (Union soldier ghosts) |
 | | The Maestro | 10 museum survival jobs |
 | | Grand Pappy Sargassi | 15 museum jobs |
 | D cemetery | Mad Mad Minimo | max_location_money_cemetery >= 50000 |
-| | Darkest | special counter 13 >= 15 (Black Slime Floaters) |
-| | The Clawed Menace | special counter 14 >= 50 (Gravestone Crawlers) |
+| | Darkest | special_14 >= 15 (Black Slime floaters) |
+| | The Clawed Menace | special_15 >= 50 (Gravestone Crawlers) |
 | | The Uprising | 10 cemetery survival jobs |
-| E slimers | Rotten Slimer | special counter 16 >= 10 (what it counts: not traced) |
+| E slimers | Rotten Slimer | special_17 >= 10 (green Slimers) |
 | | Wee Slimer | 5 slime dunk job wins |
-| | Polar Slimer | 20 slime dunks |
-| | Glutton Slimer | 60 jobs of any type; location -1 is clamped to index 0 by the counter, so the code counts library jobs (likely meant all locations) |
+| | Polar Slimer | none beyond Wee Slimer: its `dunks = 20` is skipped by name (above) |
+| | Glutton Slimer | 60 jobs of any type at any location. Title bug: `sub_82451038` clamps location -1 to index 0 before its "any location" test, so the original counts Library jobs only; gbmp hooks it to run the dead branch (`job_*_completed` totals, gbmp_stats.cpp) |
 
 The special counters are increased in the same handler as 135 (`sub_823C4848` -> `sub_824012F0`), which also runs for destroyed ghosts (observed: 135 fired after a ghost was only shot down), matching the "destroy enough ..." descriptions. The caller of the handler was not traced.
 
