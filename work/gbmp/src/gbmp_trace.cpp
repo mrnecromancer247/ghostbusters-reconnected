@@ -507,11 +507,17 @@ REX_HOOK_RAW(__imp__XMsgSystemProcessCall) {
 // 131 / 132 / 134 / 137 / 139 / 140; reports/achievements_test.md). 132 needs mode 2 (campaign end)
 // and the fail flag at +316 still 0; the flag is set unless the campaign result (+28508) is 1, or 2
 // with setting (+28492) 4, or setting 1.
+// Flags the checks read (which match types can award what):
+//  stats(0x8398D6CC): 0 -> the player's statistics are not looked up (every check but 131 sees 0);
+//  money([*0x82AC13EC]+59): 0 -> the 131 money check is skipped;
+//  kill([*0x82AC5FF0]+200): non-zero -> the ghost defeated / trapped handler (135, Most Wanted) skips.
 REX_HOOK_RAW(sub_823C0A30) {
   const u32 game = ctx.r3.u32;
+  const u32 money_obj = Rd32(base, 0x82AC13EC), kill_obj = Rd32(base, 0x82AC5FF0);
   REXLOG_INFO("gbmp-ach: end check r4={:08X} mode(+28504)={} result(+28508)={} setting(+28492)={} "
-              "fail(+316)={}",
+              "fail(+316)={} flags: stats={} money={} kill={}",
               ctx.r4.u32, Rd32(base, game + 28504), Rd32(base, game + 28508),
-              Rd32(base, game + 28492), base[game + 316]);
+              Rd32(base, game + 28492), base[game + 316], base[0x8398D6CC],
+              money_obj ? int(base[money_obj + 59]) : -1, kill_obj ? int(base[kill_obj + 200]) : -1);
   __imp__sub_823C0A30(ctx, base);
 }

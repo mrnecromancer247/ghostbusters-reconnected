@@ -4,6 +4,7 @@
 
 #include "gfx.h"
 #include "i18n.h"
+#include "achievements_text.h"
 
 #include <imgui.h>
 
@@ -1392,6 +1393,8 @@ std::wstring App::CommandLine(std::string& summary) {
         {"gpu.xenos.present_letterbox", s_.letterbox ? "true" : "false"},
     });
   }
+  // Copies installed before the achievement texts lost "Xbox LIVE": fixed on the way to the game.
+  RenameXboxInAchievements(paths_.exe_dir / "metadata" / "achievements.toml");
   std::wstring cmd = Quote((paths_.exe_dir / "gbmp.exe").wstring());
   for (const auto& [k, v] : a) {
     cmd += L" " + Quote(Widen("--" + k + "=" + v));
