@@ -13,7 +13,9 @@
 #include "ng2/gpu/shader_cache.h"
 #include "ng2/gpu/video.h"
 
+#include <rex/kernel/title_runtime.h>
 #include <rex/logging/log_category.h>
+#include <rex/xam/achievement_manager.h>
 #include <rex/settings_registry.h>
 
 #define XXH_INLINE_ALL
@@ -174,8 +176,42 @@ uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t
   return XXH3_64bits(buffer.data(), buffer.size());
 }
 
+// Achievement unlocks shown by the native renderer (the SDK's toast is drawn by its presenter, which
+// the null driver does not run). Registered at the first frame, when the runtime is there.
+static void WatchAchievements() {
+  static std::atomic<bool> done{false};
+  if (done.load(std::memory_order_relaxed)) return;
+  rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
+  if (!runtime || done.exchange(true)) return;
+  static rex::ScopeGuard guard = runtime->GetAchievementManager().RegisterNotificationCallback(
+      [](const rex::xam::AchievementEvent& event) {
+        ToastText toast;
+        toast.label = event.achievement.label;
+        toast.description = event.achievement.description;
+        toast.icon_path = event.achievement.icon_path;
+        toast.gamerscore = event.achievement.gamerscore;
+        REXLOG_INFO("gbmp-nr: achievement toast {:08X} '{}'", event.achievement.id, toast.label);
+        PushAchievementToast(std::move(toast));
+      });
+  // Diagnostics: GBMP_TEST_TOAST=1 shows the first achievement's toast now (nothing is unlocked).
+  if (const char* test = std::getenv("GBMP_TEST_TOAST"); test && *test == '1') {
+    const auto list = runtime->GetAchievementManager().ListAchievements();
+    if (!list.empty()) {
+      ToastText toast;
+      toast.label = list.front().label;
+      toast.description = list.front().description;
+      toast.icon_path = list.front().icon_path;
+      toast.gamerscore = list.front().gamerscore;
+      PushAchievementToast(std::move(toast));
+    }
+  }
+}
+
 void OnSwap(uint32_t device, uint32_t frontBuffer) {
-  if (Enabled() && Ready()) ng2::video::OnSwap(device, frontBuffer);
+  if (Enabled() && Ready()) {
+    WatchAchievements();
+    ng2::video::OnSwap(device, frontBuffer);
+  }
 }
 
 void OnDraw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t count, bool indexed,

@@ -7539,6 +7539,58 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
                        counter.uploaded);
 }
 
+// gbmp: achievement toasts (gbmp::nr::PushAchievementToast, from the SDK's unlock notification on the
+// unlocking thread): one at a time at the top centre for kToastShowMs, the next one after it.
+std::mutex g_toastMutex;
+std::deque<gbmp::nr::ToastText> g_toastQueue;
+struct ToastOverlay {
+  bool active = false;
+  std::chrono::steady_clock::time_point shownAt{};
+  gbmp::nr::ToastText text;
+  uint32_t scale = 0;
+  std::vector<uint8_t> rgba;
+  uint32_t width = 0, height = 0;
+  uint64_t serial = 0, uploaded = 0;
+  std::unique_ptr<HostTexture> texture;
+  int32_t x = 0, y = 0;
+};
+ToastOverlay g_toast;
+constexpr int64_t kToastShowMs = 6000;
+
+HostTexture* ToastTexture(uint32_t swapWidth, uint32_t swapHeight) {
+  ToastOverlay& t = g_toast;
+  const auto now = std::chrono::steady_clock::now();
+  if (t.active && std::chrono::duration_cast<std::chrono::milliseconds>(now - t.shownAt).count() >= kToastShowMs) {
+    t.active = false;
+  }
+  if (!t.active) {
+    std::lock_guard lock(g_toastMutex);
+    if (g_toastQueue.empty()) {
+      return nullptr;
+    }
+    t.text = std::move(g_toastQueue.front());
+    g_toastQueue.pop_front();
+    t.active = true;
+    t.shownAt = now;
+    t.scale = 0;  // render again
+  }
+  if (!g_device || !swapWidth || !swapHeight) {
+    return nullptr;
+  }
+  const uint32_t scale = std::max(1u, swapHeight / 720);
+  if (scale != t.scale || t.rgba.empty()) {
+    t.scale = scale;
+    if (!gbmp::nr::RenderToastBitmap(t.text, scale, t.rgba, t.width, t.height)) {
+      t.active = false;
+      return nullptr;
+    }
+    t.serial++;
+  }
+  t.x = std::max(0, (int32_t(swapWidth) - int32_t(t.width)) / 2);
+  t.y = int32_t(24 * scale);
+  return UploadOverlay(t.texture, t.rgba, t.width, t.height, t.serial, t.uploaded);
+}
+
 // gbmp: the F8 menu's choices kept between starts, in <exe dir>\gbmp_graphics.toml (UseGraphicsFile).
 // Read at the start over the gbmp.nr_* defaults (not over those given on the command line), written
 // whenever the menu changes something (a slider when it is let go).
@@ -8268,6 +8320,10 @@ void Present(HostTexture* frontBuffer) {
   const uint32_t fpsDescriptor = fpsCounter ? fpsCounter->descriptor : 0;
   const int32_t fpsX = g_fps.x, fpsY = g_fps.y;
   const uint32_t fpsWidth = fpsCounter ? fpsCounter->width : 0, fpsHeight = fpsCounter ? fpsCounter->height : 0;
+  HostTexture* toast = g_swapChain ? ToastTexture(g_swapChain->getWidth(), g_swapChain->getHeight()) : nullptr;
+  const uint32_t toastDescriptor = toast ? toast->descriptor : 0;
+  const int32_t toastX = g_toast.x, toastY = g_toast.y;
+  const uint32_t toastWidth = toast ? toast->width : 0, toastHeight = toast ? toast->height : 0;
   HostTexture* aoMenu = g_swapChain ? AoMenuTexture(g_swapChain->getWidth(), g_swapChain->getHeight()) : nullptr;
   const uint32_t aoMenuDescriptor = aoMenu ? aoMenu->descriptor : 0;
   const int32_t aoMenuX = g_aoMenu.x, aoMenuY = g_aoMenu.y;
@@ -8545,6 +8601,7 @@ void Present(HostTexture* frontBuffer) {
         l->drawInstanced(3, 1, 0, 0);
       };
       drawOverlay(fpsDescriptor, fpsX, fpsY, fpsWidth, fpsHeight);
+      drawOverlay(toastDescriptor, toastX, toastY, toastWidth, toastHeight);
       drawOverlay(aoMenuDescriptor, aoMenuX, aoMenuY, aoMenuWidth, aoMenuHeight);
       if (shotPicture >= 0 && source == frontBuffer) {
         TakeInterpShot(l, frontBuffer, shotPicture);
@@ -9839,6 +9896,15 @@ void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply) {
 void SetPresentTwice(bool on) {
   g_presentTwice.store(on, std::memory_order_relaxed);
 }
+
+}  // namespace ng2::video
+namespace gbmp::nr {
+void PushAchievementToast(ToastText toast) {
+  std::lock_guard lock(ng2::video::g_toastMutex);
+  if (ng2::video::g_toastQueue.size() < 16) ng2::video::g_toastQueue.push_back(std::move(toast));
+}
+}  // namespace gbmp::nr
+namespace ng2::video {
 
 void SetFpsCounter(bool shown) {
   g_fpsShown = shown;

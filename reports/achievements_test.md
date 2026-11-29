@@ -111,3 +111,32 @@ The special counters are increased in the same handler as 135 (`sub_823C4848` ->
 
 The end-of-job hook in `gbmp_trace.cpp` logs `gbmp-ach:` lines. A lost final job gave
 `mode 2 result 4 setting 5 fail 1`: 132 needs a won campaign.
+
+## Player Match vs Ranked (2026-11-30)
+
+Fresh profiles (TestPlayer / TestPlayer2), one job of each type; the end-of-job hook now logs the
+flags the checks read:
+
+| | Player Match | Ranked |
+|---|---|---|
+| `stats` (`0x8398D6CC`; 0 = no statistics lookup, every check but 131 sees 0) | 1 | 1 |
+| `money` (`[*0x82AC13EC]+59`; 0 = the 131 money check is skipped) | 0 | 1 |
+| `kill` (`[*0x82AC5FF0]+200`; non-zero = the ghost handler skips) | 0 | 0 |
+| `XSessionWriteStats` / `FlushStats` (career statistics saved) | not called | called |
+
+So the career achievements (131, 134, 135, 137, 139, 140; Most Wanted needs saved statistics too)
+progress only in Ranked Matches. 132 (a won campaign) and 133 (8 pickups) were not checked in
+Player Match. The achievement texts say so (`launcher/src/achievements_text.h`, same table in
+`tools/achievements_mp_only.py`): "Earn more than $100,000 career money in Ranked Matches." etc.;
+the launcher rewrites an installed `metadata\achievements.toml` before starting the game.
+
+The post-job "AWARD" on the Round Over screen (e.g. Soul Survivor) is the game's own award, not
+an achievement (it counts towards 140).
+
+## Unlock toast in the native renderer
+
+The SDK's toast is drawn by its presenter, which the null driver does not run. `nr_window.cpp`
+registers on the achievement manager's notification (`RegisterNotificationCallback`, at the first
+frame) and queues a toast; `video.cpp` shows it 6 s at the top centre (`toast_bitmap.cpp`: icon
+from `metadata\icons`, GDI+). `GBMP_TEST_TOAST=1` shows the first achievement's toast at start
+(nothing is unlocked). Checked with the test toast only; a real unlock was not seen yet.

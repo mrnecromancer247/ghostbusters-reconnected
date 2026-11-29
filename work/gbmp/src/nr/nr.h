@@ -7,8 +7,22 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace gbmp::nr {
+
+// An achievement toast (toast_bitmap.cpp draws it; video.cpp queues and shows it).
+struct ToastText {
+  std::string label, description;  // UTF-8
+  std::string icon_path;           // PNG, empty: none
+  uint32_t gamerscore = 0;
+};
+constexpr int32_t kToastWidth = 420, kToastHeight = 96;  // at 720p (x scale)
+bool RenderToastBitmap(const ToastText& toast, uint32_t scale, std::vector<uint8_t>& rgba, uint32_t& width,
+                       uint32_t& height);
+// video.cpp: shown for a few seconds at the top centre, one after another.
+void PushAchievementToast(ToastText toast);
 
 // The guest memory base (a hook's `base`), before any other call.
 void SetGuestBase(uint8_t* base);
