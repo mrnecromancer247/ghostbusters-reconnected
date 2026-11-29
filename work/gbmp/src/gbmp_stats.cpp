@@ -234,6 +234,7 @@ std::string Directory() {
 
 #include <rex/ppc/hook.h>
 
+#include <atomic>
 #include <cstdlib>
 
 REX_HOOK_RAW(sub_82451038) {
@@ -244,6 +245,12 @@ REX_HOOK_RAW(sub_82451038) {
   }
   auto be16 = [&](rex::u32 a) { return static_cast<int16_t>(_byteswap_ushort(*reinterpret_cast<rex::u16*>(base + a))); };
   auto be32 = [&](rex::u32 a) { return _byteswap_ulong(*reinterpret_cast<rex::u32*>(base + a)); };
+  const rex::u32 r4 = ctx.r4.u32, r5 = ctx.r5.u32, r6 = ctx.r6.u32;
+  __imp__sub_82451038(ctx, base);  // the original count (Library), only for the log
+  const auto original = static_cast<int32_t>(ctx.r3.u32);
+  ctx.r4.u64 = r4;
+  ctx.r5.u64 = r5;
+  ctx.r6.u64 = r6;
   const int32_t first = be16(0x838BBB04);       // stat index of job_containment_completed (sub_829EAB70)
   const rex::u32 table = be32(0x82ABF324 + 16);  // statistics entries, 96 bytes each
   const rex::u32 player = ctx.r4.u32;
@@ -255,4 +262,9 @@ REX_HOOK_RAW(sub_82451038) {
     total += static_cast<int32_t>(ctx.r3.u32);
   }
   ctx.r3.u64 = static_cast<rex::u32>(total);
+  static std::atomic<int64_t> logged{-1};
+  const int64_t key = int64_t(original) << 32 | rex::u32(total);
+  if (logged.exchange(key) != key)
+    REXLOG_INFO("gbmp-stats: Most Wanted job count, any location, type {}: {} (title: {} = Library only)", type, total,
+                original);
 }
