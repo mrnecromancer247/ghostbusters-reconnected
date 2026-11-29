@@ -319,3 +319,26 @@ a per-frame BLAS; then proton streams.
   grown), barriers only for BLAS built this frame: frame start 2.5-2.8 ms (skinning 0.3 ms). Remaining
   cost: the per-frame top level over ~4,000 instances (map walk, build info, table) — next: keep the
   static part's instance list and table, update only the skinned copies.
+
+## 8. RT-5: effects (proton streams, glows, sparks)
+
+- Draws that are additive (RB_BLENDCONTROL destination ONE) and write no depth are copied every
+  frame (`RtNoteEffect`): their triangles (lists, strips, fans, quads; indexed, inline or not), position,
+  TEXCOORD0 and COLOR0 per vertex (colour packed RGBA8 in the coordinates' z), placed with
+  cObjectToWorld or (view x projection)^-1 x c0..c3, as non-opaque BLAS with instance mask 2. Skinned
+  draws are left out (a character's additive overlay pass traced in its rest pose made a T-pose copy).
+- Shader: the opaque ray uses mask 1; a second ray query over mask 2 up to the opaque hit adds every
+  candidate's texture x vertex colour (`gbmpTraceGlow`, at most 48 candidates), x `GBMP_NR_RT_GLOW`
+  (default 4: the reflection is lit by the game afterwards, which dimmed the glow), added to the result.
+- Owner: "прикольно" — the proton stream and glows show in the reflections.
+
+## 9. State and how to try it
+
+Branch `rt-reflections` (pushed). Needs: plume 0001-ray-query, XenosRecomp 0006/0007/0008 applied
+and the shader cache rebuilt (`tools/nr/build_shader_cache.ps1`), a GPU with ray queries. F8
+"Reflections": Off / SSR / RT. Debug: `GBMP_NR_RT_VIEW=1` (reflection only), `GBMP_NR_RT_DEBUG`
+1-5, `GBMP_NR_RT_WHY=1`, `GBMP_NR_ENV_DEBUG=1` (reflective surfaces magenta).
+Cost on the owner's 12700H + 3070L: 60 fps mostly; RT work at a frame's start 2.5-2.8 ms CPU with
+characters (the per-frame top level over ~4,000 instances) — the owner finds the PC too weak for this
+work and went back to main. Open: per-frame top level cost (keep the static part), hit lighting with
+normal maps, `diffuse22DTex`-only shaders, prop mesh churn, glow tuning.

@@ -4932,6 +4932,7 @@ struct SharedConstants {
   float rt[4];
   float rt2[4];
   uint64_t rtTable;  // the instances' hit data (RtUpdate: kRtTableEntry bytes each, in the top level's order)
+  float rtGlow[4];   // the effects' glow gain (GBMP_NR_RT_GLOW), -, -, -
 };
 static_assert(offsetof(SharedConstants, samplerIndices) == 512);
 static_assert(offsetof(SharedConstants, booleans) == 640);
@@ -4954,6 +4955,7 @@ static_assert(offsetof(SharedConstants, rtTlas) == 1984);
 static_assert(offsetof(SharedConstants, rt) == 1992);
 static_assert(offsetof(SharedConstants, rt2) == 2008);
 static_assert(offsetof(SharedConstants, rtTable) == 2024);
+static_assert(offsetof(SharedConstants, rtGlow) == 2032);
 
 // Pipeline state that varies per draw (hashed into the pipeline key).
 // The depth bias of a draw (PA_SU_POLY_OFFSET_*) in Vulkan's terms, picked
@@ -6252,6 +6254,8 @@ void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, con
     shared.rt[2] = lod;
     shared.rt[3] = gain * std::clamp(g_ssrStrength.load(std::memory_order_relaxed), 0.0f, 1.0f);
     shared.rtTable = g_rtTableAddress;
+    static const float glow = std::max(0.0f, AoTuning("GBMP_NR_RT_GLOW", 4.0f));
+    shared.rtGlow[0] = glow;
     shared.rt2[0] = v.k;
     shared.rt2[1] = v.m;
     shared.rt2[2] = debug;
@@ -6479,6 +6483,7 @@ struct RtMesh {
   std::vector<float> skinWeights;
   bool dynamic = false;  // a frame's skinned copy (its own BLAS, that frame only)
   uint64_t poolKey = 0;  // (a skinned copy: its buffers in the frame slot's pool)
+  bool emissive = false;  // an effect's copy: traced as glow (non-opaque, instance mask 2)
   // The BLAS and its buffer: the mesh's own, or a skinned copy's pooled ones.
   RenderBuffer* bufferRef = nullptr;
   RenderAccelerationStructure* structureRef = nullptr;
@@ -6556,6 +6561,7 @@ struct RtStats {
   uint64_t triangles = 0, propDraws = 0, notAffine = 0, worldInstances = 0, propInstances = 0, propAdded = 0;
   uint64_t skinnedMeshes = 0, rigidMeshes = 0, skinDraws = 0, skinnedVertices = 0;
   uint64_t noteNs = 0, updateNs = 0, skinNs = 0, frames = 0;  // CPU time (since the last log)
+  uint64_t effectDraws = 0, effectCopies = 0;
 } g_rtStats;
 
 // A declared vertex element (usage, index): its declaration type, stream and byte offset.
@@ -6850,6 +6856,140 @@ RtMesh* RtMeshOfDraw(uint32_t device, const GuestShader* vs, uint32_t startVerte
   return &mesh;
 }
 
+// An effect's draw (additive, no depth: proton streams, glows, sparks): its triangles copied now (their
+// vertices are often rewritten every frame), placed and traced as glow at the next frame's start.
+struct RtEffectDraw {
+  std::vector<float> positions;  // object space
+  std::vector<uint32_t> indices;
+  std::vector<float> uvs;        // u, v, colour (RGBA8 bits), -
+  bool hasWorld;
+  float world[12];
+  float clip[16];
+  RtMaterial material;
+  uint64_t frame;
+};
+std::vector<RtEffectDraw> g_rtEffectDraws;
+constexpr uint32_t kRtMaxEffectVertices = 1u << 16;
+
+bool ReadElement4(const uint8_t* at, uint32_t type, uint32_t endian, float (&v)[4]);
+
+void RtNoteEffect(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
+                  uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, const InlineData* inlineData,
+                  const SharedConstants& shared, const uint32_t* vsSource) {
+  // Its vertex elements as fetched: position, texture coordinates 0, colour 0 (slot in the shared constants).
+  auto elementSlot = [&](uint8_t usage) {
+    for (size_t i = 0; i < vs->elements.size() && i < 16; i++) {
+      if (vs->elements[i].first == usage && vs->elements[i].second == 0) return int32_t(i);
+    }
+    return int32_t(-1);
+  };
+  int32_t positionSlot = elementSlot(0), uvSlot = elementSlot(5), colorSlot = elementSlot(10);
+  // Skinned (bones: a character's additive overlay pass): not an effect (its rest pose would be traced).
+  if (positionSlot < 0 || elementSlot(1) >= 0 || elementSlot(2) >= 0 || ((vs->entry->vertexFetchMask[2] >> 30) & 1)) {
+    return;
+  }
+  auto read = [&](int32_t slot, uint32_t vertex, float (&out)[4]) {
+    const uint32_t* e = shared.vertexElements[slot];
+    uint32_t fetch = e[0];
+    uint32_t base = shared.vertexFetch[fetch][0] & 0x1FFFFFFC;
+    uint32_t bytes = shared.vertexFetch[fetch][1] & 0x3FFFFFC;
+    uint64_t at = uint64_t(vertex) * e[2] * 4 + e[1] * 4;
+    if (!e[2] || at + 4 > bytes) {
+      return false;
+    }
+    uint32_t flags = e[3];
+    uint32_t type = (flags & 0x800) ? 0x182886 : (flags & 0x33F);
+    return ReadElement4(guest::Physical(base) + at, type, shared.vertexFetch[fetch][1] & 3, out);
+  };
+  // The vertex order: the draw's indices (or the vertices in order), as triangles.
+  std::vector<uint32_t> order;
+  if (indexed) {
+    const uint8_t* data = nullptr;
+    bool wide = false;
+    if (inlineData) {
+      if (!inlineData->indexAddress) return;
+      data = guest::Virtual(inlineData->indexAddress);
+      wide = inlineData->wideIndices;
+    } else {
+      uint32_t indexBuffer = guest::Load32(device + guest::device::kIndexBuffer);
+      if (!indexBuffer) return;
+      wide = (guest::Load32(indexBuffer) & 0x80000000) != 0;
+      data = guest::Physical(PhysicalAddress(guest::Load32(indexBuffer + 24)) + startIndex * (wide ? 4 : 2));
+    }
+    order.resize(count);
+    for (uint32_t i = 0; i < count; i++) {
+      order[i] = (wide ? rex::byte_swap(reinterpret_cast<const uint32_t*>(data)[i])
+                       : rex::byte_swap(reinterpret_cast<const uint16_t*>(data)[i])) + startVertex;
+    }
+  } else {
+    order.resize(count);
+    for (uint32_t i = 0; i < count; i++) order[i] = startVertex + i;
+  }
+  std::vector<uint32_t> triangles;
+  switch (xenos::PrimitiveType(primitive)) {
+    case xenos::PrimitiveType::kTriangleList:
+      triangles.assign(order.begin(), order.begin() + (order.size() - order.size() % 3));
+      break;
+    case xenos::PrimitiveType::kTriangleStrip:
+      for (size_t i = 2; i < order.size(); i++) {
+        if (i % 2) triangles.insert(triangles.end(), {order[i - 1], order[i - 2], order[i]});
+        else triangles.insert(triangles.end(), {order[i - 2], order[i - 1], order[i]});
+      }
+      break;
+    case xenos::PrimitiveType::kTriangleFan:
+      for (size_t i = 2; i < order.size(); i++) triangles.insert(triangles.end(), {order[0], order[i - 1], order[i]});
+      break;
+    case xenos::PrimitiveType::kQuadList:
+      for (size_t i = 0; i + 3 < order.size(); i += 4) {
+        triangles.insert(triangles.end(), {order[i], order[i + 1], order[i + 2], order[i], order[i + 2], order[i + 3]});
+      }
+      break;
+    default:
+      return;
+  }
+  if (triangles.empty()) {
+    return;
+  }
+  // Vertices used, rebased.
+  std::unordered_map<uint32_t, uint32_t> remap;
+  RtEffectDraw draw;
+  draw.indices.reserve(triangles.size());
+  for (uint32_t vertex : triangles) {
+    auto [it, added] = remap.try_emplace(vertex, uint32_t(remap.size()));
+    if (added) {
+      if (remap.size() > kRtMaxEffectVertices) return;
+      float p[4], uv[4] = {0, 0, 0, 1}, color[4] = {1, 1, 1, 1};
+      if (!read(positionSlot, vertex, p)) return;
+      if (uvSlot >= 0) read(uvSlot, vertex, uv);
+      if (colorSlot >= 0) read(colorSlot, vertex, color);
+      draw.positions.insert(draw.positions.end(), {p[0], p[1], p[2]});
+      uint32_t rgba = 0;
+      for (int c = 0; c < 4; c++) rgba |= uint32_t(std::clamp(color[c], 0.0f, 1.0f) * 255.0f + 0.5f) << (c * 8);
+      draw.uvs.insert(draw.uvs.end(), {uv[0], uv[1], std::bit_cast<float>(rgba), 0.0f});
+    }
+    draw.indices.push_back(it->second);
+  }
+  auto reg = [&](uint32_t r, uint32_t c) { return std::bit_cast<float>(rex::byte_swap(vsSource[r * 4 + c])); };
+  for (int i = 0; i < 16; i++) draw.clip[i] = reg(i / 4, i % 4);
+  draw.hasWorld = (vs->entry->floatConstantMask[0] & 0xE0) == 0xE0;
+  if (draw.hasWorld) {
+    for (int i = 0; i < 12; i++) draw.world[i] = reg(5 + i / 4, i % 4);
+  }
+  // Its texture: the diffuse, else the first 2D texture the pixel shader samples.
+  int32_t textureSlot = ps->diffuseSlot;
+  for (uint32_t slot = 0; textureSlot < 0 && slot < 32; slot++) {
+    if ((ps->entry->textureSlotMask >> slot & 1) && shared.textureIndices[0][slot] >= DESCRIPTOR_FIRST_FREE) {
+      textureSlot = int32_t(slot);
+    }
+  }
+  draw.material.diffuse = textureSlot >= 0 ? shared.textureIndices[0][textureSlot] : uint32_t(DESCRIPTOR_NULL_2D);
+  draw.material.diffuseSampler = textureSlot >= 0 ? shared.samplerIndices[textureSlot] : uint32_t(SAMPLER_LINEAR_CLAMP);
+  draw.material.flags = 2;  // glow
+  draw.frame = g_frameCount;
+  g_rtEffectDraws.push_back(std::move(draw));
+  g_rtStats.effectDraws++;
+}
+
 // Why the scene's other draws were left out (GBMP_NR_RT_WHY=1, logged with the stats): 0 not indexed
 // triangles, 1 no "diffuse2DTex", 2 skinned, 3 blended, 4 no c0..c3, 5 position not FLOAT3 / no index
 // buffer, 6 taken; and the position declaration types of those left out by 5, the sampler sets of 1.
@@ -6867,10 +7007,24 @@ void RtNoteDrawTimed(uint32_t device, const GuestShader* vs, const GuestShader* 
                      uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
                      const SharedConstants& shared, const uint32_t* vsSource);
 void RtNoteDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
-                uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, bool inlineDraw,
+                uint32_t startVertex, uint32_t count, bool indexed, uint32_t startIndex, const InlineData* inlineData,
                 const SharedConstants& shared, const uint32_t* vsSource) {
   auto start = std::chrono::steady_clock::now();
-  RtNoteDrawTimed(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineDraw, shared, vsSource);
+  // Effects: additive (destination ONE), not writing depth.
+  if (ps && count >= 3) {
+    reg::RB_BLENDCONTROL blend;
+    blend.value = Register(device, 0x2201);
+    reg::RB_DEPTHCONTROL depthControl;
+    depthControl.value = Register(device, 0x2200);
+    if (uint32_t(blend.color_destblend) == 1 && uint32_t(blend.color_comb_fcn) == 0 &&
+        !(depthControl.z_enable && depthControl.z_write_enable)) {
+      RtNoteEffect(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData, shared, vsSource);
+      g_rtStats.noteNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
+      return;
+    }
+  }
+  RtNoteDrawTimed(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData != nullptr, shared,
+                  vsSource);
   g_rtStats.noteNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count());
 }
 void RtNoteDrawTimed(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
@@ -7120,6 +7274,7 @@ void RtUpdateTimed() {
     g_rtTableAddress = 0;  // (the meshes kept: back on, they are there)
     g_rtPropDraws.clear();
     g_rtSkinDraws.clear();
+    g_rtEffectDraws.clear();
     return;
   }
   RtGarbage& garbage = g_rtGarbage[g_frame];
@@ -7209,6 +7364,49 @@ void RtUpdateTimed() {
     g_rtStats.skinnedVertices += vertices;
   }
   g_rtSkinDraws.clear();
+  // The effects of the last frame: placed in world space (a copy each, glow).
+  {
+    const ReflectionView& v = g_reflectionView;
+    for (RtEffectDraw& effect : g_rtEffectDraws) {
+      float w[12];
+      if (effect.hasWorld) {
+        std::memcpy(w, effect.world, sizeof(w));
+      } else if (v.valid && v.frame == effect.frame) {
+        for (int r = 0; r < 3; r++) {
+          for (int c = 0; c < 4; c++) {
+            float sum = 0;
+            for (int k = 0; k < 4; k++) sum += v.invViewProj[r * 4 + k] * effect.clip[k * 4 + c];
+            w[r * 4 + c] = sum;
+          }
+        }
+      } else {
+        continue;
+      }
+      auto& [instance, mesh] = g_rtDynamic.emplace_back();
+      const size_t vertices = effect.positions.size() / 3;
+      mesh.positions.resize(vertices * 3);
+      for (size_t i = 0; i < vertices; i++) {
+        const float* p = &effect.positions[i * 3];
+        for (int r = 0; r < 3; r++) {
+          mesh.positions[i * 3 + r] = w[r * 4] * p[0] + w[r * 4 + 1] * p[1] + w[r * 4 + 2] * p[2] + w[r * 4 + 3];
+        }
+      }
+      mesh.indices = std::move(effect.indices);
+      mesh.uvs = std::move(effect.uvs);
+      mesh.triangles = uint32_t(mesh.indices.size() / 3);
+      mesh.dynamic = true;
+      mesh.emissive = true;
+      mesh.lastSeen = g_frameCount;
+      mesh.poolKey = 0xEFFEC70000000000ull + uint64_t(&effect - g_rtEffectDraws.data());
+      static constexpr float kIdentity[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+      std::memcpy(instance.transform, kIdentity, sizeof(kIdentity));
+      instance.material = effect.material;
+      instance.lastSeen = g_frameCount;
+      instance.prop = true;
+    }
+    g_rtStats.effectCopies += g_rtEffectDraws.size();
+    g_rtEffectDraws.clear();
+  }
   g_rtStats.skinNs += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - skinStart).count());
   // Pending bottom levels (the skinned copies first, all of them; into their pooled buffers).
   struct Build {
@@ -7270,7 +7468,8 @@ void RtUpdateTimed() {
     mesh.uvAddress = mesh.positionAddress + uvOffset;
     RenderBottomLevelASMesh geometry(RenderBufferReference(data, indexOffset), RenderBufferReference(data, 0),
                                      RenderFormat::R32_UINT, RenderFormat::R32G32B32_FLOAT,
-                                     uint32_t(mesh.indices.size()), uint32_t(mesh.positions.size() / 3), 12, true);
+                                     uint32_t(mesh.indices.size()), uint32_t(mesh.positions.size() / 3), 12,
+                                     !mesh.emissive);
     g_device->setBottomLevelASBuildInfo(build.info, &geometry, 1, mesh.dynamic, !mesh.dynamic);
     const uint64_t asBytes = build.info.accelerationStructureSize;
     if (mesh.dynamic) {
@@ -7354,7 +7553,7 @@ void RtUpdateTimed() {
       RenderAffineTransform transform;
       std::memcpy(transform.m, instance.transform, sizeof(transform.m));
       g_rtOrder.push_back({&instance, &mesh->second});
-      instances.emplace_back(RenderBufferReference(mesh->second.bufferRef), uint32_t(instances.size()), 0xFF, 0,
+      instances.emplace_back(RenderBufferReference(mesh->second.bufferRef), uint32_t(instances.size()), 0x01, 0,
                              true, transform);
       (instance.prop ? g_rtStats.propInstances : g_rtStats.worldInstances)++;
     }
@@ -7365,8 +7564,8 @@ void RtUpdateTimed() {
       RenderAffineTransform transform;
       std::memcpy(transform.m, instance.transform, sizeof(transform.m));
       g_rtOrder.push_back({&instance, &mesh});
-      instances.emplace_back(RenderBufferReference(mesh.bufferRef), uint32_t(instances.size()), 0xFF, 0, true,
-                             transform);
+      instances.emplace_back(RenderBufferReference(mesh.bufferRef), uint32_t(instances.size()),
+                             mesh.emissive ? 0x02 : 0x01, 0, true, transform);
     }
     g_rtTlasAddress = 0;
     g_rtTop.instances = 0;
@@ -7447,8 +7646,10 @@ void RtUpdateTimed() {
                 g_rtStats.tlasBuilds);
     if (g_rtStats.frames) {
       double f = double(g_rtStats.frames) * 1e6;
-      REXLOG_INFO("video: RT CPU per frame: draws noted {:.2f} ms, frame start {:.2f} ms (skinning {:.2f} ms)",
-                  g_rtStats.noteNs / f, g_rtStats.updateNs / f, g_rtStats.skinNs / f);
+      REXLOG_INFO("video: RT CPU per frame: draws noted {:.2f} ms, frame start {:.2f} ms (skinning {:.2f} ms); "
+                  "{} effect draws, {} effect copies",
+                  g_rtStats.noteNs / f, g_rtStats.updateNs / f, g_rtStats.skinNs / f, g_rtStats.effectDraws,
+                  g_rtStats.effectCopies);
     }
     g_rtStats.noteNs = g_rtStats.updateNs = g_rtStats.skinNs = g_rtStats.frames = 0;
     if (RtWhyOn()) {
@@ -8331,8 +8532,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     // (the scene's draws, before or after the frame's view is known: props are placed at the next frame's start)
     if (g_reflections.load(std::memory_order_relaxed) == 2 && RtActive() &&
         target->width >= HostCoord(1024u, target->halfScale)) {
-      RtNoteDraw(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData != nullptr, shared,
-                 vsSource);
+      RtNoteDraw(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData, shared, vsSource);
     }
   }
   FillReflectionConstants(shared, ps, target);
