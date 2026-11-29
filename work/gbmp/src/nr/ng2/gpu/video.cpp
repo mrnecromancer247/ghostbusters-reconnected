@@ -6473,6 +6473,11 @@ struct RtMesh {
   bool skinned = false, rigid = false;
   uint32_t boneIndices[4] = {};
   float boneWeights[4] = {};
+  // Skinned on several bones (characters): object-space positions, indices and coordinates kept, each
+  // vertex's 4 bone indices and weights; skinned on the CPU each frame it is drawn (RtUpdate).
+  std::vector<uint8_t> skinIndices;
+  std::vector<float> skinWeights;
+  bool dynamic = false;  // a frame's skinned copy (its own BLAS, that frame only)
 };
 struct RtInstanceKey {
   RtMeshKey mesh;
@@ -6504,9 +6509,20 @@ struct RtPropDraw {
   RtMaterial material;
   uint64_t frame;
 };
+// A skinned (several bones) draw: skinned at the next frame's start with these bones.
+struct RtSkinDraw {
+  RtMeshKey mesh;
+  float objectToWorld[12];
+  float bones[64 * 12];
+  RtMaterial material;
+};
+std::vector<RtSkinDraw> g_rtSkinDraws;
+// This frame's skinned copies (instance + mesh each), their objects freed with the next frame's slot.
+std::deque<std::pair<RtInstance, RtMesh>> g_rtDynamic;
+bool g_rtHadDynamic = false;
 constexpr uint32_t kRtBuildsPerFrame = 128;
 constexpr uint64_t kRtKeepFrames = 36000;     // the world: 10 min at 60 fps (while its level is loaded)
-constexpr uint64_t kRtPropKeepFrames = 600;   // 10 s
+constexpr uint64_t kRtPropKeepFrames = 36000; // 10 min: moving things are matched, not copied
 std::unordered_map<RtMeshKey, RtMesh, RtMeshKeyHash> g_rtMeshes;
 std::unordered_map<RtInstanceKey, RtInstance, RtInstanceKeyHash> g_rtInstances;
 std::vector<RtPropDraw> g_rtPropDraws;
@@ -6521,7 +6537,7 @@ bool g_rtDirty = false;
 struct RtStats {
   uint64_t meshes = 0, built = 0, evicted = 0, skipped = 0, tlasBuilds = 0, lastLog = 0;
   uint64_t triangles = 0, propDraws = 0, notAffine = 0, worldInstances = 0, propInstances = 0, propAdded = 0;
-  uint64_t skinnedMeshes = 0, rigidMeshes = 0;
+  uint64_t skinnedMeshes = 0, rigidMeshes = 0, skinDraws = 0, skinnedVertices = 0;
 } g_rtStats;
 
 // A declared vertex element (usage, index): its declaration type, stream and byte offset.
@@ -6614,6 +6630,20 @@ bool ReadElement4(const uint8_t* at, uint32_t type, uint32_t endian, float (&v)[
     case 25:
     case 31:
       return ReadElement2(at, type, endian, v[0], v[1]);
+    case 26:    // 16_16_16_16 (bone indices: SHORT4)
+    case 32: {  // 16_16_16_16_FLOAT (bone weights: FLOAT16_4); x in the high half of each swapped word
+      for (int c = 0; c < 4; c++) {
+        uint32_t w = word(c / 2);
+        uint16_t h = uint16_t(c % 2 == 0 ? w >> 16 : w & 0xFFFF);
+        if ((type & 0x3F) == 32) {
+          v[c] = HalfToFloat(h);
+        } else {
+          float f = isSigned ? float(int16_t(h)) : float(h);
+          v[c] = integer ? f : f / (isSigned ? 32767.0f : 65535.0f);
+        }
+      }
+      return true;
+    }
     default:
       return false;
   }
@@ -6734,16 +6764,35 @@ RtMesh* RtMeshOfDraw(uint32_t device, const GuestShader* vs, uint32_t startVerte
       uint32_t bytes = shared.vertexFetch[streamSlot][1] & 0x3FFFFFC;
       uint32_t stride = guest::Virtual(device + guest::device::kStreamStrides + stream)[0] * 4;
       uint64_t at = (uint64_t(lowest + v) + startVertex) * stride + offset;
-      return stride && at + 16 <= bytes &&
+      return stride && at + 4 <= bytes &&
              ReadElement4(guest::Physical(base) + at, type, shared.vertexFetch[streamSlot][1] & 3, out);
     };
     float firstIndices[4] = {}, firstWeights[4] = {1, 0, 0, 0};
-    for (uint32_t v = 0; v < vertices && mesh.rigid; v++) {
+    bool readable = hasIndices;
+    mesh.skinIndices.resize(size_t(vertices) * 4);
+    mesh.skinWeights.resize(size_t(vertices) * 4);
+    for (uint32_t v = 0; v < vertices && readable; v++) {
       float idx[4], wgt[4] = {1, 0, 0, 0};
       if (!element(indexStream, indexOffset, indexType, v, idx) ||
           (hasWeights && !element(weightStream, weightOffset, weightType, v, wgt))) {
+        static std::unordered_set<uint64_t> logged;
+        if (logged.insert(uint64_t(indexType) << 32 | (hasWeights ? weightType : 0)).second) {
+          REXLOG_INFO("video: RT bones not read: indices type {:#x}, weights type {:#x} (vertex {} of {})", indexType,
+                      hasWeights ? weightType : 0, v, vertices);
+        }
         mesh.rigid = false;
+        readable = false;
         break;
+      }
+      if (!hasWeights) {
+        wgt[0] = 1, wgt[1] = wgt[2] = wgt[3] = 0;
+      }
+      for (int c = 0; c < 4; c++) {
+        mesh.skinIndices[v * 4 + c] = uint8_t(std::clamp(idx[c], 0.0f, 63.0f));
+        mesh.skinWeights[v * 4 + c] = wgt[c];
+      }
+      if (!mesh.rigid) {
+        continue;
       }
       if (!hasWeights) {
         wgt[0] = 1, wgt[1] = wgt[2] = wgt[3] = 0;
@@ -6766,8 +6815,15 @@ RtMesh* RtMeshOfDraw(uint32_t device, const GuestShader* vs, uint32_t startVerte
     }
     if (!mesh.rigid) {
       g_rtStats.skinnedMeshes++;
-      return &mesh;  // (kept so it is not read again; never built)
+      if (!readable) {
+        mesh.skinIndices = {};
+        mesh.skinWeights = {};
+      }
+      mesh.triangles = uint32_t(mesh.indices.size() / 3);
+      return &mesh;  // (its data kept: skinned each frame; never built itself)
     }
+    mesh.skinIndices = {};
+    mesh.skinWeights = {};
     g_rtStats.rigidMeshes++;
   }
   mesh.triangles = uint32_t(mesh.indices.size() / 3);
@@ -6780,6 +6836,7 @@ RtMesh* RtMeshOfDraw(uint32_t device, const GuestShader* vs, uint32_t startVerte
 // triangles, 1 no "diffuse2DTex", 2 skinned, 3 blended, 4 no c0..c3, 5 position not FLOAT3 / no index
 // buffer, 6 taken; and the position declaration types of those left out by 5, the sampler sets of 1.
 uint64_t g_rtWhy[7] = {};
+uint64_t g_rtWhyPalette = 0;  // (of "skinned": bones in fetch slot 94)
 std::map<uint32_t, uint64_t> g_rtWhyPositionTypes;
 std::map<std::pair<uint64_t, uint32_t>, uint64_t> g_rtWhyShaders[3];  // (ps hash, blend control): no diffuse, skinned, blended
 bool RtWhyOn() {
@@ -6815,6 +6872,7 @@ void RtNoteDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, u
     if (ps->diffuseSlot < 0 || palette || !opaque || (vs->entry->floatConstantMask[0] & 0xF) != 0xF) {
       int why = ps->diffuseSlot < 0 ? 1 : palette ? 2 : !opaque ? 3 : 4;
       g_rtWhy[why]++;
+      g_rtWhyPalette += why == 2;
       if (RtWhyOn() && why <= 3) {
         g_rtWhyShaders[why - 1][{ps->entry->hash, blend.value}] += count / 3;
       }
@@ -6823,8 +6881,8 @@ void RtNoteDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, u
   }
   RtMeshKey key;
   RtMesh* mesh = RtMeshOfDraw(device, vs, startVertex, count, startIndex, shared, key);
-  if (mesh && mesh->skinned && (world || !mesh->rigid)) {
-    g_rtWhy[2]++;  // a character (several bones): not yet
+  if (mesh && mesh->skinned && (world || (!mesh->rigid && mesh->skinIndices.empty()))) {
+    g_rtWhy[2]++;  // skinned, its bones not readable
     if (RtWhyOn()) {
       g_rtWhyShaders[1][{ps->entry->hash, 0}] += count / 3;
     }
@@ -6878,6 +6936,18 @@ void RtNoteDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, u
     float objectToWorld[12];
     for (int i = 0; i < 12; i++) {
       objectToWorld[i] = reg(5 + i / 4, i % 4);
+    }
+    if (mesh->skinned && !mesh->rigid) {
+      // A character: skinned at the next frame's start.
+      RtSkinDraw& skin = g_rtSkinDraws.emplace_back();
+      skin.mesh = key;
+      std::memcpy(skin.objectToWorld, objectToWorld, sizeof(objectToWorld));
+      for (int i = 0; i < 64 * 12; i++) {
+        skin.bones[i] = reg(40 + i / 4, i % 4);
+      }
+      skin.material = material;
+      g_rtStats.skinDraws++;
+      return;
     }
     if (mesh->skinned) {
       // world = cObjectToWorld x sum(weight x bone), bones at c40 + 3 x index (cBoneMatrices)
@@ -7014,6 +7084,7 @@ void RtUpdate() {
   if (g_reflections.load(std::memory_order_relaxed) != 2 || !RtActive()) {
     g_rtTableAddress = 0;  // (the meshes kept: back on, they are there)
     g_rtPropDraws.clear();
+    g_rtSkinDraws.clear();
     return;
   }
   RtGarbage& garbage = g_rtGarbage[g_frame];
@@ -7035,7 +7106,7 @@ void RtUpdate() {
     usedMeshes.insert(instance.mesh);
   }
   for (auto it = g_rtMeshes.begin(); it != g_rtMeshes.end();) {
-    if (!usedMeshes.count(it->first) && it->second.lastSeen + kRtPropKeepFrames * 2 < g_frameCount) {
+    if (!usedMeshes.count(it->first) && it->second.lastSeen + 1200 < g_frameCount) {
       if (it->second.structure) garbage.structures.push_back(std::move(it->second.structure));
       if (it->second.buffer) garbage.buffers.push_back(std::move(it->second.buffer));
       if (it->second.data) garbage.buffers.push_back(std::move(it->second.data));
@@ -7045,7 +7116,56 @@ void RtUpdate() {
       ++it;
     }
   }
-  // Pending bottom levels.
+  // Last frame's skinned copies: freed with this slot.
+  for (auto& [instance, mesh] : g_rtDynamic) {
+    if (mesh.structure) garbage.structures.push_back(std::move(mesh.structure));
+    if (mesh.buffer) garbage.buffers.push_back(std::move(mesh.buffer));
+    if (mesh.data) garbage.buffers.push_back(std::move(mesh.data));
+  }
+  g_rtDynamic.clear();
+  // The skinned draws of the last frame: their meshes skinned into world space (a copy each).
+  for (const RtSkinDraw& skin : g_rtSkinDraws) {
+    auto source = g_rtMeshes.find(skin.mesh);
+    if (source == g_rtMeshes.end() || source->second.skinIndices.empty() || source->second.positions.empty()) {
+      continue;
+    }
+    const RtMesh& from = source->second;
+    auto& [instance, mesh] = g_rtDynamic.emplace_back();
+    const size_t vertices = from.positions.size() / 3;
+    mesh.positions.resize(vertices * 3);
+    for (size_t v = 0; v < vertices; v++) {
+      const float* p = &from.positions[v * 3];
+      float object[3] = {};
+      for (int b = 0; b < 4; b++) {
+        float weight = from.skinWeights[v * 4 + b];
+        if (weight == 0.0f) {
+          continue;
+        }
+        const float* bone = &skin.bones[from.skinIndices[v * 4 + b] * 12];
+        for (int r = 0; r < 3; r++) {
+          object[r] += weight * (bone[r * 4] * p[0] + bone[r * 4 + 1] * p[1] + bone[r * 4 + 2] * p[2] + bone[r * 4 + 3]);
+        }
+      }
+      const float* w = skin.objectToWorld;
+      for (int r = 0; r < 3; r++) {
+        mesh.positions[v * 3 + r] = w[r * 4] * object[0] + w[r * 4 + 1] * object[1] + w[r * 4 + 2] * object[2] + w[r * 4 + 3];
+      }
+    }
+    mesh.indices = from.indices;
+    mesh.uvs = from.uvs;
+    mesh.triangles = from.triangles;
+    mesh.dynamic = true;
+    mesh.lastSeen = g_frameCount;
+    instance.mesh = skin.mesh;
+    static constexpr float kIdentity[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+    std::memcpy(instance.transform, kIdentity, sizeof(kIdentity));
+    instance.material = skin.material;
+    instance.lastSeen = g_frameCount;
+    instance.prop = true;
+    g_rtStats.skinnedVertices += vertices;
+  }
+  g_rtSkinDraws.clear();
+  // Pending bottom levels (the skinned copies first, all of them).
   struct Build {
     RtMesh* mesh;
     RenderBottomLevelASBuildInfo info;
@@ -7055,12 +7175,18 @@ void RtUpdate() {
   std::vector<Build> builds;
   uint64_t scratchSize = 0;
   size_t taken = 0;
-  for (; taken < g_rtPending.size() && builds.size() < kRtBuildsPerFrame; taken++) {
+  std::vector<RtMesh*> toBuild;
+  for (auto& [instance, mesh] : g_rtDynamic) {
+    toBuild.push_back(&mesh);
+  }
+  for (; taken < g_rtPending.size() && toBuild.size() < kRtBuildsPerFrame + g_rtDynamic.size(); taken++) {
     auto it = g_rtMeshes.find(g_rtPending[taken]);
-    if (it == g_rtMeshes.end() || it->second.built) {
-      continue;
+    if (it != g_rtMeshes.end() && !it->second.built && it->second.skinIndices.empty()) {
+      toBuild.push_back(&it->second);
     }
-    RtMesh& mesh = it->second;
+  }
+  for (RtMesh* meshPointer : toBuild) {
+    RtMesh& mesh = *meshPointer;
     const uint64_t vertexBytes = mesh.positions.size() * sizeof(float);
     const uint64_t indexOffset = (vertexBytes + 255) & ~255ull;
     const uint64_t indexBytes = mesh.indices.size() * sizeof(uint32_t);
@@ -7085,7 +7211,7 @@ void RtUpdate() {
                                      RenderBufferReference(build.input.get(), 0), RenderFormat::R32_UINT,
                                      RenderFormat::R32G32B32_FLOAT, uint32_t(mesh.indices.size()),
                                      uint32_t(mesh.positions.size() / 3), 12, true);
-    g_device->setBottomLevelASBuildInfo(build.info, &geometry, 1, false, true);
+    g_device->setBottomLevelASBuildInfo(build.info, &geometry, 1, mesh.dynamic, !mesh.dynamic);
     mesh.buffer = g_device->createBuffer(RenderBufferDesc::AccelerationStructureBuffer(build.info.accelerationStructureSize));
     if (!mesh.buffer) {
       break;
@@ -7115,15 +7241,21 @@ void RtUpdate() {
         build.mesh->positions = {};
         build.mesh->indices = {};
         build.mesh->uvs = {};
+        if (!build.mesh->dynamic) {
+          g_rtStats.built++;
+          g_rtStats.triangles += build.mesh->triangles;
+        }
         build.mesh->data = std::move(build.input);  // (the hits read its positions, indices and coordinates)
-        g_rtStats.built++;
-        g_rtStats.triangles += build.mesh->triangles;
       }
       garbage.buffers.push_back(std::move(scratch));
       g_rtDirty = true;
     }
   }
-  // The top level: every instance of a built mesh.
+  // The top level: every instance of a built mesh (and the skinned copies, rebuilt every frame they exist).
+  if (!g_rtDynamic.empty() || g_rtHadDynamic) {
+    g_rtDirty = true;
+  }
+  g_rtHadDynamic = !g_rtDynamic.empty();
   if (g_rtDirty) {
     g_rtDirty = false;
     std::vector<RenderTopLevelASInstance> instances;
@@ -7144,6 +7276,19 @@ void RtUpdate() {
       (instance.prop ? g_rtStats.propInstances : g_rtStats.worldInstances)++;
       if (used.insert(&mesh->second).second) {
         barriers.push_back(RenderBufferBarrier(mesh->second.buffer.get(), RenderBufferAccess::READ));
+      }
+    }
+    for (auto& [instance, mesh] : g_rtDynamic) {
+      if (!mesh.built) {
+        continue;
+      }
+      RenderAffineTransform transform;
+      std::memcpy(transform.m, instance.transform, sizeof(transform.m));
+      g_rtOrder.push_back({&instance, &mesh});
+      instances.emplace_back(RenderBufferReference(mesh.buffer.get()), uint32_t(instances.size()), 0xFF, 0, true,
+                             transform);
+      if (used.insert(&mesh).second) {
+        barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
       }
     }
     if (g_rtTop.structure) {
@@ -7207,17 +7352,19 @@ void RtUpdate() {
   if (g_frameCount - g_rtStats.lastLog >= 600) {
     g_rtStats.lastLog = g_frameCount;
     REXLOG_INFO("video: RT {} meshes ({} built, {} triangles), {} pending, {} skipped, {} dropped; top level {} "
-                "instances ({} world, {} props; {} prop draws, {} props added, {} not affine; skinned meshes {} rigid {}), built {} times",
+                "instances ({} world, {} props, {} skinned; {} prop draws, {} props added, {} not affine; skinned meshes {} rigid {}, "
+                "{} skin draws, {} vertices skinned), built {} times",
                 g_rtMeshes.size(), g_rtStats.built, g_rtStats.triangles, g_rtPending.size(), g_rtStats.skipped,
                 g_rtStats.evicted, g_rtTop.instances, g_rtStats.worldInstances, g_rtStats.propInstances,
-                g_rtStats.propDraws, g_rtStats.propAdded, g_rtStats.notAffine, g_rtStats.skinnedMeshes,
-                g_rtStats.rigidMeshes, g_rtStats.tlasBuilds);
+                g_rtDynamic.size(), g_rtStats.propDraws, g_rtStats.propAdded, g_rtStats.notAffine,
+                g_rtStats.skinnedMeshes, g_rtStats.rigidMeshes, g_rtStats.skinDraws, g_rtStats.skinnedVertices,
+                g_rtStats.tlasBuilds);
     if (RtWhyOn()) {
       std::string types;
       for (auto& [type, n] : g_rtWhyPositionTypes) types += fmt::format(" {:X}:{}", type, n);
-      REXLOG_INFO("video: RT left out: not indexed tris {}, no diffuse {}, skinned {}, blended {}, no c0-c3 {}, "
-                  "position/index {} (types{}), taken {}",
-                  g_rtWhy[0], g_rtWhy[1], g_rtWhy[2], g_rtWhy[3], g_rtWhy[4], g_rtWhy[5], types, g_rtWhy[6]);
+      REXLOG_INFO("video: RT left out: not indexed tris {}, no diffuse {}, skinned {} (palette {}), blended {}, "
+                  "no c0-c3 {}, position/index {} (types{}), taken {}",
+                  g_rtWhy[0], g_rtWhy[1], g_rtWhy[2], g_rtWhyPalette, g_rtWhy[3], g_rtWhy[4], g_rtWhy[5], types, g_rtWhy[6]);
       static const char* kWhy[3] = {"no diffuse", "skinned", "blended"};
       for (int i = 0; i < 3; i++) {
         std::vector<std::pair<uint64_t, std::pair<uint64_t, uint32_t>>> top;

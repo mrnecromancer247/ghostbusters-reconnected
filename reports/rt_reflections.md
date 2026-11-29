@@ -294,3 +294,19 @@ barycentrics from the ray query), blended over the cube; F8 toggle.
 
 Next RT-4: characters — skinning on the GPU (compute from the guest's vertices + cBoneMatrices) into
 a per-frame BLAS; then proton streams.
+
+## 7. RT-4: characters (skinned on the CPU)
+
+- Character meshes: BLENDINDICES SHORT4 (decl 0x1A235A, format 26) and BLENDWEIGHT FLOAT16_4
+  (0x1A2360, format 32), decoded like the shaders' vfetch (x in the high half of each swapped word).
+  Per vertex the 4 bone indices / weights are kept with the object-space positions.
+- Each skinned draw records cObjectToWorld and cBoneMatrices (c40 + 3 x index, merged with the inline
+  bone constants); at the next frame's start every vertex is skinned (sum of weight x bone x position,
+  then cObjectToWorld) into a one-frame copy with its own fast-build BLAS, added to the top level.
+  The skinning runs on the draw worker thread, not the game's.
+- Run: ~40-60 skinned copies a frame (players, ghosts), 60 fps held. Owner: the character reflects
+  ("a bit simplified": flat probe lighting, no normal maps — accepted as fine for now).
+- Props kept 10 min (static ones out of sight vanished after 10 s: tables left the reflections);
+  meshes no instance uses dropped after 20 s.
+- Not in the scene: proton streams, ghost glow, particles (blended, no depth). Plan RT-5: per-frame
+  emissive instances traversed as non-opaque, their light summed in front of the opaque hit.
