@@ -242,3 +242,18 @@ Plan:
 
 Next RT-2: the hit's colour (per-instance table: UVs + diffuse + lightmap of the hit triangle,
 barycentrics from the ray query), blended over the cube; F8 toggle.
+
+## 5. RT-2: the hit's colour (first version)
+
+- Per mesh: TEXCOORD0 (diffuse) and TEXCOORD1 (light maps) read at the mesh's creation (FLOAT2,
+  FLOAT16_2, SHORT2(N); others logged — none in the run) and kept with its indices in the BLAS input
+  buffer; the textures (`diffuse2DTex`, `radLightMap1..3` slots from the constant table) as last drawn.
+- Instance table (48 bytes an instance, uploaded every frame, address at shared 2024): indices and
+  coordinates addresses, diffuse + sampler, light maps + sampler.
+- Hit: barycentric UVs; diffuse at a level of detail from the hit distance (`GBMP_NR_RT_LOD`),
+  light = mean of the three light maps (the world shader's radiosity normal-mapping basis is not
+  reproduced yet); colour = diffuse x light x `GBMP_NR_RT_GAIN`. `GBMP_NR_RT_DEBUG`: 1 distance bands,
+  2 triangles, 3 diffuse, 4 light maps, 5 coordinates.
+- Run (Reading Room, video `reports/run/rt2_video_1.mp4`, not in git): 60 fps, no artefacts; the
+  effect is subtle — the floor's reflection shows only walls, pillars and the balcony: the tables,
+  chairs and lamps the floor should mirror are props, not in the scene yet (RT-3).

@@ -1095,6 +1095,9 @@ struct GuestShader {
   // gbmp: samples the world's light maps ("radLightMap1"): static level geometry, its c0..c3 is
   // view x projection (ReflectionView).
   bool lightmapped = false;
+  // gbmp: ray-traced reflections' hit colour: the slots of "diffuse2DTex" and "radLightMap1..3" (-1 none).
+  int8_t diffuseSlot = -1;
+  int8_t lightmapSlots[3] = {-1, -1, -1};
 };
 std::unordered_map<uint32_t, std::unique_ptr<GuestShader>> g_guestShaders;
 GuestShader* IdentifyShaderObject(uint32_t object, bool pixel);  // gbmp (defined below)
@@ -4919,11 +4922,14 @@ struct SharedConstants {
   float ssr[4];
   float ssr2[4];
   // Ray-traced reflections (mode 4, the shaders' ray query variant): the TLAS's device address;
-  // rt = ray length (world units), minimum distance (fraction of the view distance), -, -;
-  // rt2 = k, m (z_clip = k * w + m) of this frame's view, debug colouring (1 distance, 2 triangles), -.
+  // rt = ray length (world units), minimum distance (fraction of the view distance), texture level of
+  // detail per log2 of the hit distance (offset), hit colour gain;
+  // rt2 = k, m (z_clip = k * w + m) of this frame's view, output (0 shaded, 1 distance bands, 2 triangles,
+  // 3 diffuse, 4 light maps, 5 texture coordinates), -.
   uint64_t rtTlas;
   float rt[4];
   float rt2[4];
+  uint64_t rtTable;  // the instances' hit data (RtUpdate: kRtTableEntry bytes each, in the top level's order)
 };
 static_assert(offsetof(SharedConstants, samplerIndices) == 512);
 static_assert(offsetof(SharedConstants, booleans) == 640);
@@ -4945,6 +4951,7 @@ static_assert(offsetof(SharedConstants, ssr2) == 1968);
 static_assert(offsetof(SharedConstants, rtTlas) == 1984);
 static_assert(offsetof(SharedConstants, rt) == 1992);
 static_assert(offsetof(SharedConstants, rt2) == 2008);
+static_assert(offsetof(SharedConstants, rtTable) == 2024);
 
 // Pipeline state that varies per draw (hashed into the pipeline key).
 // The depth bias of a draw (PA_SU_POLY_OFFSET_*) in Vulkan's terms, picked
@@ -6215,6 +6222,7 @@ void CaptureReflectionHistory(uint32_t device, HostTexture& depthTarget, HostTex
 }
 
 uint64_t g_rtTlasAddress = 0;  // (RtUpdate)
+uint64_t g_rtTableAddress = 0;
 bool RtActive();
 
 void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, const HostTexture* target) {
@@ -6230,11 +6238,16 @@ void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, con
   } else if (RtActive() && g_rtTlasAddress && target && target->width >= HostCoord(1024u, target->halfScale)) {
     static const float length = std::max(1.0f, AoTuning("GBMP_NR_RT_LENGTH", 200.0f));
     static const float minimum = std::max(0.0f, AoTuning("GBMP_NR_RT_MIN", 0.002f));
-    static const float debug = AoTuning("GBMP_NR_RT_DEBUG", 1.0f);
+    static const float debug = AoTuning("GBMP_NR_RT_DEBUG", 0.0f);
+    static const float lod = AoTuning("GBMP_NR_RT_LOD", 3.0f);
+    static const float gain = std::max(0.0f, AoTuning("GBMP_NR_RT_GAIN", 1.0f));
     shared.reflectMode = 4;
     shared.rtTlas = g_rtTlasAddress;
     shared.rt[0] = length;
     shared.rt[1] = minimum;
+    shared.rt[2] = lod;
+    shared.rt[3] = gain;
+    shared.rtTable = g_rtTableAddress;
     shared.rt2[0] = v.k;
     shared.rt2[1] = v.m;
     shared.rt2[2] = debug;
@@ -6420,9 +6433,20 @@ struct RtMeshKeyHash {
     return size_t(h);
   }
 };
+// A mesh's hit data, in the instance table the shaders read (kRtTableEntry bytes): its triangles' indices
+// (3 x uint32 each) and texture coordinates (float4 a vertex: diffuse uv, light map uv) by device address,
+// the diffuse texture and its sampler, the three light maps and theirs (descriptors as drawn last).
+struct RtMaterial {
+  uint32_t diffuse = 0, diffuseSampler = 0, lightmaps[3] = {}, lightmapSampler = 0, flags = 0, pad = 0;
+};
+constexpr uint32_t kRtTableEntry = 48;
 struct RtMesh {
   std::vector<float> positions;  // until built
   std::vector<uint32_t> indices;
+  std::vector<float> uvs;  // 4 a vertex
+  std::unique_ptr<RenderBuffer> data;  // positions | indices | uvs (the BLAS's input, kept for the hits)
+  uint64_t indexAddress = 0, uvAddress = 0;
+  RtMaterial material;
   std::unique_ptr<RenderBuffer> buffer;
   std::unique_ptr<RenderAccelerationStructure> structure;
   uint64_t lastSeen = 0;
@@ -6438,11 +6462,65 @@ struct RtTopLevel {
   std::unique_ptr<RenderAccelerationStructure> structure;
   uint32_t instances = 0;
 } g_rtTop;
+std::vector<RtMesh*> g_rtOrder;  // the top level's instances
 bool g_rtDirty = false;
 struct RtStats {
   uint64_t meshes = 0, built = 0, evicted = 0, skipped = 0, tlasBuilds = 0, lastLog = 0;
   uint64_t triangles = 0;
 } g_rtStats;
+
+// A declared vertex element (usage, index): its declaration type, stream and byte offset.
+bool FindDeclElement(uint32_t device, uint32_t usage, uint32_t usageIndex, uint32_t& type, uint32_t& stream,
+                     uint32_t& offset) {
+  uint32_t declaration = guest::Load32(device + guest::device::kDeclaration);
+  for (uint32_t e = 0; declaration && e < guest::Load32(declaration + 24) && e < 64; e++) {
+    uint32_t element = declaration + 52 + e * 12;
+    uint32_t usageWord = guest::Load32(element + 8);
+    if (((usageWord >> 16) & 0xFF) == usage && ((usageWord >> 8) & 0xFF) == usageIndex) {
+      type = guest::Load32(element + 4);
+      stream = guest::Load32(element) >> 16;
+      offset = guest::Load32(element) & 0xFFFF;
+      return true;
+    }
+  }
+  return false;
+}
+
+float HalfToFloat(uint16_t h);  // (below)
+
+// Two components of a vertex element as floats (FLOAT2, FLOAT16_2, SHORT2(N)); false for others.
+bool ReadElement2(const uint8_t* at, uint32_t type, uint32_t endian, float& x, float& y) {
+  auto word = [&](uint32_t i) {
+    uint32_t w;
+    std::memcpy(&w, at + i * 4, 4);
+    return endian == 2 ? rex::byte_swap(w) : w;
+  };
+  switch (type & 0x3F) {
+    case 37:  // 32_32_FLOAT
+      x = std::bit_cast<float>(word(0));
+      y = std::bit_cast<float>(word(1));
+      return true;
+    case 31: {  // 16_16_FLOAT: x in the high half of the swapped word (XenosRecomp patch 0002)
+      uint32_t w = word(0);
+      x = HalfToFloat(uint16_t(w >> 16));
+      y = HalfToFloat(uint16_t(w & 0xFFFF));
+      return true;
+    }
+    case 25: {  // 16_16 (signed / normalized by the type's flags)
+      uint32_t w = word(0);
+      bool isSigned = (type & 0x100) != 0, integer = (type & 0x200) != 0;
+      auto value = [&](uint16_t v) {
+        float f = isSigned ? float(int16_t(v)) : float(v);
+        return integer ? f : f / (isSigned ? 32767.0f : 65535.0f);
+      };
+      x = value(uint16_t(w >> 16));
+      y = value(uint16_t(w & 0xFFFF));
+      return true;
+    }
+    default:
+      return false;
+  }
+}
 
 // A lightmapped world draw: its mesh noted (made on its first draw).
 void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* ps, uint32_t primitive,
@@ -6489,6 +6567,16 @@ void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* 
   key.wide = (guest::Load32(indexBuffer) & 0x80000000) != 0;
   auto [it, added] = g_rtMeshes.try_emplace(key);
   RtMesh& mesh = it->second;
+  // The textures as drawn now (descriptors can change from draw to draw).
+  auto descriptor = [&](int8_t slot) { return slot >= 0 ? shared.textureIndices[0][slot] : uint32_t(DESCRIPTOR_NULL_2D); };
+  mesh.material.diffuse = descriptor(ps->diffuseSlot);
+  mesh.material.diffuseSampler =
+      ps->diffuseSlot >= 0 ? shared.samplerIndices[ps->diffuseSlot] : uint32_t(SAMPLER_LINEAR_CLAMP);
+  for (int i = 0; i < 3; i++) {
+    mesh.material.lightmaps[i] = descriptor(ps->lightmapSlots[i]);
+  }
+  mesh.material.lightmapSampler =
+      ps->lightmapSlots[0] >= 0 ? shared.samplerIndices[ps->lightmapSlots[0]] : uint32_t(SAMPLER_LINEAR_CLAMP);
   if (!added) {
     if (mesh.lastSeen != g_frameCount && mesh.built && mesh.lastSeen + kRtKeepFrames < g_frameCount + 1) {
       g_rtDirty = true;  // (back after a while: not in the top level any more)
@@ -6532,6 +6620,35 @@ void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* 
     index -= lowest;
   }
   mesh.indices = std::move(indices);
+  // Texture coordinates: TEXCOORD0 (the diffuse map's), TEXCOORD1 (the light maps').
+  mesh.uvs.assign(size_t(vertices) * 4, 0.0f);
+  for (uint32_t set = 0; set < 2; set++) {
+    uint32_t type, stream, offset;
+    if (!FindDeclElement(device, 5, set, type, stream, offset)) {
+      continue;
+    }
+    uint32_t streamSlot = 95 - std::min(stream, 95u);
+    uint32_t base = shared.vertexFetch[streamSlot][0] & 0x1FFFFFFC;
+    uint32_t bytes = shared.vertexFetch[streamSlot][1] & 0x3FFFFFC;
+    uint32_t streamEndian = shared.vertexFetch[streamSlot][1] & 3;
+    uint32_t stride = guest::Virtual(device + guest::device::kStreamStrides + stream)[0] * 4;
+    if (!stride || (uint64_t(highest) + startVertex) * stride + offset + 8 > bytes) {
+      continue;
+    }
+    const uint8_t* streamData = guest::Physical(base);
+    for (uint32_t v = 0; v < vertices; v++) {
+      float x, y;
+      if (!ReadElement2(streamData + (uint64_t(lowest + v) + startVertex) * stride + offset, type, streamEndian, x, y)) {
+        static std::unordered_set<uint32_t> logged;
+        if (logged.insert(type).second) {
+          REXLOG_INFO("video: RT texture coordinates of type {:#x} not read", type);
+        }
+        break;
+      }
+      mesh.uvs[v * 4 + set * 2] = x;
+      mesh.uvs[v * 4 + set * 2 + 1] = y;
+    }
+  }
   mesh.triangles = uint32_t(mesh.indices.size() / 3);
   g_rtPending.push_back(key);
   g_rtStats.meshes++;
@@ -6550,6 +6667,7 @@ void RtUpdate() {
     if (it->second.lastSeen + kRtKeepFrames * 2 < g_frameCount) {
       if (it->second.structure) garbage.structures.push_back(std::move(it->second.structure));
       if (it->second.buffer) garbage.buffers.push_back(std::move(it->second.buffer));
+      if (it->second.data) garbage.buffers.push_back(std::move(it->second.data));
       if (it->second.built) g_rtDirty = true;
       g_rtStats.evicted++;
       it = g_rtMeshes.erase(it);
@@ -6576,17 +6694,22 @@ void RtUpdate() {
     const uint64_t vertexBytes = mesh.positions.size() * sizeof(float);
     const uint64_t indexOffset = (vertexBytes + 255) & ~255ull;
     const uint64_t indexBytes = mesh.indices.size() * sizeof(uint32_t);
+    const uint64_t uvOffset = (indexOffset + indexBytes + 255) & ~255ull;
+    const uint64_t uvBytes = mesh.uvs.size() * sizeof(float);
     Build build;
     build.mesh = &mesh;
     build.input = g_device->createBuffer(
-        RenderBufferDesc::UploadBuffer(indexOffset + indexBytes, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
+        RenderBufferDesc::UploadBuffer(uvOffset + uvBytes, RenderBufferFlag::ACCELERATION_STRUCTURE_INPUT));
     if (!build.input) {
       break;
     }
     auto* bytes = static_cast<uint8_t*>(build.input->map());
     std::memcpy(bytes, mesh.positions.data(), vertexBytes);
     std::memcpy(bytes + indexOffset, mesh.indices.data(), indexBytes);
+    std::memcpy(bytes + uvOffset, mesh.uvs.data(), uvBytes);
     build.input->unmap();
+    mesh.indexAddress = build.input->getDeviceAddress() + indexOffset;
+    mesh.uvAddress = build.input->getDeviceAddress() + uvOffset;
     RenderBottomLevelASMesh geometry(RenderBufferReference(build.input.get(), indexOffset),
                                      RenderBufferReference(build.input.get(), 0), RenderFormat::R32_UINT,
                                      RenderFormat::R32G32B32_FLOAT, uint32_t(mesh.indices.size()),
@@ -6620,9 +6743,10 @@ void RtUpdate() {
         build.mesh->built = true;
         build.mesh->positions = {};
         build.mesh->indices = {};
+        build.mesh->uvs = {};
+        build.mesh->data = std::move(build.input);  // (the hits read its indices and coordinates)
         g_rtStats.built++;
         g_rtStats.triangles += build.mesh->triangles;
-        garbage.buffers.push_back(std::move(build.input));
       }
       garbage.buffers.push_back(std::move(scratch));
       g_rtDirty = true;
@@ -6633,10 +6757,12 @@ void RtUpdate() {
     g_rtDirty = false;
     std::vector<RenderTopLevelASInstance> instances;
     barriers.clear();
+    g_rtOrder.clear();
     for (auto& [key, mesh] : g_rtMeshes) {
       if (!mesh.built || mesh.lastSeen + kRtKeepFrames < g_frameCount) {
         continue;
       }
+      g_rtOrder.push_back(&mesh);
       instances.emplace_back(RenderBufferReference(mesh.buffer.get()), uint32_t(instances.size()), 0xFF, 0, true,
                              RenderAffineTransform());
       barriers.push_back(RenderBufferBarrier(mesh.buffer.get(), RenderBufferAccess::READ));
@@ -6681,6 +6807,19 @@ void RtUpdate() {
       if (instanceBuffer) garbage.buffers.push_back(std::move(instanceBuffer));
       if (scratch) garbage.buffers.push_back(std::move(scratch));
     }
+  }
+  // The instance table, this frame's (the materials as last drawn).
+  g_rtTableAddress = 0;
+  if (g_rtTlasAddress && !g_rtOrder.empty()) {
+    Upload table = Allocate(uint64_t(g_rtOrder.size()) * kRtTableEntry, 16);
+    for (size_t i = 0; i < g_rtOrder.size(); i++) {
+      const RtMesh& mesh = *g_rtOrder[i];
+      uint8_t* entry = table.data + i * kRtTableEntry;
+      std::memcpy(entry, &mesh.indexAddress, 8);
+      std::memcpy(entry + 8, &mesh.uvAddress, 8);
+      std::memcpy(entry + 16, &mesh.material, sizeof(RtMaterial));
+    }
+    g_rtTableAddress = table.address;
   }
   if (g_frameCount - g_rtStats.lastLog >= 600) {
     g_rtStats.lastLog = g_frameCount;
@@ -11481,6 +11620,14 @@ void CreateShaderLocked(uint32_t object, uint32_t container, bool pixel, uint64_
     shader->normalMapSlots = NormalMapSlots(container);
     shader->envMapSlots = SamplerSlots(container, {"probeEnvMap"});
     shader->lightmapped = SamplerSlots(container, {"radLightMap1"}) != 0;
+    auto firstSlot = [&](std::string_view name) -> int8_t {
+      uint32_t slots = SamplerSlots(container, {name});
+      return slots ? int8_t(__builtin_ctz(slots)) : int8_t(-1);
+    };
+    shader->diffuseSlot = firstSlot("diffuse2DTex");
+    shader->lightmapSlots[0] = firstSlot("radLightMap1");
+    shader->lightmapSlots[1] = firstSlot("radLightMap2");
+    shader->lightmapSlots[2] = firstSlot("radLightMap3");
   } else {
     // Declared vertex elements (address, usage, usage index) in container order.
     uint32_t header = container + guest::Load32(container + 24);
