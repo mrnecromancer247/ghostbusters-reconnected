@@ -257,3 +257,16 @@ barycentrics from the ray query), blended over the cube; F8 toggle.
 - Run (Reading Room, video `reports/run/rt2_video_1.mp4`, not in git): 60 fps, no artefacts; the
   effect is subtle — the floor's reflection shows only walls, pillars and the balcony: the tables,
   chairs and lamps the floor should mirror are props, not in the scene yet (RT-3).
+- **F8 "Reflections": Off / SSR / RT** (one row, replaces the SSR check box; `reflections` /
+  `reflection_strength` in gbmp_graphics.toml, `ssr` still read). RT work (mesh capture, builds) runs
+  only while RT is chosen; the ray query shaders are used wherever the GPU has ray queries
+  (`GBMP_NR_RT=0` turns them off). A/B on one spot (video `reports/run/rt2_ab_video.mp4`, not in git):
+  RT changes the floor's colour clearly (amplified difference), shaped by the tiles' reflectivity.
+- **Reflection-only view** (`GBMP_NR_RT_VIEW=1`; the recompiler adds, at the end of pixel shaders
+  with envReflect, `oC0.rgb = traced reflection` under GBMP_RAY_QUERY): every reflective pixel shows
+  what its ray sees. Reading Room with diffuse-only hits (`reports/rt2_reflection_view.png`): the
+  reflected walls, columns, balconies and brick show **their own textures, sharp and correctly
+  mapped**, also on the proton pack; almost no misses. Owner: "textures are there".
+- Owner asked about normals: the reflecting surface's normal map already bends the ray (the game's
+  own reflection vector); the hit's normal map is not used for its lighting yet (the world's light
+  maps are radiosity normal mapping: three directional maps weighted by the normal) → next.

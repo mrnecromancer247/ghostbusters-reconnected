@@ -137,6 +137,23 @@
          out.resize(out.size() - strlen("tfetch"));
          out += "envReflect";
      }
+@@ -2212,6 +2213,16 @@
+                     indent();
+                     out += "}";
+ 
++                    // gbmp: the reflection-only view (ray query variant, GBMP_NR_RT_VIEW=1): the traced
++                    // reflection in place of the picture on the pixels that fetched the reflection cube.
++                    if (usesEnvReflect)
++                    {
++                        out += "\n#ifdef GBMP_RAY_QUERY\n";
++                        indent();
++                        out += "if (gbmpShowReflection()) oC0.rgb = g_gbmpReflection.rgb;\n";
++                        out += "#endif\n";
++                    }
++
+                 #ifdef UNLEASHED_RECOMP
+                     specConstantsMask |= SPEC_CONSTANT_ALPHA_TO_COVERAGE;
+ 
 --- a/XenosRecomp/shader_common.h
 +++ b/XenosRecomp/shader_common.h
 @@ -96,6 +96,15 @@
@@ -155,11 +172,15 @@
  
  [[vk::constant_id(0)]] const uint g_SpecConstants = 0;
  
-@@ -256,6 +265,77 @@
+@@ -256,6 +265,85 @@
      return SAMPLE(g_TextureCubeDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)], g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
  }
  
 +#if defined(__spirv__) && defined(GBMP_RAY_QUERY)
++// gbmp: the last traced reflection of this pixel (a: 1 a hit, 0 a miss, -1 none traced), for the
++// reflection-only view (rt2.w, GBMP_NR_RT_VIEW).
++static float4 g_gbmpReflection = float4(0.0, 0.0, 0.0, -1.0);
++
 +// gbmp: the TLAS by its device address (OpConvertUToAccelerationStructureKHR), no descriptor needed.
 +[[vk::ext_extension("SPV_KHR_ray_query")]]
 +[[vk::ext_capability(/* RayQueryKHR */ 4472)]]
@@ -228,12 +249,16 @@
 +        return float4(light, 1.0);
 +    return float4(diffuse * light * rt.w, 1.0);
 +}
++bool gbmpShowReflection()
++{
++    return g_ReflectMode == 4 && g_Rt2.w > 0.5 && g_gbmpReflection.a >= 0.0;
++}
 +#endif
 +
  #ifdef __spirv__
  // gbmp: screen-space reflection of the pixel at position (SV_Position, host pixels) along direction
  // (world): the ray marched through the previous frame's scene depth, projected with that frame's view
-@@ -353,6 +433,14 @@
+@@ -353,6 +441,15 @@
      float4 value = tfetchCube(resourceDescriptorIndex, samplerDescriptorIndex, texCoord, cubeMapData);
  #ifdef __spirv__
      uint mode = g_ReflectMode;
@@ -242,6 +267,7 @@
 +    {
 +        float3 direction = normalize(cubeMapData.cubeMapDirections[texCoord.z]);
 +        float4 hit = traceRayReflection(position, direction);
++        g_gbmpReflection = hit.a > 0.0 ? hit : float4(0.08, 0.0, 0.08, 0.0);
 +        return float4(lerp(value.rgb, hit.rgb, hit.a), value.a);
 +    }
 +#endif

@@ -3705,13 +3705,13 @@ bool UsesBarycentricVariant(const ShaderCacheEntry* entry) {
   return barycentric && entry && entry->barycentricSpirvSize;
 }
 
-// gbmp: ray-traced reflections (GBMP_NR_RT=1 on a GPU with ray queries): the shader cache's ray query
+// gbmp: ray-traced reflections (a GPU with ray queries, unless GBMP_NR_RT=0): the shader cache's ray query
 // variants (XenosRecomp patch 0008) sit under their shader's hash ^ this.
 constexpr uint64_t kRayQueryVariant = 0x5241595155455259ull;  // "RAYQUERY"
 bool RtActive() {
   static const bool on = [] {
     const char* v = std::getenv("GBMP_NR_RT");
-    bool wanted = v && *v != '0';
+    bool wanted = !(v && *v == '0');
     bool able = g_device->getCapabilities().rayQuery;
     REXLOG_INFO("video: ray-traced reflections {} (ray queries {})", wanted && able ? "on" : "off",
                 able ? "supported" : "not supported");
@@ -6125,7 +6125,9 @@ void CaptureReflectionView(uint32_t device, const GuestShader* ps, const uint64_
 // reprojected). Hits are blended over the game's cube; misses keep the cube.
 // Tuning: GBMP_NR_SSR_STEPS (24), GBMP_NR_SSR_LENGTH (ray, world units, 40), GBMP_NR_SSR_THICKNESS
 // (fraction of the distance, 0.04), GBMP_NR_SSR_GAIN (hit colour scale, 1).
-std::atomic<bool> g_ssrOn{false};
+// gbmp: F8 "Reflections": 0 the game's cube maps, 1 screen space (SSR), 2 ray traced (where the GPU has
+// ray queries: RtActive). gbmp_graphics.toml reflections / reflection_strength.
+std::atomic<int32_t> g_reflections{0};
 std::atomic<float> g_ssrStrength{1.0f};  // 0-1
 struct ReflectionHistory {
   std::unique_ptr<HostTexture> color, depth;
@@ -6160,7 +6162,7 @@ HostTexture* HistoryTexture(std::unique_ptr<HostTexture>& slot, uint32_t width, 
 void CaptureReflectionHistory(uint32_t device, HostTexture& depthTarget, HostTexture& resolved) {
   ReflectionHistory& h = g_reflectionHistory;
   const ReflectionView& v = g_reflectionView;
-  if (!g_ssrOn.load(std::memory_order_relaxed) || ReflectDebugMode() == 1 || ReflectDebugMode() == 2) {
+  if (g_reflections.load(std::memory_order_relaxed) != 1 || ReflectDebugMode() == 1 || ReflectDebugMode() == 2) {
     h.valid = false;
     return;
   }
@@ -6235,7 +6237,7 @@ void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, con
   }
   if (mode == 1 || mode == 2) {
     shared.reflectMode = uint32_t(mode);
-  } else if (RtActive() && g_rtTlasAddress && target && target->width >= HostCoord(1024u, target->halfScale)) {
+  } else if (g_reflections.load(std::memory_order_relaxed) == 2 && RtActive() && g_rtTlasAddress && target && target->width >= HostCoord(1024u, target->halfScale)) {
     static const float length = std::max(1.0f, AoTuning("GBMP_NR_RT_LENGTH", 200.0f));
     static const float minimum = std::max(0.0f, AoTuning("GBMP_NR_RT_MIN", 0.002f));
     static const float debug = AoTuning("GBMP_NR_RT_DEBUG", 0.0f);
@@ -6246,12 +6248,14 @@ void FillReflectionConstants(SharedConstants& shared, const GuestShader* ps, con
     shared.rt[0] = length;
     shared.rt[1] = minimum;
     shared.rt[2] = lod;
-    shared.rt[3] = gain;
+    shared.rt[3] = gain * std::clamp(g_ssrStrength.load(std::memory_order_relaxed), 0.0f, 1.0f);
     shared.rtTable = g_rtTableAddress;
     shared.rt2[0] = v.k;
     shared.rt2[1] = v.m;
     shared.rt2[2] = debug;
-  } else if (g_ssrOn.load(std::memory_order_relaxed) && h.valid && target && h.color &&
+    static const float view = AoTuning("GBMP_NR_RT_VIEW", 0.0f);  // 1: the reflection alone (reflective pixels)
+    shared.rt2[3] = view;
+  } else if (g_reflections.load(std::memory_order_relaxed) == 1 && h.valid && target && h.color &&
              target->width == h.sceneWidth && target->height == h.sceneHeight) {
     shared.reflectMode = 3;
     static const float steps = std::clamp(AoTuning("GBMP_NR_SSR_STEPS", 24.0f), 4.0f, 128.0f);
@@ -6657,7 +6661,8 @@ void RtNoteWorldDraw(uint32_t device, const GuestShader* vs, const GuestShader* 
 // At a frame's start: the meshes noted since built, the unused ones dropped, the top level made again
 // when its set changed.
 void RtUpdate() {
-  if (!RtActive()) {
+  if (g_reflections.load(std::memory_order_relaxed) != 2 || !RtActive()) {
+    g_rtTableAddress = 0;  // (the meshes kept: back on, they are there)
     return;
   }
   RtGarbage& garbage = g_rtGarbage[g_frame];
@@ -7682,7 +7687,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     if (RtReconOn() && rv.valid && rv.frame == g_frameCount && target->width >= HostCoord(1024u, target->halfScale)) {
       RtReconNote(device, vs, ps, primitive, count, indexed, startIndex, inlineData != nullptr, shared);
     }
-    if (RtActive() && rv.valid && rv.frame == g_frameCount) {
+    if (g_reflections.load(std::memory_order_relaxed) == 2 && RtActive() && rv.valid && rv.frame == g_frameCount) {
       RtNoteWorldDraw(device, vs, ps, primitive, startVertex, count, indexed, startIndex, inlineData != nullptr, shared);
     }
   }
@@ -8446,12 +8451,12 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "frame_limit = {}\nfps = {}\nssr = {}\nssr_strength = {:.2f}\n",
+      "frame_limit = {}\nfps = {}\nreflections = {}\nreflection_strength = {:.2f}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
       REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load(),
-      g_ssrOn.load(), g_ssrStrength.load());
+      g_reflections.load(), g_ssrStrength.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
   FILE* file = std::fopen(temp.string().c_str(), "wb");
@@ -8530,8 +8535,8 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepFps)) {
     g_fpsShown = flag("fps", g_fpsShown.load());
   }
-  g_ssrOn = flag("ssr", g_ssrOn.load());
-  g_ssrStrength = float(std::clamp(number("ssr_strength", g_ssrStrength.load()), 0.0, 1.0));
+  g_reflections = std::clamp(int32_t(number("reflections", flag("ssr", false) ? 1 : g_reflections.load())), 0, 2);
+  g_ssrStrength = float(std::clamp(number("reflection_strength", number("ssr_strength", g_ssrStrength.load())), 0.0, 1.0));
   if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
     g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
     if (g_frameLimitHandler) {
@@ -8596,7 +8601,7 @@ constexpr MenuRow kMenuRows[] = {
     {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x", L"8x"}, 0, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Reflections (SSR)", MenuRowKind::kCheck, -1, {}, 0, L"floors, puddles, glass", 0},
+    {L"Reflections", MenuRowKind::kChoice, -1, {L"Off", L"SSR", L"RT"}, 0, nullptr, 0},
     {L"Strength", MenuRowKind::kSlider, 13, {}, 100, nullptr, 0},
 };
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
@@ -8639,7 +8644,7 @@ MenuValues ReadMenuValues() {
   m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
   m.v[11] = g_frameLimit.load() <= 30 ? 0 : 1;
   m.v[12] = g_fpsShown.load();
-  m.v[13] = g_ssrOn.load();
+  m.v[13] = std::clamp(g_reflections.load(), 0, 2);
   m.v[14] = int32_t(std::lround(g_ssrStrength.load() * 100.0f));
   return m;
 }
@@ -8655,7 +8660,7 @@ void WriteMenuValues(const MenuValues& m) {
   g_smaaOn = m.v[7] != 0;
   g_smaaQuality = m.v[8] + 1;
   g_fpsShown = m.v[12] != 0;
-  g_ssrOn = m.v[13] != 0;
+  g_reflections = m.v[13];
   g_ssrStrength = float(m.v[14]) / 100.0f;
   const int32_t limit = m.v[11] ? 60 : 30;
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
@@ -8914,7 +8919,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     if (menu.dragging < 0) {
       SaveGraphicsFile();
       REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, limit {}, "
-                  "FPS {}, SSR {} {:.2f}",
+                  "FPS {}, reflections {} {:.2f}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
                   values.v[11] ? 60 : 30, values.v[12], values.v[13], values.v[14] / 100.0);
