@@ -196,5 +196,11 @@ twice a second into `user_data\logs\gpu_clocks.csv`) on both PCs:
 - The cause on the client: its GPU clock stayed at 780 MHz for the whole match (max 3105) at 93-96 % load,
   55 C, 20-28 W; NVIDIA "prefer maximum performance" was already set, G-Helper Balanced / Standard, clocks
   default, on AC. The 3070L in our game: 555-1980 MHz following the load (median 1365, up to 83 W). So the
-  limit is on the laptop's side (ASUS A16 with G-Helper), not in the game. Open: `nvidia-smi -q -d
-  PERFORMANCE,POWER,CLOCK` during play there, or another game's clocks, to find what holds it.
+  limit is on the laptop's side (ASUS A16 with G-Helper), not in the game.
+- Resolved (2026-11-30): a broken NVIDIA driver install. `nvidia-smi` confirmed 780 MHz in our game, and at
+  render scale 3 (96 % load) it rose only to 1250 MHz, while Outlast Trials on the same PC ran at 3000+ MHz.
+  A code review found nothing in the game or launcher that touches clocks or power (plume's
+  `SetStablePowerState` sits behind a disabled `#define`; no power, priority or GPU preference calls), and
+  the 780 MHz session was partly in full screen. After a clean driver removal (DDU) and reinstall the game
+  runs at 2250 MHz. For a report of a GPU stuck at a low clock only in our game: a clean driver reinstall
+  first.
