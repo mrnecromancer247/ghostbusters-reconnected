@@ -64,6 +64,10 @@ class App {
   ImTextureID Icon(const fs::path& png);
   /** A progress bar under an achievement, from the saved statistics. */
   void AchievementProgress(const Achievement& a);
+  /** Tooltip of an achievement: what is done and what is missing. */
+  void AchievementTooltip(const Achievement& a);
+  /** The Most Wanted ghosts as the game's pictures; hovering one shows its conditions. */
+  void MostWantedGrid();
   /** The window's background picture (launcher_background.jpg / .png next to the exe), drawn dimmed. */
   void DrawBackground();
   void Status(std::string text, bool error = false);
@@ -105,6 +109,13 @@ class App {
   ImTextureID background_ = 0;
   int background_w_ = 0, background_h_ = 0;
   bool background_tried_ = false;
+  // Most Wanted pictures (from the game's MP_XB2PKGART.PODLZX, loaded once).
+  bool mw_tried_ = false;
+  std::string mw_error_;
+  std::vector<ImTextureID> mw_tex_;
+  ImTextureID mw_busted_ = 0;
+  int mw_hovered_ = -1;
+  double mw_hover_since_ = 0;
 
   GameCheck game_check_;
   XexHasher hasher_;

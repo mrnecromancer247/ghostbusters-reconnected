@@ -5,6 +5,7 @@
 #include "gfx.h"
 #include "i18n.h"
 #include "achievements_text.h"
+#include "mostwanted.h"
 
 #include <imgui.h>
 
@@ -60,55 +61,269 @@ std::string Money(int64_t v) {
 
 int Bits(int64_t v) { return std::popcount(static_cast<uint32_t>(v)); }
 
-}  // namespace
+// level_<location>_<job>_completed: 4 locations x 6 job types from kStatLevelsFirst.
+int64_t LevelJobs(const Profile& p, int location, int job) {
+  return p.Value({kStatLevelsFirst.view, uint16_t(kStatLevelsFirst.attr + location * 6 + job)});
+}
+int64_t LocationJobs(const Profile& p, int location) {
+  int64_t n = 0;
+  for (int j = 0; j < 6; ++j) n += LevelJobs(p, location, j);
+  return n;
+}
+
+// A line of a tooltip: met, not met, or just information.
+enum class Mark { kMet, kMissing, kInfo };
+struct Line {
+  Mark mark;
+  std::string text;
+};
+
+Line Need(int64_t have, int64_t need, std::string what) {
+  return {have >= need ? Mark::kMet : Mark::kMissing, std::format("{}: {} / {}", what, std::min(have, need), need)};
+}
+
+void DrawLines(const std::vector<Line>& lines) {
+  for (const auto& l : lines) {
+    if (l.mark == Mark::kInfo) {
+      ImGui::TextColored(kDim, "%s", l.text.c_str());
+      continue;
+    }
+    const bool met = l.mark == Mark::kMet;
+    ImGui::TextColored(met ? kGood : kWarn, "%s %s", met ? "[x]" : "[ ]", l.text.c_str());
+  }
+}
 
 // Progress towards an achievement from the saved statistics (the title's checks,
-// reports/achievements_test.md). Gozer's Most Wanted: the title compares level_complete_A..D with
-// masks of its level table; the 24 level_<location>_<job>_completed counters stand in for them.
-void App::AchievementProgress(const Achievement& a) {
-  const Profile& p = profile_;
-  float f = 0;
-  std::string text;
+// reports/achievements_test.md): the bar's fill and text, and the tooltip's details.
+struct AchievementState {
+  float fill = 0;
+  std::string bar;
+  std::vector<Line> lines;
+};
+
+AchievementState StateOf(const Profile& p, const Achievement& a) {
+  AchievementState s;
   auto count = [&](int64_t have, int64_t need) {
-    f = static_cast<float>(std::min(have, need)) / static_cast<float>(need);
-    text = std::format("{} / {}", std::min(have, need), need);
+    s.fill = static_cast<float>(std::min(have, need)) / static_cast<float>(need);
+    s.bar = std::format("{} / {}", std::min(have, need), need);
+  };
+  auto bits = [&](int64_t mask, const char* const* names, int n, const char* what) {
+    for (int i = 0; i < n; ++i)
+      s.lines.push_back({(mask >> i & 1) ? Mark::kMet : Mark::kMissing, std::format("{}: {}", T(what), T(names[i]))});
   };
   switch (a.id) {
-    case 131: f = std::min(1.0f, p.Value(kStatMoney) / 100000.0f);
-              text = std::format("{} / {}", Money(std::min<int64_t>(p.Value(kStatMoney), 100000)), Money(100000)); break;
-    case 132: count(a.unlocked, 1); break;
-    case 133: count(Bits(p.Value(kStatPowerupsUsed)), 8); break;
-    case 134: count(Bits(p.Value(kStatTopEarnerCampaign) & 15), 4); break;
-    case 135: count(p.Value(kStatGhostsTrapped), 50); break;
-    case 136: count(p.MostWantedCount(), 3); break;
-    case 137: count(Bits(p.Value(kStatTopEarnerJob)), 6); break;
-    case 138: count(p.MostWantedCount(), 20); break;
+    case 131: {
+      const int64_t money = p.Value(kStatMoney);
+      s.fill = std::min(1.0f, money / 100000.0f);
+      s.bar = std::format("{} / {}", Money(std::min<int64_t>(money, 100000)), Money(100000));
+      s.lines.push_back({money >= 100000 ? Mark::kMet : Mark::kMissing,
+                         std::format("{}: {} / {}", T("Career money"), Money(money), Money(100000))});
+      if (money < 100000) s.lines.push_back({Mark::kInfo, std::format("{} {}", T("Missing:"), Money(100000 - money))});
+      break;
+    }
+    case 132:
+      count(a.unlocked, 1);
+      s.lines.push_back({a.unlocked ? Mark::kMet : Mark::kMissing, T("Win a whole campaign (every job of it)")});
+      s.lines.push_back({Mark::kInfo, T("The game keeps no statistic for this one.")});
+      break;
+    case 133: {
+      const int n = Bits(p.Value(kStatPowerupsUsed));
+      count(n, 8);
+      s.lines.push_back(Need(n, 8, T("Kinds of pickups used")));
+      s.lines.push_back({Mark::kInfo, T("Power-ups and equipment both count; the game stores one bit per kind.")});
+      break;
+    }
+    case 134: {
+      const int64_t m = p.Value(kStatTopEarnerCampaign);
+      count(Bits(m & 15), 4);
+      bits(m, kLocations, 4, "Top earner of a campaign");
+      break;
+    }
+    case 135:
+      count(p.Value(kStatGhostsTrapped), 50);
+      s.lines.push_back(Need(p.Value(kStatGhostsTrapped), 50, T("Ghosts trapped or destroyed")));
+      break;
+    case 136:
+    case 138: {
+      const int need = a.id == 136 ? 3 : 20;
+      count(p.MostWantedCount(), need);
+      s.lines.push_back(Need(p.MostWantedCount(), need, T("Most Wanted ghosts captured")));
+      if (a.id == 138) {
+        std::string missing;
+        for (int i = 0; i < 20; ++i)
+          if (!p.MostWantedCaptured(i)) missing += std::string(missing.empty() ? "" : ", ") + kMostWanted[i].name;
+        if (!missing.empty()) s.lines.push_back({Mark::kInfo, std::format("{} {}", T("Missing:"), missing)});
+      }
+      break;
+    }
+    case 137: {
+      const int64_t m = p.Value(kStatTopEarnerJob);
+      count(Bits(m & 63), 6);
+      bits(m, kJobTypes, 6, "Top earner of a job");
+      break;
+    }
     case 139: {
       int done = 0;
-      for (uint16_t i = 0; i < 24; ++i) done += p.Value({kStatLevelsFirst.view, uint16_t(kStatLevelsFirst.attr + i)}) > 0;
+      for (int l = 0; l < 4; ++l) {
+        std::string have, missing;
+        for (int j = 0; j < 6; ++j) {
+          std::string& to = LevelJobs(p, l, j) > 0 ? have : missing;
+          to += std::string(to.empty() ? "" : ", ") + T(kJobTypes[j]);
+          done += LevelJobs(p, l, j) > 0;
+        }
+        s.lines.push_back({missing.empty() ? Mark::kMet : Mark::kMissing,
+                           std::format("{}: {}", T(kLocations[l]),
+                                       missing.empty() ? std::string(T("every job type"))
+                                                       : std::format("{} {}", T("missing"), missing))});
+      }
       count(done, 24);
+      s.lines.push_back({Mark::kInfo, T("The game checks its own list of maps per location; the launcher shows job "
+                                        "types per location, so the last one may still be missing.")});
       break;
     }
     case 140: {
-      int64_t money = p.Value(kStatMoney), jobs = 0;
+      const int64_t money = p.Value(kStatMoney);
+      int64_t jobs = 0;
       int awards = 0;
       for (uint16_t i = 0; i < 3; ++i) awards += Bits(p.Value({kStatAwardsFirst.view, uint16_t(kStatAwardsFirst.attr + i)}));
-      for (uint16_t i = 0; i < 24; ++i) jobs += p.Value({kStatLevelsFirst.view, uint16_t(kStatLevelsFirst.attr + i)});
-      // Each part weighs the same; the text shows all three.
-      f = (std::min(1.0f, money / 2500000.0f) + std::min(1.0f, awards / 30.0f) + std::min(1.0f, jobs / 50.0f)) / 3;
-      text = std::format("{} / {}   {} {} / 30   {} {} / 50", Money(std::min<int64_t>(money, 2500000)), Money(2500000),
-                         T("awards"), std::min(awards, 30), T("jobs"), std::min<int64_t>(jobs, 50));
+      for (int l = 0; l < 4; ++l) jobs += LocationJobs(p, l);
+      // Each part weighs the same.
+      s.fill = (std::min(1.0f, money / 2500000.0f) + std::min(1.0f, awards / 30.0f) + std::min(1.0f, jobs / 50.0f)) / 3;
+      s.bar = std::format("{}%", int(s.fill * 100));
+      s.lines.push_back({money >= 2500000 ? Mark::kMet : Mark::kMissing,
+                         std::format("{}: {} / {}", T("Career money"), Money(money), Money(2500000))});
+      s.lines.push_back(Need(awards, 30, T("Different post-job awards")));
+      s.lines.push_back(Need(jobs, 50, T("Jobs completed")));
       break;
     }
-    default: return;
+    default: break;
   }
   if (a.unlocked) {
-    f = 1;
-    text = T("Unlocked");
+    s.fill = 1;
+    s.bar = T("Unlocked");
   }
+  return s;
+}
+
+// What makes a Most Wanted ghost appear (data\mostwantedlist.txt) against the saved statistics.
+std::vector<Line> GhostLines(const Profile& p, int i) {
+  const MostWantedRule& r = kMostWantedRules[i];
+  std::vector<Line> lines;
+  if (r.previous >= 0)
+    lines.push_back({p.MostWantedCaptured(r.previous) ? Mark::kMet : Mark::kMissing,
+                     std::format("{}: {}", T("Capture first"), kMostWanted[r.previous].name)});
+  if (r.jobs) {
+    if (r.location < 0) {
+      // Glutton Slimer: the title's counter takes location -1 as index 0 (Library).
+      lines.push_back(Need(LocationJobs(p, 0), r.jobs, std::format("{} ({})", T("Jobs completed"), T("the game counts Library jobs"))));
+    } else if (r.job_type < 0) {
+      lines.push_back(Need(LocationJobs(p, r.location), r.jobs, std::format("{}: {}", T("Jobs completed"), T(kLocations[r.location]))));
+    } else {
+      lines.push_back(Need(LevelJobs(p, r.location, r.job_type), r.jobs,
+                           std::format("{} {}: {}", T(kJobTypes[r.job_type]), T("jobs"), T(kLocations[r.location]))));
+    }
+  }
+  if (r.kill_index >= 0)
+    lines.push_back(Need(p.Value({2, uint16_t(0x04 + r.kill_index)}), r.kills, std::format("{}: {}", T("Defeat"), T(r.kill_what))));
+  if (r.powerups) lines.push_back(Need(p.Value({2, 0x02}), r.powerups, T("Power-ups used")));
+  if (r.location_money)
+    lines.push_back({p.Value({1, uint16_t(0x37 + r.location)}) >= r.location_money ? Mark::kMet : Mark::kMissing,
+                     std::format("{} ({}): {} / {}", T("Best earnings"), T(kLocations[r.location]),
+                                 Money(std::min<int64_t>(p.Value({1, uint16_t(0x37 + r.location)}), r.location_money)),
+                                 Money(r.location_money))});
+  if (r.dunk_wins) lines.push_back(Need(p.Value({1, 0x0E}), r.dunk_wins, T("Slime Dunk jobs won")));
+  if (r.dunks)
+    lines.push_back({Mark::kInfo, std::format("{} {} ({})", T("Slime dunks needed:"), r.dunks,
+                                              T("the game does not save this counter, the launcher cannot show it"))});
+  lines.push_back({Mark::kInfo, r.location >= 0 ? std::format("{}: {}", T("Appears in"), T(kLocations[r.location]))
+                                                : std::string(T("Appears on any map"))});
+  return lines;
+}
+
+}  // namespace
+
+void App::AchievementProgress(const Achievement& a) {
+  const AchievementState s = StateOf(profile_, a);
+  if (s.bar.empty()) return;
   ImGui::PushStyleColor(ImGuiCol_PlotHistogram, a.unlocked ? ImVec4(0.30f, 0.62f, 0.32f, 1) : ImGui::GetStyleColorVec4(ImGuiCol_PlotHistogram));
-  ImGui::ProgressBar(f, ImVec2(-FLT_MIN, ImGui::GetFontSize() * 1.1f), text.c_str());
+  ImGui::ProgressBar(s.fill, ImVec2(-FLT_MIN, ImGui::GetFontSize() * 1.1f), s.bar.c_str());
   ImGui::PopStyleColor();
+}
+
+void App::AchievementTooltip(const Achievement& a) {
+  const AchievementState s = StateOf(profile_, a);
+  if (!ImGui::BeginTooltip()) return;
+  ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30);
+  ImGui::TextColored(a.unlocked ? kGood : ImVec4(1, 1, 1, 1), "%s", a.label.c_str());
+  ImGui::TextColored(kDim, "%s", a.description.c_str());
+  ImGui::Separator();
+  if (a.unlocked) ImGui::TextColored(kGood, "%s", T("Unlocked"));
+  DrawLines(s.lines);
+  ImGui::PopTextWrapPos();
+  ImGui::EndTooltip();
+}
+
+void App::MostWantedGrid() {
+  if (!mw_tried_) {
+    mw_tried_ = true;
+    std::vector<Picture> ghosts;
+    Picture busted;
+    LoadMostWantedPictures(Resolve(paths_, s_.game_root), ghosts, busted, mw_error_);
+    mw_tex_.assign(20, ImTextureID{});
+    for (size_t i = 0; i < ghosts.size() && i < 20; ++i)
+      if (!ghosts[i].rgba.empty()) mw_tex_[i] = CreateTextureRGBA(ghosts[i].rgba.data(), ghosts[i].width, ghosts[i].height);
+    if (!busted.rgba.empty()) mw_busted_ = CreateTextureRGBA(busted.rgba.data(), busted.width, busted.height);
+  }
+  if (!mw_error_.empty()) ImGui::TextColored(kDim, "%s (%s)", T("Pictures unavailable"), mw_error_.c_str());
+
+  // Hovering a ghost for kGhostHoverDelay seconds shows its conditions.
+  constexpr double kGhostHoverDelay = 1.0;
+  const float size = ImGui::GetFontSize() * 5.0f;
+  int hovered = -1;
+  if (ImGui::BeginTable("##mw", 5, ImGuiTableFlags_SizingStretchSame)) {
+    const char* chains[5] = {"Library", "Times Square", "Museum", "Cemetery", "Slimers"};
+    for (const char* c : chains) ImGui::TableSetupColumn(T(c));
+    ImGui::TableHeadersRow();
+    for (int row = 0; row < 4; ++row) {
+      ImGui::TableNextRow();
+      for (int col = 0; col < 5; ++col) {
+        ImGui::TableNextColumn();
+        const int i = col * 4 + row;
+        const bool got = profile_.MostWantedCaptured(i);
+        ImGui::BeginGroup();
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        if (mw_tex_.size() > size_t(i) && mw_tex_[i]) {
+          ImGui::ImageWithBg(ImTextureRef(mw_tex_[i]), ImVec2(size, size), ImVec2(0, 0), ImVec2(1, 1), ImVec4(0, 0, 0, 0),
+                             got ? ImVec4(1, 1, 1, 1) : ImVec4(0.40f, 0.40f, 0.40f, 0.65f));
+          if (got && mw_busted_)
+            ImGui::GetWindowDrawList()->AddImage(ImTextureRef(mw_busted_), at, ImVec2(at.x + size, at.y + size));
+        } else {
+          ImGui::Dummy(ImVec2(size, size));
+        }
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + size * 1.4f);
+        ImGui::TextColored(got ? kGood : kDim, "%s", kMostWanted[i].name);
+        ImGui::PopTextWrapPos();
+        ImGui::EndGroup();
+        if (ImGui::IsItemHovered()) hovered = i;
+      }
+    }
+    ImGui::EndTable();
+  }
+  if (hovered != mw_hovered_) {
+    mw_hovered_ = hovered;
+    mw_hover_since_ = ImGui::GetTime();
+  }
+  if (hovered >= 0 && ImGui::GetTime() - mw_hover_since_ >= kGhostHoverDelay && ImGui::BeginTooltip()) {
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30);
+    const bool got = profile_.MostWantedCaptured(hovered);
+    ImGui::Text("%s", kMostWanted[hovered].name);
+    ImGui::TextColored(got ? kGood : kDim, "%s", got ? T("Captured") : T("Not captured yet"));
+    ImGui::Separator();
+    ImGui::TextColored(kDim, "%s", T("Appears when:"));
+    DrawLines(GhostLines(profile_, hovered));
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+  }
 }
 
 namespace {
@@ -1063,6 +1278,7 @@ void App::TabProfile() {
       } else {
         ImGui::Dummy(ImVec2(icon, icon));
       }
+      const bool icon_hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip);
       ImGui::SameLine();
       ImGui::BeginGroup();
       ImGui::TextColored(a.unlocked ? kGood : kDim, "%s", a.label.c_str());
@@ -1071,30 +1287,15 @@ void App::TabProfile() {
       ImGui::PopTextWrapPos();
       AchievementProgress(a);
       ImGui::EndGroup();
+      if (icon_hovered || ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) AchievementTooltip(a);
     }
     ImGui::EndTable();
   }
 
   Section(T("Most Wanted ghosts"));
   ImGui::Text("%s: %d / 20", T("Captured"), profile_.MostWantedCount());
-  if (ImGui::BeginTable("##mw", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
-    const char* chains[5] = {"Library", "Times Square", "Museum", "Cemetery", "Slimers"};
-    for (const char* c : chains) ImGui::TableSetupColumn(T(c));
-    ImGui::TableHeadersRow();
-    for (int row = 0; row < 4; ++row) {
-      ImGui::TableNextRow();
-      for (int col = 0; col < 5; ++col) {
-        ImGui::TableNextColumn();
-        const int i = col * 4 + row;
-        const bool got = profile_.MostWantedCaptured(i);
-        ImGui::TextColored(got ? kGood : kDim, "%s %s", got ? "[x]" : "[ ]", kMostWanted[i].name);
-        if (ImGui::IsItemHovered())
-          ImGui::SetTooltip("%s %d: %s", T("bit"), i, i < 18 ? "mostwanted_ghost_captured" : "mostwanted_ghost_captured2");
-      }
-    }
-    ImGui::EndTable();
-  }
-  ImGui::TextColored(kDim, "%s", T("Each chain unlocks in order, left to right, top to bottom."));
+  MostWantedGrid();
+  ImGui::TextColored(kDim, "%s", T("Each chain unlocks in order, top to bottom. Hold the mouse over a ghost to see what makes it appear."));
 
   Section(T("Reset"));
   ImGui::TextColored(kDim, "%s", T("A backup of the statistics and achievements is written to user_data\\backups first."));
