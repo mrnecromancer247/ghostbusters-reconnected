@@ -33,7 +33,7 @@ bool PlaceToast(const ToastText& toast, float age, uint32_t swapWidth, uint32_t 
                 uint32_t height, int32_t& x, int32_t& y);
 // The unlock sound of the toast's look (ui.achievement_sound*), asynchronous.
 void PlayToastSound(const ToastText& toast);
-// video.cpp: shown one after another.
+// video.cpp: shown one after another, 1 s (Xbox 360 look) or 3 s (PS3) after the unlock.
 void PushAchievementToast(ToastText toast);
 
 // The guest memory base (a hook's `base`), before any other call.

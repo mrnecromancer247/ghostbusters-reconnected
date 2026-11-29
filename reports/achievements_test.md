@@ -137,7 +137,8 @@ an achievement (it counts towards 140).
 
 The SDK's toast is drawn by its presenter, which the null driver does not run. `nr_window.cpp`
 registers on the achievement manager's notification (`RegisterNotificationCallback`, at the first
-frame) and queues a toast; `video.cpp` shows them one after another with a 1 s pause, each 5 s, with
+frame) and queues a toast; `video.cpp` shows it 1 s (Xbox look) or 3 s (PS3 look) after the unlock, one
+after another with a 1 s pause, each 5 s, with
 the unlock sound; `toast_bitmap.cpp` draws (GDI+, icons from `metadata\icons`) and places them. The
 look follows `gbmp.buttons`:
 

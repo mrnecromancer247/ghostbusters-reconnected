@@ -7545,7 +7545,13 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
 // every frame while it animates, then once more at rest.
 // Several unlocks at once come one by one with a 1 s pause between them.
 std::mutex g_toastMutex;
-std::deque<gbmp::nr::ToastText> g_toastQueue;
+// Each with the time it may be shown: an unlock shows up a little after it happens (as on the consoles),
+// 1 s with the Xbox 360 look, 3 s with the PS3 one.
+struct QueuedToast {
+  gbmp::nr::ToastText text;
+  std::chrono::steady_clock::time_point due;
+};
+std::deque<QueuedToast> g_toastQueue;
 struct ToastOverlay {
   bool active = false;
   std::chrono::steady_clock::time_point shownAt{};
@@ -7572,10 +7578,10 @@ HostTexture* ToastTexture(uint32_t swapWidth, uint32_t swapHeight) {
   }
   if (!t.active) {
     std::lock_guard lock(g_toastMutex);
-    if (g_toastQueue.empty() || now < t.nextAt) {
+    if (g_toastQueue.empty() || now < t.nextAt || now < g_toastQueue.front().due) {
       return nullptr;
     }
-    t.text = std::move(g_toastQueue.front());
+    t.text = std::move(g_toastQueue.front().text);
     g_toastQueue.pop_front();
     t.active = true;
     t.shownAt = now;
@@ -9916,7 +9922,10 @@ void SetPresentTwice(bool on) {
 namespace gbmp::nr {
 void PushAchievementToast(ToastText toast) {
   std::lock_guard lock(ng2::video::g_toastMutex);
-  if (ng2::video::g_toastQueue.size() < 16) ng2::video::g_toastQueue.push_back(std::move(toast));
+  const auto delay = std::chrono::milliseconds(toast.playstation ? 3000 : 1000);
+  if (ng2::video::g_toastQueue.size() < 16) {
+    ng2::video::g_toastQueue.push_back({std::move(toast), std::chrono::steady_clock::now() + delay});
+  }
 }
 }  // namespace gbmp::nr
 namespace ng2::video {
