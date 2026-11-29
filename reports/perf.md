@@ -151,3 +151,24 @@ heat on laptops), not a shorter frame. In the menu the wait hardly runs (0-2%).
 
 Startup (low priority, not changed): 5.7 s of the boot is the Intel Vulkan driver (`igvk64.dll`) loading
 in our process even when the game uses the NVIDIA GPU; `VK_LOADER_DRIVERS_DISABLE=*igvk*` makes it 0.15 s.
+
+## 11. Guest registers in C++ locals (manifest flags, `sdk_changes/0016`)
+
+The generated code kept every PPC register in `PPCContext` (`ctx.r31`, `ctx.cr6`, ...): nearly every
+translated instruction loaded and stored memory, and the save/restore millicode (`__savegprlr_14`...) ran
+as calls. The SDK's codegen can keep them in locals, which Clang puts in host registers; gbmp's manifest
+had all those flags off. Now on (`[entrypoint]` of `work/gbmp/gbmp_manifest.toml`): `ctr_as_local`,
+`xer_as_local`, `reserved_as_local`, `cr_as_local`, `non_argument_as_local`, `non_volatile_as_local`,
+`forward_stack_stores`.
+
+- `skip_lr` stays off: `gbmp_frame.cpp` tells the caller of `computeFrameTime` by `ctx.lr`. `skip_msr`
+  stays off (the global lock at `mtmsrd`). Our hooks read no other register that became a local.
+- First build crashed at boot: an SEH funclet (`sub_824C59F8`, called by `sub_824C5190`) takes its parent's
+  frame in r12, which was a local on both sides. Codegen fix `sdk_changes/0016-register-sharing-locals`.
+- Code size: gbmp.exe 44.7 MB -> 34.3 MB (no PGO).
+
+A/B on the 12700H, solo Player Match each, `-Profile`, both 60 fps (`bench_base_1.log` = the PGO build of
+980e779, `bench_locals_3.log` = the flags, no PGO): main thread CPU in play median 497 -> 388 ms per
+second (-22%), mean 490 -> 395. No crash or visible difference. The gain shows as idle time at the 60 limit
+here; on CPU-bound machines it should become frame time. The PGO profile must be taken again for the new
+code (`step4_gbmp_pgo.bat gen|merge|use`).

@@ -16,6 +16,17 @@ includes = []
 setjmp_address = 0x829C4000
 longjmp_address = 0x829C3CE0
 
+# Guest registers in C++ locals (reports/perf.md section 11): main thread CPU in play -22%.
+# Needs sdk_changes/0016 (SEH funclets read the parent's r12). skip_lr stays off: gbmp_frame.cpp
+# tells the caller of computeFrameTime by ctx.lr; skip_msr stays off (the global lock).
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+non_volatile_as_local = true
+forward_stack_stores = true
+
 # Step 3: sub_82914D98 byte jump table (lbzx 0x82137618, base 0x82914EC8, index = word & 0x3F in r10).
 # Only entries 0..11 hit block starts inside the function (.pdata end 0x82915038);
 # entry 12 lands mid-block on `bne cr6` with cr6 undefined, entry 13 lands inside sub_829150C0.

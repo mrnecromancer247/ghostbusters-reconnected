@@ -1,0 +1,88 @@
+diff --git a/src/codegen/builder/builder_context.h b/src/codegen/builder/builder_context.h
+index 54341cf..fc94815 100644
+--- a/src/codegen/builder/builder_context.h
++++ b/src/codegen/builder/builder_context.h
+@@ -106,6 +106,7 @@ struct BuilderContext {
+    * @return True when localizing is allowed.
+    */
+   bool CanLocalizeNonVolatiles() const;
++  bool CanLocalizeNonArguments() const;
+ 
+   /**
+    * Returns the expression for general purpose register access. The expression is "rN" for local
+diff --git a/src/codegen/builder/context.cpp b/src/codegen/builder/context.cpp
+index 1d676a1..f26237a 100644
+--- a/src/codegen/builder/context.cpp
++++ b/src/codegen/builder/context.cpp
+@@ -134,9 +134,15 @@ bool BuilderContext::CanLocalizeNonVolatiles() const {
+          !fn.IsRegisterSharing() && !seh_scope;
+ }
+ 
++// A register sharing function (SEH funclet) reads its parent's registers through ctx, r12 as the
++// parent's frame among them, so it keeps the non argument registers in ctx too.
++bool BuilderContext::CanLocalizeNonArguments() const {
++  return GetConfig().non_argument_registers_as_local_variables && !fn.GetMillicode() &&
++         !fn.IsRegisterSharing();
++}
++
+ std::string BuilderContext::R(size_t index) {
+-  const auto& cfg = GetConfig();
+-  if (!fn.GetMillicode() && ((cfg.non_argument_registers_as_local_variables &&
++  if (!fn.GetMillicode() && ((CanLocalizeNonArguments() &&
+                               (index == 0 || index == 11 || index == 12)) ||
+                              (CanLocalizeNonVolatiles() && index >= 14))) {
+     locals.r[index] = true;
+@@ -146,8 +152,7 @@ std::string BuilderContext::R(size_t index) {
+ }
+ 
+ std::string BuilderContext::F(size_t index) {
+-  const auto& cfg = GetConfig();
+-  if (!fn.GetMillicode() && ((cfg.non_argument_registers_as_local_variables && index == 0) ||
++  if (!fn.GetMillicode() && ((CanLocalizeNonArguments() && index == 0) ||
+                              (CanLocalizeNonVolatiles() && index >= 14))) {
+     locals.f[index] = true;
+     return std::format("f{}", index);
+@@ -156,9 +161,8 @@ std::string BuilderContext::F(size_t index) {
+ }
+ 
+ std::string BuilderContext::V(size_t index) {
+-  const auto& cfg = GetConfig();
+   if (!fn.GetMillicode() &&
+-      ((cfg.non_argument_registers_as_local_variables && (index >= 32 && index <= 63)) ||
++      ((CanLocalizeNonArguments() && (index >= 32 && index <= 63)) ||
+        (CanLocalizeNonVolatiles() &&
+         ((index >= 14 && index <= 31) || (index >= 64 && index <= 127))))) {
+     locals.v[index] = true;
+diff --git a/src/codegen/function_graph.cpp b/src/codegen/function_graph.cpp
+index 53ade7f..b7bb7d5 100644
+--- a/src/codegen/function_graph.cpp
++++ b/src/codegen/function_graph.cpp
+@@ -289,7 +289,10 @@ void EmitPrint(std::string& out, std::format_string<Args...> fmt, Args&&... args
+   std::vformat_to(std::back_inserter(out), fmt.get(), std::make_format_args(args...));
+ }
+ 
+-/** Builds one assignment per localized nonvolatile, from the locals into ctx or back. */
++/**
++ * Builds one assignment per localized nonvolatile and non argument register, from the locals into
++ * ctx or back. A register sharing callee reads r12 (its parent's frame) and may read r0 and r11.
++ */
+ std::string RegisterSyncLines(const RecompilerLocalVariables& locals, bool to_ctx) {
+   std::string lines;
+   auto copy = [&](const std::string& name) {
+@@ -298,6 +301,16 @@ std::string RegisterSyncLines(const RecompilerLocalVariables& locals, bool to_ct
+     else
+       EmitPrintln(lines, "\t{0} = ctx.{0};", name);
+   };
++  for (size_t i : {0, 11, 12}) {
++    if (locals.r[i])
++      copy(std::format("r{}", i));
++  }
++  if (locals.f[0])
++    copy("f0");
++  for (size_t i = 32; i < 64; ++i) {
++    if (locals.v[i])
++      copy(std::format("v{}", i));
++  }
+   for (size_t i = 14; i < 32; ++i) {
+     if (locals.r[i])
+       copy(std::format("r{}", i));
