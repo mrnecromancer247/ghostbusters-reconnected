@@ -137,6 +137,24 @@ an achievement (it counts towards 140).
 
 The SDK's toast is drawn by its presenter, which the null driver does not run. `nr_window.cpp`
 registers on the achievement manager's notification (`RegisterNotificationCallback`, at the first
-frame) and queues a toast; `video.cpp` shows it 6 s at the top centre (`toast_bitmap.cpp`: icon
-from `metadata\icons`, GDI+). `GBMP_TEST_TOAST=1` shows the first achievement's toast at start
-(nothing is unlocked). Checked with the test toast only; a real unlock was not seen yet.
+frame) and queues a toast; `video.cpp` shows them one after another with a 1 s pause, each 5 s, with
+the unlock sound; `toast_bitmap.cpp` draws (GDI+, icons from `metadata\icons`) and places them. The
+look follows `gbmp.buttons`:
+
+- `xbox`: the SDK's slide toast (patch 0009): a rounded bar rising at the bottom centre, round icon
+  popping once, a light band sweeping across, the SDK's synthesized two-note chime.
+- `playstation`: a PS3 trophy notification: dark rounded box at the top right fading in and out,
+  square icon, bronze cup + "You have earned a trophy.", the name below; a synthesized trophy sound
+  (`tools/trophy_sound.py`: C5 -> C7 -> G5 bell arpeggio over ~0.75 s, pitches and decay measured from
+  a reference clip, nothing copied). The PS3 build's trophy set (NPWR00345, from RPCS3's
+  `dev_hdd0/home/*/trophy`) has the ten multiplayer trophies at 041..050, all bronze, with the same
+  icon art as the 360 achievements.
+
+`ui.achievement_sound` / `ui.achievement_sound_volume` / `ui.achievement_sound_file` apply to both.
+`GBMP_TEST_TOAST=N` shows the first N achievements' toasts at start (nothing is unlocked).
+
+## Retest 2026-11-30 (native renderer, Ranked, two instances)
+
+Unlocked on the reseeded test profile: 133, 135, 136 (a Most Wanted capture with 2 seeded captured:
+works), 131, 137, 139, 140 at the end of the first job, 134 at the end of the campaign. Not 132 (the
+campaign was not won). Toasts seen live, queued one after another.

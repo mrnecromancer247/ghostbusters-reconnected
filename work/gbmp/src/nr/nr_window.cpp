@@ -190,18 +190,21 @@ static void WatchAchievements() {
         toast.description = event.achievement.description;
         toast.icon_path = event.achievement.icon_path;
         toast.gamerscore = event.achievement.gamerscore;
+        toast.playstation = gbmp::Settings().buttons.Get() == "playstation";
         REXLOG_INFO("gbmp-nr: achievement toast {:08X} '{}'", event.achievement.id, toast.label);
         PushAchievementToast(std::move(toast));
       });
-  // Diagnostics: GBMP_TEST_TOAST=1 shows the first achievement's toast now (nothing is unlocked).
-  if (const char* test = std::getenv("GBMP_TEST_TOAST"); test && *test == '1') {
+  // Diagnostics: GBMP_TEST_TOAST=N shows the first N achievements' toasts now (nothing is unlocked).
+  if (const char* test = std::getenv("GBMP_TEST_TOAST"); test && *test) {
     const auto list = runtime->GetAchievementManager().ListAchievements();
-    if (!list.empty()) {
+    const size_t count = std::min(list.size(), size_t(std::max(0, std::atoi(test))));
+    for (size_t i = 0; i < count; i++) {
       ToastText toast;
-      toast.label = list.front().label;
-      toast.description = list.front().description;
-      toast.icon_path = list.front().icon_path;
-      toast.gamerscore = list.front().gamerscore;
+      toast.label = list[i].label;
+      toast.description = list[i].description;
+      toast.icon_path = list[i].icon_path;
+      toast.gamerscore = list[i].gamerscore;
+      toast.playstation = gbmp::Settings().buttons.Get() == "playstation";
       PushAchievementToast(std::move(toast));
     }
   }

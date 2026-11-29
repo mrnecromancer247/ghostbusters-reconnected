@@ -12,16 +12,28 @@
 
 namespace gbmp::nr {
 
-// An achievement toast (toast_bitmap.cpp draws it; video.cpp queues and shows it).
+// An achievement toast (toast_bitmap.cpp draws it; video.cpp queues and shows it). Two looks, after
+// gbmp.buttons: Xbox 360 = the SDK's slide toast (a bar rising at the bottom centre), PlayStation = a PS3
+// trophy notification (top right, fades in and out, bronze trophy, its own sound).
 struct ToastText {
   std::string label, description;  // UTF-8
   std::string icon_path;           // PNG, empty: none
   uint32_t gamerscore = 0;
+  bool playstation = false;
 };
-constexpr int32_t kToastWidth = 420, kToastHeight = 96;  // at 720p (x scale)
-bool RenderToastBitmap(const ToastText& toast, uint32_t scale, std::vector<uint8_t>& rgba, uint32_t& width,
+constexpr float kToastSeconds = 5.0f;  // each toast in all
+constexpr float kToastRestAge = 2.0f;  // an age at which the picture is at rest
+// One frame of the toast at a toast age (scale 1 = 720p), straight-alpha RGBA.
+bool RenderToastBitmap(const ToastText& toast, float scale, float age, std::vector<uint8_t>& rgba, uint32_t& width,
                        uint32_t& height);
-// video.cpp: shown for a few seconds at the top centre, one after another.
+// Whether the picture changes at this age (drawn again every frame then; otherwise the rest picture).
+bool ToastAnimating(const ToastText& toast, float age);
+// Where the picture is at an age in a swap chain of that size; false: not on screen.
+bool PlaceToast(const ToastText& toast, float age, uint32_t swapWidth, uint32_t swapHeight, uint32_t width,
+                uint32_t height, int32_t& x, int32_t& y);
+// The unlock sound of the toast's look (ui.achievement_sound*), asynchronous.
+void PlayToastSound(const ToastText& toast);
+// video.cpp: shown one after another.
 void PushAchievementToast(ToastText toast);
 
 // The guest memory base (a hook's `base`), before any other call.

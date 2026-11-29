@@ -1,9 +1,11 @@
 # Achievement test profile: a fresh user root (all achievements locked) whose Xbox LIVE career
 # statistics already meet the thresholds of the multiplayer achievements, so the title's own checks
 # award them in the first job. The real profiles (work\user_inst*) are not touched.
-# usage: powershell -File tools\ach_test.ps1 [-Keep] [-Scale 1] [-NoClient]
+# usage: powershell -File tools\ach_test.ps1 [-Keep] [-Scale 1] [-NoClient] [-Native] [-Extra "..."]
 #   -Keep: reuse the profile (no reseed). Money and most checks need a Ranked Match, which needs two
 #   players, so a client (instance 1, its own normal profile) is started too unless -NoClient.
+#   -Native: native renderer (gpu.driver=null + nr_primary). -Extra: more flags for both instances.
+#   Vibration and decouple are always off in test runs.
 #
 # How the title decides (see reports/achievements_test.md): stats are registered by name; persisted
 # ones are packed in registration order into LIVE view 1 attributes 1..61, then view 2.
@@ -19,7 +21,7 @@
 #   132 and 134 are checked only when a whole campaign ends.
 #   133 Egon's Guinea Pig   which_powerups_used has >= 8 bits     (when a pickup is used)
 #   132 On the Payroll      complete one campaign                 (not seeded)
-param([switch]$Keep, [int]$Scale = 1, [switch]$NoClient)
+param([switch]$Keep, [int]$Scale = 1, [switch]$NoClient, [switch]$Native, [string]$Extra = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $user = "$root\work\user_achtest"
 $xuid = "0009000047420077"
@@ -58,7 +60,9 @@ if (-not $Keep) {
   "profile seeded: $user"
 }
 
-$net = "--kernel.headless=true --gbmp.bind_ip=127.0.0.1 --gbmp.public_ip=127.0.0.1 --gpu.resolution_scale_x=$Scale --gpu.resolution_scale_y=$Scale"
+$net = "--kernel.headless=true --gbmp.bind_ip=127.0.0.1 --gbmp.public_ip=127.0.0.1 --gpu.resolution_scale_x=$Scale --gpu.resolution_scale_y=$Scale --hid.vibration=false --gbmp.decouple=false"
+if ($Native) { $net += " --gpu.driver=null --gbmp.nr_primary=true" }
+if ($Extra) { $net += " $Extra" }
 powershell -File "$root\run_gbmp.ps1" -Name ach_test_i0 -Instance 0 -UserRoot $user -Seconds 14400 -NoWait -X 0 -Y 40 `
   -Extra "$net --gbmp.net_mode=host --gbmp.xuid=0x$xuid --gbmp.gamertag=AchTest"
 if (-not $NoClient) {
