@@ -191,3 +191,9 @@ Checked (two instances, PS3 look left, Xbox look right, both seeded): the host r
 players); both got 135, 133 and 131 / 137 / 139 / 140 at the end of the job, toasts in both looks.
 No statistics were written in that run: the job ended with `r4=0 ... fail=1` (lost), and the title
 writes them only after a job that ends with `r4=1` (all earlier logs with writes).
+
+Write path checked (2026-11-30 03:49, Ranked job won: `r4=1 result=2`): both machines called
+`XSessionWriteStats` for both XUIDs; each stored its own player's on its own disk and kept the other's
+in memory only ("memory only (that player's machine keeps them)"); career money 3 700 000 ->
+3 709 515 (host) and 3 714 625 (client); no guard warnings; 2 s later each sent its new statistics to
+the other. Guard 1 (waiting for missing statistics) was not exercised (they had arrived long before).
