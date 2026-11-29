@@ -172,3 +172,7 @@ A/B on the 12700H, solo Player Match each, `-Profile`, both 60 fps (`bench_base_
 second (-22%), mean 490 -> 395. No crash or visible difference. The gain shows as idle time at the 60 limit
 here; on CPU-bound machines it should become frame time. The PGO profile must be taken again for the new
 code (`step4_gbmp_pgo.bat gen|merge|use`).
+
+PGO profile retaken (e30d3e2, two solo matches with the instrumented build). Control match with the PGO
+build (`bench_pgo2_1.log`): main thread median 372 ms per second in play (-25% against 497), seconds under
+57 fps 1 of 242; the ~50 ms frames every 5 s in these runs are `NG2_PROFILE`'s thread scan.
