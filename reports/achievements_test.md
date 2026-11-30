@@ -24,7 +24,7 @@ joins because money and most checks need a Ranked Match).
 | 131 | Loans Paid Off | `player_money` >= 100000 | end of a job (`sub_823C0A30`) |
 | 132 | On the Payroll | campaign ended successfully (result 1; `[game+316]` stays 0) | end of a campaign |
 | 133 | Egon's Guinea Pig | `which_powerups_used` has >= 8 bits | pickup used (`sub_823C0DD0`) |
-| 134 | Payday! | `top_earner_campaign` == 15 | end of a campaign |
+| 134 | Payday! | `top_earner_campaign` == 15: bit 0 Library (A), 1 Times Square (B), 2 Museum (C), 3 Cemetery (D). Set by `sub_82452CD8` from `sub_823C7D80` at the end of a successful campaign (match type 2, not 3) for the campaign's top earner: bit `1 << (level code / 10 - 1)`, the level code from `sub_823F7760` | end of a campaign |
 | 135 | It's a Living | `ghosts_trapped` >= 50 | a ghost defeated, trapped or destroyed (`sub_823C4848`; with the seed it fired when a ghost was only shot down) |
 | 136 | Wanted! | >= 3 Most Wanted captured | Most Wanted ghost defeated |
 | 137 | Employee of the Month | `top_earner_job` has >= 6 bits | end of a job |
