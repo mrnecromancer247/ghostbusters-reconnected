@@ -123,7 +123,8 @@ AchievementState StateOf(const Profile& p, const Achievement& a) {
     }
     case 132:
       count(a.unlocked, 1);
-      s.lines.push_back({a.unlocked ? Mark::kMet : Mark::kMissing, T("Win a whole campaign (every job of it)")});
+      s.lines.push_back({a.unlocked ? Mark::kMet : Mark::kMissing, T("Finish a campaign without failing a job")});
+      s.lines.push_back({Mark::kInfo, T("A Survival job never fails a campaign; a Protection job needs a full win.")});
       s.lines.push_back({Mark::kInfo, T("The game keeps no statistic for this one.")});
       break;
     case 133: {

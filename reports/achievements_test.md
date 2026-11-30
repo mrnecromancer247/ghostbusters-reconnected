@@ -112,6 +112,14 @@ The special counters are increased in the same handler as 135 (`sub_823C4848` ->
 The end-of-job hook in `gbmp_trace.cpp` logs `gbmp-ach:` lines. A lost final job gave
 `mode 2 result 4 setting 5 fail 1`: 132 needs a won campaign.
 
+The campaign fail flag (`[game+316]`, cleared when a campaign starts in `sub_8240BB78`) is set at the
+end of every campaign job (match type `+28504` == 2) by `sub_823C5FA0` / `sub_823C7D80` unless the job
+counts as passed: result (`+28508`) 1, or result 2 in any job but type 4, or job type (`+28492`) 1 with
+any result. In the logs result 2 is a won job and 3 / 4 lost ones; type 1 is Survival (ends when the team
+is down, so it cannot fail a campaign) and type 4 Protection (only result 1 passes; what makes a
+Protection job end with 1 instead of 2 was not traced). 132 is checked when the campaign ends
+(`r4` != 0) and needs the flag still 0: no failed job in the whole campaign.
+
 ## Player Match vs Ranked (2026-11-30)
 
 Fresh profiles (TestPlayer / TestPlayer2), one job of each type; the end-of-job hook now logs the
