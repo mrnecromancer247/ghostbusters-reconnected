@@ -102,7 +102,7 @@ the entry's map list (`+60` count, `+64` list; empty for slimers = any map); cam
 | | The Uprising | 10 cemetery survival jobs |
 | E slimers | Rotten Slimer | special_17 >= 10 (green Slimers) |
 | | Wee Slimer | 5 slime dunk job wins |
-| | Polar Slimer | none beyond Wee Slimer: its `dunks = 20` is skipped by name (above) |
+| | Polar Slimer | none beyond Wee Slimer: its `dunks = 20` is skipped by name (above). The skip came with the title update: the disc's ghost_360_MP.xex (decrypted) has the mostwantedlist parser strings but no "PolarSlimer"; TU2 adds it. At launch Polar needed 20 dunks in a counter that is never saved, which blocked No Job Too Big; the PS3 patch of August 2009 likewise lists a fix for the "capture all Most Wanted ghosts" trophy |
 | | Glutton Slimer | 60 jobs of any type at any location. Title bug: `sub_82451038` clamps location -1 to index 0 before its "any location" test, so the original counts Library jobs only; gbmp hooks it to run the dead branch (`job_*_completed` totals, gbmp_stats.cpp) |
 
 The special counters are increased in the same handler as 135 (`sub_823C4848` -> `sub_824012F0`), which also runs for destroyed ghosts (observed: 135 fired after a ghost was only shot down), matching the "destroy enough ..." descriptions. The caller of the handler was not traced.
