@@ -2,12 +2,13 @@
 # instance 1 with its own profile dist\gbmp\user_inst1, ports +10), windows side by side. Logs:
 # reports\run\<Name>_i0.log / _i1.log. -Pgo: the instrumented build's profiles (work\gbmp\pgo\gbmp-<pid>.profraw,
 # written when dist\gbmp\pgo.dump appears).
-# -Scale: gbmp.nr_render_scale of both (0: the launcher's); -Gpu1: gbmp.nr_gpu of instance 1 (e.g. Intel).
+# -Build1: instance 1 (the right window) from another build; -Root1: its profile folder (app.user_root). -Scale: gbmp.nr_render_scale of both (0: the launcher's); -Gpu1: gbmp.nr_gpu of instance 1 (e.g. Intel).
 #   powershell -ExecutionPolicy Bypass -File tools\nr\pgo_net.ps1 [-Build pgogen] [-Name net_pgo] [-Pgo] [-Scale 1] [-Gpu1 Intel]
-param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo, [double]$Scale = 0, [string]$Gpu1 = "", [string]$Extra = "")
+param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo, [double]$Scale = 0, [string]$Gpu1 = "", [string]$Extra = "", [string]$Build1 = "", [string]$Root1 = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $dist = "$root\dist\gbmp"
-$exe = if ($Build -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$Build.exe" }
+function Get-GbExe([string]$b) { if ($b -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$b.exe" } }
+$exe = Get-GbExe $Build
 if ($Pgo) {
   $env:LLVM_PROFILE_FILE = "$root\work\gbmp\pgo\gbmp-%p.profraw"
   if (Test-Path "$dist\pgo.dump") { Remove-Item "$dist\pgo.dump" -Confirm:$false }
@@ -31,12 +32,14 @@ foreach ($i in 0, 1) {
     }
   }
   if ($Scale -gt 0) { $a = $a | ForEach-Object { $_ -replace '^--gbmp\.nr_render_scale=.*', "--gbmp.nr_render_scale=$Scale" } }
+  if ($i -eq 1 -and $Root1) { $a = $a | ForEach-Object { $_ -replace '^--app.user_root=.*', "--app.user_root=$Root1" } }
   if ($i -eq 1 -and $Gpu1) { $a = $a | ForEach-Object { $_ -replace '^--gbmp\.nr_gpu=.*', "--gbmp.nr_gpu=$Gpu1" } }
   $log = "$root\reports\run\$($Name)_i$i.log"
   if (Test-Path $log) { Remove-Item $log -Confirm:$false }
   $a += "--log.file_name=$log"
   if ($Extra) { $a += ($Extra -split " " | Where-Object { $_ }) }
-  $p = Start-Process -FilePath $exe -ArgumentList $a -WorkingDirectory $dist -PassThru
+  $e = if ($i -eq 1 -and $Build1) { Get-GbExe $Build1 } else { $exe }
+  $p = Start-Process -FilePath $e -ArgumentList $a -WorkingDirectory $dist -PassThru
   "instance $i pid $($p.Id), log $log"
   $procs += $p
   Start-Sleep -Seconds 3
