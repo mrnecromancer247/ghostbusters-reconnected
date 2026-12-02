@@ -191,3 +191,26 @@ REX_HOOK_RAW(sub_8261C558) {
     g_policy_window = now;
   }
 }
+
+// Crash guard: the network apply of a physics object's position / velocity / rotation (r3 = the object,
+// r4 / r5 / r6 = the values; called on the Net-Z update path sub_82619F10 -> sub_822906A8) reads the
+// object's body [obj+0x428] and then [body+4] (0x82290210, lwz r11,1064(r31)): a client crashed there
+// once with the body null (reports/step5_net.md, first 4-player attempt, likely while the session's
+// players saw each other differently). The calls before that read do not set +0x428. With no body the
+// update is skipped (the next one, a few frames later, applies), logged the first time per object and
+// then every 100th time.
+REX_HOOK_RAW(sub_82290188) {
+  const rex::u32 object = ctx.r3.u32;
+  if (object && _byteswap_ulong(*reinterpret_cast<const rex::u32*>(base + object + 0x428)) == 0) {
+    static std::mutex mutex;
+    static std::map<rex::u32, rex::u32> skipped;  // object -> skipped updates
+    std::lock_guard lock(mutex);
+    const rex::u32 n = ++skipped[object];
+    if (n == 1 || n % 100 == 0)
+      REXLOG_WARN("gbmp-guard: network update of object {:08X} without a body (+0x428 = 0) skipped ({} so far, "
+                  "from {:08X})",
+                  object, n, static_cast<rex::u32>(ctx.lr));
+    return;
+  }
+  __imp__sub_82290188(ctx, base);
+}

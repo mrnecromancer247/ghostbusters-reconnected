@@ -34,6 +34,8 @@
 #include "gbmp_settings.h"
 #include "nr/nr.h"
 
+#include <rex/kernel/heap.h>
+#include <rex/kernel/thread_state.h>
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>
 
@@ -349,6 +351,28 @@ void MemoryCheck(PPCContext& ctx, u8* base, u32 game) {
 std::atomic<int> g_flip_kind{0};  // 0 none yet, 1 menu/other flip, 2 match tick frame, 3 render-only, 4 native
 std::atomic<double> g_flip_time{0};
 std::atomic<bool> g_main_loop_mode{false};
+
+// Title memory (runtime.title_memory_mb: 512 MiB in gbmp, main.cpp): when the game goes over it,
+// its allocations fail (a client crashed in the Net-Z allocator sub_824C8A80 on a null malloc, killing
+// the big black slime ghost). Sampled at every flip; every 5 s the current, the window's peak and the
+// budget are logged.
+void LogTitleMemory(double now) {
+  static double window = 0;
+  static u32 peak = 0, all_peak = 0;
+  auto* state = rex::kernel::ThreadState::Get();  // (a guest thread: the flip)
+  auto* space_ptr = state ? state->GetAddressSpace() : nullptr;
+  if (!space_ptr) return;
+  auto& space = *space_ptr;
+  const u32 pages = space.GetTitlePages();
+  peak = std::max(peak, pages);
+  all_peak = std::max(all_peak, pages);
+  if (window == 0) window = now;
+  if (now - window < 5.0) return;
+  window = now;
+  REXLOG_INFO("gbmp-mem: title memory {:.1f} MiB, peak 5 s {:.1f}, peak all {:.1f}, budget {:.0f} MiB", pages / 256.0,
+              peak / 256.0, all_peak / 256.0, space.GetBudgetPages() / 256.0);
+  peak = pages;
+}
 
 void NoteFlipKind(int kind) {
   g_flip_kind.store(kind, std::memory_order_relaxed);
@@ -680,6 +704,7 @@ REX_HOOK_RAW(sub_823A10D8) {
 
 // Engine Flip: no vblank wait; flips outside the match loop keep the console's 30 Hz on a host clock.
 REX_HOOK_RAW(sub_826F17E0) {
+  LogTitleMemory(Now());
   NoteFlipKind(!Decouple() ? 4 : t_render_only ? 3 : t_loop_mode ? 2 : 1);
   if (!Decouple()) {
     if (g_native_hz_loop) {
