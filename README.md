@@ -1,12 +1,100 @@
 # Ghostbusters Reconnected
 
-Multiplayer for *Ghostbusters: The Video Game* (2009) on PC. A fan project, not affiliated with the rights holders. Version 1.0.0 (`work/gbmp/src/gbmp_version.h`).
+**Online multiplayer of *Ghostbusters: The Video Game* (2009) back on PC.**
 
-Static recompilation of the multiplayer executable of **Ghostbusters: The Video Game** (Xbox 360, `ghost_360_MP.xex`, Title Update 2 = v2) into a native Windows program with the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). Goal: PC multiplayer with the **game's original network code** (Net-Z, DOEntity, 214 CRPCs). Xbox LIVE services are replaced by direct UDP between players by IP, without a server.
+Ghostbusters Reconnected is a **static recompilation** of the Xbox 360 multiplayer executable
+(`ghost_360_MP.xex`, Title Update 2) into a native Windows x64 program, built with the
+[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). The game's own PowerPC code is translated to C++
+ahead of time and compiled; it is not an emulator. The PC release of the game never had multiplayer:
+this project brings the console multiplayer to PC with the **game's original network code**. Xbox LIVE,
+which shut down long ago, is replaced by direct connections between players: no server, no account.
 
-Multiplayer only: the campaign (`default.xex`) and emulators are not used.
+A fan project, not affiliated with or endorsed by the rights holders. **No game files are included**:
+you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.0.
 
-> **No game files are included.** You need your own disc and TU2. XEX files, images, POD/PODLZX archives, videos, achievement texts/icons, generated code and third-party sources are excluded (`.gitignore`).
+## Features
+
+- All multiplayer modes and maps of the Xbox 360 version, Player and Ranked matches, up to 4 players.
+- No server: create a match and others find it over LAN or a VPN (Radmin VPN, Hamachi, ZeroTier, Tailscale, ...).
+- Native renderer at 60 FPS and high resolutions, with ambient occlusion, sharpening (CAS) and FXAA / SMAA /
+  MSAA (F8 menu). The Xbox 360 GPU emulation is kept as a fallback.
+- Keyboard and mouse with the PC version's layout, or a gamepad; Xbox 360 or PlayStation 3 button prompts.
+- Local career: statistics, ranks, money, Most Wanted ghosts and post-job awards are kept on your PC.
+- The 10 multiplayer achievements, shown as Xbox 360 achievements or PS3 trophies, plus a new one for
+  earning all of them: **Who You Gonna Call?** (platinum trophy / mythic achievement).
+- A launcher for all options, your profile and career, with backups.
+
+## Getting started
+
+### What you need
+
+- Windows 10 or 11, 64-bit; a GPU with Vulkan support and an up-to-date driver; about 5 GB of free space.
+- Your own **Ghostbusters: The Video Game for Xbox 360**: the disc as an `.iso` image or a folder of its
+  files (with `ghost_360_MP.xex`).
+- Its **Title Update 2**: the update package (a file like `TU_14KE1VK_0000004000000.00000000000G1`) or the
+  `ghost_360_MP.xexp` taken from it.
+
+Nothing is downloaded during the install: the game files come only from your copy.
+
+### Install
+
+1. Download the latest zip from [Releases](https://github.com/mrnecromancer247/gb360-mp-recomp/releases) and
+   unpack it to a folder of your choice (not `Program Files`).
+2. Start `GBReconnected_Setup.exe`. Choose the disc and the title update (if they lie in the same folder they
+   are found by themselves) and press **Install**. The game files are copied into `game\` (a few minutes).
+3. The launcher opens. Choose your **gamertag**: other players see it in the lobby, in matches and on the
+   scoreboard. Your player ID (XUID) is made for this PC.
+4. Let the launcher build the **shader cache** (several minutes, once). Without it the first matches stutter.
+5. Press **Play**. Next time just start `GBReconnected_Launcher.exe`.
+
+If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_redist.x64.exe` from the zip once.
+
+### Playing together
+
+- **Host:** in the game choose *Create Match* (Player or Ranked). **Join:** search for a match; every network
+  of your PC is asked at once (LAN, Wi-Fi, Radmin VPN, Hamachi, ...).
+- Over the internet, all players join the same VPN network, for example
+  [Radmin VPN](https://www.radmin-vpn.com/) (free, nothing else to set up). Tailscale has no broadcast:
+  add the host's Tailscale address on the launcher's **Network** tab.
+- UDP ports **1000** and **3100** must be allowed in the Windows firewall: **Network** tab → *Check firewall*.
+- Every player needs a different XUID; the launcher makes one per PC, so do not copy `user_data\` between PCs.
+- Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
+
+### Controls
+
+A gamepad uses the Xbox 360 layout. Keyboard and mouse use the PC version's layout:
+
+| Action | Key |
+|---|---|
+| Move / look | W A S D / mouse |
+| Fire | left / right mouse button |
+| Capture stream | Shift |
+| Trap | F |
+| Equipment | 1-4 |
+| Vent | R |
+| Interact / jump | E / Space |
+| PKE meter | X |
+| Pause / back | Escape |
+
+Keys can be changed on the launcher's **Input** tab (*Reset to Defaults* goes back to this layout).
+Other keys: **F11** or **Alt+Enter** fullscreen, **F8** graphics menu, **F4** settings overlay.
+
+### Where things are
+
+- Settings: `user_data\settings.toml`; game log: `user_data\logs\gbmp.log` (launcher: *Open logs folder*).
+- Career and achievements: `user\` (the **Profile** tab can reset them; a backup goes to `user_data\backups`).
+- The launcher shows an **Update to x.y.z** button when a newer release is out.
+
+---
+
+# For developers
+
+The recompiled code is generated from your own XEX and is not part of this repository. Multiplayer only:
+the campaign (`default.xex`) is not used. Goal of the network work: the original Net-Z / DOEntity code
+(214 CRPCs) unchanged, with XNet, XSession and LIVE statistics answered locally and over direct UDP.
+
+> XEX files, images, POD/PODLZX archives, videos, achievement texts/icons, generated code and third-party
+> sources are excluded (`.gitignore`).
 
 ## Status
 
@@ -189,9 +277,9 @@ The header shows the icon, the title, the version and, when GitHub has a newer r
 opens its page. The Theme tab (Xbox 360 / PlayStation 3) sets the launcher's colours (green / blue), the game's button prompts and the achievement notifications (`gbmp.buttons`); with PlayStation 3 the Profile tab says Trophies. The frame limit is 60 FPS; 30 stays only in the game's F8 menu, marked experimental. Achievement 141 "Who You Gonna Call?" (every other one; added by this package, `src/gbmp_achievements.cpp`, its icon drawn by `launcher/art/make_platinum_icon.py`) is a platinum trophy / mythic achievement. The display
 options (windowed / fullscreen, monitor) are on the Graphics tab.
 
-## Display, frame rate and frame pacing
+## Frame pacing of the Xbox 360 GPU emulation
 
-The title runs at 30 FPS, simulation included (one simulation step per Flip, every second guest
+With the emulation (`gpu.driver` d3d12 / vulkan; the native renderer runs at 60 FPS) the title runs at 30 FPS, simulation included (one simulation step per Flip, every second guest
 vblank). Measured on one PC (60 Hz monitor, RTX 3070 Laptop), see `reports/smooth30.md`:
 
 - **60 Hz monitor (tested):** keep `gpu.vsync=true` (default) and `gpu.vblank_source=display`

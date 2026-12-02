@@ -1,5 +1,5 @@
 Ghostbusters Reconnected 1.0.0 - multiplayer for Ghostbusters: The Video Game (2009, Xbox 360) on PC,
-static recompilation (ReXGlue). A fan project, not affiliated with the rights holders.
+static recompilation (ReXGlue) of the console multiplayer; not an emulator. A fan project, not affiliated with the rights holders.
 
 What you need: your own copy of the game for Xbox 360 and its Title Update 2
   - the disc as an image (.iso) or as a folder of its files (with ghost_360_MP.xex);
@@ -18,13 +18,13 @@ folder (Microsoft Visual C++ Redistributable 2015-2022, x64) once.
 3. Play. Later starts: GBReconnected_Launcher.exe.
 
 Playing together: in the game, Create Match to host; search for a match to join.
-Let a player at 60 FPS host: the host moves the ghosts, and a host at 30 FPS makes them move in
-steps for the players at 60. (Graphics tab: the Xbox 360 GPU emulation, under "Compatibility /
-debugging", always runs at 30 FPS - only for PCs where the native renderer does not work.)
+Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
+Over the internet: all players join one VPN network, e.g. Radmin VPN (free, nothing to set up).
 The search asks every network of the PC (LAN, Wi-Fi, Radmin VPN, Hamachi, ...). Tailscale has no broadcast: add the
 host's address on the launcher's Network tab. UDP ports 1000 and 3100 must be allowed in the
 firewall (Network tab -> Check firewall).
 
 Keys: F11 or Alt+Enter - fullscreen; F8 - graphics menu; F4 - settings overlay.
+Keyboard and mouse use the PC version's layout (launcher Input tab to change keys); a gamepad works too.
 Settings: user_data\settings.toml; game log: user_data\logs\gbmp.log.
 Third-party components: THIRD-PARTY-NOTICES.md. License: LICENSE (GPL-3.0-or-later).
