@@ -58,6 +58,23 @@ constexpr Rule kRules[] = {
     {"Xbox ", ""},
 };
 
+// Always (not only with gbmp.xbox_text=false): the MP front end's B button leaves the game here
+// (gbmp_menu_exit.cpp), there is no single player to go back to.
+constexpr Rule kAlwaysRules[] = {
+    {"Back to Single Player", "Exit to Desktop"},
+};
+
+bool RewriteAlways(std::string& s) {
+  bool changed = false;
+  for (const Rule& r : kAlwaysRules) {
+    for (size_t at = s.find(r.from); at != std::string::npos; at = s.find(r.from, at + r.to.size())) {
+      s.replace(at, r.from.size(), r.to);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 // Returns true when anything changed.
 bool Rewrite(std::string& s) {
   if (s.find("Xbox") == std::string::npos) return false;
@@ -79,13 +96,16 @@ std::atomic<bool> g_init{false};
 
 void Init(u8* base);
 
-// The C string at addr, rewritten when it fits in cap bytes (with the terminator).
-bool RewriteGuest(u8* base, u32 addr, u32 cap, bool protect) {
+// The C string at addr, rewritten when it fits in cap bytes (with the terminator): the Xbox names
+// (xbox) and the texts always replaced (always).
+bool RewriteGuest(u8* base, u32 addr, u32 cap, bool protect, bool xbox = true, bool always = false) {
   const char* p = reinterpret_cast<const char*>(base + addr);
   const size_t len = strnlen(p, cap);
   if (len == cap) return false;
   std::string s(p, len);
-  if (!Rewrite(s) || s.size() + 1 > cap) return false;
+  bool changed = always && RewriteAlways(s);
+  if (xbox && Rewrite(s)) changed = true;
+  if (!changed || s.size() + 1 > cap) return false;
   DWORD old = 0;
   if (protect && !VirtualProtect(base + addr, s.size() + 1, PAGE_READWRITE, &old)) return false;
   std::memcpy(base + addr, s.c_str(), s.size() + 1);
@@ -119,12 +139,11 @@ std::atomic<u32> g_lines{0};
 
 void OnLoaderText(u8* base, u32 text, u32 loader_sp, u32 lr) {
   Init(base);
-  if (!g_enabled) return;
   // The loader's line buffer: sp + 912, 2056 bytes; the text is the value after the comma or a
   // continuation line at the buffer's start.
   const u32 line = loader_sp + 912, end = line + 2056;
   if (text < line || text >= end) return;
-  if (RewriteGuest(base, text, end - text, false)) {
+  if (RewriteGuest(base, text, end - text, false, g_enabled, true)) {
     const u32 n = ++g_lines;
     if (n <= 3 || (n % 50) == 0) REXLOG_DEBUG("gbmp: text: {} lines rewritten (lr {:08X})", n, lr);
   }
