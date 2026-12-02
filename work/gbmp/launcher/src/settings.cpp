@@ -101,6 +101,13 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "input", "controller", s.controller);
   Get(t, "input", "left_deadzone", s.left_deadzone);
   Get(t, "input", "right_deadzone", s.right_deadzone);
+  Get(t, "input", "keyboard", s.keyboard);
+  Get(t, "input", "mouse_sensitivity", s.mouse_sensitivity);
+  Get(t, "input", "mouse_invert", s.mouse_invert);
+  s.keys.clear();
+  if (auto keys = t["input"]["keys"].as_table())
+    for (auto& [k, v] : *keys)
+      if (auto text = v.value<std::string>()) s.keys[std::string(k.str())] = *text;
 
   Get(t, "launcher", "language", s.language);
 
@@ -112,12 +119,15 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   s.left_deadzone = std::clamp(s.left_deadzone, 0.0, 1.0);
   s.cas_sharpness = std::clamp(s.cas_sharpness, 0.0, 1.0);
   s.right_deadzone = std::clamp(s.right_deadzone, 0.0, 1.0);
+  s.mouse_sensitivity = std::clamp(s.mouse_sensitivity, 0.05, 10.0);
   return true;
 }
 
 bool Save(const Paths& paths, const Settings& s, std::string& error) {
   toml::array hosts;
   for (const auto& h : s.hosts) hosts.push_back(h);
+  toml::table keys;
+  for (const auto& [action, text] : s.keys) keys.insert(action, text);
   toml::table t{
       {"graphics", toml::table{{"renderer", s.renderer},
                                {"native_scale", s.native_scale},
@@ -143,7 +153,11 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
                             {"buttons", s.buttons},
                             {"controller", s.controller},
                             {"left_deadzone", s.left_deadzone},
-                            {"right_deadzone", s.right_deadzone}}},
+                            {"right_deadzone", s.right_deadzone},
+                            {"keyboard", s.keyboard},
+                            {"mouse_sensitivity", s.mouse_sensitivity},
+                            {"mouse_invert", s.mouse_invert},
+                            {"keys", keys}}},
       {"launcher", toml::table{{"language", s.language}}},
   };
   std::error_code ec;

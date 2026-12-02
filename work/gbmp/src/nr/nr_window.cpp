@@ -168,6 +168,10 @@ void ToggleAoMenu() {
   ng2::video::ToggleAoMenu();
 }
 
+bool AoMenuOpen() {
+  return ng2::video::AoMenuOpen();
+}
+
 uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t* code, uint32_t codeSize) {
   thread_local std::vector<uint8_t> buffer;
   buffer.resize(size_t(headerSize) + codeSize);

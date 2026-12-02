@@ -67,6 +67,8 @@ void OnShader(uint32_t object, uint32_t container, bool pixel, uint64_t hash);
 bool PresentTwice(bool on);
 // F8 (gbmp_hotkeys): the native renderer's ambient occlusion menu open / closed.
 void ToggleAoMenu();
+// The F8 menu is open (it takes the arrows, Enter, Space and the mouse; gbmp_keyboard leaves them).
+bool AoMenuOpen();
 // XXH3 of a container given as its two parts (the cache's key).
 uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t* code, uint32_t codeSize);
 

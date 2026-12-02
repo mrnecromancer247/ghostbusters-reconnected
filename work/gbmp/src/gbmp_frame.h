@@ -27,6 +27,9 @@ rex::u64 TickCount();
 /** True on the guest main thread inside the decoupled match loop (CGame::loop with gbmp.decouple). */
 bool InMatchLoop();
 
+/** True while the guest main thread is inside CGame::loop (a match, with or without decouple); any thread. */
+bool InGameLoop();
+
 /** The main thread's last presented frame (kind, age, match loop or not); callable from any thread. */
 std::string DescribeMainFrame();
 

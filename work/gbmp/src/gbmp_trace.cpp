@@ -7,6 +7,7 @@
 // Enabled by default; set env GBMP_TRACE=0 to keep the wrappers silent.
 
 #include "generated/default/gbmp_funcs.h"
+#include "gbmp_keyboard.h"
 #include "gbmp_settings.h"
 #include "gbmp_transport.h"
 #include "gbmp_stats.h"

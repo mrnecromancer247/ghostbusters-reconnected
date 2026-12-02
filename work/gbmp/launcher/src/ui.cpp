@@ -1506,6 +1506,160 @@ void App::TabInput() {
   if (ImGui::SliderFloat(T("Right stick deadzone"), &r, 0, 50, "%.0f %%")) s_.right_deadzone = r / 100.0;
   ImGui::TextColored(kDim, "%s", T("0 % = the game's own deadzone only (hid.left_stick_deadzone / right_stick_deadzone)."));
   StickPreview();
+  KeyboardSection();
+}
+
+namespace {
+
+// gbmp.key_* (the game's gbmp_settings.h; same order and defaults).
+struct KeyAction {
+  const char* name;
+  const char* label;
+  const char* def;
+};
+constexpr KeyAction kKeyActions[] = {
+    {"forward", "Move forward", "W"},
+    {"back", "Move back", "S"},
+    {"left", "Move left", "A"},
+    {"right", "Move right", "D"},
+    {"primary_fire", "Primary fire", "LMB"},
+    {"secondary_fire", "Secondary fire / slam", "RMB"},
+    {"proton_pack", "Proton Pack (Blast Stream / Boson Dart)", "1"},
+    {"dark_matter", "Dark Matter Generator (Shock Blast / Stasis)", "2"},
+    {"slime", "Plasm Distribution System (Slime Blower / Tether)", "3"},
+    {"meson", "Composite Particle System (Meson / Overload)", "4"},
+    {"vent", "Vent the Proton Pack", "R"},
+    {"capture_stream", "Capture stream (hold)", "Shift"},
+    {"interact", "Interact / pick up trap / revive", "E"},
+    {"jump", "Jump / evade / sprint", "Space"},
+    {"trap", "Throw the ghost trap", "F"},
+    {"pke", "PKE meter / paragoggles", "X"},
+    {"pause", "Pause menu", "Escape"},
+    {"field_guide", "Field guide shortcut", "Tab"},
+    {"menu_up", "Menu: up", "Up"},
+    {"menu_down", "Menu: down", "Down"},
+    {"menu_left", "Menu: left", "Left"},
+    {"menu_right", "Menu: right", "Right"},
+    {"menu_accept", "Menu: accept", "Return"},
+    {"menu_back", "Menu: back", "Escape,Backspace"},
+};
+
+// An ImGui key as the SDK names it (rexglue-sdk src/base/virtual_key.cpp), "" when it has no name.
+std::string SdkKeyName(ImGuiKey key) {
+  if (key >= ImGuiKey_A && key <= ImGuiKey_Z) return std::string(1, char('A' + (key - ImGuiKey_A)));
+  if (key >= ImGuiKey_0 && key <= ImGuiKey_9) return std::string(1, char('0' + (key - ImGuiKey_0)));
+  if (key >= ImGuiKey_F1 && key <= ImGuiKey_F12) return std::format("F{}", 1 + (key - ImGuiKey_F1));
+  if (key >= ImGuiKey_Keypad0 && key <= ImGuiKey_Keypad9) return std::format("Numpad{}", key - ImGuiKey_Keypad0);
+  switch (key) {
+    case ImGuiKey_Tab: return "Tab";
+    case ImGuiKey_LeftArrow: return "Left";
+    case ImGuiKey_RightArrow: return "Right";
+    case ImGuiKey_UpArrow: return "Up";
+    case ImGuiKey_DownArrow: return "Down";
+    case ImGuiKey_PageUp: return "PageUp";
+    case ImGuiKey_PageDown: return "PageDown";
+    case ImGuiKey_Home: return "Home";
+    case ImGuiKey_End: return "End";
+    case ImGuiKey_Insert: return "Insert";
+    case ImGuiKey_Delete: return "Delete";
+    case ImGuiKey_Backspace: return "Backspace";
+    case ImGuiKey_Space: return "Space";
+    case ImGuiKey_Enter: return "Return";
+    case ImGuiKey_KeypadEnter: return "NumpadEnter";
+    case ImGuiKey_Escape: return "Escape";
+    case ImGuiKey_LeftShift: case ImGuiKey_RightShift: return "Shift";
+    case ImGuiKey_LeftCtrl: case ImGuiKey_RightCtrl: return "Control";
+    case ImGuiKey_LeftAlt: case ImGuiKey_RightAlt: return "Alt";
+    case ImGuiKey_Apostrophe: return "Quote";
+    case ImGuiKey_Comma: return "Comma";
+    case ImGuiKey_Minus: return "Minus";
+    case ImGuiKey_Period: return "Period";
+    case ImGuiKey_Slash: return "Slash";
+    case ImGuiKey_Semicolon: return "Semicolon";
+    case ImGuiKey_Equal: return "Plus";
+    case ImGuiKey_LeftBracket: return "LBracket";
+    case ImGuiKey_Backslash: return "Backslash";
+    case ImGuiKey_RightBracket: return "RBracket";
+    case ImGuiKey_GraveAccent: return "Backtick";
+    case ImGuiKey_CapsLock: return "CapsLock";
+    case ImGuiKey_KeypadDivide: return "NumpadSlash";
+    case ImGuiKey_KeypadMultiply: return "NumpadStar";
+    case ImGuiKey_KeypadSubtract: return "NumpadMinus";
+    case ImGuiKey_KeypadAdd: return "NumpadPlus";
+    default: return "";
+  }
+}
+
+}  // namespace
+
+void App::KeyboardSection() {
+  Section(T("Keyboard and mouse"));
+  ImGui::Checkbox(T("Keyboard and mouse control the player"), &s_.keyboard);
+  Help(T("gbmp.keyboard: the PC version's layout, together with the controller. In menus: arrows, Enter "
+         "(accept), Escape or Backspace (back). In a match Escape opens the pause menu, and the window "
+         "holds the mouse (Alt+Tab lets it go)."));
+  if (!s_.keyboard) {
+    capturing_.clear();
+    return;
+  }
+  float sens = static_cast<float>(s_.mouse_sensitivity);
+  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16);
+  if (ImGui::SliderFloat(T("Mouse sensitivity"), &sens, 0.1f, 5.0f, "%.2f", ImGuiSliderFlags_Logarithmic))
+    s_.mouse_sensitivity = sens;
+  ImGui::Checkbox(T("Invert mouse look"), &s_.mouse_invert);
+
+  // Capture: the next key, mouse button or wheel turn becomes the action's key.
+  if (!capturing_.empty()) {
+    if (capture_wait_ > 0) {
+      --capture_wait_;
+    } else {
+      std::string got;
+      const ImGuiIO& io = ImGui::GetIO();
+      for (int k = ImGuiKey_NamedKey_BEGIN; k < ImGuiKey_NamedKey_END && got.empty(); ++k)
+        if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(k), false)) got = SdkKeyName(static_cast<ImGuiKey>(k));
+      static const char* kMouse[] = {"LMB", "RMB", "MMB", "Mouse4", "Mouse5"};
+      for (int b = 0; b < 5 && got.empty(); ++b)
+        if (ImGui::IsMouseClicked(b)) got = kMouse[b];
+      if (got.empty() && io.MouseWheel > 0) got = "WheelUp";
+      if (got.empty() && io.MouseWheel < 0) got = "WheelDown";
+      if (!got.empty()) {
+        for (const auto& k : kKeyActions) {
+          if (capturing_ != k.name) continue;
+          if (got == k.def) s_.keys.erase(k.name);
+          else s_.keys[k.name] = got;
+        }
+        capturing_.clear();
+      }
+    }
+  }
+
+  ImGui::TextColored(kDim, "%s", T("Click a key, then press the new key or mouse button."));
+  if (ImGui::BeginTable("##keys", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
+    ImGui::TableSetupColumn(T("Action"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 22);
+    ImGui::TableSetupColumn(T("Key"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 10);
+    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 6);
+    ImGui::TableHeadersRow();
+    for (const auto& k : kKeyActions) {
+      ImGui::PushID(k.name);
+      ImGui::TableNextRow();
+      ImGui::TableNextColumn();
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted(T(k.label));
+      ImGui::TableNextColumn();
+      const auto it = s_.keys.find(k.name);
+      const std::string text = capturing_ == k.name ? std::string(T("press a key..."))
+                               : it != s_.keys.end() ? it->second
+                                                     : std::string(k.def);
+      if (ImGui::Button(text.empty() ? T("(none)") : text.c_str(), ImVec2(-FLT_MIN, 0)) && capturing_.empty()) {
+        capturing_ = k.name;
+        capture_wait_ = 2;
+      }
+      ImGui::TableNextColumn();
+      if (it != s_.keys.end() && ImGui::SmallButton(T("Default"))) s_.keys.erase(k.name);
+      ImGui::PopID();
+    }
+    ImGui::EndTable();
+  }
 }
 
 namespace {
@@ -1690,7 +1844,11 @@ std::wstring App::CommandLine(std::string& summary) {
       {"ui.monitor", std::to_string(monitor)},
       {"hid.left_stick_deadzone", std::format("{:.2f}", s_.left_deadzone)},
       {"hid.right_stick_deadzone", std::format("{:.2f}", s_.right_deadzone)},
+      {"gbmp.keyboard", s_.keyboard ? "true" : "false"},
+      {"gbmp.mouse_sensitivity", std::format("{:.2f}", s_.mouse_sensitivity)},
+      {"gbmp.mouse_invert", s_.mouse_invert ? "true" : "false"},
   };
+  for (const auto& [action, keys] : s_.keys) a.push_back({"gbmp.key_" + action, keys});
   // Only when chosen: otherwise a public_ip set by hand in gbmp.toml stays in effect.
   if (!public_ip.empty()) a.push_back({"gbmp.public_ip", public_ip});
   if (native) {

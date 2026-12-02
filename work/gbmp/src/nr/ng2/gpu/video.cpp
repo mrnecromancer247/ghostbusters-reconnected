@@ -9934,6 +9934,10 @@ void SetFpsCounter(bool shown) {
   g_fpsShown = shown;
 }
 
+bool AoMenuOpen() {
+  return g_aoMenuOpen.load();
+}
+
 void ToggleAoMenu() {
   bool open = !g_aoMenuOpen.load();
   g_aoMenuOpen = open;

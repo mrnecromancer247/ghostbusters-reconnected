@@ -25,6 +25,11 @@ REX_HOOK_RAW(__imp__XamInputGetState) {
   const u32 user_in = ctx.r3.u32;
   rex::pacing::Record(rex::pacing::Event::kTitleInput, ctx.r3.u32, ctx.r4.u32);
   if (original_fn) original_fn(ctx, base);
+  if ((user_in & 0xFF) == 0 && state) {
+    rex::u32 result = ctx.r3.u32;
+    gbmp::keyboard::Apply(base, state, result);  // keyboard and mouse (only while focused)
+    ctx.r3.u64 = result;
+  }
   const bool blocked = ctx.r3.u32 == 0 && state && BlockInput();
   if (blocked) {
     std::memset(base + state + 4, 0, 12);  // neutral gamepad, packet number kept

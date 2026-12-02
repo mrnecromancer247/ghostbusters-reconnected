@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -62,6 +63,10 @@ struct Settings {
   std::string controller;           // "" first pad (default) | "any" (hid.shared_pads) | hid.user_device spec
   double left_deadzone = 0.0;       // hid.left_stick_deadzone (0..1)
   double right_deadzone = 0.0;      // hid.right_stick_deadzone
+  bool keyboard = true;             // gbmp.keyboard: keyboard and mouse control the player
+  double mouse_sensitivity = 1.0;   // gbmp.mouse_sensitivity (0.05..10)
+  bool mouse_invert = false;        // gbmp.mouse_invert
+  std::map<std::string, std::string> keys;  // changed gbmp.key_<action> values (others: the game's defaults)
 
   // Launcher
   std::string language = "en";

@@ -149,6 +149,10 @@ u64 TickCount() {
 bool InMatchLoop() {
   return t_loop_mode;
 }
+std::atomic<bool> g_in_game_loop{false};  // inside CGame::loop (the match), any thread reads it
+bool InGameLoop() {
+  return g_in_game_loop.load(std::memory_order_relaxed);
+}
 
 bool Decouple() {
   static const bool on = Settings().decouple.Get();
@@ -514,7 +518,9 @@ using namespace gbmp::frame;
 // CGame::loop: flips after it returns are no longer the match loop's.
 REX_HOOK_RAW(sub_823AA9D8) {
   if (gbmp::Settings().start_trace.Get()) REXLOG_INFO("gbmp-start: CGame::loop enter; {}", DescribeMainFrame());
+  g_in_game_loop.store(true, std::memory_order_relaxed);
   __imp__sub_823AA9D8(ctx, base);
+  g_in_game_loop.store(false, std::memory_order_relaxed);
   if (gbmp::Settings().start_trace.Get()) REXLOG_INFO("gbmp-start: CGame::loop exit; {}", DescribeMainFrame());
   t_loop_mode = false;
   g_pacer.started = false;

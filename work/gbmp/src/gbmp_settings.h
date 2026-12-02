@@ -34,6 +34,42 @@ class GbmpSettings : public rex::SettingOwner {
               "Diagnostics: log user 0's gamepad state as the title reads it (gbmp-input lines) whenever it changes "
               "noticeably, with the window focus and the call's result");
 
+  // ---- keyboard and mouse (gbmp_keyboard.cpp) ----
+  // Each key_* value is a comma separated list of key names (the SDK's: W, Space, Shift, Escape,
+  // Return, Up, LMB, RMB, MMB, Mouse4, Mouse5, WheelUp, WheelDown, ...); empty = unbound.
+  REX_SETTING(bool, keyboard, true,
+              "Keyboard and mouse control user 0 together with the gamepad (layout of the PC version; menus: "
+              "arrows, Enter, Escape)");
+  REX_SETTING(double, mouse_sensitivity, 1.0,
+              "Mouse look speed: 1 = 0.002 rad (0.11 degrees) of aim per pixel of mouse motion",
+              rex::Range{0.05, 10.0});
+  REX_SETTING(bool, mouse_invert, false, "Mouse look: moving the mouse forward looks down");
+  REX_SETTING(std::string, key_forward, "W", "Move forward (left stick up)");
+  REX_SETTING(std::string, key_back, "S", "Move back (left stick down)");
+  REX_SETTING(std::string, key_left, "A", "Move left (left stick left)");
+  REX_SETTING(std::string, key_right, "D", "Move right (left stick right)");
+  REX_SETTING(std::string, key_primary_fire, "LMB", "Primary fire (right trigger)");
+  REX_SETTING(std::string, key_secondary_fire, "RMB", "Secondary fire / slam (left trigger)");
+  REX_SETTING(std::string, key_proton_pack, "1", "Select the Proton Pack (d-pad up)");
+  REX_SETTING(std::string, key_dark_matter, "2", "Select the Dark Matter Generator (d-pad left)");
+  REX_SETTING(std::string, key_slime, "3", "Select the Plasm Distribution System (d-pad down)");
+  REX_SETTING(std::string, key_meson, "4", "Select the Composite Particle System (d-pad right)");
+  REX_SETTING(std::string, key_vent, "R", "Vent the Proton Pack (right shoulder)");
+  REX_SETTING(std::string, key_capture_stream, "Shift", "Capture stream, held (left shoulder)");
+  REX_SETTING(std::string, key_interact, "E", "Interact / pick up the trap / revive (A)");
+  REX_SETTING(std::string, key_jump, "Space", "Jump / evade / sprint (B)");
+  REX_SETTING(std::string, key_trap, "F", "Throw the ghost trap (X)");
+  REX_SETTING(std::string, key_pke, "X", "PKE meter / paragoggles (Y)");
+  REX_SETTING(std::string, key_pause, "Escape", "Pause menu in a match (Start)");
+  REX_SETTING(std::string, key_field_guide, "Tab", "Field guide shortcut (Back)");
+  REX_SETTING(std::string, key_menu_up, "Up", "Menus: up (d-pad up)");
+  REX_SETTING(std::string, key_menu_down, "Down", "Menus: down (d-pad down)");
+  REX_SETTING(std::string, key_menu_left, "Left", "Menus: left (d-pad left)");
+  REX_SETTING(std::string, key_menu_right, "Right", "Menus: right (d-pad right)");
+  REX_SETTING(std::string, key_menu_accept, "Return", "Menus: accept (A)");
+  REX_SETTING(std::string, key_menu_back, "Escape,Backspace",
+              "Menus: back (B). A key also bound to the pause menu acts as back while a menu is open");
+
   // ---- 5.2 direct UDP networking (gbmp_transport / gbmp_xnet) ----
   REX_SETTING(std::string, net_mode, "auto",
               "auto | host | join | off: direct UDP play without Xbox LIVE servers. auto: the title decides "

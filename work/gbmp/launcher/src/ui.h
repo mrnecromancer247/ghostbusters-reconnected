@@ -94,6 +94,9 @@ class App {
     SDL_JoystickID id = 0;
   };
   void StickPreview();
+  void KeyboardSection();
+  std::string capturing_;     // gbmp.key_<action> waiting for a key ("" none)
+  int capture_wait_ = 0;      // frames before the capture reads keys (the click that started it is let go)
   std::vector<SDL_Gamepad*> preview_pads_;  // pads shown (all of them for "Any controller")
   std::deque<ImVec2> trail_[2];  // recent raw positions of the left / right stick (-1..1)
   float max_reach_[2] = {};      // largest distance from the centre seen, per stick

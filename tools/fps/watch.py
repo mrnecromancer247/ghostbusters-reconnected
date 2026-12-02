@@ -51,7 +51,7 @@ def set_dr(tid, addrs, on):
     for i in range(4):
         a = addrs[i] if on and i < len(addrs) else 0
         struct.pack_into('<Q', b, 0x48 + 8 * i, a)
-        if a: dr7 |= (1 << (2 * i)) | (0b01 << (16 + 4 * i)) | (0b11 << (18 + 4 * i))  # write, 4 bytes
+        if a: dr7 |= (1 << (2 * i)) | ((0b11 if '--rw' in sys.argv else 0b01) << (16 + 4 * i)) | (0b11 << (18 + 4 * i))  # write (--rw: read/write), 4 bytes
     struct.pack_into('<Q', b, 0x70, dr7); struct.pack_into('<Q', b, 0x68, 0)
     ok = k.SetThreadContext(C.c_void_p(th), C.c_void_p(ctx_addr)); k.CloseHandle(C.c_void_p(th)); return bool(ok)
 
@@ -61,7 +61,25 @@ def rip_of(tid):
     k.GetThreadContext(C.c_void_p(th), C.c_void_p(ctx_addr)); k.CloseHandle(C.c_void_p(th))
     return struct.unpack_from('<Q', (C.c_byte * 1232).from_address(ctx_addr), 0xF8)[0]
 
-hosts = [0x100000000 + g for g in guests]
+import os
+def stack_of(tid):  # gbmp.exe return addresses in the first 2 KB above RSP (heuristic call chain)
+    th = k.OpenThread(0x1FFFFF, False, tid)
+    C.memset(ctx_addr, 0, 1232); struct.pack_into('<I', (C.c_byte * 1232).from_address(ctx_addr), 0x30, 0x100001)
+    k.GetThreadContext(C.c_void_p(th), C.c_void_p(ctx_addr)); k.CloseHandle(C.c_void_p(th))
+    rsp = struct.unpack_from('<Q', (C.c_byte * 1232).from_address(ctx_addr), 0x98)[0]
+    b = C.create_string_buffer(2048); g = C.c_size_t()
+    k.ReadProcessMemory(C.c_void_p(hp), C.c_void_p(rsp), b, 2048, C.byref(g))
+    out = []
+    for i in range(0, 2048, 8):
+        v = struct.unpack_from('<Q', b.raw, i)[0] - delta
+        if addrs and addrs[0] <= v < addrs[-1] + 0x100000:
+            nm = sym(v).split('+')[0]
+            if nm.startswith('sub_') and (not out or out[-1] != nm): out.append(nm)
+        if len(out) >= 8: break
+    return ' < '.join(out)
+stacks = collections.Counter()
+
+hosts = [int(os.environ.get("GBMP_MB", "0x100000000"), 16) + g for g in guests]
 if '--wait' in sys.argv:  # arm only once the value at the first address starts changing (up to 120 s)
     def rv():
         b = C.create_string_buffer(4); g = C.c_size_t()
@@ -88,12 +106,27 @@ try:
                 armed = True; t_end = time.perf_counter() + secs
             elif exc == 0x80000004:  # single step = our watchpoint
                 hits[rip_of(tid)] += 1
+                if '--stack' in sys.argv: stacks[stack_of(tid)] += 1
             else:
                 cont = NOT_HANDLED
+        if armed and time.perf_counter() > t_end:
+            # Clear while every thread is stopped by this event (clearing running threads raced with a
+            # hit, and a hit after the detach crashed the game: EXCEPTION_SINGLE_STEP, 2026-12-02).
+            for t in threads(): set_dr(t, [], False)
+            k.ContinueDebugEvent(epid, tid, cont)
+            break
         k.ContinueDebugEvent(epid, tid, cont)
-        if armed and time.perf_counter() > t_end: break
 finally:
     for t in threads(): set_dr(t, [], False)
+    # Drain: a hit already raised before the clear is swallowed here, not passed to the game.
+    t_drain = time.perf_counter() + 0.5
+    while time.perf_counter() < t_drain:
+        if not k.WaitForDebugEvent(ev, 50): continue
+        code, epid, tid = struct.unpack_from('<III', ev, 0)
+        cont = DBG_CONTINUE
+        if code == 1 and struct.unpack_from('<I', ev, 16)[0] not in (0x80000003, 0x80000004): cont = NOT_HANDLED
+        k.ContinueDebugEvent(epid, tid, cont)
     k.DebugActiveProcessStop(pid)
 print(f'watch {" ".join(f"{g:08X}" for g in guests)} on {n_threads} threads for {secs} s: {sum(hits.values())} writes')
 for rip, n in hits.most_common(20): print(f'  {n:6d}  {sym(rip - delta)}')
+for st, n in stacks.most_common(10): print(f'  {n:6d}  {st}')

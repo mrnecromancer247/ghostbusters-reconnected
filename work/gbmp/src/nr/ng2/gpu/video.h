@@ -56,6 +56,7 @@ void SetPresentTwice(bool on);
 void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply);
 // gbmp: F8, the graphics menu (AO, CAS, FXAA, MSAA, frame limit, FPS counter) open / closed.
 void ToggleAoMenu();
+bool AoMenuOpen();
 // gbmp: only every n-th frame shown (the others drawn, not presented). 1 = all.
 void SetShowEvery(int32_t n);
 // gbmp: internal resolution (gbmp.nr_render_scale): render targets at this many times the game's size.

@@ -10,6 +10,7 @@
 #include "generated/default/gbmp_init.h"
 #include "gbmp_framelog.h"
 #include "gbmp_hotkeys.h"
+#include "gbmp_keyboard.h"
 #include "gbmp_settings.h"
 
 namespace {
@@ -50,6 +51,11 @@ class GbmpApp : public rex::app::TitleApp {
       gbmp::framelog::StartPacingAB(settings);
     }
     return registered;
+  }
+
+  rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
+    gbmp::keyboard::Start(GetInput());
+    return TitleApp::OnTitleLaunch(title);
   }
 };
 
