@@ -84,7 +84,6 @@ bool Base720p();  // base_resolution.cpp
 #include "interp.h"
 #include "menu_label.h"
 #include "shader_cache.h"
-#include "fsr.h"  // gbmp: AMD FSR 3.1
 // gbmp: SMAA's precomputed textures (deps/smaa/Textures, MIT)
 #include <AreaTex.h>
 #include <SearchTex.h>
@@ -114,8 +113,6 @@ extern const uint8_t g_ao_debug_ps[];  // gbmp: ambient occlusion
 extern const size_t g_ao_debug_ps_size;
 extern const uint8_t g_ao_ps[];
 extern const size_t g_ao_ps_size;
-extern const uint8_t g_fsr_motion_ps[];
-extern const size_t g_fsr_motion_ps_size;
 extern const uint8_t g_ao_apply_ps[];
 extern const size_t g_ao_apply_ps_size;
 extern const uint8_t g_cas_ps[];
@@ -252,12 +249,11 @@ struct HostTexture {
   std::unique_ptr<RenderTextureView> view;  // for the texture heap
   uint32_t descriptor = 0;                    // in the texture heap, 0 = none
   bool float7e3 = false;  // a color target last bound as 2_10_10_10_FLOAT
-  // Host pixels per guest pixel, in twelfths (render targets, resolves): 12 is
-  // 1x, 18 is 1.5x, 8 is 2/3 (gbmp: FSR's scene). A guest coordinate is
-  // HostCoord(x, scaleUnits) host pixels. Texture descriptors carry it above
-  // bit 20 (ScaleBits: 0 is 1x, as an ordinary texture's, which carries
-  // nothing there).
-  uint32_t scaleUnits = 12;
+  // Host pixels per guest pixel, in halves (render targets, resolves): 2 is
+  // 1x, 3 is 1.5x. A guest coordinate is HostCoord(x, halfScale) host pixels.
+  // Texture descriptors carry halfScale - 2 above bit 20 (0: 1x, as an
+  // ordinary texture's, which carries nothing there).
+  uint32_t halfScale = 2;
   bool prompts = false;   // the button atlas or its palette (prompts.cpp)
   uint32_t guestMsaa = 0;  // gbmp: a render target's guest MSAA (0 none, 1 2x, 2 4x)
 };
@@ -1123,33 +1119,28 @@ std::unordered_map<uint64_t, CachedTexture> g_textures;
 // gives to the shape starting there (top-left rule): rounded down, the same
 // for every edge (sizes, rects, scissors), so they agree with what draws
 // cover and rects that meet in guest pixels still meet.
-constexpr uint32_t kScaleUnit = 12;  // scale units per 1x (HostTexture::scaleUnits)
-uint32_t HostCoord(uint32_t guest, uint32_t scaleUnits) {
-  return guest * scaleUnits / kScaleUnit;
+uint32_t HostCoord(uint32_t guest, uint32_t halfScale) {
+  return guest * halfScale / 2;
 }
-int32_t HostCoord(int32_t guest, uint32_t scaleUnits) {
-  return guest >= 0 ? int32_t(uint32_t(guest) * scaleUnits / kScaleUnit)
-                    : -int32_t((uint32_t(-guest) * scaleUnits + kScaleUnit - 1) / kScaleUnit);
+int32_t HostCoord(int32_t guest, uint32_t halfScale) {
+  return guest >= 0 ? int32_t(uint32_t(guest) * halfScale / 2)
+                    : -int32_t((uint32_t(-guest) * halfScale + 1) / 2);
 }
-float ScaleOf(uint32_t scaleUnits) {
-  return float(scaleUnits) / float(kScaleUnit);
+float ScaleOf(uint32_t halfScale) {
+  return float(halfScale) * 0.5f;
 }
-// A texture descriptor's scale bits (XenosRecomp's shader_common.h, deps_changes 0006: twelfths, 0 = 1x).
-uint32_t ScaleBits(uint32_t scaleUnits) {
-  return scaleUnits == kScaleUnit ? 0u : scaleUnits << 20;
-}
-// render_scale in scale units: the nearest of Render Scale's choices (1, 1.5,
+// render_scale in halves: the nearest of Render Scale's choices (1, 1.5,
 // then whole numbers to 8; a tie the smaller), as its menu row shows it.
 uint32_t RenderScaleHalves() {
   double v = REXCVAR_GET(render_scale);
-  static constexpr uint32_t kChoices[] = {2, 3, 4, 6, 8, 10, 12, 14, 16};  // (halves)
+  static constexpr uint32_t kChoices[] = {2, 3, 4, 6, 8, 10, 12, 14, 16};
   uint32_t best = kChoices[0];
   for (uint32_t c : kChoices) {
     if (std::abs(c * 0.5 - v) < std::abs(best * 0.5 - v)) {
       best = c;
     }
   }
-  return best * (kScaleUnit / 2);
+  return best;
 }
 
 // Host textures replaced while a frame may still use them: freed once that
@@ -1159,21 +1150,15 @@ uint64_t g_frameCount = 0;
 // Render scale: render targets and the textures resolved from them have this
 // many host pixels per guest pixel each way (render_scale, applied between
 // frames by ApplyRenderScale).
-uint32_t g_resolutionScale = 12;  // in scale units (render_scale x kScaleUnit)
+uint32_t g_resolutionScale = 2;  // in halves (render_scale x 2)
 // The game's final 1280x720 picture (its 3D scene scaled up, the post effects'
 // last pass and the HUD) at no more than the window shows: the scale that
 // covers the window (Present: g_windowScale), up to the render scale. At 3x on
 // a 1080p screen it was 3840x2160, drawn and copied out to be shrunk to
 // 1920x1080 (#139: ~1.5 ms a frame on a laptop RTX 4050); at 2x, 2560x1440.
 // NG2_FINAL_FULL_SCALE=1: at the render scale, as before.
-uint32_t g_finalScale = 12;  // in scale units
-std::atomic<uint32_t> g_windowScale{0};  // in scale units (whole halves); 0: no window size yet
-// gbmp: the 3D scene's colour + depth targets (1280x736, the tiled area of a 1280x720 frame) at this
-// scale: the render scale, or below it with FSR upscaling (FsrSceneScaleFor, ApplyRenderScale).
-uint32_t g_sceneScale = 12;
-bool SceneTarget(uint32_t width, uint32_t height) {
-  return width == 1280 && height == 736;
-}
+uint32_t g_finalScale = 2;  // in halves
+std::atomic<uint32_t> g_windowScale{0};  // in halves; 0: no window size yet
 bool FinalTarget(uint32_t width, uint32_t height) {
   return width == 1280 && height == 720;
 }
@@ -2965,14 +2950,13 @@ HostTexture* GetSurface(uint32_t surface, bool depth) {
     }();
     // (base_resolution_720p: its bloom chain is 320x180 and 322x182, up to 400)
     const uint32_t small = ::ng2::Base720p() ? 400 : 320;
-    host->scaleUnits = key.width <= small && key.height <= small &&
+    host->halfScale = key.width <= small && key.height <= small &&
                           !(scaleReflection && key.width == 256 && key.height == 128)
-                      ? kScaleUnit
+                      ? 2
                   : FinalTarget(key.width, key.height) ? g_finalScale
-                  : SceneTarget(key.width, key.height) ? g_sceneScale
                                                        : g_resolutionScale;
-    host->width = HostCoord(key.width, host->scaleUnits);
-    host->height = HostCoord(key.height, host->scaleUnits);
+    host->width = HostCoord(key.width, host->halfScale);
+    host->height = HostCoord(key.height, host->halfScale);
     host->samples = SampleCount(key.msaa);
     host->format = depth ? RenderFormat::D32_FLOAT_S8_UINT : ColorTargetFormat(guestFormat);
     RenderTextureDesc desc = RenderTextureDesc::Texture2D(
@@ -2986,8 +2970,8 @@ HostTexture* GetSurface(uint32_t surface, bool depth) {
       // size and scale: each draw asks again.)
       static std::set<uint64_t> failed;
       static uint32_t failedScale = 0;
-      if (failedScale != host->scaleUnits) {
-        failed.clear(), failedScale = host->scaleUnits;
+      if (failedScale != host->halfScale) {
+        failed.clear(), failedScale = host->halfScale;
       }
       if (failed.insert(uint64_t(host->width) << 32 | host->height).second) {
         REXLOG_ERROR("video: no {}x{} render target", host->width, host->height);
@@ -2997,7 +2981,7 @@ HostTexture* GetSurface(uint32_t surface, bool depth) {
     }
     REXLOG_INFO("video: {} target {}x{} edram {:#x} format {} msaa {} (scale {})",
                 depth ? "depth" : "color", key.width, key.height, key.edramBase, guestFormat,
-                key.msaa, ScaleOf(host->scaleUnits));
+                key.msaa, ScaleOf(host->halfScale));
     slot = std::move(host);
   }
   // 2_10_10_10_FLOAT and its 16_16_16_16 view hold 7e3 color (ResolveByDraw).
@@ -3062,7 +3046,7 @@ uint64_t ResolvedKey(uint32_t address, const xenos::xe_gpu_texture_fetch_t& fetc
 uint64_t ResolvedMemoryHash(uint32_t address, uint32_t size);
 
 HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture_fetch_t& fetch,
-                                   uint32_t scale) {  // (in scale units)
+                                   uint32_t scale) {  // (in halves)
   RenderFormat format = ResolveTextureFormat(fetch.format);
   if (format == RenderFormat::UNKNOWN) {
     return nullptr;
@@ -3070,12 +3054,12 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
   uint32_t width = fetch.size_2d.width + 1;
   uint32_t height = fetch.size_2d.height + 1;
   auto& slot = g_resolvedTextures[ResolvedKey(address, fetch)];
-  if (slot && slot->scaleUnits != scale) {
+  if (slot && slot->halfScale != scale) {
     g_garbage[g_frame].push_back(std::move(slot));  // resolved at another render scale
   }
   if (!slot) {
     auto host = std::make_unique<HostTexture>();
-    host->scaleUnits = scale;
+    host->halfScale = scale;
     host->width = HostCoord(width, scale);
     host->height = HostCoord(height, scale);
     host->format = format;
@@ -4380,7 +4364,7 @@ uint32_t AdjustBloom(const xenos::xe_gpu_texture_fetch_t& fetch, uint32_t descri
   }
   auto& dest = g_reducedBloom;
   if (dest && (dest->width != source->width || dest->height != source->height ||
-               dest->format != source->format || dest->scaleUnits != source->scaleUnits)) {
+               dest->format != source->format || dest->halfScale != source->halfScale)) {
     g_garbage[g_frame].push_back(std::move(dest));
   }
   if (!dest) {
@@ -4388,7 +4372,7 @@ uint32_t AdjustBloom(const xenos::xe_gpu_texture_fetch_t& fetch, uint32_t descri
     dest->width = source->width;
     dest->height = source->height;
     dest->format = source->format;
-    dest->scaleUnits = source->scaleUnits;
+    dest->halfScale = source->halfScale;
     dest->texture = g_device->createTexture(RenderTextureDesc::Texture2D(
         dest->width, dest->height, 1, dest->format, RenderTextureFlag::RENDER_TARGET));
     if (!dest->texture) {
@@ -4428,7 +4412,7 @@ uint32_t AdjustBloom(const xenos::xe_gpu_texture_fetch_t& fetch, uint32_t descri
   commandList->setScissors(&scissor, 1);
   commandList->drawInstanced(3, 1, 0, 0);
   Transition(*dest, RenderTextureLayout::SHADER_READ);
-  return dest->descriptor | ScaleBits(dest->scaleUnits);
+  return dest->descriptor | ((dest->halfScale - 2) << 20);
 }
 
 // gbmp: cube textures (ng2recomp leaves them out: "texture skipped (3D or cube)"). Our game lights its
@@ -4598,12 +4582,12 @@ uint32_t LookUpTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
         it != g_resolvedTextures.end()) {
       NoteCarriedRead(it->second.get());
       Transition(*it->second, RenderTextureLayout::SHADER_READ);
-      return it->second->descriptor | ScaleBits(it->second->scaleUnits);
+      return it->second->descriptor | ((it->second->halfScale - 2) << 20);
     }
     if (auto it = g_lastResolve.find(base); it != g_lastResolve.end()) {
       NoteCarriedRead(it->second);
       Transition(*it->second, RenderTextureLayout::SHADER_READ);
-      return it->second->descriptor | ScaleBits(it->second->scaleUnits);
+      return it->second->descriptor | ((it->second->halfScale - 2) << 20);
     }
   }
 
@@ -6028,11 +6012,11 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   const AoProjection& p = g_aoProjection;
   // Only the scene: a full-screen depth drawn this frame with a projection found.
   if (p.depth != &depthTarget || p.frame != g_frameCount ||
-      resolved.width < HostCoord(1024u, depthTarget.scaleUnits) || resolved.format != RenderFormat::R32_FLOAT) {
+      resolved.width < HostCoord(1024u, depthTarget.halfScale) || resolved.format != RenderFormat::R32_FLOAT) {
     return;
   }
   HostTexture* color = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
-  if (!color || color->scaleUnits != depthTarget.scaleUnits) {
+  if (!color || color->halfScale != depthTarget.halfScale) {
     return;
   }
   const int debug = AoDebugMode();
@@ -6064,7 +6048,7 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
   // XeGTAO's falloff: full weight up to 38.5% of the radius, none at the radius.
   const float falloffRange = 0.615f * radius;
   const float falloffFrom = radius - falloffRange;
-  const float guestPerHost = float(kScaleUnit) / float(depthTarget.scaleUnits);
+  const float guestPerHost = 2.0f / float(depthTarget.halfScale);
   float params[28] = {p.xs, p.ys, p.cx, p.cy,
                       p.k, p.m, p.zScale, p.zOffset,
                       p.vpXScale, p.vpXOffset, p.vpYScale, p.vpYOffset,
@@ -6158,7 +6142,7 @@ HostTexture* PostTemp(int index, const HostTexture& like) {
     temp->width = like.width;
     temp->height = like.height;
     temp->format = like.format;
-    temp->scaleUnits = like.scaleUnits;
+    temp->halfScale = like.halfScale;
     temp->texture = g_device->createTexture(RenderTextureDesc::Texture2D(
         like.width, like.height, 1, like.format, RenderTextureFlag::RENDER_TARGET));
     if (!temp->texture) {
@@ -6382,328 +6366,6 @@ void RunPostEffects(HostTexture& target) {
   }
 }
 
-// gbmp: AMD FSR 3.1 as the scene's temporal anti-aliasing (fsr.cpp, ffx-api) ----------------------
-// The scene (see the AO section) is drawn with a sub-pixel jitter (Halton 2,3 over 8 frames, added to
-// the NDC offset of every draw into last frame's scene colour / depth pair, so the shadow map and the
-// 2D passes keep still), and once its colour is resolved for the post processing (resolve of that
-// colour target, ~0x300) FSR runs on the resolved texture before the first pass that draws elsewhere
-// (bloom, composite, HUD come after, unjittered). Its inputs: the resolved colour (HDR), the depth the
-// game resolved for its effects (where AO runs; reversed Z), motion vectors from the camera alone
-// (fsr_motion_ps: this frame's view-projection = the c0..c3 most of the scene's draws carry, the static
-// world's; each pixel reprojected with the last frame's), and a reactive mask from the scene's colour
-// before its effects (copied at the depth resolve) against after them. Things that move on their own
-// (players, ghosts) get the camera's motion only. FSR's output is copied back over the resolved colour.
-// gbmp.nr_fsr / nr_fsr_sharpness (SetFsr), the F8 menu's row; FXAA, SMAA and MSAA are off with it.
-std::atomic<bool> g_fsrOn{false};
-std::atomic<float> g_fsrSharpness{0.5f};
-// 0 native (anti-aliasing only), 1 Quality (1.5x), 2 Balanced (1.7x), 3 Performance (2x), 4 Ultra
-// Performance (3x): the scene drawn that much smaller than the render scale, FSR making it up.
-std::atomic<int32_t> g_fsrMode{1};
-// Reactive mask: soft (fsr::Inputs::reactiveMode 1; the full one made window glass shimmer).
-constexpr int32_t kFsrReactiveMode = 1;
-constexpr float kFsrRatios[5] = {1.0f, 1.5f, 1.7f, 2.0f, 3.0f};
-HostTexture* g_fsrSwapped = nullptr;  // a resolved scene colour showing FSR's output (FsrSwap)
-std::unique_ptr<RenderShader> g_fsrMotionShader;
-struct FsrScene {
-  const HostTexture* color = nullptr;
-  const HostTexture* depth = nullptr;
-};
-FsrScene g_fsrScene;  // the last scene's colour + depth targets: draws into them are jittered
-struct FsrMatrix {
-  uint32_t words[16];  // c0..c3 as the guest has them (big-endian)
-  uint32_t count;
-};
-std::array<FsrMatrix, 16> g_fsrMatrices;
-uint32_t g_fsrMatrixCount = 0;
-uint64_t g_fsrMatrixFrame = ~0ull;
-double g_fsrPrevious[16] = {};  // last frame's view-projection
-uint64_t g_fsrPreviousFrame = ~0ull;
-uint32_t g_fsrPreviousSize[2] = {};
-HostTexture* g_fsrResolvedDepth = nullptr;  // this frame's (g_fsrDepthFrame)
-uint64_t g_fsrDepthFrame = ~0ull;
-HostTexture* g_fsrPending = nullptr;  // the resolved scene colour, FSR not yet run on it
-uint64_t g_fsrPendingFrame = ~0ull;
-std::unique_ptr<HostTexture> g_fsrOpaque, g_fsrMotion, g_fsrReactive, g_fsrOutput;
-std::chrono::steady_clock::time_point g_fsrLastRun;
-
-bool FsrActive() {
-  return g_fsrOn.load(std::memory_order_relaxed) && !InterpEnabled() && REXCVAR_GET(antialiasing) < 2 &&
-         gbmp::fsr::Available();
-}
-
-// The scene's scale for this render scale: lower by the FSR mode's ratio (at least 1/3x).
-uint32_t FsrSceneScaleFor(uint32_t scale) {
-  if (!FsrActive()) {
-    return scale;
-  }
-  const float ratio = kFsrRatios[std::clamp(g_fsrMode.load(std::memory_order_relaxed), 0, 4)];
-  return std::max(4u, uint32_t(std::lround(float(scale) / ratio)));
-}
-
-// This frame's jitter in the scene's host pixels (8 phases x the upscale ratio squared).
-void FsrJitter(float& x, float& y) {
-  gbmp::fsr::Jitter(g_frameCount, g_sceneScale, g_resolutionScale, x, y);
-}
-
-// The resolved scene colour and FSR's output trade their textures (dest then shows the output, at the
-// render scale, to the passes after it); traded back at the end of the frame (RunSwap), before the
-// next resolve into it.
-void FsrSwap(HostTexture& a, HostTexture& b) {
-  std::swap(a.texture, b.texture);
-  std::swap(a.view, b.view);
-  std::swap(a.descriptor, b.descriptor);
-  std::swap(a.width, b.width);
-  std::swap(a.height, b.height);
-  std::swap(a.scaleUnits, b.scaleUnits);
-  std::swap(a.layout, b.layout);
-}
-
-void FsrSwapBack() {
-  if (HostTexture* dest = std::exchange(g_fsrSwapped, nullptr); dest && g_fsrOutput) {
-    FsrSwap(*dest, *g_fsrOutput);
-  }
-}
-
-// A draw into the scene's depth: its c0..c3, counted (the most drawn one is the view-projection).
-void CaptureFsrMatrix(const uint64_t (&vsMask)[4], const uint32_t* vsSource) {
-  if ((vsMask[0] & 0xF) != 0xF) {
-    return;
-  }
-  if (g_fsrMatrixFrame != g_frameCount) {
-    g_fsrMatrixFrame = g_frameCount;
-    g_fsrMatrixCount = 0;
-  }
-  for (uint32_t i = 0; i < g_fsrMatrixCount; i++) {
-    if (std::memcmp(g_fsrMatrices[i].words, vsSource, 64) == 0) {
-      g_fsrMatrices[i].count++;
-      return;
-    }
-  }
-  if (g_fsrMatrixCount < g_fsrMatrices.size()) {
-    auto& m = g_fsrMatrices[g_fsrMatrixCount++];
-    std::memcpy(m.words, vsSource, 64);
-    m.count = 1;
-  } else {
-    // full: the least drawn one gives way (the static world comes in long runs)
-    auto least = std::min_element(g_fsrMatrices.begin(), g_fsrMatrices.end(),
-                                  [](const FsrMatrix& a, const FsrMatrix& b) { return a.count < b.count; });
-    if (least->count <= 1) {
-      std::memcpy(least->words, vsSource, 64);
-      least->count = 1;
-    } else {
-      least->count--;
-    }
-  }
-}
-
-bool Invert4(const double (&m)[16], double (&out)[16]) {
-  double a[4][8];
-  for (int r = 0; r < 4; r++) {
-    for (int c = 0; c < 4; c++) {
-      a[r][c] = m[r * 4 + c];
-      a[r][c + 4] = r == c ? 1.0 : 0.0;
-    }
-  }
-  for (int c = 0; c < 4; c++) {
-    int pivot = c;
-    for (int r = c + 1; r < 4; r++) {
-      if (std::fabs(a[r][c]) > std::fabs(a[pivot][c])) pivot = r;
-    }
-    if (std::fabs(a[pivot][c]) < 1e-12) {
-      return false;
-    }
-    if (pivot != c) {
-      for (int k = 0; k < 8; k++) std::swap(a[c][k], a[pivot][k]);
-    }
-    const double inv = 1.0 / a[c][c];
-    for (int k = 0; k < 8; k++) a[c][k] *= inv;
-    for (int r = 0; r < 4; r++) {
-      if (r == c) continue;
-      const double f = a[r][c];
-      for (int k = 0; k < 8; k++) a[r][k] -= f * a[c][k];
-    }
-  }
-  for (int r = 0; r < 4; r++) {
-    for (int c = 0; c < 4; c++) out[r * 4 + c] = a[r][c + 4];
-  }
-  return true;
-}
-
-// One of FSR's textures, (re)made at this size and format; nullptr if it can't be.
-HostTexture* FsrTexture(std::unique_ptr<HostTexture>& t, uint32_t width, uint32_t height, RenderFormat format,
-                        RenderTextureFlags flags) {
-  if (t && (t->width != width || t->height != height || t->format != format)) {
-    g_garbage[g_frame].push_back(std::move(t));
-  }
-  if (!t) {
-    t = std::make_unique<HostTexture>();
-    t->width = width;
-    t->height = height;
-    t->format = format;
-    t->texture = g_device->createTexture(RenderTextureDesc::Texture2D(width, height, 1, format, flags));
-    if (!t->texture) {
-      t.reset();
-      return nullptr;
-    }
-  }
-  return t.get();
-}
-
-// After the game resolved the scene's depth (where AO runs): the scene's targets, and its colour
-// before the effects for the reactive mask.
-void FsrNoteDepth(uint32_t device, HostTexture& depthTarget, HostTexture& resolved) {
-  if (!FsrActive() || resolved.format != RenderFormat::R32_FLOAT ||
-      resolved.width < HostCoord(1024u, depthTarget.scaleUnits)) {
-    return;
-  }
-  HostTexture* color = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
-  if (!color || color->samples != RenderSampleCount::COUNT_1 || color->scaleUnits != depthTarget.scaleUnits) {
-    return;
-  }
-  g_fsrScene = {color, &depthTarget};
-  g_fsrResolvedDepth = &resolved;
-  g_fsrDepthFrame = g_frameCount;
-  if (HostTexture* opaque = FsrTexture(g_fsrOpaque, color->width, color->height, color->format,
-                                       RenderTextureFlag::RENDER_TARGET)) {
-    Transition(*color, RenderTextureLayout::COPY_SOURCE);
-    Transition(*opaque, RenderTextureLayout::COPY_DEST);
-    RenderBox box(0, 0, int32_t(color->width), int32_t(color->height));
-    CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(opaque->texture.get()),
-                                     RenderTextureCopyLocation::Subresource(color->texture.get()), 0, 0, 0, &box);
-  }
-}
-
-// FSR on the resolved scene colour (g_fsrPending), in place.
-void RunFsr() {
-  FsrSwapBack();  // (one left from a frame without a Swap)
-  HostTexture* dest = std::exchange(g_fsrPending, nullptr);
-  if (!dest || g_fsrPendingFrame != g_frameCount || !FsrActive() || g_fsrDepthFrame != g_frameCount ||
-      !g_fsrResolvedDepth || !g_fsrMotionShader || g_fsrMatrixFrame != g_frameCount || !g_fsrMatrixCount) {
-    return;
-  }
-  const AoProjection& p = g_aoProjection;
-  if (p.depth != g_fsrScene.depth || p.frame != g_frameCount) {
-    return;
-  }
-  HostTexture& depth = *g_fsrResolvedDepth;
-  const uint32_t width = dest->width, height = dest->height;
-  if (depth.width < width || depth.height < height) {
-    return;
-  }
-  // This frame's view-projection: the c0..c3 drawn most.
-  const FsrMatrix* top = &g_fsrMatrices[0];
-  for (uint32_t i = 1; i < g_fsrMatrixCount; i++) {
-    if (g_fsrMatrices[i].count > top->count) top = &g_fsrMatrices[i];
-  }
-  double current[16];
-  for (int i = 0; i < 16; i++) {
-    current[i] = std::bit_cast<float>(rex::byte_swap(top->words[i]));
-  }
-  double inverse[16];
-  bool reset = g_fsrPreviousFrame + 1 != g_frameCount || g_fsrPreviousSize[0] != width ||
-               g_fsrPreviousSize[1] != height || !Invert4(current, inverse);
-  float reprojection[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
-  if (!reset) {
-    for (int r = 0; r < 4; r++) {
-      for (int c = 0; c < 4; c++) {
-        double sum = 0;
-        for (int k = 0; k < 4; k++) sum += g_fsrPrevious[r * 4 + k] * inverse[k * 4 + c];
-        reprojection[r * 4 + c] = float(sum);
-      }
-    }
-  }
-  std::memcpy(g_fsrPrevious, current, sizeof(current));
-  g_fsrPreviousFrame = g_frameCount;
-  g_fsrPreviousSize[0] = width, g_fsrPreviousSize[1] = height;
-
-  HostTexture* motion = FsrTexture(g_fsrMotion, width, height, RenderFormat::R16G16_FLOAT,
-                                   RenderTextureFlag::RENDER_TARGET);
-  HostTexture* reactive = FsrTexture(g_fsrReactive, width, height, RenderFormat::R8_UNORM,
-                                     RenderTextureFlag::STORAGE);
-  // Output at the render scale (the guest size back from the scene's host one, then up).
-  const uint32_t guestWidth = (width * kScaleUnit + dest->scaleUnits - 1) / dest->scaleUnits;
-  const uint32_t guestHeight = (height * kScaleUnit + dest->scaleUnits - 1) / dest->scaleUnits;
-  const uint32_t outputScale = std::max(dest->scaleUnits, g_resolutionScale);
-  const uint32_t outputWidth = HostCoord(guestWidth, outputScale);
-  const uint32_t outputHeight = HostCoord(guestHeight, outputScale);
-  HostTexture* output =
-      FsrTexture(g_fsrOutput, outputWidth, outputHeight, dest->format,
-                 RenderTextureFlag::STORAGE | RenderTextureFlag::RENDER_TARGET);
-  if (output) {
-    output->scaleUnits = outputScale;
-    SetDescriptor(*output);
-  }
-  RenderPipeline* pipeline = AoPipeline(4, g_fsrMotionShader.get(), RenderFormat::R16G16_FLOAT,
-                                        RenderSampleCount::COUNT_1);
-  SetDescriptor(depth);
-  if (!motion || !reactive || !output || !output->descriptor || !pipeline || !depth.descriptor) {
-    return;
-  }
-  const float guestPerHost = float(kScaleUnit) / float(g_fsrScene.depth->scaleUnits);
-  float params[28] = {};
-  std::memcpy(params, reprojection, sizeof(reprojection));
-  params[16] = p.vpXScale, params[17] = p.vpXOffset, params[18] = p.vpYScale, params[19] = p.vpYOffset;
-  params[20] = p.zScale, params[21] = p.zOffset, params[22] = guestPerHost;
-  params[24] = float(depth.width), params[25] = float(depth.height);
-  Upload upload = Allocate(sizeof(params), 16);
-  std::memcpy(upload.data, params, sizeof(params));
-  Transition(depth, RenderTextureLayout::SHADER_READ);
-  DrawAoPass(pipeline, *motion, width, height, upload.address, depth.descriptor, 0);
-
-  Transition(*motion, RenderTextureLayout::SHADER_READ);
-  Transition(*dest, RenderTextureLayout::SHADER_READ);
-  const bool opaque = g_fsrOpaque && g_fsrOpaque->format == dest->format && g_fsrOpaque->width >= width &&
-                      g_fsrOpaque->height >= height;
-  if (opaque) {
-    Transition(*g_fsrOpaque, RenderTextureLayout::SHADER_READ);
-  }
-  Transition(*reactive, RenderTextureLayout::GENERAL);
-  Transition(*output, RenderTextureLayout::GENERAL);
-
-  gbmp::fsr::Inputs in;
-  in.color = dest->texture.get();
-  in.opaque = opaque ? g_fsrOpaque->texture.get() : nullptr;
-  in.depth = depth.texture.get();
-  in.motion = motion->texture.get();
-  in.reactive = reactive->texture.get();
-  in.reactiveMode = kFsrReactiveMode;
-  in.output = output->texture.get();
-  in.renderWidth = width;
-  in.renderHeight = height;
-  in.outputWidth = outputWidth;
-  in.outputHeight = outputHeight;
-  FsrJitter(in.jitterX, in.jitterY);  // (as the draws had it: the phase count from the scales)
-  const auto now = std::chrono::steady_clock::now();
-  in.frameMs = std::clamp(std::chrono::duration<float, std::milli>(now - g_fsrLastRun).count(), 1.0f, 100.0f);
-  g_fsrLastRun = now;
-  in.reset = reset;
-  in.sharpness = std::clamp(g_fsrSharpness.load(std::memory_order_relaxed), 0.0f, 1.0f);
-  // z_clip = k * w + m: near where it is 0, far where z / w reaches 1
-  in.cameraNear = p.k != 0.0f ? std::max(-p.m / p.k, 0.01f) : 0.25f;
-  in.cameraFar = p.k > 1.0f ? std::max(p.m / (1.0f - p.k), in.cameraNear * 2.0f) : 1.0e6f;
-  in.fovY = 2.0f * std::atan(1.0f / std::max(p.ys, 0.01f));
-  CommandList();  // (the frame's list begun)
-  g_boundFramebuffer = nullptr;  // (FSR ends the render pass)
-  static uint64_t logged = 0;
-  if (logged++ % 3600 == 0) {
-    REXLOG_INFO("video: FSR {}x{} -> {}x{} (mode {}) jitter {:.3f} {:.3f}, near {:.3f} far {:.1f} fov {:.3f}, "
-                "view-projection from {} of {} kinds{}{}",
-                width, height, outputWidth, outputHeight, g_fsrMode.load(), in.jitterX, in.jitterY, in.cameraNear,
-                in.cameraFar, in.fovY, top->count, g_fsrMatrixCount, reset ? ", reset" : "",
-                opaque ? ", reactive" : "");
-  }
-  OnRenderThread([in](RenderCommandList* list) { gbmp::fsr::Dispatch(g_device.get(), list, in); });
-  FsrSwap(*dest, *output);
-  g_fsrSwapped = dest;
-}
-
-// Before a draw, clear or resolve that works on other targets than the scene's: FSR, if waiting.
-void FsrBefore(const HostTexture* target, const HostTexture* depth) {
-  if (g_fsrPending && target != g_fsrScene.color && !(!target && depth == g_fsrScene.depth)) {
-    RunFsr();
-  }
-}
-
 // gbmp: the draw worker's recording compares only the constant registers the current shaders read
 // (BeginRecord). Draw publishes, per guest shader object, the 4-register groups its float constant
 // mask touches, with the address of its microcode (an object reused for another shader has other
@@ -6799,11 +6461,9 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   // smallest); samples must match.
   // (or scales: a tiny target is drawn at 1x, see GetSurface)
   if (target && depth && (depth->width < target->width || depth->height < target->height ||
-                          target->samples != depth->samples || target->scaleUnits != depth->scaleUnits)) {
+                          target->samples != depth->samples || target->halfScale != depth->halfScale)) {
     depth = nullptr;
   }
-  FsrBefore(target, depth);  // gbmp: FSR on the resolved scene before the first pass elsewhere
-  const bool fsrJitter = (target && target == g_fsrScene.color) || (depth && depth == g_fsrScene.depth);
 
   // Shaders that write memory (bit 5 of the entry's mask, set by
   // XenosRecomp) must run even when nothing is rasterized.
@@ -7046,7 +6706,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   float targetHeight = float(sizeSource->height);
   // The guest's viewport is in guest pixels; the target has scale host
   // pixels for each.
-  float scale = ScaleOf(sizeSource->scaleUnits);
+  float scale = ScaleOf(sizeSource->halfScale);
   shared.resolutionScale = scale;
   // D3D's pixel centers (PA_SU_VTX_CNTL.pix_center 0) are at integer
   // coordinates: shift everything by half a guest pixel, as Xenia does, or
@@ -7081,13 +6741,6 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     if (xScale != 0.0f && yScale != 0.0f) {
       shared.ndcTransform[2] = halfPixel * scale / std::fabs(xScale);
       shared.ndcTransform[3] = -halfPixel * scale / std::fabs(yScale);
-      // gbmp: FSR's sub-pixel jitter (host pixels; +y down, as ffx-api's projection offset)
-      if (fsrJitter && FsrActive()) {
-        float jx, jy;
-        FsrJitter(jx, jy);
-        shared.ndcTransform[2] += jx / std::fabs(xScale);
-        shared.ndcTransform[3] -= jy / std::fabs(yScale);
-      }
     }
   } else {
     // Window coordinates (guest pixels): map them to NDC over the target.
@@ -7132,11 +6785,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     copyConstants(psConstants.data, psSource, allConstants ? kAll : ps->entry->floatConstantMask, 224);
   }
   ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
-  if (target && (AoActive() || FsrActive())) {  // gbmp: the scene's projection, for AO and FSR
+  if (target && AoActive()) {  // gbmp: the scene's projection, for ambient occlusion
     CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsSource);
-  }
-  if (depth && depth == g_fsrScene.depth && FsrActive()) {  // gbmp: FSR's view-projection
-    CaptureFsrMatrix(vs->entry->floatConstantMask, vsSource);
   }
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
@@ -7330,7 +6980,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   key.stencilMasks = Register(device, 0x210D);
   key.cull = mode.value & 0x7;
   key.clipDisabled = (Register(device, 0x2204) >> 16) & 1;  // PA_CL_CLIP_CNTL.clip_disable
-  PolygonOffset(device, mode, primitive, ScaleOf(sizeSource->scaleUnits), key.depthBias,
+  PolygonOffset(device, mode, primitive, ScaleOf(sizeSource->halfScale), key.depthBias,
                 key.slopeDepthBias);
   key.alphaTest = colorControl.alpha_test_enable;
   key.alphaToCoverage = ps && colorControl.alpha_to_mask_enable;  // needs a fragment shader
@@ -8007,12 +7657,11 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "fsr = {}\nfsr_mode = {}\nfsr_sharpness = {:.2f}\nframe_limit = {}\nfps = {}\nping = {}\n",
+      "frame_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(), g_fsrMode.load(), g_fsrSharpness.load(),
-      g_frameLimit.load(), g_fpsShown.load(),
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load(),
       g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
@@ -8092,11 +7741,6 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepFps)) {
     g_fpsShown = flag("fps", g_fpsShown.load());
   }
-  if (!(keep & kKeepFsr)) {
-    g_fsrOn = flag("fsr", g_fsrOn.load());
-    g_fsrMode = std::clamp(int32_t(number("fsr_mode", g_fsrMode.load())), 0, 4);
-    g_fsrSharpness = float(std::clamp(number("fsr_sharpness", g_fsrSharpness.load()), 0.0, 1.0));
-  }
   g_pingShown = flag("ping", g_pingShown.load());
   if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
     g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
@@ -8120,12 +7764,6 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     g_fxaaOn = false;
     REXLOG_INFO("video: FXAA and SMAA both on: SMAA kept");
   }
-  if (g_fsrOn.load() && (g_fxaaOn.load() || g_smaaOn.load() || REXCVAR_GET(antialiasing) >= 2)) {
-    g_fxaaOn = false;
-    g_smaaOn = false;
-    REXCVAR_SET(antialiasing, 0);
-    REXLOG_INFO("video: FSR on: FXAA, SMAA and MSAA off");
-  }
   REXLOG_INFO("video: frame limit {}", g_frameLimit.load());
 }
 
@@ -8145,44 +7783,33 @@ struct MenuRow {
   const wchar_t* label;
   MenuRowKind kind;
   int32_t parent;  // the check row that turns this one on (-1: none)
-  const wchar_t* choices[5];
+  const wchar_t* choices[3];
   int32_t mark;         // a slider's mark: its default, 0-100
   const wchar_t* note;  // a check box's note after On / Off, in small type
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
-// 10 samples, 11 FSR, 12 its mode, 13 its sharpness, 14 frame limit, 15 FPS counter, 16 ping (under the
-// counter).
-constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9, kRowFsr = 11;
+// 10 samples, 11 frame limit, 12 FPS counter, 13 ping (under the counter).
+constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, 0},
     {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
     {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, 0},
-    // FXAA, SMAA, MSAA and FSR: one at a time (the one on turns the others off and locks them)
-    {L"FXAA", MenuRowKind::kCheck, -1, {}, 0, L"for old / integrated GPUs",
-     1u << kRowSmaa | 1u << kRowMsaa | 1u << kRowFsr},
+    // FXAA, SMAA and MSAA: one at a time (the one on turns the others off and locks them)
+    {L"FXAA", MenuRowKind::kCheck, -1, {}, 0, L"for old / integrated GPUs", 1u << kRowSmaa | 1u << kRowMsaa},
     {L"Quality", MenuRowKind::kChoice, 5, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
-    {L"SMAA", MenuRowKind::kCheck, -1, {}, 0, L"sharper edges than FXAA",
-     1u << kRowFxaa | 1u << kRowMsaa | 1u << kRowFsr},
+    {L"SMAA", MenuRowKind::kCheck, -1, {}, 0, L"sharper edges than FXAA", 1u << kRowFxaa | 1u << kRowMsaa},
     {L"Quality", MenuRowKind::kChoice, 7, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
-    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowFsr},
+    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa},
     {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x", L"8x"}, 0, nullptr, 0},
-    {L"FSR 3.1", MenuRowKind::kCheck, -1, {}, 0, L"upscaling, temporal AA (test)",
-     1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowMsaa},
-    {L"Mode", MenuRowKind::kChoice, 11, {L"Native", L"Quality", L"Balanced", L"Perform.", L"Ultra P."}, 0, nullptr, 0},
-    {L"Sharpness", MenuRowKind::kSlider, 11, {}, 50, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Ping", MenuRowKind::kCheck, 15, {}, 0, L"other players", 0},
+    {L"Ping", MenuRowKind::kCheck, 12, {}, 0, L"other players", 0},
 };
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
-int32_t MenuChoiceCount(const MenuRow& row) {
-  int32_t n = 0;
-  while (n < 5 && row.choices[n]) n++;
-  return n;
-}
+int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[2] ? 3 : 2; }
 
 struct MenuValues;
 bool MenuRowLocked(const MenuValues& values, int32_t row);
@@ -8219,12 +7846,9 @@ MenuValues ReadMenuValues() {
   m.v[9] = REXCVAR_GET(antialiasing) >= 2;
   int32_t samples = g_msaaSamples.load();
   m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
-  m.v[11] = g_fsrOn.load();
-  m.v[12] = std::clamp(g_fsrMode.load(), 0, 4);
-  m.v[13] = int32_t(std::lround(g_fsrSharpness.load() * 100.0f));
-  m.v[14] = g_frameLimit.load() <= 30 ? 0 : 1;
-  m.v[15] = g_fpsShown.load();
-  m.v[16] = g_pingShown.load();
+  m.v[11] = g_frameLimit.load() <= 30 ? 0 : 1;
+  m.v[12] = g_fpsShown.load();
+  m.v[13] = g_pingShown.load();
   return m;
 }
 
@@ -8238,12 +7862,9 @@ void WriteMenuValues(const MenuValues& m) {
   g_fxaaQuality = m.v[6] + 1;
   g_smaaOn = m.v[7] != 0;
   g_smaaQuality = m.v[8] + 1;
-  g_fsrOn = m.v[11] != 0;  // (the scene's scale follows at the next Swap: ApplyRenderScale)
-  g_fsrMode = m.v[12];
-  g_fsrSharpness = float(m.v[13]) / 100.0f;
-  g_fpsShown = m.v[15] != 0;
-  g_pingShown = m.v[16] != 0;
-  const int32_t limit = m.v[14] ? 60 : 30;
+  g_fpsShown = m.v[12] != 0;
+  g_pingShown = m.v[13] != 0;
+  const int32_t limit = m.v[11] ? 60 : 30;
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
     g_frameLimitHandler(limit);
   }
@@ -8277,7 +7898,7 @@ AoMenu g_aoMenu;
 std::unique_ptr<RenderPipeline> g_aoMenuPipeline;
 
 // Layout in units (x the menu's scale): rows from y 44, 34 tall; controls from x 160.
-constexpr int32_t kMenuWidth = 510, kMenuTop = 44, kMenuRowHeight = 34;  // (FSR's 5 modes)
+constexpr int32_t kMenuWidth = 390, kMenuTop = 44, kMenuRowHeight = 34;
 constexpr int32_t kMenuHeight = kMenuTop + kMenuRowCount * kMenuRowHeight + 10;
 constexpr int32_t kMenuControlX = 160, kMenuSliderWidth = 150, kMenuButtonWidth = 64, kMenuButtonStep = 68;
 int32_t MenuRowY(int32_t row) { return kMenuTop + row * kMenuRowHeight; }
@@ -8499,11 +8120,11 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     WriteMenuValues(values);
     if (menu.dragging < 0) {
       SaveGraphicsFile();
-      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, FSR {} "
-                  "{:.2f}, limit {}, FPS {}",
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, limit {}, "
+                  "FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
-                  values.v[11] ? values.v[12] + 1 : 0, values.v[13] / 100.0, values.v[14] ? 60 : 30, values.v[15]);
+                  values.v[11] ? 60 : 30, values.v[12]);
     }
   }
 }
@@ -8991,8 +8612,7 @@ void Present(HostTexture* frontBuffer) {
         g_windowScale.store(
             std::max(2u, uint32_t(std::ceil(std::max(fitWidth / 1280.0f, fitHeight / 720.0f) *
                                                 2.0f -
-                                            0.02f))) *
-                (kScaleUnit / 2),
+                                            0.02f))),
             std::memory_order_relaxed);
         float width = std::floor(std::min(windowWidth, windowHeight * aspect));
         float height = std::floor(std::min(windowHeight, windowWidth / aspect));
@@ -9677,7 +9297,6 @@ void CreatePipelines() {
   g_debugShader = CreateShader(g_debug_ps, g_debug_ps_size);
   g_aoDebugShader = CreateShader(g_ao_debug_ps, g_ao_debug_ps_size);
   g_aoShader = CreateShader(g_ao_ps, g_ao_ps_size);
-  g_fsrMotionShader = CreateShader(g_fsr_motion_ps, g_fsr_motion_ps_size);
   g_aoApplyShader = CreateShader(g_ao_apply_ps, g_ao_apply_ps_size);
   g_casShader = CreateShader(g_cas_ps, g_cas_ps_size);
   g_fxaaShader = CreateShader(g_fxaa_ps, g_fxaa_ps_size);
@@ -10118,7 +9737,6 @@ bool CreateHostDevice() {
   std::lock_guard lock(g_mutex);
   g_resolutionScale = RenderScaleHalves();
   g_finalScale = g_resolutionScale;  // (until the window's size is known: ApplyRenderScale)
-  g_sceneScale = g_resolutionScale;  // gbmp (FSR's lower one from the first ApplyRenderScale)
   g_antialiasing = AntialiasingSetting();
   RenderWindow renderWindow{};
   if (!GetRenderWindow(renderWindow)) {
@@ -10340,12 +9958,6 @@ void PushAchievementToast(ToastText toast) {
 }  // namespace gbmp::nr
 namespace ng2::video {
 
-void SetFsr(bool on, int32_t mode, double sharpness) {
-  g_fsrOn = on;
-  g_fsrMode = std::clamp(mode, 0, 4);
-  g_fsrSharpness = float(std::clamp(sharpness, 0.0, 1.0));
-}
-
 void SetFpsCounter(bool shown) {
   g_fpsShown = shown;
 }
@@ -10423,7 +10035,7 @@ struct ResolveReadbackItem {
   xenos::xe_gpu_texture_fetch_t fetch{};
   TextureFormatInfo info;
   uint32_t width = 0, height = 0;  // guest texels
-  uint32_t scaleUnits = kScaleUnit;
+  uint32_t halfScale = 2;
   uint32_t rowWidth = 0;  // host texels a row of the readback spans
   RenderFormat format = RenderFormat::UNKNOWN;
   const RenderBuffer* buffer = nullptr;
@@ -10507,11 +10119,11 @@ uint16_t FloatToHalf(float f) {
 // One guest texel's bytes (before the endian swap) from its host texels.
 void CombineReadbackTexels(const ResolveReadbackItem& item, const uint8_t* data, uint32_t x,
                            uint32_t y, uint8_t* out) {
-  const uint32_t bytes = item.info.bytesPerBlock, half = item.scaleUnits;
+  const uint32_t bytes = item.info.bytesPerBlock, half = item.halfScale;
   auto at = [&](uint32_t hx, uint32_t hy) {
     return data + item.offset + (uint64_t(hy) * item.rowWidth + hx) * bytes;
   };
-  if (half == kScaleUnit) {
+  if (half == 2) {
     std::memcpy(out, at(x, y), bytes);
     return;
   }
@@ -10598,7 +10210,7 @@ void CombineReadbackTexels(const ResolveReadbackItem& item, const uint8_t* data,
 // buffer, to be written into guest memory when the frame is done.
 void QueueResolveReadback(uint32_t address, const xenos::xe_gpu_texture_fetch_t& fetch,
                           HostTexture& dest) {
-  if (!ResolveReadbackOn() || !dest.texture || dest.scaleUnits == 0) {
+  if (!ResolveReadbackOn() || !dest.texture || dest.halfScale == 0) {
     return;
   }
   uint32_t width = fetch.size_2d.width + 1, height = fetch.size_2d.height + 1;
@@ -10670,7 +10282,7 @@ void QueueResolveReadback(uint32_t address, const xenos::xe_gpu_texture_fetch_t&
       RenderTextureCopyLocation::Subresource(dest.texture.get()));
   ResolveReadbackItem item;
   item.address = address, item.fetch = fetch, item.info = info;
-  item.width = width, item.height = height, item.scaleUnits = dest.scaleUnits, item.rowWidth = rowWidth;
+  item.width = width, item.height = height, item.halfScale = dest.halfScale, item.rowWidth = rowWidth;
   item.format = dest.format, item.buffer = r.buffer.get(), item.offset = offset;
   item.toGuest = toGuest;
   if (dump) {
@@ -10760,9 +10372,9 @@ void ApplyResolveReadbacks(uint32_t frame) {
       if (data && !item.dumpPath.empty()) {
         if (FILE* f = std::fopen(item.dumpPath.c_str(), "wb")) {
           uint32_t bytes = RenderFormatSize(item.format);
-          for (uint32_t y = 0; y < HostCoord(item.height, item.scaleUnits); y++) {
+          for (uint32_t y = 0; y < HostCoord(item.height, item.halfScale); y++) {
             std::fwrite(data + item.offset + uint64_t(y) * item.rowWidth * bytes, bytes,
-                        HostCoord(item.width, item.scaleUnits), f);
+                        HostCoord(item.width, item.halfScale), f);
           }
           std::fclose(f);
         }
@@ -10829,15 +10441,6 @@ void DestroyHostDevice() {
   g_copyPipelines.clear();
   g_aoPipelines.clear();
   g_aoTexture.reset();
-  gbmp::fsr::Shutdown(g_device.get());
-  g_fsrOpaque.reset();
-  g_fsrMotion.reset();
-  g_fsrReactive.reset();
-  g_fsrOutput.reset();
-  g_fsrMotionShader.reset();
-  g_fsrPending = nullptr;
-  g_fsrSwapped = nullptr;
-  g_fsrResolvedDepth = nullptr;
   g_aoMenuPipeline.reset();
   g_aoMenu.texture.reset();
   g_fps.texture.reset();
@@ -10915,7 +10518,6 @@ void RunClear(uint32_t device, uint32_t rectCount, const int32_t (*rects)[4], ui
   BeginFrame();
   HostTexture* target = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
   HostTexture* depth = GetSurface(guest::Load32(device + guest::device::kDepthStencil), true);
-  FsrBefore(target, depth);  // gbmp
   // 360 flags: 0x1-0x8 render targets 0-3, 0x10 Z, 0x20 stencil.
   bool clearColor = (flags & 0x1) && target;
   bool clearDepth = (flags & 0x10) && depth;
@@ -10943,12 +10545,12 @@ void RunClear(uint32_t device, uint32_t rectCount, const int32_t (*rects)[4], ui
   // to clear.
   int32_t limitX = int32_t(target ? target->width : depth->width);
   int32_t limitY = int32_t(target ? target->height : depth->height);
-  uint32_t half = target ? target->scaleUnits : depth->scaleUnits;  // guest to host pixels
+  uint32_t half = target ? target->halfScale : depth->halfScale;  // guest to host pixels
   // As D3D's Clear, within the scissor while the game has it on (a whole
   // target clear then clears the scissor's rect).
   // (the guest size back from the host one: HostCoord rounds half pixels down)
-  int32_t guestX = int32_t((uint32_t(limitX) * kScaleUnit + half - 1) / half);
-  int32_t guestY = int32_t((uint32_t(limitY) * kScaleUnit + half - 1) / half);
+  int32_t guestX = int32_t((uint32_t(limitX) * 2 + half - 1) / half);
+  int32_t guestY = int32_t((uint32_t(limitY) * 2 + half - 1) / half);
   int32_t clip[4] = {0, 0, guestX, guestY};
   bool scissor = guest::Load32(device + kScissorEnable) != 0;
   if (scissor) {
@@ -11042,7 +10644,6 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
   uint32_t surface = depth ? guest::Load32(device + guest::device::kDepthStencil)
                            : guest::Load32(device + guest::device::kRenderTargets + source * 4);
   HostTexture* target = GetSurface(surface, depth);
-  FsrBefore(depth ? nullptr : target, depth ? target : nullptr);  // gbmp
   if (Tracing()) {
     TraceLog("resolve flags {:#x} from {} to {:#x}", flags,
                 target ? fmt::format("{}x{} fmt {}", target->width, target->height,
@@ -11054,7 +10655,7 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
   if (target && destTexture) {
     auto fetch = ReadTextureFetch(destTexture);
     uint32_t address = PhysicalAddress(uint32_t(fetch.base_address) << 12);
-    HostTexture* dest = GetResolveDestination(address, fetch, target->scaleUnits);
+    HostTexture* dest = GetResolveDestination(address, fetch, target->halfScale);
     if (dest) {
       NoteCarriedWrite(dest);
       int32_t x1 = 0, y1 = 0, x2 = int32_t(target->width), y2 = int32_t(target->height);
@@ -11068,11 +10669,11 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
       uint32_t dy = destPoint ? guest::Load32(destPoint + 4) : 0;
       // Guest pixels to the targets' host pixels.
       if (sourceRect) {
-        uint32_t half = target->scaleUnits;
+        uint32_t half = target->halfScale;
         x1 = HostCoord(x1, half), y1 = HostCoord(y1, half);
         x2 = HostCoord(x2, half), y2 = HostCoord(y2, half);
       }
-      dx = HostCoord(dx, target->scaleUnits), dy = HostCoord(dy, target->scaleUnits);
+      dx = HostCoord(dx, target->halfScale), dy = HostCoord(dy, target->halfScale);
       if (dx < dest->width && dy < dest->height) {
         x1 = std::max(x1, 0);
         y1 = std::max(y1, 0);
@@ -11094,12 +10695,6 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
         // gbmp: the scene's depth resolved whole, in place: ambient occlusion
         if (depth && x1 == 0 && y1 == 0 && dx == 0 && dy == 0) {
           RunAmbientOcclusion(device, *target, *dest);
-          FsrNoteDepth(device, *target, *dest);  // gbmp: FSR's depth, the scene's targets
-        }
-        // gbmp: the scene's colour resolved for the post processing: FSR before the next pass elsewhere
-        if (!depth && target == g_fsrScene.color && g_fsrDepthFrame == g_frameCount && FsrActive()) {
-          g_fsrPending = dest;
-          g_fsrPendingFrame = g_frameCount;
         }
       } else if (x2 > x1 && y2 > y1) {
         if (target->samples != RenderSampleCount::COUNT_1) {
@@ -11134,7 +10729,7 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
   RenderRect tileRect;
   const RenderRect* clearRects = nullptr;
   if (g_tilingWidth && sourceRect && target) {
-    uint32_t half = target->scaleUnits;
+    uint32_t half = target->halfScale;
     tileRect = RenderRect(HostCoord(guest::LoadS32(sourceRect), half), HostCoord(guest::LoadS32(sourceRect + 4), half),
                           HostCoord(guest::LoadS32(sourceRect + 8), half),
                           HostCoord(guest::LoadS32(sourceRect + 12), half));
@@ -11365,12 +10960,10 @@ void ApplyRenderScale() {
   uint32_t scale = RenderScaleHalves();
   uint32_t samples = AntialiasingSetting();
   uint32_t finalScale = FinalScaleFor(scale);
-  uint32_t sceneScale = FsrSceneScaleFor(scale);  // gbmp
-  if (scale == g_resolutionScale && samples == g_antialiasing && finalScale == g_finalScale &&
-      sceneScale == g_sceneScale) {
+  if (scale == g_resolutionScale && samples == g_antialiasing && finalScale == g_finalScale) {
     return;
   }
-  if (scale == g_resolutionScale && samples == g_antialiasing && sceneScale == g_sceneScale) {
+  if (scale == g_resolutionScale && samples == g_antialiasing) {
     // Only the final picture's (the window crossed a size): its targets alone.
     WaitForGPU();
     for (auto it = g_surfaces.begin(); it != g_surfaces.end();) {
@@ -11405,13 +10998,11 @@ void ApplyRenderScale() {
   // Resolved textures stay (guest memory never got their pixels); each is
   // made again at the new scale by its next resolve (GetResolveDestination).
   const bool newSamples = samples != g_antialiasing;
-  FsrSwapBack();
   g_resolutionScale = scale;
-  g_sceneScale = sceneScale;
   g_antialiasing = samples;
   g_finalScale = finalScale;
-  REXLOG_INFO("video: render scale {}, antialiasing {}, final picture at {}, scene at {:.3f}", ScaleOf(scale),
-              samples, ScaleOf(finalScale), ScaleOf(sceneScale));
+  REXLOG_INFO("video: render scale {}, antialiasing {}, final picture at {}", ScaleOf(scale), samples,
+              ScaleOf(finalScale));
   if (newSamples) {
     // gbmp: the listed pipelines made again in the background for the new sample count, before the
     // draws ask for them one by one (on a slow GPU, Iris Xe, most of the scene was missing for a while
@@ -11427,10 +11018,6 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
   }
   FlushPendingDraw();
   BeginFrame();
-  if (g_fsrPending) {
-    RunFsr();  // gbmp: (no pass after the scene's resolve)
-  }
-  FsrSwapBack();  // gbmp: the resolved scene colour its own texture again
   UpdateGammaTable(device);
   HostTexture* front = nullptr;
   if (frontBuffer) {

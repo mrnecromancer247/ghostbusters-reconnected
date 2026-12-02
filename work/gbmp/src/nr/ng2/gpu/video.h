@@ -42,16 +42,12 @@ void SetAmbientOcclusion(int32_t quality, double strength);
 // gbmp: CAS sharpening (on, sharpness 0-1), FXAA (0 off, 1 low, 2 medium, 3 high) and MSAA (0 off, 2, 4,
 // 8) at the start (gbmp.nr_cas, nr_cas_sharpness, nr_fxaa, nr_msaa).
 void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t smaa, int32_t msaa);
-// gbmp: AMD FSR 3.1 upscaling / temporal anti-aliasing of the scene (gbmp.nr_fsr; the F8 menu changes it), its
-// mode (0 native, 1 Quality, 2 Balanced, 3 Performance, 4 Ultra Performance: gbmp.nr_fsr_mode) and its own
-// sharpening 0-1 (gbmp.nr_fsr_sharpness, 0 none).
-void SetFsr(bool on, int32_t mode, double sharpness);
 // gbmp: the FPS counter in the top-right corner shown (gbmp.nr_fps; the F8 menu changes it).
 void SetFpsCounter(bool shown);
 // gbmp: the F8 menu's choices kept in this file: read now over the values set above (but not the groups
 // in keep: given on the command line), written whenever the menu changes something.
 enum : uint32_t { kKeepAo = 1, kKeepCas = 2, kKeepMsaa = 4, kKeepFps = 8, kKeepFxaa = 16, kKeepFrameLimit = 32,
-               kKeepSmaa = 64, kKeepFsr = 128 };
+               kKeepSmaa = 64 };
 void UseGraphicsFile(const std::filesystem::path& path, uint32_t keep);
 // gbmp: each frame's picture presented twice (FIFO: every frame two refreshes, the game held to the
 // monitor's pace): the frame limit 30.
