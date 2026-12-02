@@ -1,0 +1,28 @@
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -119,10 +119,10 @@
+     return dimensions;
+ }
+ 
+-// A texture index carries its render scale above bit 20, in halves (textures
+-// resolved from scaled render targets: 2 x scale - 2, so 1x is 0, as every
+-// other texture's, and 1.5x is 1); fetch offsets, filter weights and bicubic
+-// taps are in the guest's texels.
++// A texture index carries its render scale above bit 20, in twelfths (textures
++// resolved from scaled render targets: 12 x scale, 18 for 1.5x, 8 for 2/3;
++// 0 is 1x, as every other texture's); fetch offsets, filter weights and
++// bicubic taps are in the guest's texels.
+ uint textureHeapIndex(uint resourceDescriptorIndex)
+ {
+     return resourceDescriptorIndex & 0xFFFFFu;
+@@ -131,8 +131,9 @@
+ float2 getGuestTexture2DDimensions(uint resourceDescriptorIndex)
+ {
+     // (rounded: at 1.5x an odd guest size's host one is a third off)
++    uint scaleBits = resourceDescriptorIndex >> 20;
+     return round(float2(getTexture2DDimensions(g_Texture2DDescriptorHeap[textureHeapIndex(resourceDescriptorIndex)])) /
+-        (float((resourceDescriptorIndex >> 20) + 2) * 0.5));
++        (scaleBits != 0 ? float(scaleBits) / 12.0 : 1.0));
+ }
+ 
+ float4 tfetch2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)

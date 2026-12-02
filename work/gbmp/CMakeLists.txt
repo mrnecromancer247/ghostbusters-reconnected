@@ -44,7 +44,7 @@ rexglue_project(gbmp OUTPUT_DIR generated/default)
 set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp
     src/gbmp_frame.cpp src/gbmp_camera.cpp src/gbmp_objects.cpp src/gbmp_netupdates.cpp src/gbmp_ghostmove.cpp src/gbmp_starttrace.cpp src/gbmp_effects.cpp src/gbmp_buttons.cpp src/gbmp_text.cpp src/gbmp_keyboard.cpp
     src/gbmp_hotkeys.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/nr/toast_bitmap.cpp src/gbmp_pgo.cpp
-    src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
+    src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/fsr.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(gbmp_common OBJECT ${GBMP_HOST_SOURCES})
@@ -72,6 +72,10 @@ target_sources(gbmp_common PRIVATE "${GBMP_SMOLV}/smolv.cpp")
 target_include_directories(gbmp_common PRIVATE "${GBMP_SMOLV}" "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2")
 # SMAA's precomputed area and search textures (deps/smaa, MIT)
 target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/smaa/Textures")
+# AMD FSR 3.1 (deps/FidelityFX-SDK, FSR SDK 2.4.0; ffx-api headers and the two Vulkan DLLs are MIT): headers
+# here, amd_fidelityfx_loader_vk.dll + amd_fidelityfx_upscaler_vk.dll copied next to gbmp.exe (loaded at run time).
+set(GBMP_FFX "${GBMP_DEPS}/FidelityFX-SDK/Kits/FidelityFX")
+target_include_directories(gbmp_common PRIVATE "${GBMP_FFX}/api/include" "${GBMP_FFX}/upscalers/include")
 find_package(SDL3 REQUIRED CONFIG)
 target_link_libraries(gbmp_common PUBLIC SDL3::SDL3 dxgi)
 target_compile_definitions(gbmp_common PRIVATE NOMINMAX)
@@ -84,7 +88,7 @@ foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_p
                copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0 ao_debug_ps:ps_6_0
                ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0 fxaa_ps:ps_6_0
                smaa_edge_ps:ps_6_0 smaa_weight_low_ps:ps_6_0 smaa_weight_medium_ps:ps_6_0 smaa_weight_high_ps:ps_6_0
-               smaa_blend_ps:ps_6_0)
+               smaa_blend_ps:ps_6_0 fsr_motion_ps:ps_6_0)
   string(REPLACE ":" ";" _parts "${_entry}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _profile)
@@ -117,3 +121,7 @@ endif ()
 
 rexglue_setup_target(gbmp)
 target_link_libraries(gbmp PRIVATE gbmp_common)
+add_custom_command(TARGET gbmp POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GBMP_FFX}/signedbin/amd_fidelityfx_loader_vk.dll"
+          "${GBMP_FFX}/signedbin/amd_fidelityfx_upscaler_vk.dll" "$<TARGET_FILE_DIR:gbmp>"
+  VERBATIM)
