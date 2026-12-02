@@ -1,0 +1,317 @@
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp b/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
+index a2b3d8cd..3adbcb64 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_rtl.cpp
+@@ -376,7 +376,7 @@ u32 RtlImageXexHeaderField_entry(GuestPtrT<XEXHeader> xex_header, u32 field_dwor
+ #pragma pack(push, 1)
+ struct X_RTL_CRITICAL_SECTION {
+   X_DISPATCH_HEADER header;
+-  i32 lock_count;         /**< -1 becomes 0 on first lock. */
++  be_i32 lock_count;      /**< -1 becomes 0 on first lock. */
+   be_i32 recursion_count; /**< 0 becomes 1 on first lock. */
+   be_u32 owning_thread;   /**< PKTHREAD or 0 when unlocked. */
+ };
+@@ -388,14 +388,16 @@ static_assert(offsetof(X_RTL_CRITICAL_SECTION, lock_count) %
+ 
+ namespace {
+ 
+-std::atomic_ref<i32> LockCount(X_RTL_CRITICAL_SECTION& cs) {
+-  return std::atomic_ref<i32>(*reinterpret_cast<i32*>(
+-      reinterpret_cast<u8*>(&cs) + offsetof(X_RTL_CRITICAL_SECTION, lock_count)));
+-}
+-
+ bool TryAcquireLockCount(X_RTL_CRITICAL_SECTION& cs) {
+   i32 expected = -1;
+-  return LockCount(cs).compare_exchange_strong(expected, 0);
++  return cs.lock_count.CompareExchange(expected, 0, std::memory_order_seq_cst);
++}
++
++/** Adds to lock_count with a compare exchange on the big endian word and returns the new value. */
++i32 AddLockCount(X_RTL_CRITICAL_SECTION& cs, i32 delta) {
++  i32 current = cs.lock_count.Load(std::memory_order_relaxed);
++  while (!cs.lock_count.CompareExchange(current, current + delta, std::memory_order_seq_cst)) {}
++  return current + delta;
+ }
+ 
+ }  // namespace
+@@ -443,7 +445,7 @@ void RtlEnterCriticalSection_entry(GuestPtrT<X_RTL_CRITICAL_SECTION> cs) {
+   u32 spin_count = cs->header.absolute * 256;
+ 
+   if (cs->owning_thread == cur_thread) {
+-    ++LockCount(*cs);
++    AddLockCount(*cs, 1);
+     cs->recursion_count++;
+     return;
+   }
+@@ -456,7 +458,7 @@ void RtlEnterCriticalSection_entry(GuestPtrT<X_RTL_CRITICAL_SECTION> cs) {
+     }
+   }
+ 
+-  if (++LockCount(*cs) != 0) {
++  if (AddLockCount(*cs, 1) != 0) {
+     KeWaitForSingleObject(cs.GetGuestAddress(), 8, 0, 0, nullptr);
+   }
+ 
+@@ -473,7 +475,7 @@ u32 RtlTryEnterCriticalSection_entry(GuestPtrT<X_RTL_CRITICAL_SECTION> cs) {
+     cs->recursion_count = 1;
+     return 1;
+   } else if (cs->owning_thread == thread) {
+-    ++LockCount(*cs);
++    AddLockCount(*cs, 1);
+     ++cs->recursion_count;
+     return 1;
+   }
+@@ -488,12 +490,12 @@ void RtlLeaveCriticalSection_entry(GuestPtrT<X_RTL_CRITICAL_SECTION> cs) {
+   if (--cs->recursion_count != 0) {
+     REX_ASSERT(cs->recursion_count >= 0);
+ 
+-    --LockCount(*cs);
++    AddLockCount(*cs, -1);
+     return;
+   }
+ 
+   cs->owning_thread = 0;
+-  if (--LockCount(*cs) != -1) {
++  if (AddLockCount(*cs, -1) != -1) {
+     KeSetEvent(cs.GetGuestAddress(), 1, 0);
+   }
+ }
+diff --git a/include/rex/ppc/context.h b/include/rex/ppc/context.h
+index 20aab33a..db5bbcc5 100644
+--- a/include/rex/ppc/context.h
++++ b/include/rex/ppc/context.h
+@@ -62,7 +62,7 @@ struct FPSCRPlatform {
+    *
+    * @param csr Control word to update.
+    */
+-  static void InitHostExceptions(u32& csr) noexcept { csr |= kExceptionMask; }
++  static constexpr void InitHostExceptions(u32& csr) noexcept { csr |= kExceptionMask; }
+ };
+ 
+ #elif defined(__aarch64__) || defined(_M_ARM64)
+@@ -100,7 +100,7 @@ struct FPSCRPlatform {
+    *
+    * @param csr Control word to update.
+    */
+-  static inline void InitHostExceptions(u32& csr) noexcept { csr &= ~kExceptionMask; }
++  static constexpr void InitHostExceptions(u32& csr) noexcept { csr &= ~kExceptionMask; }
+ };
+ 
+ #else
+@@ -237,7 +237,11 @@ constexpr u32 kRoundMask = 0x03;
+ 
+ /** Floating point status and control register (FPSCR). */
+ struct FPSCRRegister {
+-  u32 csr; /**< Host floating point control word as last read or written. */
++  /**
++   * Host floating point control word as last read or written. A new register starts with every
++   * exception masked.
++   */
++  u32 csr = FPSCRPlatform::kExceptionsMasked;
+ 
+   /** Host access to the floating point control word. */
+   using Platform = FPSCRPlatform;
+@@ -260,6 +264,14 @@ struct FPSCRRegister {
+       }(),
+       "kHostToGuest must invert kGuestToHost");
+ 
++  static_assert(
++      [] {
++        u32 word = 0;
++        Platform::InitHostExceptions(word);
++        return word == FPSCRPlatform::kExceptionsMasked;
++      }(),
++      "A new register must hold the word InitHostExceptions makes from 0");
++
+   /** Bits the guest owns, the rest is host policy set by InitHost. */
+   static constexpr u32 kGuestMask = static_cast<u32>(kRoundMaskVal) | static_cast<u32>(kFlushMask);
+ 
+diff --git a/src/kernel/memory.cpp b/src/kernel/memory.cpp
+index 37a3943a..710c2184 100644
+--- a/src/kernel/memory.cpp
++++ b/src/kernel/memory.cpp
+@@ -874,6 +874,14 @@ rex::memory::PageAccess ToPageAccess(u32 protect) {
+   }
+ }
+ 
++static bool IsRawPhysicalView(const BaseHeap& heap) {
++  return heap.GetHeapType() == kernel::HeapType::kGuestPhysical && heap.GetHeapBase() == 0;
++}
++
++static rex::memory::PageAccess HostAccessFor(const BaseHeap& heap, u32 protect) {
++  return IsRawPhysicalView(heap) ? rex::memory::PageAccess::kReadWrite : ToPageAccess(protect);
++}
++
+ u32 FromPageAccess(rex::memory::PageAccess protect) {
+   switch (protect) {
+     case memory::PageAccess::kNoAccess:
+@@ -979,7 +987,7 @@ bool BaseHeap::ReapplyHostPageAccess(void* host_address, bool is_write) {
+ 
+ bool BaseHeap::SyncHostPageAccess(u32 start_page_number, u32 end_page_number) {
+   const u32 host_page_size = memory_->system_page_size_;
+-  if (page_size_ >= host_page_size) {
++  if (page_size_ >= host_page_size || IsRawPhysicalView(*this)) {
+     return true;
+   }
+ 
+@@ -1196,9 +1204,9 @@ bool BaseHeap::AllocFixedLocked(u32 base_address, u32 size, u32 alignment, u32 a
+     auto alloc_type = (allocation_type & kernel::kMemoryAllocationCommit)
+                           ? rex::memory::AllocationType::kCommit
+                           : rex::memory::AllocationType::kReserve;
+-    void* result =
+-        rex::memory::AllocFixed(TranslateRelative(start_page_number << page_size_shift_),
+-                                page_count << page_size_shift_, alloc_type, ToPageAccess(protect));
++    void* result = rex::memory::AllocFixed(TranslateRelative(start_page_number << page_size_shift_),
++                                           page_count << page_size_shift_, alloc_type,
++                                           HostAccessFor(*this, protect));
+     if (!result) {
+       memory_->ReleaseBudgetPages(title_pages);
+       REXSYS_FAIL(false, "BaseHeap::AllocFixed failed to alloc range from host");
+@@ -1351,9 +1359,9 @@ bool BaseHeap::AllocRangeLocked(u32 low_address, u32 high_address, u32 size, u32
+     auto alloc_type = (allocation_type & kernel::kMemoryAllocationCommit)
+                           ? rex::memory::AllocationType::kCommit
+                           : rex::memory::AllocationType::kReserve;
+-    void* result =
+-        rex::memory::AllocFixed(TranslateRelative(start_page_number << page_size_shift_),
+-                                page_count << page_size_shift_, alloc_type, ToPageAccess(protect));
++    void* result = rex::memory::AllocFixed(TranslateRelative(start_page_number << page_size_shift_),
++                                           page_count << page_size_shift_, alloc_type,
++                                           HostAccessFor(*this, protect));
+     if (!result) {
+       memory_->ReleaseBudgetPages(title_pages);
+       REXSYS_FAIL(false, "BaseHeap::Alloc failed to alloc range from host");
+@@ -1448,7 +1456,7 @@ bool BaseHeap::ReleaseLocked(u32 base_address, u32* out_region_size) {
+   if (page_size_ == rex::memory::GetPageSize() ||
+       ((base_page_entry.region_page_count << page_size_shift_) % rex::memory::GetPageSize() == 0 &&
+        ((base_page_number << page_size_shift_) % rex::memory::GetPageSize() == 0))) {
+-    if (GetRuntimeSettings().protect_on_release.Get()) {
++    if (GetRuntimeSettings().protect_on_release.Get() && !IsRawPhysicalView(*this)) {
+       if (!rex::memory::Protect(TranslateRelative(base_page_number << page_size_shift_),
+                                 base_page_entry.region_page_count << page_size_shift_,
+                                 rex::memory::PageAccess::kNoAccess, nullptr)) {
+@@ -1517,7 +1525,7 @@ bool BaseHeap::ReleaseRangeLocked(u32 address, u32 size, u32* out_address, u32*
+   if (page_size_ == rex::memory::GetPageSize() ||
+       (range_bytes % rex::memory::GetPageSize() == 0 &&
+        ((first_page << page_size_shift_) % rex::memory::GetPageSize() == 0))) {
+-    if (GetRuntimeSettings().protect_on_release.Get()) {
++    if (GetRuntimeSettings().protect_on_release.Get() && !IsRawPhysicalView(*this)) {
+       if (!rex::memory::Protect(TranslateRelative(first_page << page_size_shift_), range_bytes,
+                                 rex::memory::PageAccess::kNoAccess, nullptr)) {
+         REXSYS_WARN("BaseHeap::ReleaseRange failed due to host VirtualProtect failure");
+@@ -1619,7 +1627,7 @@ bool BaseHeap::ProtectLocked(u32 address, u32 size, u32 protect, u32* old_protec
+   }
+ 
+   // Guest pages smaller than host pages are reconciled after the page table update.
+-  if (page_size_ >= memory_->system_page_size_) {
++  if (page_size_ >= memory_->system_page_size_ && !IsRawPhysicalView(*this)) {
+     const u32 page_count = end_page_number - start_page_number + 1;
+     memory::PageAccess old_protect_access;
+     if (!rex::memory::Protect(TranslateRelative(start_page_number << page_size_shift_),
+diff --git a/include/rex/chrono.h b/include/rex/chrono.h
+index 27085cc6..0c9ca7a8 100644
+--- a/include/rex/chrono.h
++++ b/include/rex/chrono.h
+@@ -16,6 +16,7 @@
+ 
+ #pragma once
+ 
++#include <algorithm>
+ #include <atomic>
+ #include <chrono>
+ #include <utility>
+@@ -359,6 +360,8 @@ struct clock_time_conversion<std::chrono::steady_clock, ::rex::WinSystemClock> {
+     std::atomic_thread_fence(std::memory_order_acq_rel);
+ 
+     auto delta = t - nt_now;
++    constexpr auto kMaxDelta = std::chrono::duration_cast<decltype(delta)>(std::chrono::years(100));
++    delta = std::clamp(delta, -kMaxDelta, kMaxDelta);
+     return steady_now + delta;
+   }
+ };
+diff --git a/src/codegen/ppc/instruction.cpp b/src/codegen/ppc/instruction.cpp
+index 60b0f343..52236214 100644
+--- a/src/codegen/ppc/instruction.cpp
++++ b/src/codegen/ppc/instruction.cpp
+@@ -18,6 +18,7 @@ constexpr u32 kIgnoreBranchConditions = 0x14;
+ constexpr int kClassGPR = 1;
+ constexpr int kClassGPROrZero = 2;
+ constexpr int kClassFPR = 3;
++constexpr int kClassVR = 4;
+ constexpr u32 kRegisterCount = 32;
+ 
+ constexpr u32 RegisterRange(u32 first, u32 last) {
+@@ -245,6 +246,10 @@ RegisterEffects GetRegisterEffects(const Instruction& instr) {
+     }
+     const int register_class = OperandRegisterClass(insn.opcode, position);
+     const u32 number = insn.operands[position];
++    if (register_class == kClassVR) {
++      first_register = false;
++      continue;
++    }
+     if (register_class == 0 || number >= kRegisterCount ||
+         (register_class == kClassGPROrZero && number == 0)) {
+       continue;
+diff --git a/src/codegen/phase_register.cpp b/src/codegen/phase_register.cpp
+index 9cae32b4..6ce80e3a 100644
+--- a/src/codegen/phase_register.cpp
++++ b/src/codegen/phase_register.cpp
+@@ -19,6 +19,7 @@
+ #include <algorithm>
+ #include <format>
+ #include <optional>
++#include <span>
+ #include <string>
+ #include <string_view>
+ #include <vector>
+@@ -403,7 +404,6 @@ constexpr u32 kFPRSlotBase = 32;
+ constexpr u32 kVMXSlotBase = 32;
+ constexpr u32 kVMXExtendedSlotBase = 128;
+ constexpr u32 kWordBytes = 4;
+-constexpr size_t kRunClassCount = 8;
+ 
+ bool IsSaveType(MillicodeType type) {
+   return type == MillicodeType::kGPRSave || type == MillicodeType::kFPRSave ||
+@@ -556,17 +556,17 @@ void DetectMillicodeRuns(const BinaryView& binary, AnalysisState& state) {
+         if (!run)
+           continue;
+         const bool known = std::any_of(runs.begin(), runs.end(), [&](const MillicodeRun& other) {
+-          return IsSameRunClass(other, type, run->first);
++          return other.type == run->type && other.head == run->head;
+         });
+         if (known)
+           continue;
+         REXCG_DEBUG("Found {}{} at 0x{:08X}", GetMillicodePrefix(type), run->first, run->head);
+         runs.push_back(*run);
+       }
+-      if (runs.size() == kRunClassCount)
+-        return;
+     }
+   }
++  std::sort(runs.begin(), runs.end(),
++            [](const MillicodeRun& a, const MillicodeRun& b) { return a.head < b.head; });
+ }
+ 
+ /**
+@@ -679,14 +679,20 @@ u32 FindRestoreHelper(const AnalysisState& state, const MillicodeEntry& entry) {
+         import_count, resolved_count, module_import_count, unresolved_count, variable_count);
+   }
+ 
+-  for (const auto& run : state.millicode_runs) {
++  for (size_t run_index = 0; run_index < state.millicode_runs.size(); ++run_index) {
++    const auto& run = state.millicode_runs[run_index];
+     const u32 tail_bytes = static_cast<u32>(GetTailWords(run.type).size()) * kWordBytes;
++    const bool copy = std::ranges::any_of(
++        std::span(state.millicode_runs).first(run_index),
++        [&](const MillicodeRun& other) { return IsSameRunClass(other, run.type, run.first); });
+     for (u32 i = 0; i < run.count; ++i) {
+       const u32 addr = run.head + i * run.stride;
+       const u32 reg = run.first + i;
+       graph.AddFunction(addr, (run.count - i) * run.stride + tail_bytes, FunctionAuthority::kHelper,
+                         true);
+-      graph.SetFunctionName(addr, std::format("{}{}", GetMillicodePrefix(run.type), reg));
++      graph.SetFunctionName(
++          addr, copy ? std::format("{}{}_{:08X}", GetMillicodePrefix(run.type), reg, addr)
++                     : std::format("{}{}", GetMillicodePrefix(run.type), reg));
+       graph.SetFunctionMillicode(addr, MillicodeEntry{run.type, reg});
+     }
+   }
