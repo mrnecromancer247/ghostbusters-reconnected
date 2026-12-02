@@ -258,7 +258,7 @@ class GbmpSettings : public rex::SettingOwner {
               "Native renderer: FSR mode at the start: 0 native (anti-aliasing only), 1 Quality (scene at 1/1.5 of the "
               "render scale), 2 Balanced (1/1.7), 3 Performance (1/2), 4 Ultra Performance (1/3)",
               rex::Range{0, 4}, rex::kStartupOnly);
-  REX_SETTING(double, nr_fsr_sharpness, 0.0, "Native renderer: FSR's own sharpening (RCAS), 0 off - 1",
+  REX_SETTING(double, nr_fsr_sharpness, 0.5, "Native renderer: FSR's own sharpening (RCAS), 0 off - 1",
               rex::Range{0.0, 1.0}, rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_msaa, 0,
               "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "

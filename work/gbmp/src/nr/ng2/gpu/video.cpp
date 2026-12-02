@@ -6395,11 +6395,12 @@ void RunPostEffects(HostTexture& target) {
 // (players, ghosts) get the camera's motion only. FSR's output is copied back over the resolved colour.
 // gbmp.nr_fsr / nr_fsr_sharpness (SetFsr), the F8 menu's row; FXAA, SMAA and MSAA are off with it.
 std::atomic<bool> g_fsrOn{false};
-std::atomic<float> g_fsrSharpness{0.0f};
+std::atomic<float> g_fsrSharpness{0.5f};
 // 0 native (anti-aliasing only), 1 Quality (1.5x), 2 Balanced (1.7x), 3 Performance (2x), 4 Ultra
 // Performance (3x): the scene drawn that much smaller than the render scale, FSR making it up.
 std::atomic<int32_t> g_fsrMode{1};
-std::atomic<int32_t> g_fsrReactiveMode{1};  // reactive mask: 0 none, 1 soft, 2 full (fsr::Inputs::reactiveMode)
+// Reactive mask: soft (fsr::Inputs::reactiveMode 1; the full one made window glass shimmer).
+constexpr int32_t kFsrReactiveMode = 1;
 constexpr float kFsrRatios[5] = {1.0f, 1.5f, 1.7f, 2.0f, 3.0f};
 HostTexture* g_fsrSwapped = nullptr;  // a resolved scene colour showing FSR's output (FsrSwap)
 std::unique_ptr<RenderShader> g_fsrMotionShader;
@@ -6665,7 +6666,7 @@ void RunFsr() {
   in.depth = depth.texture.get();
   in.motion = motion->texture.get();
   in.reactive = reactive->texture.get();
-  in.reactiveMode = std::clamp(g_fsrReactiveMode.load(std::memory_order_relaxed), 0, 2);
+  in.reactiveMode = kFsrReactiveMode;
   in.output = output->texture.get();
   in.renderWidth = width;
   in.renderHeight = height;
@@ -8006,11 +8007,11 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "fsr = {}\nfsr_mode = {}\nfsr_reactive = {}\nfsr_sharpness = {:.2f}\nframe_limit = {}\nfps = {}\nping = {}\n",
+      "fsr = {}\nfsr_mode = {}\nfsr_sharpness = {:.2f}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(), g_fsrMode.load(), g_fsrReactiveMode.load(), g_fsrSharpness.load(),
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(), g_fsrMode.load(), g_fsrSharpness.load(),
       g_frameLimit.load(), g_fpsShown.load(),
       g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
@@ -8094,7 +8095,6 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepFsr)) {
     g_fsrOn = flag("fsr", g_fsrOn.load());
     g_fsrMode = std::clamp(int32_t(number("fsr_mode", g_fsrMode.load())), 0, 4);
-    g_fsrReactiveMode = std::clamp(int32_t(number("fsr_reactive", g_fsrReactiveMode.load())), 0, 2);
     g_fsrSharpness = float(std::clamp(number("fsr_sharpness", g_fsrSharpness.load()), 0.0, 1.0));
   }
   g_pingShown = flag("ping", g_pingShown.load());
@@ -8151,7 +8151,7 @@ struct MenuRow {
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
-// 10 samples, 11 FSR, 12 its mode, 13 its reactive mask, 14 frame limit, 15 FPS counter, 16 ping (under the
+// 10 samples, 11 FSR, 12 its mode, 13 its sharpness, 14 frame limit, 15 FPS counter, 16 ping (under the
 // counter).
 constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9, kRowFsr = 11;
 constexpr MenuRow kMenuRows[] = {
@@ -8172,7 +8172,7 @@ constexpr MenuRow kMenuRows[] = {
     {L"FSR 3.1", MenuRowKind::kCheck, -1, {}, 0, L"upscaling, temporal AA (test)",
      1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowMsaa},
     {L"Mode", MenuRowKind::kChoice, 11, {L"Native", L"Quality", L"Balanced", L"Perform.", L"Ultra P."}, 0, nullptr, 0},
-    {L"Reactive", MenuRowKind::kChoice, 11, {L"Off", L"Soft", L"Full", nullptr}, 0, nullptr, 0},
+    {L"Sharpness", MenuRowKind::kSlider, 11, {}, 50, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Ping", MenuRowKind::kCheck, 15, {}, 0, L"other players", 0},
@@ -8221,7 +8221,7 @@ MenuValues ReadMenuValues() {
   m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
   m.v[11] = g_fsrOn.load();
   m.v[12] = std::clamp(g_fsrMode.load(), 0, 4);
-  m.v[13] = std::clamp(g_fsrReactiveMode.load(), 0, 2);
+  m.v[13] = int32_t(std::lround(g_fsrSharpness.load() * 100.0f));
   m.v[14] = g_frameLimit.load() <= 30 ? 0 : 1;
   m.v[15] = g_fpsShown.load();
   m.v[16] = g_pingShown.load();
@@ -8240,7 +8240,7 @@ void WriteMenuValues(const MenuValues& m) {
   g_smaaQuality = m.v[8] + 1;
   g_fsrOn = m.v[11] != 0;  // (the scene's scale follows at the next Swap: ApplyRenderScale)
   g_fsrMode = m.v[12];
-  g_fsrReactiveMode = m.v[13];
+  g_fsrSharpness = float(m.v[13]) / 100.0f;
   g_fpsShown = m.v[15] != 0;
   g_pingShown = m.v[16] != 0;
   const int32_t limit = m.v[14] ? 60 : 30;
@@ -8500,10 +8500,10 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     if (menu.dragging < 0) {
       SaveGraphicsFile();
       REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, FSR {} "
-                  "r{}, limit {}, FPS {}",
+                  "{:.2f}, limit {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
-                  values.v[11] ? values.v[12] + 1 : 0, values.v[13], values.v[14] ? 60 : 30, values.v[15]);
+                  values.v[11] ? values.v[12] + 1 : 0, values.v[13] / 100.0, values.v[14] ? 60 : 30, values.v[15]);
     }
   }
 }
