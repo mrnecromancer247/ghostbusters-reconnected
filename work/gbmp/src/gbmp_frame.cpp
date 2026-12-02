@@ -352,7 +352,7 @@ std::atomic<int> g_flip_kind{0};  // 0 none yet, 1 menu/other flip, 2 match tick
 std::atomic<double> g_flip_time{0};
 std::atomic<bool> g_main_loop_mode{false};
 
-// Title memory (runtime.title_memory_mb: 512 MiB in gbmp, main.cpp): when the game goes over it,
+// Title memory (runtime.title_memory_mb: 0 = no cap in gbmp, main.cpp): when the game goes over it,
 // its allocations fail (a client crashed in the Net-Z allocator sub_824C8A80 on a null malloc, killing
 // the big black slime ghost). Sampled at every flip; every 5 s the current, the window's peak and the
 // budget are logged.

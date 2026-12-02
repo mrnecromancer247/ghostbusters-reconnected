@@ -21,14 +21,15 @@ namespace {
 //   thread, one stall per new effect (reports/smooth30.md). Default <exe dir>\cache.
 // - gpu.vblank_source: display, so the title's 30 FPS swaps keep one phase against the monitor
 //   (SDK patch 0006; it falls back to the timer when the refresh is not a multiple of 60 Hz).
-// - runtime.title_memory_mb: 512 (the SDK's 480 is the console's). The title takes ~476 MiB at boot
+// - runtime.title_memory_mb: 0, no cap (the SDK's 480 is the console's). The title takes ~476 MiB at boot
 //   and the native renderer's draw worker 4 MiB more of physical memory (its staging, counted against
 //   the budget): a client ran out in a match (killing the big black slime ghost) and crashed on a null
 //   malloc in the Net-Z allocator sub_824C8A80. Measured (2026-12-02, 5 matches, GBMP_MEMTRACE): a
 //   match adds 2-3.5 MiB (Net-Z and CRT heap, slowing down, partly given back after it), the same
-//   with no cap; the title takes no more with a bigger budget. gbmp-mem lines (gbmp_frame.cpp) log it.
+//   with no cap; the title takes no more without one. Without a cap only the guest heaps' own sizes
+//   stop it (512 MiB physical, ~1 GiB virtual each). gbmp-mem lines (gbmp_frame.cpp) log the use.
 void ApplyTitleDefaults(rex::SettingsRegistry& settings) {
-  if (auto set = settings.SetText(rex::SettingLayer::kTitle, "runtime.title_memory_mb", "512"); !set) {
+  if (auto set = settings.SetText(rex::SettingLayer::kTitle, "runtime.title_memory_mb", "0"); !set) {
     REXLOG_WARN("gbmp: default runtime.title_memory_mb not set: {}", set.error().message);
   }
   if (auto set = settings.SetText(rex::SettingLayer::kTitle, "gpu.vblank_source", "display"); !set) {
