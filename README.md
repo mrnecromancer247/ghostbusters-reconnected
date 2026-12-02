@@ -68,7 +68,7 @@ All three settings set to the original values (`ghost_send_hz=0`, `ghost_snap_di
   - `gbmp_xnet.inc`: XNet and XSession without a server (search, join, arbitration, stats messages);
   - `gbmp_stats.*`: local LIVE statistics store keyed by the title's XVC2 stats schema;
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
-- `work/gbmp/launcher/` — `GBReconnected_Launcher.exe` (Dear ImGui on SDL3 + Direct3D 11): graphics, display, network, profile (statistics, achievements, Most Wanted, resets with backup), game folder and input settings; starts `GBReconnected.exe` with them. Built by `launcher_build.bat`. Third-party components: `THIRD-PARTY-NOTICES.md`.
+- `work/gbmp/launcher/` — `GBReconnected_Launcher.exe` (Dear ImGui on SDL3 + Direct3D 11): graphics (screen, renderer, image), network, profile (statistics, achievements, Most Wanted, post-job awards, resets with backup), game folder, input (keyboard keys with Reset to Defaults) and theme; starts `GBReconnected.exe` with them. Built by `launcher_build.bat`. Third-party components: `THIRD-PARTY-NOTICES.md`.
 - `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log), 0007 separate D3D12 / Vulkan shader storage files, 0008 CAS checkbox and sharpness slider in the settings overlay (F4), 0009 achievement toast animation (bottom centre) and unlock sound, 0010 achievement icon paths, 0011 achievement icon crash fix (texture ref), 0012 only_listed in achievements.toml, 0013 hid.user_device (pad of user 0). 0004 exists only on branch `fps-wip`.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
 - `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
@@ -183,6 +183,11 @@ Set the environment variable `GBMP_TRACE=0` to silence the `gbmp_trace` logging.
 files still work without it. Players do not choose Host or Join: in the game, Create Match hosts and
 a match search finds hosts on every network of the PC. Details, the meaning of the profile data
 (rank table, Most Wanted bits) and the checks: `reports/launcher.md`.
+
+The header shows the icon, the title, the version and, when GitHub has a newer release of
+`gbmp::names::kGitHubRepo` (one request to api.github.com at start), an "Update to x.y.z" button that
+opens its page. The Theme tab (Xbox 360 / PlayStation 3) sets the launcher's colours (green / blue), the game's button prompts and the achievement notifications (`gbmp.buttons`); with PlayStation 3 the Profile tab says Trophies. The frame limit is 60 FPS; 30 stays only in the game's F8 menu, marked experimental. Achievement 141 "Who You Gonna Call?" (every other one; added by this package, `src/gbmp_achievements.cpp`, its icon drawn by `launcher/art/make_platinum_icon.py`) is a platinum trophy / mythic achievement. The display
+options (windowed / fullscreen, monitor) are on the Graphics tab.
 
 ## Display, frame rate and frame pacing
 

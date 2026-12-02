@@ -676,7 +676,7 @@ void Installer::Run(fs::path source_path, fs::path update_path, fs::path exe_dir
   if (code != 0 || !fs::exists(metadata / "achievements.toml", ec))
     return (void)Fail(std::format("rexglue.exe could not read the achievements (exit code {})", code));
   if (!KeepMultiplayerAchievements(metadata / "achievements.toml", error)) return (void)Fail(error);
-  RenameXboxInAchievements(metadata / "achievements.toml");
+  UpdateAchievementList(metadata / "achievements.toml");
 
   fraction_ = 1;
   SetStage(std::format("Installed: {} files, {}", files.size() + 1, Gb(total + xex.size())));

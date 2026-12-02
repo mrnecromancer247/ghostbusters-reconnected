@@ -1,4 +1,4 @@
-// gbmp_launcher - the launcher window (tabs Graphics, Display, Network, Profile, Game, Input).
+// gbmp_launcher - the launcher window (header, tabs Graphics, Network, Profile, Game, Input).
 #pragma once
 
 #include "game_files.h"
@@ -6,6 +6,7 @@
 #include "shader_cache.h"
 #include "settings.h"
 #include "system_info.h"
+#include "update_check.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -45,11 +46,15 @@ class App {
   void ShaderBuildPopup();
   void WelcomePopups();
   void SaveNativeIfChanged();
-  void TabDisplay();
+  /** Icon, title, version and the update button. */
+  void Header();
   void TabNetwork();
   void TabProfile();
   void TabGame();
   void TabInput();
+  void TabTheme();
+  /** The PS3 theme is on: "Trophies" in place of "Achievements". */
+  bool Trophies() const { return s_.buttons == "playstation"; }
   void BottomBar();
   void Popups();
 
@@ -110,6 +115,9 @@ class App {
   bool profile_loaded_ = false;
   std::map<std::string, ImTextureID> icons_;
   ImTextureID background_ = 0;
+  ImTextureID icon_ = 0;
+  bool icon_tried_ = false;
+  UpdateCheck update_;
   int background_w_ = 0, background_h_ = 0;
   bool background_tried_ = false;
   // Most Wanted pictures (from the game's MP_XB2PKGART.PODLZX, loaded once).

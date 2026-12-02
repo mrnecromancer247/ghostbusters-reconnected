@@ -18,6 +18,7 @@ repository.
 | [Dear ImGui](https://github.com/ocornut/imgui) 1.92.5 (core, SDL3 and Direct3D 11 backends) | `GBReconnected_Launcher.exe` (and the SDK's overlay) | MIT |
 | [toml++](https://github.com/marzer/tomlplusplus) | `GBReconnected_Launcher.exe` (and the SDK) | MIT |
 | [stb_image](https://github.com/nothings/stb) | `GBReconnected_Launcher.exe` (achievement icons) | MIT / public domain |
+| [Oswald](https://github.com/googlefonts/OswaldFont) (c) 2016 The Oswald Project Authors: static instances (Oswald Medium, Oswald Bold) made with fontTools from the variable font of [google/fonts](https://github.com/google/fonts); [IBM Plex Sans](https://github.com/IBM/plex) Regular (c) 2017 IBM Corp., Reserved Font Name "Plex", IBM's own file, unchanged. In `work/gbmp/launcher/fonts/`, embedded; `fonts/OFL-*.txt` in the package | `GBReconnected_Launcher.exe` (Oswald: the header title; Plex: all text), `GBReconnected_Setup.exe` (Plex) | SIL Open Font License 1.1 |
 | Vulkan headers ([Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), from the Vulkan SDK) | `GBReconnected_Launcher.exe` (adapter list; the loader is opened at run time) | Apache 2.0 / MIT |
 | [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) (ng2recomp's fork + `deps_changes/xenosrecomp` patches; `shadercompiler/XenosRecomp.exe`, `LICENSE.md` beside it) | the launcher's "Build shader cache" step | MIT |
 | [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (`shadercompiler/dxcompiler.dll`) | XenosRecomp | University of Illinois/NCSA |

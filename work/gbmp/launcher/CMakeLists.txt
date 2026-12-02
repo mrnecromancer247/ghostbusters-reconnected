@@ -47,6 +47,7 @@ add_executable(gbmp_launcher WIN32
   src/system_info.cpp
   src/profile.cpp
   src/shader_cache.cpp
+  src/update_check.cpp
   src/mostwanted.cpp)
 
 # The installer of the game files (disc image or files + Title Update 2): same window code, GBMP_SETUP.
@@ -55,6 +56,44 @@ add_executable(gbmp_setup WIN32
   src/setup.cpp
   src/install.cpp)
 target_compile_definitions(gbmp_setup PRIVATE GBMP_SETUP)
+
+# Fonts (fonts/, SIL Open Font License 1.1), embedded: IBM Plex Sans Regular (IBM's own file, unchanged) for the
+# text of the launcher and the setup; Oswald Medium / Bold (static instances) for the launcher's header.
+set(FONT_OUT "${CMAKE_CURRENT_BINARY_DIR}/fonts")
+foreach(_font Oswald-Medium:g_font_oswald_medium:launcher Oswald-Bold:g_font_oswald_bold:launcher
+              IBMPlexSans-Regular:g_font_plex:both)
+  string(REPLACE ":" ";" _parts "${_font}")
+  list(GET _parts 0 _file)
+  list(GET _parts 1 _symbol)
+  list(GET _parts 2 _targets)
+  set(_cpp "${FONT_OUT}/${_file}.cpp")
+  add_custom_command(
+    OUTPUT "${_cpp}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${FONT_OUT}"
+    COMMAND ${CMAKE_COMMAND} -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/fonts/${_file}.ttf -DOUTPUT=${_cpp} -DNAME=${_symbol}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/fonts/${_file}.ttf" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake"
+    COMMENT "Embedding ${_file}.ttf"
+    VERBATIM)
+  target_sources(gbmp_launcher PRIVATE "${_cpp}")
+  if (_targets STREQUAL "both")
+    target_sources(gbmp_setup PRIVATE "${_cpp}")
+  endif ()
+endforeach()
+
+# The icon of achievement 141, "Who You Gonna Call?" (art/make_platinum_icon.py draws it), embedded in both
+# programs: written to metadata/icons/141.png with the entry (src/achievements_text.h).
+set(_icon_cpp "${FONT_OUT}/platinum_141.cpp")
+add_custom_command(
+  OUTPUT "${_icon_cpp}"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${FONT_OUT}"
+  COMMAND ${CMAKE_COMMAND} -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/art/platinum_141.png -DOUTPUT=${_icon_cpp}
+          -DNAME=g_icon_141 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake"
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/art/platinum_141.png" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_file.cmake"
+  COMMENT "Embedding platinum_141.png"
+  VERBATIM)
+target_sources(gbmp_launcher PRIVATE "${_icon_cpp}")
+target_sources(gbmp_setup PRIVATE "${_icon_cpp}")
 
 # The program files: GBReconnected_Launcher.exe, GBReconnected_Setup.exe (targets stay; src/gbmp_names.h).
 set_target_properties(gbmp_launcher PROPERTIES OUTPUT_NAME GBReconnected_Launcher)
@@ -82,7 +121,7 @@ foreach(t gbmp_launcher gbmp_setup)
     UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS VK_NO_PROTOTYPES)
   target_link_libraries(${t} PRIVATE
     SDL3::SDL3 Vulkan::Headers
-    d3d11 d3dcompiler dxgi iphlpapi ws2_32 ole32 oleaut32 shell32 bcrypt)
+    d3d11 d3dcompiler dxgi iphlpapi ws2_32 ole32 oleaut32 shell32 bcrypt winhttp)
 endforeach()
 
 # SDL3.dll next to the launcher (GBReconnected.exe uses the same one).

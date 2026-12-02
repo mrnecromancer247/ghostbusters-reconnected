@@ -20,6 +20,7 @@ struct ToastText {
   std::string icon_path;           // PNG, empty: none
   uint32_t gamerscore = 0;
   bool playstation = false;
+  bool platinum = false;  // achievement 141 (all the others): a platinum trophy in the PS3 look, "mythic" in the Xbox 360 one
 };
 constexpr float kToastSeconds = 5.0f;  // each toast in all
 constexpr float kToastRestAge = 2.0f;  // an age at which the picture is at rest
@@ -41,6 +42,8 @@ void SetGuestBase(uint8_t* base);
 
 // gbmp.nr_window: the native renderer and its comparison window are on.
 bool Enabled();
+// The native renderer shows achievement toasts from now on (its watcher is registered at its first frame).
+bool ToastsReady();
 
 constexpr uint32_t kMaxClearRects = 64;  // (ng2::video::kMaxClearRects)
 

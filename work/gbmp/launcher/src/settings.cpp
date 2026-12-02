@@ -113,6 +113,7 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
       if (auto text = v.value<std::string>()) s.keys[std::string(k.str())] = *text;
 
   Get(t, "launcher", "language", s.language);
+  Get(t, "launcher", "background", s.background);
 
   s.render_scale = std::clamp(s.render_scale, 1, 3);
   if (s.renderer != "native" && s.renderer != "emulated") s.renderer = "native";
@@ -161,7 +162,7 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
                             {"mouse_sensitivity", s.mouse_sensitivity},
                             {"mouse_invert", s.mouse_invert},
                             {"keys", keys}}},
-      {"launcher", toml::table{{"language", s.language}}},
+      {"launcher", toml::table{{"language", s.language}, {"background", s.background}}},
   };
   std::error_code ec;
   fs::create_directories(paths.data_dir, ec);

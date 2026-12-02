@@ -30,6 +30,7 @@
 // keeps changing. gbmp.frame_log prints pacing statistics once per second.
 
 #include "generated/default/gbmp_funcs.h"
+#include "gbmp_achievements.h"
 #include "gbmp_frame.h"
 #include "gbmp_settings.h"
 #include "nr/nr.h"
@@ -701,6 +702,8 @@ REX_HOOK_RAW(sub_823A10D8) {
 REX_HOOK_RAW(sub_826F17E0) {
   NoteFlipKind(!Decouple() ? 4 : t_render_only ? 3 : t_loop_mode ? 2 : 1);
   LogTitleMemory(g_flip_time.load(std::memory_order_relaxed));
+  gbmp::CheckMasterAchievement();
+  gbmp::RecheckPickupAchievement(ctx, base);
   if (!Decouple()) {
     if (g_native_hz_loop) {
       u8* skip = base + kFlipSkipVblankWait;

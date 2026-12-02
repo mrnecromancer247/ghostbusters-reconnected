@@ -8,7 +8,7 @@
 // The same file builds GBReconnected_Setup.exe (GBMP_SETUP): the installer of the game files (setup.h).
 //   GBReconnected_Setup.exe [--source <iso or folder>] [--update <TU package or .xexp>] [--install]
 //
-// usage: GBReconnected_Launcher.exe [--data <folder>] [--tab <graphics|display|network|profile|game|input>] [--play]
+// usage: GBReconnected_Launcher.exe [--data <folder>] [--tab <graphics|network|profile|game|input|theme>] [--play]
 //                          [--build-shaders]
 //   --data: another user_data folder (e.g. a second test profile); --tab: tab shown first;
 //   --play: start the game with the saved settings at once (shortcuts; builds the shader cache first when
@@ -31,6 +31,7 @@
 #include <imgui_impl_dx11.h>
 #include <imgui_impl_sdl3.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 
@@ -82,6 +83,11 @@ void DestroyDevice() {
   if (g_device) g_device->Release();
 }
 
+float g_clear[4] = {0.09f, 0.10f, 0.11f, 1};
+ImVec4 g_accent, g_title;
+ImFont* g_header = nullptr;
+ImFont* g_header_bold = nullptr;
+
 void Style(float scale) {
   ImGui::StyleColorsDark();
   ImGuiStyle& st = ImGui::GetStyle();
@@ -89,27 +95,76 @@ void Style(float scale) {
   st.FrameRounding = 4;
   st.GrabRounding = 4;
   st.TabRounding = 4;
+  st.PopupRounding = 4;
   st.FramePadding = ImVec2(8, 5);
   st.ItemSpacing = ImVec2(9, 7);
-  ImVec4* c = st.Colors;
-  c[ImGuiCol_WindowBg] = ImVec4(0.09f, 0.10f, 0.11f, 1);
-  c[ImGuiCol_ChildBg] = ImVec4(0.09f, 0.10f, 0.11f, 1);
-  c[ImGuiCol_Tab] = ImVec4(0.16f, 0.19f, 0.17f, 1);
-  c[ImGuiCol_TabHovered] = ImVec4(0.30f, 0.52f, 0.30f, 1);
-  c[ImGuiCol_TabSelected] = ImVec4(0.22f, 0.42f, 0.24f, 1);
-  c[ImGuiCol_Header] = ImVec4(0.20f, 0.30f, 0.22f, 1);
-  c[ImGuiCol_HeaderHovered] = ImVec4(0.26f, 0.42f, 0.28f, 1);
-  c[ImGuiCol_CheckMark] = ImVec4(0.55f, 0.90f, 0.50f, 1);
-  c[ImGuiCol_SliderGrab] = ImVec4(0.45f, 0.75f, 0.42f, 1);
-  c[ImGuiCol_Button] = ImVec4(0.20f, 0.24f, 0.22f, 1);
-  c[ImGuiCol_ButtonHovered] = ImVec4(0.28f, 0.40f, 0.30f, 1);
-  c[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.18f, 0.17f, 1);
+  launcher::ApplyColorScheme("ps3");
   st.ScaleAllSizes(scale);
 }
 
 }  // namespace
 
+// fonts/*.ttf, embedded by CMakeLists.txt (cmake/embed_file.cmake): the text font, and the launcher's header.
+extern const uint8_t g_font_plex[];
+extern const size_t g_font_plex_size;
+#ifndef GBMP_SETUP
+extern const uint8_t g_font_oswald_medium[];
+extern const size_t g_font_oswald_medium_size;
+extern const uint8_t g_font_oswald_bold[];
+extern const size_t g_font_oswald_bold_size;
+#endif
+
 namespace launcher {
+
+void ApplyColorScheme(const std::string& scheme) {
+  // PS3: dark blue with a light-blue accent and gold; Xbox 360: dark grey-green with the console's green.
+  const bool xbox = scheme == "xbox";
+  auto rgb = [](int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); };
+  const ImVec4 bg = xbox ? rgb(20, 23, 20) : rgb(9, 12, 17);
+  const ImVec4 panel = xbox ? rgb(30, 35, 30) : rgb(15, 21, 29);
+  const int ar = xbox ? 92 : 72, ag = xbox ? 194 : 184, ab = xbox ? 30 : 255;  // #5CC21E / #48B8FF
+  auto accent = [&](float a) { return rgb(ar, ag, ab, a); };
+  ImVec4* c = ImGui::GetStyle().Colors;
+  c[ImGuiCol_Text] = rgb(230, 237, 240);
+  c[ImGuiCol_TextDisabled] = rgb(128, 138, 145);
+  c[ImGuiCol_WindowBg] = bg;
+  c[ImGuiCol_ChildBg] = bg;
+  c[ImGuiCol_PopupBg] = ImVec4(panel.x, panel.y, panel.z, 0.98f);
+  c[ImGuiCol_Border] = accent(0.25f);
+  c[ImGuiCol_FrameBg] = xbox ? rgb(40, 46, 40) : rgb(24, 32, 44);
+  c[ImGuiCol_FrameBgHovered] = accent(0.22f);
+  c[ImGuiCol_FrameBgActive] = accent(0.32f);
+  c[ImGuiCol_TitleBg] = panel;
+  c[ImGuiCol_TitleBgActive] = panel;
+  c[ImGuiCol_Button] = xbox ? rgb(42, 50, 42) : rgb(26, 38, 54);
+  c[ImGuiCol_ButtonHovered] = accent(0.35f);
+  c[ImGuiCol_ButtonActive] = accent(0.50f);
+  c[ImGuiCol_Header] = accent(0.20f);
+  c[ImGuiCol_HeaderHovered] = accent(0.32f);
+  c[ImGuiCol_HeaderActive] = accent(0.45f);
+  c[ImGuiCol_CheckMark] = accent(1.0f);
+  c[ImGuiCol_SliderGrab] = accent(0.85f);
+  c[ImGuiCol_SliderGrabActive] = accent(1.0f);
+  c[ImGuiCol_Separator] = accent(0.25f);
+  c[ImGuiCol_Tab] = xbox ? rgb(36, 44, 36) : rgb(22, 32, 46);
+  c[ImGuiCol_TabHovered] = accent(0.45f);
+  c[ImGuiCol_TabSelected] = xbox ? rgb(48, 110, 34) : rgb(30, 86, 128);
+  c[ImGuiCol_TabSelectedOverline] = xbox ? accent(1.0f) : rgb(232, 179, 58);
+  c[ImGuiCol_TableHeaderBg] = accent(0.12f);
+  c[ImGuiCol_TableRowBgAlt] = rgb(255, 255, 255, 0.03f);
+  c[ImGuiCol_PlotHistogram] = accent(0.60f);
+  c[ImGuiCol_NavCursor] = accent(1.0f);
+  g_accent = xbox ? rgb(46, 140, 30) : rgb(196, 143, 30);  // Play: Xbox green / PS3 gold
+  g_title = xbox ? rgb(140, 220, 90) : rgb(232, 179, 58);
+  g_clear[0] = bg.x;
+  g_clear[1] = bg.y;
+  g_clear[2] = bg.z;
+}
+
+ImVec4 AccentColor() { return g_accent; }
+ImVec4 TitleColor() { return g_title; }
+ImFont* HeaderFont() { return g_header; }
+ImFont* HeaderBoldFont() { return g_header_bold; }
 
 ImTextureID CreateTextureRGBA(const unsigned char* pixels, int width, int height) {
   D3D11_TEXTURE2D_DESC d{};
@@ -188,10 +243,31 @@ int main(int argc, char** argv) {
   io.IniFilename = nullptr;
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
   Style(scale);
-  // Segoe UI covers Latin and Cyrillic (for a Russian translation); the built-in font is the fallback.
-  const char* font = "C:\\Windows\\Fonts\\segoeui.ttf";
-  if (!(std::filesystem::exists(font) && io.Fonts->AddFontFromFileTTF(font, 17.0f * scale)))
-    io.Fonts->AddFontDefault();
+  // IBM Plex Sans (embedded; Latin and Cyrillic, for a Russian translation); Segoe UI merged in for the
+  // characters it lacks.
+  {
+    ImFontConfig cfg;
+    cfg.FontDataOwnedByAtlas = false;
+    ImFont* text = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(g_font_plex), static_cast<int>(g_font_plex_size),
+                                                  17.0f * scale, &cfg);
+    const char* fallback = "C:\\Windows\\Fonts\\segoeui.ttf";
+    if (text && std::filesystem::exists(fallback)) {
+      ImFontConfig merge;
+      merge.MergeMode = true;
+      io.Fonts->AddFontFromFileTTF(fallback, 17.0f * scale, &merge);
+    }
+    if (!text) io.Fonts->AddFontDefault();
+  }
+#ifndef GBMP_SETUP
+  {
+    ImFontConfig cfg;
+    cfg.FontDataOwnedByAtlas = false;
+    g_header = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(g_font_oswald_medium),
+                                              static_cast<int>(g_font_oswald_medium_size), 16.0f * scale, &cfg);
+    g_header_bold = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(g_font_oswald_bold),
+                                                   static_cast<int>(g_font_oswald_bold_size), 32.0f * scale, &cfg);
+  }
+#endif
   ImGui_ImplSDL3_InitForD3D(window);
   ImGui_ImplDX11_Init(g_device, g_context);
 
@@ -230,7 +306,7 @@ int main(int argc, char** argv) {
       ImGui::NewFrame();
       if (!app.Frame()) running = false;
       ImGui::Render();
-      const float clear[4] = {0.09f, 0.10f, 0.11f, 1};
+      const float* clear = g_clear;
       g_context->OMSetRenderTargets(1, &g_rtv, nullptr);
       g_context->ClearRenderTargetView(g_rtv, clear);
       ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());

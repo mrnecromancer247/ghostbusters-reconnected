@@ -7996,6 +7996,11 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
         int32_t tw = textWidth(r.choices[i], normalFont);
         text(bx + (kMenuButtonWidth - tw) / 2, y + 7, r.choices[i], normalFont, chosen ? RGB(255, 255, 255) : labelColor);
       }
+      if (row == 11 && value == 0) {  // the frame limit 30
+        const int32_t nx = kMenuControlX + MenuChoiceCount(r) * kMenuButtonStep + 4;
+        text(nx, y + 3, L"experimental,", smallFont, RGB(240, 170, 60));
+        text(nx, y + 17, L"not recommended", smallFont, RGB(240, 170, 60));
+      }
     }
   }
 

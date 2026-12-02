@@ -10,6 +10,7 @@
 #include "mostwanted.h"
 
 #include <imgui.h>
+#include <shellapi.h>  // ShellExecuteW (the update button)
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
@@ -62,6 +63,62 @@ std::string Money(int64_t v) {
 }
 
 int Bits(int64_t v) { return std::popcount(static_cast<uint32_t>(v)); }
+
+// The post-job awards (the wrap-up screen's titles), in the title's order (the name table at 0x82ABF0B0,
+// PlayerAward_<name>). Award i is a bit of player_awards1 (i < 23: bit 22 - i) or player_awards2 (bit 45 - i)
+// (sub_8243A9A8); player_awards3 holds none of these. Overachiever (140) counts the bits of all three.
+const char* const kPostJobAwards[45] = {
+    "The Real Ghostbuster",
+    "Ain't Afraid of No Ghost",
+    "Medic",
+    "Most Revived",
+    "Marathon Runner",
+    "Slowpoke",
+    "Slime Magnet",
+    "Rollin' in Dough",
+    "Broke",
+    "Tech Head",
+    "Purist",
+    "Itchy Trigger Finger",
+    "Nice Shootin', Tex",
+    "Light Show",
+    "Dead Aim",
+    "Darkest Matter",
+    "Ghosticle",
+    "Slimer",
+    "Befriender",
+    "Duckin' and Dodgin'",
+    "Slammer",
+    "Long Time Wrangler",
+    "Demolitions Man",
+    "Keeping an Eye Out",
+    "My Ghosts, My Trap",
+    "We Came, We Saw",
+    "Destruction Master",
+    "Smashy Smashy",
+    "Blink Out",
+    "Rampager",
+    "Soul Survivor",
+    "Team Savior",
+    "First Death",
+    "Commando",
+    "MVP",
+    "Slimer Wrangler",
+    "Slimer Dodger",
+    "Gloop Dreams",
+    "Best Rescuer",
+    "First Rescuer",
+    "Red Handed",
+    "Soccer Player",
+    "True Protector",
+    "Comeback Kid",
+    "Vendetta"};
+
+bool HasPostJobAward(const Profile& p, int i) {
+  if (i < 23) return (p.Value(kStatAwardsFirst) >> (22 - i)) & 1;
+  return (p.Value({kStatAwardsFirst.view, uint16_t(kStatAwardsFirst.attr + 1)}) >> (45 - i)) & 1;
+}
+
 
 // level_<location>_<job>_completed: 4 locations x 6 job types from kStatLevelsFirst.
 int64_t LevelJobs(const Profile& p, int location, int job) {
@@ -197,6 +254,17 @@ AchievementState StateOf(const Profile& p, const Achievement& a) {
                          std::format("{}: {} / {}", T("Career money"), Money(money), Money(2500000))});
       s.lines.push_back(Need(awards, 30, T("Different post-job awards")));
       s.lines.push_back(Need(jobs, 50, T("Jobs completed")));
+      break;
+    }
+    case kMasterAchievementId: {  // every other one (131..140)
+      int have = 0, need = 0;
+      for (const Achievement& other : p.Achievements()) {
+        if (other.id == kMasterAchievementId) continue;
+        ++need;
+        have += other.unlocked;
+        s.lines.push_back({other.unlocked ? Mark::kMet : Mark::kMissing, other.label});
+      }
+      if (need) count(have, need);
       break;
     }
     default: break;
@@ -445,12 +513,15 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bo
   LoadNativeGraphics(paths_, ng_);
   ng_saved_ = ng_;
   cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
+  ApplyColorScheme(s_.buttons == "playstation" ? "ps3" : "xbox");
+  update_.Start();
 }
 
 App::~App() {
   SaveIfChanged();
   for (auto& [k, t] : icons_)
     if (t) DestroyTexture(t);
+  if (icon_) DestroyTexture(icon_);
   for (SDL_Gamepad* g : preview_pads_) SDL_CloseGamepad(g);
   if (game_process_) CloseHandle(game_process_);
 }
@@ -509,7 +580,7 @@ void App::ReloadProfile() {
   uint64_t xuid = 0;
   ParseXuid(s_.xuid, xuid);
   // Copies installed before the texts lost "Xbox LIVE" show the new ones at once, not after Play.
-  RenameXboxInAchievements(paths_.exe_dir / "metadata" / "achievements.toml");
+  UpdateAchievementList(paths_.exe_dir / "metadata" / "achievements.toml");
   profile_loaded_ = profile_.Load(Resolve(paths_, s_.user_root), paths_.exe_dir / "metadata", xuid, profile_error_);
 }
 
@@ -574,6 +645,106 @@ void App::DrawBackground() {
   dl->AddRectFilled(p0, p1, ImGui::GetColorU32(kBackgroundShade));
 }
 
+// ---------------------------------------------------------------- header
+
+namespace {
+
+// The program icon (resource 101 of the exe) as RGBA pixels; empty when there is none.
+std::vector<unsigned char> ExeIcon(int size) {
+  std::vector<unsigned char> rgba;
+  HICON icon = static_cast<HICON>(
+      LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), IMAGE_ICON, size, size, LR_DEFAULTCOLOR));
+  if (!icon) return rgba;
+  ICONINFO info{};
+  if (GetIconInfo(icon, &info)) {
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = size;
+    bi.bmiHeader.biHeight = -size;  // top-down
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    std::vector<unsigned char> bgra(static_cast<size_t>(size) * size * 4);
+    HDC dc = GetDC(nullptr);
+    if (info.hbmColor && GetDIBits(dc, info.hbmColor, 0, size, bgra.data(), &bi, DIB_RGB_COLORS) == size) {
+      rgba.resize(bgra.size());
+      for (size_t i = 0; i < bgra.size(); i += 4) {
+        rgba[i] = bgra[i + 2];
+        rgba[i + 1] = bgra[i + 1];
+        rgba[i + 2] = bgra[i];
+        rgba[i + 3] = bgra[i + 3];
+      }
+    }
+    ReleaseDC(nullptr, dc);
+    if (info.hbmColor) DeleteObject(info.hbmColor);
+    if (info.hbmMask) DeleteObject(info.hbmMask);
+  }
+  DestroyIcon(icon);
+  return rgba;
+}
+
+// Text with extra space between the letters (the title).
+float SpacedWidth(ImFont* font, float size, const char* text, float spacing) {
+  float w = 0;
+  for (const char* p = text; *p; ++p) w += font->CalcTextSizeA(size, FLT_MAX, 0, p, p + 1).x + (p[1] ? spacing : 0);
+  return w;
+}
+
+void SpacedText(ImDrawList* dl, ImFont* font, float size, ImVec2 pos, ImU32 col, const char* text, float spacing) {
+  for (const char* p = text; *p; ++p) {
+    dl->AddText(font, size, pos, col, p, p + 1);
+    pos.x += font->CalcTextSizeA(size, FLT_MAX, 0, p, p + 1).x + spacing;
+  }
+}
+
+}  // namespace
+
+void App::Header() {
+  if (!icon_tried_) {
+    icon_tried_ = true;
+    const std::vector<unsigned char> px = ExeIcon(128);
+    if (!px.empty()) icon_ = CreateTextureRGBA(px.data(), 128, 128);
+  }
+  const float em = ImGui::GetFontSize();  // 17 px at 100 %
+  const float k = em / 17.0f;
+  const float height = 64 * k;
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 p = ImGui::GetCursorScreenPos();
+  const float right = p.x + ImGui::GetContentRegionAvail().x;
+  float x = p.x;
+  if (icon_) {
+    dl->AddImage(ImTextureRef(icon_), ImVec2(x, p.y), ImVec2(x + height, p.y + height));
+    x += height + 12 * k;
+  }
+  ImFont* medium = HeaderFont();
+  ImFont* bold = HeaderBoldFont();
+  if (medium && bold) {
+    SpacedText(dl, medium, 15 * k, ImVec2(x + 1 * k, p.y + 6 * k), ImGui::GetColorU32(TitleColor()), "GHOSTBUSTERS",
+               6 * k);
+    SpacedText(dl, bold, 34 * k, ImVec2(x, p.y + 20 * k), IM_COL32(255, 255, 255, 255), "RECONNECTED", 4 * k);
+  } else {
+    dl->AddText(ImVec2(x, p.y + 20 * k), IM_COL32(255, 255, 255, 255), gbmp::names::kProduct);
+  }
+
+  // Right: the version (and the update button), under it the player.
+  const std::string version = std::format("{} {}", T("Version"), GBR_VERSION_STRING);
+  const float vw = ImGui::CalcTextSize(version.c_str()).x;
+  ImGui::SetCursorScreenPos(ImVec2(right - vw, p.y + 4 * k));
+  ImGui::TextColored(kDim, "%s", version.c_str());
+  if (update_.Newer()) {
+    const std::string label = std::format("{} {}", T("Update to"), update_.Version());
+    const float bw = ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
+    ImGui::SetCursorScreenPos(ImVec2(right - vw - bw - 10 * k, p.y + 4 * k - ImGui::GetStyle().FramePadding.y));
+    ImGui::PushStyleColor(ImGuiCol_Button, AccentColor());
+    if (ImGui::Button(label.c_str()))
+      ShellExecuteW(nullptr, L"open", Widen(update_.Url()).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("%s", T("A newer release is on GitHub: opens its page to download it."));
+  }
+  ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + height + 6 * k));
+  ImGui::Dummy(ImVec2(0, 0));
+}
+
 // ---------------------------------------------------------------- frame
 
 bool App::Frame() {
@@ -596,8 +767,8 @@ bool App::Frame() {
     }
   }
 
-  DrawBackground();
-  const bool see_through = background_ != 0;
+  if (s_.background) DrawBackground();
+  const bool see_through = s_.background && background_ != 0;
   if (see_through) {
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 0));
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
@@ -609,23 +780,24 @@ bool App::Frame() {
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
 
-  ImGui::TextUnformatted(gbmp::names::kTitle);
-  ImGui::SameLine();
-  ImGui::TextColored(kDim, "  %s: %s  XUID %s", T("Gamertag"), s_.gamertag.c_str(), s_.xuid.c_str());
+  Header();
   if (!load_error_.empty()) ImGui::TextColored(kWarn, "%s", load_error_.c_str());
 
   const float bottom = ImGui::GetFrameHeightWithSpacing() * 2.2f;
   ImGui::BeginChild("##tabs", ImVec2(0, -bottom));
   if (ImGui::BeginTabBar("##tabbar")) {
     auto flags = [&](const char* id) {
-      return initial_tab_ == id ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+      // --tab display (the tab is gone): its options are on Graphics.
+      const bool display = initial_tab_ == "display" && std::string_view(id) == "graphics";
+      const bool themes = initial_tab_ == "themes" && std::string_view(id) == "theme";
+      return initial_tab_ == id || display || themes ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
     };
     if (ImGui::BeginTabItem(T("Graphics"), nullptr, flags("graphics"))) { TabGraphics(); ImGui::EndTabItem(); }
-    if (ImGui::BeginTabItem(T("Display"), nullptr, flags("display"))) { TabDisplay(); ImGui::EndTabItem(); }
     if (ImGui::BeginTabItem(T("Network"), nullptr, flags("network"))) { TabNetwork(); ImGui::EndTabItem(); }
     if (ImGui::BeginTabItem(T("Profile"), nullptr, flags("profile"))) { TabProfile(); ImGui::EndTabItem(); }
     if (ImGui::BeginTabItem(T("Game"), nullptr, flags("game"))) { TabGame(); ImGui::EndTabItem(); }
     if (ImGui::BeginTabItem(T("Input"), nullptr, flags("input"))) { TabInput(); ImGui::EndTabItem(); }
+    if (ImGui::BeginTabItem(T("Theme"), nullptr, flags("theme"))) { TabTheme(); ImGui::EndTabItem(); }
     initial_tab_.clear();
     ImGui::EndTabBar();
   }
@@ -673,29 +845,38 @@ bool App::Frame() {
 // ---------------------------------------------------------------- Graphics
 
 void App::TabGraphics() {
-  Section(T("Renderer"));
-  if (s_.renderer == "native") {
-    ImGui::TextUnformatted(T("Native renderer (Vulkan, 30 or 60 FPS)"));
-    Help(T("The game's draws rendered directly with Vulkan (gbmp.nr_primary): 30 or 60 FPS, ambient occlusion, "
-           "sharpening, anti-aliasing, about half the GPU load of the emulation. Needs the shader cache built from "
-           "your game files once (done before the first start)."));
-  } else {
-    Wrapped(kWarn, T("Xbox 360 GPU emulation is on (compatibility mode, 30 FPS). Switch back below."));
+  Section(T("Screen"));
+  if (ImGui::RadioButton(T("Windowed"), !s_.fullscreen)) s_.fullscreen = false;
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("Fullscreen"), s_.fullscreen)) s_.fullscreen = true;
+  ImGui::SameLine();
+  ImGui::TextColored(kDim, "%s", T("F11 or Alt+Enter switches in the game."));
+  {
+    int monitor = -1;
+    for (size_t i = 0; i < monitors_.size(); ++i)
+      if (monitors_[i] == s_.monitor_name) monitor = static_cast<int>(i);
+    std::string label = s_.monitor_name.empty() ? T("Primary display") : s_.monitor_name;
+    if (!s_.monitor_name.empty() && monitor < 0) label += std::string("  [") + T("not connected") + "]";
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 20);
+    if (ImGui::BeginCombo(T("Monitor"), label.c_str())) {
+      if (ImGui::Selectable(T("Primary display"), s_.monitor_name.empty())) s_.monitor_name.clear();
+      for (size_t i = 0; i < monitors_.size(); ++i)
+        if (ImGui::Selectable(std::format("{}: {}", i + 1, monitors_[i]).c_str(), static_cast<int>(i) == monitor))
+          s_.monitor_name = monitors_[i];
+      ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Refresh##mon"))) RefreshMonitors();
   }
 
-  // The emulation: a reference for the native renderer and a fallback where it does not work.
-  if (s_.renderer == "emulated") ImGui::SetNextItemOpen(true, ImGuiCond_Appearing);
-  if (ImGui::CollapsingHeader(T("Compatibility / debugging"))) {
-    ImGui::Indent();
-    DimWrapped(T("Only if the native renderer does not work on this PC, or to compare with it. The emulation of the "
-                 "Xbox 360 GPU always runs at the console's 30 FPS and needs about twice the GPU power. In a match "
-                 "the host moves the ghosts: if you host at 30 FPS, players at 60 FPS see them move in steps."));
-    if (ImGui::RadioButton(T("Native (Vulkan) - recommended"), s_.renderer == "native")) s_.renderer = "native";
-    if (ImGui::RadioButton(T("Xbox 360 GPU emulation (30 FPS)"), s_.renderer == "emulated")) s_.renderer = "emulated";
-    Help(T("The console's GPU emulated (Direct3D 12 or Vulkan). Above 30 FPS it lights characters wrongly, so it "
-           "is kept at 30."));
-    ImGui::Unindent();
-  }
+  Section(T("Renderer"));
+  if (ImGui::RadioButton(T("Native"), s_.renderer == "native")) s_.renderer = "native";
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("Xbox 360 GPU emulation"), s_.renderer == "emulated")) s_.renderer = "emulated";
+  Help(T("Native: the game's draws rendered directly with Vulkan at 60 FPS, ambient occlusion, sharpening, "
+         "anti-aliasing, about half the GPU load. Needs the shader cache built from your game files once.\n\n"
+         "Xbox 360 GPU emulation: only if the native renderer does not work on this PC. Always the console's 30 FPS "
+         "and about twice the GPU power; a host at 30 FPS makes the ghosts move in steps for players at 60."));
 
   if (s_.renderer == "emulated") {
     ImGui::Indent();
@@ -850,7 +1031,7 @@ bool Slider01(const char* label, double& value, float width) {
 
 void App::GraphicsNative() {
   const float em = ImGui::GetFontSize();
-  Section(T("Resolution and frame rate"));
+  Section(T("Resolution"));
   ImGui::TextUnformatted(T("Render scale"));
   const std::pair<double, const char*> scales[] = {
       {1.0, "x1 (720p)"}, {1.5, "x1.5 (1080p)"}, {2.0, "x2 (1440p)"}, {3.0, "x3 (2160p)"}};
@@ -864,15 +1045,13 @@ void App::GraphicsNative() {
   // GBReconnected_graphics.toml belongs to the game while it runs (its F8 menu writes it).
   const bool running = GameRunning();
   ImGui::BeginDisabled(running);
-  ImGui::TextUnformatted(T("Frame limit"));
-  ImGui::SameLine();
-  if (ImGui::RadioButton(T("60 FPS"), ng_.frame_limit == 60)) ng_.frame_limit = 60;
-  ImGui::SameLine();
-  if (ImGui::RadioButton(T("30 FPS"), ng_.frame_limit == 30)) ng_.frame_limit = 30;
-  Help(T("60: the engine's own 60 Hz lock, as the PC version's \"Lock to 60Hz\" (the game keeps its normal "
-         "speed). 30: the console's rate; each picture is shown for exactly two refreshes, so motion stays even. "
-         "Players at 30 and at 60 can play in one match; the host moves the ghosts, so let a player at 60 create "
-         "the match, or everyone at 60 sees the ghosts move in steps."));
+  // 60 FPS (the engine's own 60 Hz lock, as the PC version's "Lock to 60Hz"). 30 is left only in the game's F8
+  // menu, marked experimental: a host at 30 makes the ghosts move in steps for everyone at 60.
+  if (ng_.frame_limit == 30) {
+    Wrapped(kWarn, T("Frame limit 30 FPS (set in the game's F8 menu): experimental, not recommended. As the host "
+                     "it makes the ghosts move in steps for the other players."));
+    if (ImGui::Button(T("Back to 60 FPS"))) ng_.frame_limit = 60;
+  }
 
   Section(T("Image"));
   ImGui::Checkbox(T("Ambient occlusion"), &ng_.ao);
@@ -985,6 +1164,9 @@ void App::GraphicsEmulated() {
   ImGui::EndDisabled();
   ImGui::EndDisabled();
 
+  ImGui::Checkbox(T("16:9 letterbox"), &s_.letterbox);
+  Help(T("Keep the game's 16:9 picture with black bars on other window shapes (gpu.xenos.present_letterbox). Off stretches it."));
+
   ImGui::Checkbox("VSync", &s_.vsync);
   ImGui::SameLine();
   ImGui::TextColored(s_.vsync ? kDim : kBad, "%s",
@@ -993,63 +1175,6 @@ void App::GraphicsEmulated() {
   Help(T("The game ties its speed to the console's vertical blank. With VSync off the SDK runs that vblank at "
          "1 kHz and the simulation speeds up (gpu.vsync). An external limiter (RivaTuner, driver) at 30 FPS "
          "holds the game at its normal 30 steps per second."));
-}
-
-// ---------------------------------------------------------------- Display
-
-void App::TabDisplay() {
-  Section(T("Window"));
-  if (ImGui::RadioButton(T("Windowed"), !s_.fullscreen)) s_.fullscreen = false;
-  ImGui::SameLine();
-  if (ImGui::RadioButton(T("Fullscreen"), s_.fullscreen)) s_.fullscreen = true;
-  ImGui::TextColored(kDim, "%s", T("F11 or Alt+Enter switches in the game."));
-
-  const std::pair<int, int> sizes[] = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
-  const std::string current = std::format("{} x {}", s_.window_width, s_.window_height);
-  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12);
-  if (ImGui::BeginCombo(T("Window size"), current.c_str())) {
-    for (auto [w, h] : sizes)
-      if (ImGui::Selectable(std::format("{} x {}", w, h).c_str(), s_.window_width == w && s_.window_height == h)) {
-        s_.window_width = w;
-        s_.window_height = h;
-      }
-    ImGui::EndCombo();
-  }
-  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6);
-  ImGui::InputInt("##w", &s_.window_width, 0);
-  ImGui::SameLine();
-  ImGui::TextUnformatted("x");
-  ImGui::SameLine();
-  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6);
-  ImGui::InputInt(T("custom##h"), &s_.window_height, 0);
-  s_.window_width = std::clamp(s_.window_width, 640, 16384);
-  s_.window_height = std::clamp(s_.window_height, 360, 16384);
-
-  int monitor = -1;
-  for (size_t i = 0; i < monitors_.size(); ++i)
-    if (monitors_[i] == s_.monitor_name) monitor = static_cast<int>(i);
-  std::string label = s_.monitor_name.empty() ? T("Primary display") : s_.monitor_name;
-  if (!s_.monitor_name.empty() && monitor < 0) label += std::string("  [") + T("not connected") + "]";
-  ImGui::SetNextItemWidth(ImGui::GetFontSize() * 20);
-  if (ImGui::BeginCombo(T("Monitor"), label.c_str())) {
-    if (ImGui::Selectable(T("Primary display"), s_.monitor_name.empty())) s_.monitor_name.clear();
-    for (size_t i = 0; i < monitors_.size(); ++i)
-      if (ImGui::Selectable(std::format("{}: {}", i + 1, monitors_[i]).c_str(), static_cast<int>(i) == monitor))
-        s_.monitor_name = monitors_[i];
-    ImGui::EndCombo();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button(T("Refresh##mon"))) RefreshMonitors();
-
-  Section(T("Picture"));
-  ImGui::BeginDisabled(s_.renderer == "native");
-  ImGui::Checkbox(T("16:9 letterbox"), &s_.letterbox);
-  ImGui::EndDisabled();
-  if (s_.renderer == "native") {
-    ImGui::SameLine();
-    ImGui::TextColored(kDim, "%s", T("emulation only: the native renderer always keeps 16:9"));
-  }
-  Help(T("Keep the game's 16:9 picture with black bars on other window shapes (gpu.xenos.present_letterbox). Off stretches it."));
 }
 
 // ---------------------------------------------------------------- Network
@@ -1226,6 +1351,7 @@ void App::TabProfile() {
   if (ImGui::InputText(T("Gamertag"), gamertag_input_, sizeof(gamertag_input_))) {
     if (ValidGamertag(gamertag_input_)) s_.gamertag = gamertag_input_;
   }
+  Help(T("Your name in the game: other players see it in the lobby, in matches and on the scoreboard."));
   if (!ValidGamertag(gamertag_input_)) ImGui::TextColored(kBad, "%s", T("1 to 15 Latin letters, digits or symbols."));
 
   ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12);
@@ -1269,32 +1395,42 @@ void App::TabProfile() {
   ImGui::Text("%s: %lld", T("Ghosts trapped"), static_cast<long long>(profile_.Value(kStatGhostsTrapped)));
   ImGui::TextColored(kDim, "%s", T("Campaign money exists only during a campaign; the game keeps career money."));
 
-  Section(T("Achievements"));
+  Section(Trophies() ? T("Trophies") : T("Achievements"));
   int unlocked = 0;
   for (const auto& a : profile_.Achievements()) unlocked += a.unlocked;
   ImGui::Text("%d / %zu", unlocked, profile_.Achievements().size());
   const float icon = ImGui::GetFontSize() * 2.6f;
+  auto cell = [&](const Achievement& a) {
+    if (ImTextureID t = Icon(a.icon)) {
+      ImGui::ImageWithBg(ImTextureRef(t), ImVec2(icon, icon), ImVec2(0, 0), ImVec2(1, 1),
+                         ImVec4(0, 0, 0, 0), a.unlocked ? ImVec4(1, 1, 1, 1) : ImVec4(0.45f, 0.45f, 0.45f, 0.5f));
+    } else {
+      ImGui::Dummy(ImVec2(icon, icon));
+    }
+    const bool icon_hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip);
+    ImGui::SameLine();
+    ImGui::BeginGroup();
+    ImGui::TextColored(a.unlocked ? kGood : kDim, "%s", a.label.c_str());
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextColored(kDim, "%s", a.description.c_str());
+    ImGui::PopTextWrapPos();
+    AchievementProgress(a);
+    ImGui::EndGroup();
+    if (icon_hovered || ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) AchievementTooltip(a);
+  };
   if (ImGui::BeginTable("##ach", 2, ImGuiTableFlags_SizingStretchSame)) {
     for (const auto& a : profile_.Achievements()) {
+      if (a.id == kMasterAchievementId) continue;
       ImGui::TableNextColumn();
-      if (ImTextureID t = Icon(a.icon)) {
-        ImGui::ImageWithBg(ImTextureRef(t), ImVec2(icon, icon), ImVec2(0, 0), ImVec2(1, 1),
-                           ImVec4(0, 0, 0, 0), a.unlocked ? ImVec4(1, 1, 1, 1) : ImVec4(0.45f, 0.45f, 0.45f, 0.5f));
-      } else {
-        ImGui::Dummy(ImVec2(icon, icon));
-      }
-      const bool icon_hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip);
-      ImGui::SameLine();
-      ImGui::BeginGroup();
-      ImGui::TextColored(a.unlocked ? kGood : kDim, "%s", a.label.c_str());
-      ImGui::PushTextWrapPos(0);
-      ImGui::TextColored(kDim, "%s", a.description.c_str());
-      ImGui::PopTextWrapPos();
-      AchievementProgress(a);
-      ImGui::EndGroup();
-      if (icon_hovered || ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) AchievementTooltip(a);
+      cell(a);
     }
     ImGui::EndTable();
+  }
+  // 141 "Who You Gonna Call?" (every other one): last, across the whole width.
+  for (const auto& a : profile_.Achievements()) {
+    if (a.id != kMasterAchievementId) continue;
+    ImGui::Spacing();
+    cell(a);
   }
 
   Section(T("Most Wanted ghosts"));
@@ -1302,15 +1438,35 @@ void App::TabProfile() {
   MostWantedGrid();
   ImGui::TextColored(kDim, "%s", T("Each chain unlocks in order, top to bottom. Hold the mouse over a ghost to see what makes it appear."));
 
+  // The post-job awards: Overachiever (140) needs 30 different ones.
+  Section(T("Post-job awards"));
+  {
+    int have = 0;
+    for (int i = 0; i < 45; ++i) have += HasPostJobAward(profile_, i);
+    ImGui::Text("%d / 45", have);
+    ImGui::SameLine();
+    ImGui::TextColored(kDim, "%s", T("(Overachiever needs 30 different ones; given on the wrap-up screen after a job)"));
+    if (ImGui::BeginTable("##awards", 3, ImGuiTableFlags_SizingStretchSame)) {
+      for (int i = 0; i < 45; ++i) {
+        ImGui::TableNextColumn();
+        const bool got = HasPostJobAward(profile_, i);
+        ImGui::TextColored(got ? kGood : kDim, "%s %s", got ? "[x]" : "[ ]", kPostJobAwards[i]);
+      }
+      ImGui::EndTable();
+    }
+  }
+
   Section(T("Reset"));
-  ImGui::TextColored(kDim, "%s", T("A backup of the statistics and achievements is written to user_data\\backups first."));
+  ImGui::TextColored(kDim, "%s",
+                     Trophies() ? T("A backup of the statistics and trophies is written to user_data\\backups first.")
+                                : T("A backup of the statistics and achievements is written to user_data\\backups first."));
   if (ImGui::Button(T("Most Wanted"))) confirm_reset_ = ResetKind::kMostWanted;
   ImGui::SameLine();
   if (ImGui::Button(T("Money and rank"))) confirm_reset_ = ResetKind::kMoneyRank;
   ImGui::SameLine();
   if (ImGui::Button(T("All statistics"))) confirm_reset_ = ResetKind::kStatistics;
   ImGui::SameLine();
-  if (ImGui::Button(T("Achievements"))) confirm_reset_ = ResetKind::kAchievements;
+  if (ImGui::Button(Trophies() ? T("Trophies") : T("Achievements"))) confirm_reset_ = ResetKind::kAchievements;
   ImGui::SameLine();
   if (ImGui::Button(T("Everything"))) confirm_reset_ = ResetKind::kAll;
   ImGui::EndDisabled();
@@ -1415,6 +1571,7 @@ void App::TabGame() {
     ImGui::EndCombo();
   }
   Help(T("Translations are lang\\<code>.toml files next to the launcher."));
+
   ImGui::TextColored(kDim, "%s %s", T("Settings:"), PathText(paths_.settings).c_str());
 }
 
@@ -1458,6 +1615,51 @@ void App::RefreshControllers() {
   SDL_free(ids);
 }
 
+void App::TabTheme() {
+  struct Theme {
+    const char* value;
+    const char* name;
+    const char* lines[3];
+  };
+  const Theme themes[2] = {
+      {"playstation", "PlayStation 3", {T("Blue colours"), T("Trophies"), T("PlayStation button prompts")}},
+      {"xbox", "Xbox 360", {T("Green colours"), T("Achievements"), T("Xbox 360 button prompts")}},
+  };
+  const float em = ImGui::GetFontSize();
+  const float w = (ImGui::GetContentRegionAvail().x - em) / 2;
+  ImGui::Spacing();
+  for (int i = 0; i < 2; ++i) {
+    const Theme& t = themes[i];
+    const bool on = (s_.buttons == "playstation") == (i == 0);
+    if (i) ImGui::SameLine(0, em);
+    ImGui::PushID(i);
+    ImGui::PushStyleColor(ImGuiCol_Border, on ? AccentColor() : ImGui::GetStyleColorVec4(ImGuiCol_Border));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, on ? 2.0f : 1.0f);
+    ImGui::BeginChild("##theme", ImVec2(w, em * 7.5f), ImGuiChildFlags_Borders);
+    if (ImGui::RadioButton(t.name, on) && !on) {
+      s_.buttons = t.value;
+      ApplyColorScheme(i == 0 ? "ps3" : "xbox");
+    }
+    ImGui::Spacing();
+    for (const char* line : t.lines) ImGui::BulletText("%s", line);
+    ImGui::EndChild();
+    if (ImGui::IsItemClicked() && !on) {
+      s_.buttons = t.value;
+      ApplyColorScheme(i == 0 ? "ps3" : "xbox");
+    }
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+    ImGui::PopID();
+  }
+  ImGui::Spacing();
+  DimWrapped(T("gbmp.buttons: the colours of this launcher, the button pictures in the game's menus and hints (the "
+               "PS3 pictures come from the PS3 version's art on the same disc), and the notifications: PlayStation 3 "
+               "shows a trophy at the top right, Xbox 360 an achievement bar at the bottom."));
+  ImGui::Spacing();
+  ImGui::Checkbox(T("Background picture"), &s_.background);
+  Help(T("launcher_background.jpg (or .png) next to the launcher, dimmed, behind the options."));
+}
+
 void App::TabInput() {
   Section(T("Controller"));
   if (SDL_GetTicks() - controllers_ms_ > 2000) RefreshControllers();  // pads come and go
@@ -1485,16 +1687,6 @@ void App::TabInput() {
     ImGui::TextColored(kDim, "%s", T("No controllers connected."));
   else
     ImGui::TextColored(kDim, "%s %zu", T("Connected:"), controllers_.size());
-
-  ImGui::Spacing();
-  ImGui::TextUnformatted(T("Button prompts"));
-  ImGui::SameLine();
-  if (ImGui::RadioButton(T("Xbox 360"), s_.buttons != "playstation")) s_.buttons = "xbox";
-  ImGui::SameLine();
-  if (ImGui::RadioButton(T("PlayStation 3"), s_.buttons == "playstation")) s_.buttons = "playstation";
-  Help(T("gbmp.buttons: the button pictures in the game's menus and hints, and the look of the achievement "
-         "notifications (Xbox 360: a bar at the bottom; PlayStation 3: a trophy at the top right). The PS3 "
-         "pictures come from the PS3 version's art on the same disc."));
 
   ImGui::Spacing();
   ImGui::Checkbox(T("Vibration"), &s_.vibration);
@@ -1600,6 +1792,7 @@ void App::KeyboardSection() {
   Help(T("gbmp.keyboard: the PC version's layout, together with the controller. In menus: arrows, Enter "
          "(accept), Escape or Backspace (back). In a match Escape opens the pause menu, and the window "
          "holds the mouse (Alt+Tab lets it go)."));
+  ImGui::TextColored(kDim, "%s", T("The controls are taken from the PC version of the game."));
   if (!s_.keyboard) {
     capturing_.clear();
     return;
@@ -1661,6 +1854,29 @@ void App::KeyboardSection() {
       ImGui::PopID();
     }
     ImGui::EndTable();
+  }
+
+  // Back to this package's defaults: the PC version's keys, sensitivity 1, no inversion.
+  const Settings defaults;
+  const bool changed = !s_.keys.empty() || s_.mouse_sensitivity != defaults.mouse_sensitivity ||
+                       s_.mouse_invert != defaults.mouse_invert;
+  ImGui::Spacing();
+  ImGui::BeginDisabled(!changed);
+  if (ImGui::Button(T("Reset to Defaults"))) ImGui::OpenPopup("##keys_reset");
+  ImGui::EndDisabled();
+  ImGui::SetItemTooltip("%s", T("All keys, the mouse sensitivity and the inversion back to the defaults."));
+  if (ImGui::BeginPopup("##keys_reset")) {
+    ImGui::TextUnformatted(T("Reset the keys and the mouse settings to the defaults?"));
+    if (ImGui::Button(T("Reset"))) {
+      s_.keys.clear();
+      s_.mouse_sensitivity = defaults.mouse_sensitivity;
+      s_.mouse_invert = defaults.mouse_invert;
+      capturing_.clear();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"))) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
   }
 }
 
@@ -1783,8 +1999,10 @@ void App::BottomBar() {
   ImGui::Separator();
   const bool can_play = game_check_.xex && ValidGamertag(s_.gamertag) && !builder_.Running();
   ImGui::BeginDisabled(!can_play);
-  ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.50f, 0.25f, 1));
-  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.62f, 0.30f, 1));
+  const ImVec4 accent = AccentColor();
+  ImGui::PushStyleColor(ImGuiCol_Button, accent);
+  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(std::min(1.0f, accent.x * 1.2f), std::min(1.0f, accent.y * 1.2f),
+                                                       std::min(1.0f, accent.z * 1.2f), 1));
   if (ImGui::Button(T("Play"), ImVec2(ImGui::GetFontSize() * 8, ImGui::GetFrameHeight() * 1.3f))) Play();
   ImGui::PopStyleColor(2);
   ImGui::EndDisabled();
@@ -1877,7 +2095,7 @@ std::wstring App::CommandLine(std::string& summary) {
     });
   }
   // Copies installed before the achievement texts lost "Xbox LIVE": fixed on the way to the game.
-  RenameXboxInAchievements(paths_.exe_dir / "metadata" / "achievements.toml");
+  UpdateAchievementList(paths_.exe_dir / "metadata" / "achievements.toml");
   std::wstring cmd = Quote((paths_.exe_dir / gbmp::names::kGameExe).wstring());
   for (const auto& [k, v] : a) {
     cmd += L" " + Quote(Widen("--" + k + "=" + v));
@@ -2073,9 +2291,9 @@ void App::Popups() {
   center();
   if (ImGui::BeginPopupModal("##reset", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
     const ResetKind kind = confirm_reset_.value_or(ResetKind::kAll);
-    const char* what = kind == ResetKind::kAll            ? T("all statistics and achievements")
+    const char* what = kind == ResetKind::kAll            ? (Trophies() ? T("all statistics and trophies") : T("all statistics and achievements"))
                        : kind == ResetKind::kStatistics   ? T("all statistics (money, rank, Most Wanted, records)")
-                       : kind == ResetKind::kAchievements ? T("all achievements")
+                       : kind == ResetKind::kAchievements ? (Trophies() ? T("all trophies") : T("all achievements"))
                        : kind == ResetKind::kMostWanted   ? T("the captured Most Wanted ghosts")
                                                           : T("money and hunter rank");
     ImGui::PushTextWrapPos(0);

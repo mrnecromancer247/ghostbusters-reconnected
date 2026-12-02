@@ -183,6 +183,12 @@ uint64_t ContainerHash(const uint8_t* header, uint32_t headerSize, const uint8_t
 
 // Achievement unlocks shown by the native renderer (the SDK's toast is drawn by its presenter, which
 // the null driver does not run). Registered at the first frame, when the runtime is there.
+static std::atomic<bool> g_toasts_ready{false};
+
+bool ToastsReady() {
+  return g_toasts_ready.load(std::memory_order_relaxed);
+}
+
 static void WatchAchievements() {
   static std::atomic<bool> done{false};
   if (done.load(std::memory_order_relaxed)) return;
@@ -196,9 +202,11 @@ static void WatchAchievements() {
         toast.icon_path = event.achievement.icon_path;
         toast.gamerscore = event.achievement.gamerscore;
         toast.playstation = gbmp::Settings().buttons.Get() == "playstation";
+        toast.platinum = event.achievement.id == 141;  // gbmp_achievements.h
         REXLOG_INFO("gbmp-nr: achievement toast {:08X} '{}'", event.achievement.id, toast.label);
         PushAchievementToast(std::move(toast));
       });
+  g_toasts_ready.store(true, std::memory_order_relaxed);
   // Diagnostics: GBMP_TEST_TOAST=N shows the first N achievements' toasts now (nothing is unlocked).
   if (const char* test = std::getenv("GBMP_TEST_TOAST"); test && *test) {
     const auto list = runtime->GetAchievementManager().ListAchievements();

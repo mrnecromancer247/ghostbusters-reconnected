@@ -5,11 +5,17 @@
 // launcher on the way to the game, for copies installed before.
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <utility>
+
+// art/platinum_141.png, embedded by CMakeLists.txt (cmake/embed_file.cmake).
+extern const uint8_t g_icon_141[];
+extern const size_t g_icon_141_size;
 
 namespace launcher {
 
@@ -60,6 +66,50 @@ inline bool RenameXboxInAchievements(const std::filesystem::path& toml) {
   std::ofstream o(toml, std::ios::binary | std::ios::trunc);
   o << text;
   return static_cast<bool>(o);
+}
+
+// Achievement 141, added by this package (not the title's): "Who You Gonna Call?", unlocked by the game
+// (src/nr/nr_window.cpp) once 131..140 all are. Listed last; its icon is ours (art/platinum_141.png).
+inline constexpr unsigned kMasterAchievementId = 141;
+inline constexpr char kMasterAchievementEntry[] =
+    "\n"
+    "[[achievements]]\n"
+    "id                    = 141\n"
+    "label                 = \"Who You Gonna Call?\"\n"
+    "description           = \"Become an absolute Ghostbuster: earn all the others.\"\n"
+    "unachieved_description = \"Become an absolute Ghostbuster: earn all the others.\"\n"
+    "gamerscore            = 0\n"
+    "image_id              = 141\n"
+    "icon_path             = \"icons/141.png\"\n"
+    "flags                 = 9\n";
+
+/** Adds achievement 141 to achievements.toml (at the end) and its icon, when missing. */
+inline bool AddMasterAchievement(const std::filesystem::path& toml) {
+  std::string text;
+  {
+    std::ifstream in(toml, std::ios::binary);
+    if (!in) return false;
+    std::stringstream ss;
+    ss << in.rdbuf();
+    text = ss.str();
+  }
+  std::error_code ec;
+  const std::filesystem::path icon = toml.parent_path() / "icons" / "141.png";
+  if (!std::filesystem::exists(icon, ec)) {
+    std::filesystem::create_directories(icon.parent_path(), ec);
+    std::ofstream o(icon, std::ios::binary | std::ios::trunc);
+    o.write(reinterpret_cast<const char*>(g_icon_141), static_cast<std::streamsize>(g_icon_141_size));
+  }
+  if (text.find("id                    = 141") != std::string::npos) return true;
+  std::ofstream o(toml, std::ios::binary | std::ios::app);
+  o << kMasterAchievementEntry;
+  return static_cast<bool>(o);
+}
+
+/** The texts without "Xbox LIVE", then achievement 141. */
+inline bool UpdateAchievementList(const std::filesystem::path& toml) {
+  const bool renamed = RenameXboxInAchievements(toml);
+  return AddMasterAchievement(toml) && renamed;
 }
 
 }  // namespace launcher

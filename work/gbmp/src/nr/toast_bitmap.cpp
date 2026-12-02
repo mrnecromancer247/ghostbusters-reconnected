@@ -205,6 +205,47 @@ std::vector<uint8_t> SynthesizeTrophy(double volume) {
   return Wav(mix, volume);
 }
 
+// The platinum trophy (achievement 141): the trophy sound's bell partials on a rising C major arpeggio
+// C5 E5 G5 C6 (70 ms apart) and a high C7 / G6 sparkle on top, ringing longer (~1.4 s).
+std::vector<uint8_t> SynthesizePlatinum(double volume) {
+  constexpr uint32_t kRate = 44100;
+  constexpr double kSeconds = 1.5, kBeat = 3.0, kCut = 1.46, kPi = 3.14159265358979323846;
+  struct Partial {
+    double ratio, gain;
+  };
+  struct Note {
+    double start, freq, amp, decay;
+    std::vector<Partial> partials;
+  };
+  const std::vector<Partial> bell = {{1.0, 1.0}, {2.0, 0.6}, {3.0, 0.18}, {4.0, 0.2}};
+  const Note notes[] = {
+      {0.000, 523.25, 0.040, 0.45, bell},
+      {0.070, 659.25, 0.040, 0.45, bell},
+      {0.140, 783.99, 0.042, 0.50, bell},
+      {0.210, 1046.50, 0.050, 0.60, bell},
+      {0.210, 261.63, 0.030, 0.70, {{1.0, 1.0}, {2.0, 0.4}}},
+      {0.300, 2093.00, 0.016, 0.25, {{1.0, 1.0}}},
+      {0.360, 1567.98, 0.014, 0.25, {{1.0, 1.0}}},
+  };
+  const uint32_t frames = uint32_t(kRate * kSeconds);
+  std::vector<double> mix(frames, 0.0);
+  for (const Note& note : notes) {
+    const uint32_t s0 = uint32_t(note.start * kRate);
+    for (uint32_t i = 0; s0 + i < frames; ++i) {
+      const double t = double(i) / kRate;
+      const double env = std::min(1.0, t / 0.003) * std::exp(-t / note.decay) *
+                         std::clamp((kCut - note.start - t) / 0.04, 0.0, 1.0);
+      double v = 0.0;
+      for (const Partial& p : note.partials) {
+        const double f = note.freq * p.ratio;
+        v += p.gain * 0.5 * (std::sin(2 * kPi * f * t) + std::sin(2 * kPi * (f + kBeat) * t));
+      }
+      mix[s0 + i] += note.amp * env * v;
+    }
+  }
+  return Wav(mix, volume);
+}
+
 // The slide toast's timing (s), as the SDK's: rises in kSlideIn, sinks in kSlideOut; the icon's pop and
 // the light band are over by kSlideAnimated.
 constexpr float kSlideIn = 0.45f, kSlideOut = 0.4f, kSlideAnimated = 1.3f;
@@ -262,7 +303,9 @@ bool RenderSlide(const ToastText& toast, float scale, float age, std::vector<uin
   // ImGui's size is the line height; GDI+'s is the em (Segoe UI's line is ~1.33 em).
   Gdiplus::Font title_font(&family, text_px / 1.33f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
   Gdiplus::Font text_font(&family, text_px / 1.33f, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
-  const std::wstring title = L"Achievement Unlocked";
+  // Achievement 141 (all the others): a "mythic" one, violet title and border, a brighter sweep.
+  const bool mythic = toast.platinum;
+  const std::wstring title = mythic ? L"Mythic Achievement Unlocked" : L"Achievement Unlocked";
   const std::wstring label = Wide(toast.label);
   const std::wstring score = L"  " + std::to_wstring(toast.gamerscore) + L"G";
 
@@ -298,9 +341,10 @@ bool RenderSlide(const ToastText& toast, float scale, float age, std::vector<uin
   const float x0 = 1.0f, y0 = 1.0f;
   Gdiplus::GraphicsPath pill;
   AddPill(pill, x0, y0, w, h);
-  Gdiplus::SolidBrush panel(Gdiplus::Color(224, 0, 15, 0));
+  Gdiplus::SolidBrush panel(mythic ? Gdiplus::Color(230, 14, 6, 28) : Gdiplus::Color(224, 0, 15, 0));
   g.FillPath(&panel, &pill);
-  Gdiplus::Pen border(Gdiplus::Color(255, 0, 89, 0), std::max(1.0f, s));
+  Gdiplus::Pen border(mythic ? Gdiplus::Color(255, 168, 112, 255) : Gdiplus::Color(255, 0, 89, 0),
+                      std::max(1.0f, s) * (mythic ? 2.0f : 1.0f));
   g.DrawPath(&border, &pill);
 
   // Icon: a short pop (grows and settles) right after the slide-in.
@@ -324,7 +368,7 @@ bool RenderSlide(const ToastText& toast, float scale, float age, std::vector<uin
   const float top = y0 + (h - (2.0f * text_px + gap)) * 0.5f;
   // GDI+ puts the em box's top at y; centre the em in the ImGui-sized line.
   const float shift = (text_px - title_font.GetHeight(&g)) * 0.5f;
-  Gdiplus::SolidBrush title_brush(Gdiplus::Color(255, 255, 217, 51));
+  Gdiplus::SolidBrush title_brush(mythic ? Gdiplus::Color(255, 196, 160, 255) : Gdiplus::Color(255, 255, 217, 51));
   Gdiplus::SolidBrush text_brush(Gdiplus::Color(255, 255, 255, 255));
   Gdiplus::SolidBrush score_brush(Gdiplus::Color(255, 153, 153, 153));
   g.DrawString(title.c_str(), int(title.size()), &title_font,
@@ -344,7 +388,7 @@ bool RenderSlide(const ToastText& toast, float scale, float age, std::vector<uin
     const float band = w * 0.25f;
     const float bx = x0 - band + (w + band) * shine_t;
     g.SetClip(&pill);
-    const Gdiplus::Color clear(0, 255, 255, 255), light(70, 255, 255, 255);
+    const Gdiplus::Color clear(0, 255, 255, 255), light(mythic ? 120 : 70, 255, 255, 255);
     Gdiplus::LinearGradientBrush left(Gdiplus::PointF(bx - 0.5f, 0), Gdiplus::PointF(bx + band * 0.5f + 0.5f, 0),
                                       clear, light);
     g.FillRectangle(&left, bx, y0, band * 0.5f, h);
@@ -357,8 +401,8 @@ bool RenderSlide(const ToastText& toast, float scale, float age, std::vector<uin
   return ToRgba(bitmap, 1.0f, rgba, width, height);
 }
 
-// A trophy cup (bowl, handles, stem, base) in a square of `size` at (x, y), bronze.
-void DrawCup(Gdiplus::Graphics& g, float x, float y, float size) {
+// A trophy cup (bowl, handles, stem, base) in a square of `size` at (x, y), bronze (or platinum).
+void DrawCup(Gdiplus::Graphics& g, float x, float y, float size, bool platinum) {
   const float u = size / 16.0f;
   Gdiplus::GraphicsPath cup;
   // Bowl: flat rim, round bottom.
@@ -369,17 +413,19 @@ void DrawCup(Gdiplus::Graphics& g, float x, float y, float size) {
   cup.AddRectangle(Gdiplus::RectF(x + 7 * u, y + 9 * u, 2 * u, 3 * u));         // stem
   cup.AddRectangle(Gdiplus::RectF(x + 4.5f * u, y + 12 * u, 7 * u, 1.6f * u));  // foot
   cup.AddRectangle(Gdiplus::RectF(x + 3.5f * u, y + 13.6f * u, 9 * u, 1.4f * u));
-  Gdiplus::LinearGradientBrush bronze(Gdiplus::PointF(x, y), Gdiplus::PointF(x + size, y + size),
-                                      Gdiplus::Color(255, 236, 170, 110), Gdiplus::Color(255, 140, 78, 36));
-  g.FillPath(&bronze, &cup);
+  Gdiplus::LinearGradientBrush metal(Gdiplus::PointF(x, y), Gdiplus::PointF(x + size, y + size),
+                                     platinum ? Gdiplus::Color(255, 200, 206, 218) : Gdiplus::Color(255, 236, 170, 110),
+                                     platinum ? Gdiplus::Color(255, 72, 78, 94) : Gdiplus::Color(255, 140, 78, 36));
+  g.FillPath(&metal, &cup);
   // Handles.
-  Gdiplus::Pen handle(Gdiplus::Color(255, 196, 120, 64), 1.3f * u);
+  Gdiplus::Pen handle(platinum ? Gdiplus::Color(255, 96, 102, 118) : Gdiplus::Color(255, 196, 120, 64), 1.3f * u);
   g.DrawArc(&handle, x + 0.6f * u, y + 2 * u, 4.4f * u, 4.6f * u, 90.0f, 180.0f);
   g.DrawArc(&handle, x + 11 * u, y + 2 * u, 4.4f * u, 4.6f * u, 270.0f, 180.0f);
 }
 
 // The PS3 trophy notification: a dark rounded box, the square icon on the left, a bronze trophy and
-// "You have earned a trophy." on the first line, the name below. Fades in and out.
+// "You have earned a trophy." on the first line, the name below. Fades in and out. The platinum one
+// (achievement 141): a light silver box, dark text, "You have earned a Platinum Trophy.", its own sound.
 bool RenderTrophy(const ToastText& toast, float scale, float age, std::vector<uint8_t>& rgba, uint32_t& width,
                   uint32_t& height) {
   const float s = std::max(0.5f, scale);
@@ -389,7 +435,7 @@ bool RenderTrophy(const ToastText& toast, float scale, float age, std::vector<ui
   Gdiplus::FontFamily family(L"Segoe UI");
   Gdiplus::Font small_font(&family, 12.5f * s, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
   Gdiplus::Font name_font(&family, 15.0f * s, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
-  const std::wstring line1 = L"You have earned a trophy.";
+  const std::wstring line1 = toast.platinum ? L"You have earned a Platinum Trophy." : L"You have earned a trophy.";
   const std::wstring name = Wide(toast.label);
 
   Gdiplus::Bitmap probe(1, 1, PixelFormat32bppARGB);
@@ -422,10 +468,14 @@ bool RenderTrophy(const ToastText& toast, float scale, float age, std::vector<ui
   box.AddArc(x0 + w - 2 * r, y0 + h - 2 * r, 2 * r, 2 * r, 0.0f, 90.0f);
   box.AddArc(x0, y0 + h - 2 * r, 2 * r, 2 * r, 90.0f, 90.0f);
   box.CloseFigure();
+  // Platinum: a light silver box with dark text.
+  const bool platinum = toast.platinum;
   Gdiplus::LinearGradientBrush fill(Gdiplus::PointF(0, y0), Gdiplus::PointF(0, y0 + h),
-                                    Gdiplus::Color(235, 58, 58, 62), Gdiplus::Color(235, 18, 18, 20));
+                                    platinum ? Gdiplus::Color(245, 236, 238, 243) : Gdiplus::Color(235, 58, 58, 62),
+                                    platinum ? Gdiplus::Color(245, 168, 173, 184) : Gdiplus::Color(235, 18, 18, 20));
   g.FillPath(&fill, &box);
-  Gdiplus::Pen edge(Gdiplus::Color(170, 150, 150, 155), std::max(1.0f, s));
+  Gdiplus::Pen edge(platinum ? Gdiplus::Color(255, 255, 255, 255) : Gdiplus::Color(170, 150, 150, 155),
+                    std::max(1.0f, s) * (platinum ? 1.5f : 1.0f));
   g.DrawPath(&edge, &box);
 
   // Icon: square, a thin dark frame.
@@ -443,9 +493,9 @@ bool RenderTrophy(const ToastText& toast, float scale, float age, std::vector<ui
   // Text: two lines centred in the box's height.
   const float line1_h = small_font.GetHeight(&g), name_h = name_font.GetHeight(&g);
   const float top = y0 + (h - (line1_h + 2.0f * s + name_h)) * 0.5f;
-  DrawCup(g, x0 + text_x, top + (line1_h - cup) * 0.5f, cup);
-  Gdiplus::SolidBrush light(Gdiplus::Color(255, 225, 225, 228));
-  Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255));
+  DrawCup(g, x0 + text_x, top + (line1_h - cup) * 0.5f, cup, toast.platinum);
+  Gdiplus::SolidBrush light(platinum ? Gdiplus::Color(255, 52, 56, 66) : Gdiplus::Color(255, 225, 225, 228));
+  Gdiplus::SolidBrush white(platinum ? Gdiplus::Color(255, 18, 20, 26) : Gdiplus::Color(255, 255, 255, 255));
   g.DrawString(line1.c_str(), int(line1.size()), &small_font,
                Gdiplus::PointF(std::floor(x0 + text_x + cup + 5.0f * s), std::floor(top)), &format, &light);
   g.DrawString(name.c_str(), int(name.size()), &name_font,
@@ -509,7 +559,11 @@ bool PlaceToast(const ToastText& toast, float age, uint32_t swapWidth, uint32_t 
 void PlayToastSound(const ToastText& toast) {
   static std::vector<uint8_t> chime, trophy;
   static double chime_volume = -1.0, trophy_volume = -1.0;
-  if (toast.playstation) {
+  static std::vector<uint8_t> platinum;
+  static double platinum_volume = -1.0;
+  if (toast.playstation && toast.platinum) {
+    PlayWav(SynthesizePlatinum, platinum, platinum_volume);
+  } else if (toast.playstation) {
     PlayWav(SynthesizeTrophy, trophy, trophy_volume);
   } else {
     PlayWav(SynthesizeChime, chime, chime_volume);
