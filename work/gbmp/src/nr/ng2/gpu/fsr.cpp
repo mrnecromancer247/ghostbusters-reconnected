@@ -17,7 +17,9 @@
 #include <algorithm>
 #include <cmath>
 #include <mutex>
+#include <cstring>
 #include <string>
+#include <vector>
 
 namespace gbmp::fsr {
 namespace {
@@ -101,6 +103,24 @@ bool EnsureContext(plume::RenderDevice* device, const Inputs& in) {
   }
   if (g_failed) {
     return false;
+  }
+  // The upscaler's shaders take derivatives in compute (SPV_KHR_compute_shader_derivatives): a device
+  // without the extension (Intel Iris Xe's Vulkan driver) crashes in the context's pipeline creation.
+  {
+    uint32_t count = 0;
+    vkEnumerateDeviceExtensionProperties(vkDevice->physicalDevice, nullptr, &count, nullptr);
+    std::vector<VkExtensionProperties> extensions(count);
+    vkEnumerateDeviceExtensionProperties(vkDevice->physicalDevice, nullptr, &count, extensions.data());
+    bool derivatives = false;
+    for (const VkExtensionProperties& e : extensions) {
+      derivatives |= std::strcmp(e.extensionName, VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME) == 0 ||
+                     std::strcmp(e.extensionName, VK_NV_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME) == 0;
+    }
+    if (!derivatives) {
+      REXLOG_WARN("video: FSR off: the GPU's Vulkan driver lacks VK_KHR_compute_shader_derivatives");
+      g_failed = true;
+      return false;
+    }
   }
   ffxCreateBackendVKDesc backend = {};
   backend.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK;
