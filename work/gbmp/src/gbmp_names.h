@@ -30,7 +30,7 @@ inline constexpr wchar_t kConfigFile[] = L"GBReconnected.toml";
 inline constexpr wchar_t kGraphicsFile[] = L"GBReconnected_graphics.toml";
 inline constexpr wchar_t kLogFile[] = L"GBReconnected.log";
 // The GitHub repository whose releases the launcher checks for a newer version (owner/name).
-inline constexpr char kGitHubRepo[] = "mrnecromancer247/gb360-mp-recomp";
+inline constexpr char kGitHubRepo[] = "mrnecromancer247/ghostbusters-reconnected";
 
 inline void MigrateOldFiles(const std::filesystem::path& exe_dir) {
   const std::pair<const wchar_t*, const wchar_t*> moves[] = {{L"gbmp.toml", kConfigFile},

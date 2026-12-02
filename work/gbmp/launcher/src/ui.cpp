@@ -515,6 +515,7 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bo
   cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
   ApplyColorScheme(s_.buttons == "playstation" ? "ps3" : "xbox");
   update_.Start();
+  RemoveOldFiles(paths_.exe_dir);  // left by the last update
 }
 
 App::~App() {
@@ -732,14 +733,23 @@ void App::Header() {
   ImGui::SetCursorScreenPos(ImVec2(right - vw, p.y + 4 * k));
   ImGui::TextColored(kDim, "%s", version.c_str());
   if (update_.Newer()) {
-    const std::string label = std::format("{} {}", T("Update to"), update_.Version());
-    const float bw = ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
-    ImGui::SetCursorScreenPos(ImVec2(right - vw - bw - 10 * k, p.y + 4 * k - ImGui::GetStyle().FramePadding.y));
+    // Under the version: "Update available: x.y.z" and the button that installs it.
+    const std::string text = std::format("{}: {}", T("Update available"), update_.Version());
+    const char* button = T("Update");
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float bw = ImGui::CalcTextSize(button).x + style.FramePadding.x * 2;
+    const float tw = ImGui::CalcTextSize(text.c_str()).x;
+    const float y = p.y + 30 * k;
+    ImGui::SetCursorScreenPos(ImVec2(right - bw - 8 * k - tw, y + style.FramePadding.y));
+    ImGui::TextColored(TitleColor(), "%s", text.c_str());
+    ImGui::SetCursorScreenPos(ImVec2(right - bw, y));
     ImGui::PushStyleColor(ImGuiCol_Button, AccentColor());
-    if (ImGui::Button(label.c_str()))
-      ShellExecuteW(nullptr, L"open", Widen(update_.Url()).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (ImGui::Button(button)) {
+      confirm_update_ = true;
+      update_error_.clear();
+    }
     ImGui::PopStyleColor();
-    ImGui::SetItemTooltip("%s", T("A newer release is on GitHub: opens its page to download it."));
+    ImGui::SetItemTooltip("%s", T("Download the new version from GitHub and install it."));
   }
   ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + height + 6 * k));
   ImGui::Dummy(ImVec2(0, 0));
@@ -804,6 +814,7 @@ bool App::Frame() {
   ImGui::EndChild();
   BottomBar();
   Popups();
+  UpdatePopup();
   WelcomePopups();
   ShaderBuildPopup();
   ImGui::End();
@@ -2279,6 +2290,80 @@ void App::WelcomePopups() {
 }
 
 // ---------------------------------------------------------------- popups
+
+void App::UpdatePopup() {
+  if (installer_.TakeFinished()) {
+    if (installer_.Succeeded() && installer_.Changed() > 0) return RestartAfterUpdate();
+    if (installer_.Succeeded()) update_error_ = T("Nothing to change: the files are already this version.");
+    else update_error_ = installer_.Error();
+  }
+  if (confirm_update_) {
+    ImGui::OpenPopup("##update");
+    confirm_update_ = false;
+  }
+  const float em = ImGui::GetFontSize();
+  ImGui::SetNextWindowSize(ImVec2(em * 30, 0));
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+  if (!ImGui::BeginPopupModal("##update", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize)) return;
+  ImGui::TextColored(TitleColor(), "%s %s", T("Version"), update_.Version().c_str());
+  ImGui::Spacing();
+  if (installer_.Running()) {
+    float fraction = 0;
+    const std::string stage = installer_.Stage(fraction);
+    ImGui::TextUnformatted(T(stage.c_str()));
+    ImGui::ProgressBar(fraction, ImVec2(-FLT_MIN, 0), "");
+    ImGui::TextColored(kDim, "%s", T("The launcher restarts when it is done."));
+  } else {
+    ImGui::TextWrapped("%s", T("Download the new version from GitHub and install it? Only the program files that "
+                               "changed are replaced; settings, profile, game files and the shader cache stay. The "
+                               "launcher restarts afterwards."));
+    if (!update_error_.empty()) {
+      ImGui::Spacing();
+      ImGui::PushTextWrapPos(0);
+      ImGui::TextColored(kWarn, "%s", update_error_.c_str());
+      ImGui::PopTextWrapPos();
+    }
+    const bool game = GameRunning();
+    if (game) ImGui::TextColored(kWarn, "%s", T("Close the game first."));
+    ImGui::Spacing();
+    ImGui::BeginDisabled(game || update_.Asset().empty());
+    ImGui::PushStyleColor(ImGuiCol_Button, AccentColor());
+    if (ImGui::Button(T("Update now"))) {
+      update_error_.clear();
+      SaveIfChanged();
+      installer_.Start(update_.Asset(), paths_.exe_dir, paths_.data_dir / "update");
+    }
+    ImGui::PopStyleColor();
+    ImGui::EndDisabled();
+    if (update_.Asset().empty()) ImGui::SetItemTooltip("%s", T("This release has no .zip to download."));
+    ImGui::SameLine();
+    if (ImGui::Button(T("What's new")))
+      ShellExecuteW(nullptr, L"open", Widen(update_.Url()).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    ImGui::SameLine();
+    if (ImGui::Button(T("Later"))) ImGui::CloseCurrentPopup();
+  }
+  ImGui::EndPopup();
+}
+
+// The new launcher starts with the same user_data folder; this one closes (its exe is now <name>.old,
+// deleted by the new one).
+void App::RestartAfterUpdate() {
+  SaveIfChanged();
+  std::wstring cmd = L"\"" + (paths_.exe_dir / "GBReconnected_Launcher.exe").wstring() + L"\"";
+  if (paths_.data_dir != paths_.exe_dir / "user_data") cmd += L" --data \"" + paths_.data_dir.wstring() + L"\"";
+  STARTUPINFOW si{};
+  si.cb = sizeof(si);
+  PROCESS_INFORMATION pi{};
+  if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, paths_.exe_dir.wstring().c_str(), &si,
+                      &pi)) {
+    update_error_ = std::format("{} ({})", T("Updated, but the new launcher did not start: start it yourself"),
+                                GetLastError());
+    return;
+  }
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  quit_ = true;
+}
 
 void App::Popups() {
   const fs::path user_root = Resolve(paths_, s_.user_root);

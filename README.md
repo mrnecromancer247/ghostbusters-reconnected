@@ -38,7 +38,7 @@ Nothing is downloaded during the install: the game files come only from your cop
 
 ### Install
 
-1. Download the latest zip from [Releases](https://github.com/mrnecromancer247/gb360-mp-recomp/releases) and
+1. Download the latest zip from [Releases](https://github.com/mrnecromancer247/ghostbusters-reconnected/releases) and
    unpack it to a folder of your choice (not `Program Files`).
 2. Start `GBReconnected_Setup.exe`. Choose the disc and the title update (if they lie in the same folder they
    are found by themselves) and press **Install**. The game files are copied into `game\` (a few minutes).
@@ -83,7 +83,9 @@ Other keys: **F11** or **Alt+Enter** fullscreen, **F8** graphics menu, **F4** se
 
 - Settings: `user_data\settings.toml`; game log: `user_data\logs\gbmp.log` (launcher: *Open logs folder*).
 - Career and achievements: `user\` (the **Profile** tab can reset them; a backup goes to `user_data\backups`).
-- The launcher shows an **Update to x.y.z** button when a newer release is out.
+- **Updates:** when a newer release is out, the launcher shows *Update available* at the top right. *Update*
+  downloads it from GitHub, replaces only the program files that changed and restarts the launcher; settings,
+  profile, game files and the shader cache stay (the cache is rebuilt only if the shader compiler changed).
 
 ---
 
@@ -273,8 +275,11 @@ a match search finds hosts on every network of the PC. Details, the meaning of t
 (rank table, Most Wanted bits) and the checks: `reports/launcher.md`.
 
 The header shows the icon, the title, the version and, when GitHub has a newer release of
-`gbmp::names::kGitHubRepo` (one request to api.github.com at start), an "Update to x.y.z" button that
-opens its page. The Theme tab (Xbox 360 / PlayStation 3) sets the launcher's colours (green / blue), the game's button prompts and the achievement notifications (`gbmp.buttons`); with PlayStation 3 the Profile tab says Trophies. The frame limit is 60 FPS; 30 stays only in the game's F8 menu, marked experimental. Achievement 141 "Who You Gonna Call?" (every other one; added by this package, `src/gbmp_achievements.cpp`, its icon drawn by `launcher/art/make_platinum_icon.py`) is a platinum trophy / mythic achievement. The display
+`gbmp::names::kGitHubRepo` (one request to api.github.com at start), "Update available: x.y.z" and an
+Update button: it downloads the release's .zip, unpacks it with Windows' tar.exe, replaces only the files whose
+bytes differ (a file in use is renamed to `.old` first and deleted at the next start; `user_data`, `user`, `game`,
+`metadata` and `cache` are never written) and restarts the launcher (`src/update_check.cpp`;
+`GBR_UPDATE_TEST=<version>|<zip>` tests it without a release). The Theme tab (Xbox 360 / PlayStation 3) sets the launcher's colours (green / blue), the game's button prompts and the achievement notifications (`gbmp.buttons`); with PlayStation 3 the Profile tab says Trophies. The frame limit is 60 FPS; 30 stays only in the game's F8 menu, marked experimental. Achievement 141 "Who You Gonna Call?" (every other one; added by this package, `src/gbmp_achievements.cpp`, its icon drawn by `launcher/art/make_platinum_icon.py`) is a platinum trophy / mythic achievement. The display
 options (windowed / fullscreen, monitor) are on the Graphics tab.
 
 ## Frame pacing of the Xbox 360 GPU emulation

@@ -76,6 +76,9 @@ class App {
   /** The window's background picture (launcher_background.jpg / .png next to the exe), drawn dimmed. */
   void DrawBackground();
   void Status(std::string text, bool error = false);
+  /** "Update available" window: download and install the newer release, then restart the launcher. */
+  void UpdatePopup();
+  void RestartAfterUpdate();
   bool GameRunning() const { return running_count_ > 0; }
 
   Paths paths_;
@@ -118,6 +121,9 @@ class App {
   ImTextureID icon_ = 0;
   bool icon_tried_ = false;
   UpdateCheck update_;
+  UpdateInstaller installer_;
+  bool confirm_update_ = false;
+  std::string update_error_;
   int background_w_ = 0, background_h_ = 0;
   bool background_tried_ = false;
   // Most Wanted pictures (from the game's MP_XB2PKGART.PODLZX, loaded once).
