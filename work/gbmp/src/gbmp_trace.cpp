@@ -504,9 +504,6 @@ REX_HOOK_RAW(__imp__XMsgSystemProcessCall) {
 // Gamepad input only for the focused window (two instances on one PC).
 #include "gbmp_focus_input.inc"
 
-// Title memory trace (GBMP_MEMTRACE=1): who commits memory, per guest call chain.
-#include "gbmp_memtrace.inc"
-
 // Achievement diagnostics: the title's end-of-job / end-of-campaign check (sub_823C0A30, awards
 // 131 / 132 / 134 / 137 / 139 / 140; reports/achievements_test.md). 132 needs mode 2 (campaign end)
 // and the fail flag at +316 still 0; the flag is set unless the campaign result (+28508) is 1, or 2

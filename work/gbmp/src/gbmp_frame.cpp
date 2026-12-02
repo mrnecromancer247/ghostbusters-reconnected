@@ -352,26 +352,21 @@ std::atomic<int> g_flip_kind{0};  // 0 none yet, 1 menu/other flip, 2 match tick
 std::atomic<double> g_flip_time{0};
 std::atomic<bool> g_main_loop_mode{false};
 
-// Title memory (runtime.title_memory_mb: 0 = no cap in gbmp, main.cpp): when the game goes over it,
-// its allocations fail (a client crashed in the Net-Z allocator sub_824C8A80 on a null malloc, killing
-// the big black slime ghost). Sampled at every flip; every 5 s the current, the window's peak and the
-// budget are logged.
+// Title memory (runtime.title_memory_mb: 0 = no cap in gbmp, main.cpp): a client once ran out of the
+// old 480 MiB budget and crashed in the Net-Z allocator sub_824C8A80 on a null malloc. Read once every
+// 5 s (at a flip; the flip time NoteFlipKind already took): the current use and the highest seen.
 void LogTitleMemory(double now) {
-  static double window = 0;
-  static u32 peak = 0, all_peak = 0;
+  static double next = 0;
+  static u32 all_peak = 0;
+  if (now < next) return;
+  next = now + 5.0;
   auto* state = rex::kernel::ThreadState::Get();  // (a guest thread: the flip)
-  auto* space_ptr = state ? state->GetAddressSpace() : nullptr;
-  if (!space_ptr) return;
-  auto& space = *space_ptr;
-  const u32 pages = space.GetTitlePages();
-  peak = std::max(peak, pages);
+  auto* space = state ? state->GetAddressSpace() : nullptr;
+  if (!space) return;
+  const u32 pages = space->GetTitlePages();
   all_peak = std::max(all_peak, pages);
-  if (window == 0) window = now;
-  if (now - window < 5.0) return;
-  window = now;
-  REXLOG_INFO("gbmp-mem: title memory {:.1f} MiB, peak 5 s {:.1f}, peak all {:.1f}, budget {:.0f} MiB", pages / 256.0,
-              peak / 256.0, all_peak / 256.0, space.GetBudgetPages() / 256.0);
-  peak = pages;
+  REXLOG_INFO("gbmp-mem: title memory {:.1f} MiB, highest {:.1f}, budget {:.0f} MiB (0 = no cap)", pages / 256.0,
+              all_peak / 256.0, space->GetBudgetPages() / 256.0);
 }
 
 void NoteFlipKind(int kind) {
@@ -704,8 +699,8 @@ REX_HOOK_RAW(sub_823A10D8) {
 
 // Engine Flip: no vblank wait; flips outside the match loop keep the console's 30 Hz on a host clock.
 REX_HOOK_RAW(sub_826F17E0) {
-  LogTitleMemory(Now());
   NoteFlipKind(!Decouple() ? 4 : t_render_only ? 3 : t_loop_mode ? 2 : 1);
+  LogTitleMemory(g_flip_time.load(std::memory_order_relaxed));
   if (!Decouple()) {
     if (g_native_hz_loop) {
       u8* skip = base + kFlipSkipVblankWait;

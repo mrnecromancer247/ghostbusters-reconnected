@@ -24,8 +24,8 @@ namespace {
 // - runtime.title_memory_mb: 0, no cap (the SDK's 480 is the console's). The title takes ~476 MiB at boot
 //   and the native renderer's draw worker 4 MiB more of physical memory (its staging, counted against
 //   the budget): a client ran out in a match (killing the big black slime ghost) and crashed on a null
-//   malloc in the Net-Z allocator sub_824C8A80. Measured (2026-12-02, 5 matches, GBMP_MEMTRACE): a
-//   match adds 2-3.5 MiB (Net-Z and CRT heap, slowing down, partly given back after it), the same
+//   malloc in the Net-Z allocator sub_824C8A80. Measured (2026-12-02, 5 matches; the memory trace used
+//   is in commit 4d4e2bc, gbmp_memtrace.inc): a match adds 2-3.5 MiB (Net-Z and CRT heap, slowing down, partly given back after it), the same
 //   with no cap; the title takes no more without one. Without a cap only the guest heaps' own sizes
 //   stop it (512 MiB physical, ~1 GiB virtual each). gbmp-mem lines (gbmp_frame.cpp) log the use.
 void ApplyTitleDefaults(rex::SettingsRegistry& settings) {
