@@ -298,6 +298,14 @@ void IdentifyShader(u32 object, bool pixel) {
 
 }  // namespace
 
+// A draw call flushes the dirty float constant blocks (device+0 VS, +8 PS, 64-bit masks) from the
+// device's copy: read before the original clears them (the native renderer drops inline loads there).
+void NoteConstantFlush(u32 dev) {
+  const u64 vs = (u64(Rd32(dev)) << 32) | Rd32(dev + 4);
+  const u64 ps = (u64(Rd32(dev + 8)) << 32) | Rd32(dev + 12);
+  gbmp::nr::OnConstantFlush(dev, vs, ps);
+}
+
 // ---- hooks ------------------------------------------------------------------------------------------------
 
 // Profiler zone event: r3 = zone id | 0x8000 (enter) or | 0x4000 (leave).
@@ -330,6 +338,7 @@ REX_HOOK_RAW(sub_82901C50) {
 REX_HOOK_RAW(sub_82906798) {
   SetBase(base);
   const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, baseVertex = ctx.r5.u32, start = ctx.r6.u32, count = ctx.r7.u32;
+  NoteConstantFlush(dev);
   __imp__sub_82906798(ctx, base);
   gbmp::nr::OnDraw(dev, prim, baseVertex, count, true, start);
   std::lock_guard lock(g_mutex);
@@ -340,6 +349,7 @@ REX_HOOK_RAW(sub_82906798) {
 REX_HOOK_RAW(sub_829058F0) {
   SetBase(base);
   const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, count = ctx.r5.u32, stride = ctx.r6.u32;
+  NoteConstantFlush(dev);
   __imp__sub_829058F0(ctx, base);
   gbmp::nr::OnBeginVertices(dev, prim, count, stride, ctx.r3.u32);
   std::lock_guard lock(g_mutex);
@@ -353,6 +363,7 @@ REX_HOOK_RAW(sub_82905DE0) {
   const u32 dev = ctx.r3.u32, prim = ctx.r4.u32, baseVertex = ctx.r5.u32, vertices = ctx.r6.u32,
             indices = ctx.r7.u32, indexFormat = ctx.r8.u32, stride = ctx.r9.u32, indexOut = ctx.r10.u32,
             vertexOut = Rd32(ctx.r1.u32 + 84);  // (9th argument, on the caller's stack)
+  NoteConstantFlush(dev);
   __imp__sub_82905DE0(ctx, base);
   if (ctx.r3.s32 >= 0 && indexOut && vertexOut) {
     gbmp::nr::OnBeginIndexedVertices(dev, prim, baseVertex, vertices, indices, (indexFormat & 4) != 0, stride,

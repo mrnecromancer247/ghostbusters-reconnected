@@ -5699,6 +5699,10 @@ void FlushPendingDraw() {
 // and vanished. The loads are noted (OnInlineShaderConstants), read at the next draw once the engine has
 // filled them, and laid over the device's constants until the game sets those registers again the
 // usual way (the device's copy then differs from what it held at the load).
+// gbmp: or until a draw's D3D flush sends their 4-register block again from the device's copy (the
+// game's SetVertexShaderConstantF marks the block dirty even with the same value: the copy does not
+// change, but the console's register does). The ghost capture bar's shader reads c200, which a bone
+// palette (VS 40..231) had overwritten: the bar drew with a bone's matrix row (wedge, flicker).
 struct InlineConstantLoad {
   uint32_t first, count, address;  // first register (0-255 VS, 256-511 PS), registers, guest address
   std::vector<float> values;       // (draw worker: copied at the next draw's call; then address unused)
@@ -5711,7 +5715,8 @@ struct InlineOverlay {
 };
 InlineOverlay g_inlineOverlay[512];
 
-void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
+// The loads noted since the last draw laid over their registers.
+void TakeInlineLoads(uint32_t device) {
   for (const InlineConstantLoad& load : g_inlineLoads) {
     for (uint32_t i = 0; i < load.count && load.first + i < 512; i++) {
       uint32_t r = load.first + i;
@@ -5726,6 +5731,29 @@ void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
     }
   }
   g_inlineLoads.clear();
+}
+
+// gbmp: a draw's D3D flush (the masks at device+0 / +8 before the draw call; block b = registers
+// 4b..4b+3 is bit 63-b, as sub_82918A00 walks them with cntlzd): those registers hold the device's copy
+// again. The loads written to the command buffer before the flush are taken first (it overwrites them).
+// GBMP_NR_NODIRTYFLUSH=1 (test switch): ignored, as before.
+void RunConstantFlush(uint32_t device, uint64_t vsMask, uint64_t psMask) {
+  static const bool off = std::getenv("GBMP_NR_NODIRTYFLUSH") != nullptr;
+  if (off || (!vsMask && !psMask)) {
+    return;
+  }
+  std::lock_guard lock(g_mutex);
+  TakeInlineLoads(device);
+  for (uint32_t r = 0; r < 512; r++) {
+    uint64_t mask = r < 256 ? vsMask : psMask;
+    if ((mask >> (63 - (r & 255) / 4)) & 1) {
+      g_inlineOverlay[r].valid = false;
+    }
+  }
+}
+
+void ApplyInlineConstants(uint32_t device, uint8_t* vsOut, uint8_t* psOut) {
+  TakeInlineLoads(device);
   for (uint32_t r = 0; r < 512; r++) {
     InlineOverlay& o = g_inlineOverlay[r];
     if (!o.valid) {
@@ -11056,8 +11084,8 @@ constexpr uint32_t kMirrorSize = 0x4800;
 constexpr uint32_t kStagingHalf = 2u << 20;
 
 // gbmp: kConstants (inline shader constant loads, values copied at the next draw's call), kTiling
-// (the predicated tiling extent): no device delta, no surfaces.
-enum class Rec : uint32_t { kDraw, kInline, kClear, kResolve, kSwap, kConstants, kTiling };
+// (the predicated tiling extent), kFlush (a draw's D3D constant flush masks): no device delta, no surfaces.
+enum class Rec : uint32_t { kDraw, kInline, kClear, kResolve, kSwap, kConstants, kTiling, kFlush };
 struct RecHeader {
   Rec type;
   uint32_t bytes;  // the whole record, this header and the delta included
@@ -11481,7 +11509,8 @@ void Replay(const uint8_t* p) {
     std::memcpy(mirror + off, at + 4, kBlock);
     at += 4 + kBlock;
   }
-  if (header->type != Rec::kSwap && header->type != Rec::kConstants && header->type != Rec::kTiling) {
+  if (header->type != Rec::kSwap && header->type != Rec::kConstants && header->type != Rec::kTiling &&
+      header->type != Rec::kFlush) {
     for (uint32_t i = 0; i < kSurfaceCount; i++) {
       uint32_t present;
       std::memcpy(&present, at, 4);
@@ -11580,6 +11609,12 @@ void Replay(const uint8_t* p) {
       RunTilingExtent(extent[0], extent[1]);
       break;
     }
+    case Rec::kFlush: {
+      uint64_t masks[2];
+      std::memcpy(masks, at, sizeof(masks));
+      RunConstantFlush(device, masks[0], masks[1]);
+      break;
+    }
   }
 }
 
@@ -11622,6 +11657,25 @@ bool RecordInlineShaderConstants(uint32_t first, uint32_t count, uint32_t addres
   FlushInline();
   g_worker.pendingLoads.push_back({first, count, address, {}});
   return true;
+}
+
+// gbmp: a draw's D3D constant flush, before the draw call (see RunConstantFlush).
+void OnConstantFlush(uint32_t device, uint64_t vsMask, uint64_t psMask) {
+  if (!vsMask && !psMask) {
+    return;
+  }
+  std::unique_lock lock(g_worker.producer);
+  if (!Recording()) {
+    lock.unlock();
+    RunConstantFlush(device, vsMask, psMask);
+    return;
+  }
+  FlushInline();
+  FlushConstantLoads();
+  BeginPlainRecord(Rec::kFlush);
+  Put(vsMask);
+  Put(psMask);
+  SendRecord();
 }
 
 void SetTilingExtent(uint32_t width, uint32_t height) {

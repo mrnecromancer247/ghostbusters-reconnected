@@ -64,6 +64,8 @@ void SetRenderScale(double scale);
 // gbmp: shader constants written into the command buffer (sub_8290BB48): registers first..first+count-1
 // (256 and up: pixel shader), their data at address once the game has filled it (read at the next draw).
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address);
+// gbmp: a draw call's D3D constant flush: the VS / PS dirty masks (device+0 / +8) before the call.
+void OnConstantFlush(uint32_t device, uint64_t vsMask, uint64_t psMask);
 
 // Creates the Vulkan device and swapchain on the game window (Wayland or X11).
 bool CreateHostDevice();

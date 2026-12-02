@@ -259,6 +259,10 @@ void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address) {
   if (Enabled() && Ready()) ng2::video::OnInlineShaderConstants(first, count, address);
 }
 
+void OnConstantFlush(uint32_t device, uint64_t vsMask, uint64_t psMask) {
+  if (Enabled() && Ready()) ng2::video::OnConstantFlush(device, vsMask, psMask);
+}
+
 void OnShader(uint32_t object, uint32_t container, bool pixel, uint64_t hash) {
   if (Enabled() && Ready()) ng2::video::OnCreateShader(object, container, pixel, hash);
 }

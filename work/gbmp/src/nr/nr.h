@@ -59,6 +59,9 @@ void OnResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t de
 void OnTilingExtent(uint32_t width, uint32_t height);
 // Shader constants written into the command buffer (filled after the call; read at the next draw).
 void OnInlineShaderConstants(uint32_t first, uint32_t count, uint32_t address);
+// A draw call's D3D constant flush: the VS / PS float constant dirty masks (device+0 / +8) before the call;
+// those blocks are sent again from the device's copy, over earlier inline loads.
+void OnConstantFlush(uint32_t device, uint64_t vsMask, uint64_t psMask);
 // A shader object: container = its contiguous container in guest memory (hash 0: computed), or the
 // object's header copy with the hash of header + microcode given.
 void OnShader(uint32_t object, uint32_t container, bool pixel, uint64_t hash);
