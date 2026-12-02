@@ -4,7 +4,7 @@
 # written when dist\gbmp\pgo.dump appears).
 # -Scale: gbmp.nr_render_scale of both (0: the launcher's); -Gpu1: gbmp.nr_gpu of instance 1 (e.g. Intel).
 #   powershell -ExecutionPolicy Bypass -File tools\nr\pgo_net.ps1 [-Build pgogen] [-Name net_pgo] [-Pgo] [-Scale 1] [-Gpu1 Intel]
-param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo, [double]$Scale = 0, [string]$Gpu1 = "")
+param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo, [double]$Scale = 0, [string]$Gpu1 = "", [string]$Extra = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $dist = "$root\dist\gbmp"
 $exe = if ($Build -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$Build.exe" }
@@ -35,6 +35,7 @@ foreach ($i in 0, 1) {
   $log = "$root\reports\run\$($Name)_i$i.log"
   if (Test-Path $log) { Remove-Item $log -Confirm:$false }
   $a += "--log.file_name=$log"
+  if ($Extra) { $a += ($Extra -split " " | Where-Object { $_ }) }
   $p = Start-Process -FilePath $exe -ArgumentList $a -WorkingDirectory $dist -PassThru
   "instance $i pid $($p.Id), log $log"
   $procs += $p
