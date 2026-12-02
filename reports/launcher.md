@@ -125,7 +125,7 @@ default; `host`, `join`, `off` still work, so the .bat files are unchanged):
 ## 5. Checks
 
 All on this PC (RTX 3070 Laptop + Intel Iris Xe; adapters Ethernet 192.168.1.2/24, Radmin VPN
-26.30.231.73/8, Cloudflare WARP 172.16.0.2/32).
+26.0.0.1/8, Cloudflare WARP 172.16.0.2/32).
 
 1. **Settings reach the game** (game started by `gbmp_launcher --data <test> --play`; gbmp.exe now
    logs a `gbmp: settings ...` line with the effective values):
@@ -140,9 +140,9 @@ All on this PC (RTX 3070 Laptop + Intel Iris Xe; adapters Ethernet 192.168.1.2/2
    "HostTest", instance 1 "JoinTest"), both `net_mode=auto`. The user created the match in the
    instance-1 window and joined from the instance-0 window (the roles came from the game, as
    intended) and played. Search: `search sent to 23 addresses, 3 answers, 1 sessions`; answers from
-   26.30.231.73 (Radmin broadcast), 192.168.1.2 (LAN broadcast) and 127.0.0.1, the last two marked
+   26.0.0.1 (Radmin broadcast), 192.168.1.2 (LAN broadcast) and 127.0.0.1, the last two marked
    duplicate; the host answered each query with that adapter's address
-   (`host address 26.30.231.73` / `192.168.1.2` / `127.0.0.1`); QoS lookup returned the host data;
+   (`host address 26.0.0.1` / `192.168.1.2` / `127.0.0.1`); QoS lookup returned the host data;
    traffic flowed both ways. Logs: `reports/run/launcher/match_i0.log`, `match_i1.log`. The peer
    "jump" seen in this log was fixed afterwards (section 3); the fixed build was not run in a match
    again.
@@ -169,8 +169,8 @@ fullscreen on a second monitor (one monitor), a match with the final build.
 
 ## 6. Two PCs, crashes, match-type filter (2026-11-26, later)
 
-**Two PCs** (PC1: RTX 3070 Laptop, LAN 192.168.1.2 + Radmin 26.30.231.73; PC2: RTX 4060 Laptop,
-LAN 192.168.1.29 + Radmin 26.59.12.178), both started from the launcher, `net_mode=auto`, no
+**Two PCs** (PC1: RTX 3070 Laptop, LAN 192.168.1.2 + Radmin 26.0.0.1; PC2: RTX 4060 Laptop,
+LAN 192.168.1.29 + Radmin 26.0.0.2), both started from the launcher, `net_mode=auto`, no
 Host/Join choice. Logs: `reports/run/launcher/twopc_pc1.log`, `twopc_pc2.log` (PC2's file starts
 with PC1's earlier runs: the folder was copied together with `user_data`).
 

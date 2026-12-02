@@ -385,7 +385,7 @@
 2026-11-26 01:44:22.148 I core       t27440 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000228
 2026-11-26 01:44:22.148 I core       t27440 gbmp-trace: NtCreateFile('d:\MP_COMMON.PODLZX', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000228
 2026-11-26 01:44:22.148 W kernel     t27440 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:44:22.163 I core       t27440 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 01:44:22.163 I core       t27440 gbmp-net: transport started: mode=auto instance=0 public_ip=26.0.0.1 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
 2026-11-26 01:44:22.163 I core       t27440 gbmp-trace: XNetStartup(params=7023BC78 [0D010000000000000000000000000000]) -> 00000000
 2026-11-26 01:44:22.163 I core       t27440 gbmp-trace: WSAStartup(version=0002) -> 00000000
 2026-11-26 01:44:22.163 I core       t27440 gbmp-trace: NtCreateFile('game:\xbox_banner.tga', access=80120089, disp=1, opts=0000004C) -> 00000000 handle=F800023C
@@ -406,7 +406,7 @@
 2026-11-26 01:44:22.269 I core       t27440 gbmp-trace: WSAStartup(version=0002) -> 00000000
 2026-11-26 01:44:22.269 I core       t27440 gbmp-trace: WSAStartup(version=0202) -> 00000000
 2026-11-26 01:44:22.280 I core       t27440 gbmp: instance=0 xuid=00090000474200C0 gamertag='Player1'
-2026-11-26 01:44:22.280 I core       t27440 gbmp: settings gpu.driver=d3d12 gpu.d3d12.adapter=0 gpu.resolution_scale_x=1 gpu.resolution_scale_y=1 gpu.xenos.swap_post_effect=none gpu.vsync=true gpu.xenos.present_letterbox=true ui.fullscreen=false ui.window_width=960 ui.window_height=540 ui.monitor=0 hid.left_stick_deadzone=0 hid.right_stick_deadzone=0 gbmp.focus_input=true gbmp.net_mode=auto gbmp.port=1000 gbmp.dir_port=3100 gbmp.join= app.user_root=C:/Users/mrnec/AppData/Local/Temp/claude/d38a233a482cca84/c6fd4bb5-0ab9-4e9d-b31b-18087c8cb27d/scratchpad/three/p0/user title.game_root=D:/DEV/GB360_MP_recompilation_ReXGlue/dist/gbmp/game
+2026-11-26 01:44:22.280 I core       t27440 gbmp: settings gpu.driver=d3d12 gpu.d3d12.adapter=0 gpu.resolution_scale_x=1 gpu.resolution_scale_y=1 gpu.xenos.swap_post_effect=none gpu.vsync=true gpu.xenos.present_letterbox=true ui.fullscreen=false ui.window_width=960 ui.window_height=540 ui.monitor=0 hid.left_stick_deadzone=0 hid.right_stick_deadzone=0 gbmp.focus_input=true gbmp.net_mode=auto gbmp.port=1000 gbmp.dir_port=3100 gbmp.join= app.user_root=C:/Users/player/AppData/Local/Temp/claude/d38a233a482cca84/c6fd4bb5-0ab9-4e9d-b31b-18087c8cb27d/scratchpad/three/p0/user title.game_root=D:/DEV/GB360_MP_recompilation_ReXGlue/dist/gbmp/game
 2026-11-26 01:44:22.329 I core       t27440 gbmp-trace: NtOpenFile('d:\', access=00100001) -> 00000000 handle=F8000290
 2026-11-26 01:44:22.329 I core       t27440 gbmp-trace: XamUserReadProfileSettings(title=00000000, user=0, xuids=0, n=27, ids=[10040013 10040006 402C0011 10040005 5004000B 10040012 10040004 1004000C 1004000D 1004000E 10040018 10040015 10040022 10040023 10040024 10040002 10040026 10040027 10040028 10040029 10040039 10040038 10040003 4064000F 63E83FFF 63E83FFE 63E83FFD ], size_in=4232, buf=EC3FE210, ovl=00000000) -> 00000000, size_out=4232
 2026-11-26 01:44:22.329 I core       t27440 gbmp-trace:   setting 10040013 from=1 -> i32 0
@@ -1037,8 +1037,8 @@
 2026-11-26 01:45:06.807 I core       t12660 gbmp-trace: bind(F80004A8, fam=2 0.0.0.0:1000, len=16) -> 00000000
 2026-11-26 01:45:06.807 I core       t12660 gbmp-trace: getsockname(F80004A8) -> 00000000 fam=2 0.0.0.0:1000
 2026-11-26 01:45:06.807 I core       t12660 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 0.0.0.0:0 (call 1)
-2026-11-26 01:45:06.807 I core       t12660 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=0247420000C0 abOnline=47424D5001000C1C00090000474200C003E80000
-2026-11-26 01:45:06.807 I core       t12660 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=0247420000C0 abOnline=47424D5001000C1C00090000474200C003E80000
+2026-11-26 01:45:06.807 I core       t12660 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=0247420000C0 abOnline=47424D5001000C1C00090000474200C003E80000
+2026-11-26 01:45:06.807 I core       t12660 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=0247420000C0 abOnline=47424D5001000C1C00090000474200C003E80000
 2026-11-26 01:45:06.808 I core       t12660 gbmp-net: session filled public slots = 1
 2026-11-26 01:45:06.808 I core       t12660 gbmp-net: XSessionJoinLocal session=30048010 count=1 xuids: 00090000474200C0 -> members: 00090000474200C0
 2026-11-26 01:45:06.808 I core       t12660 gbmp-trace:   in  msg=000B0012 arg+00=30048010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF010000000000000030048040300480400000000000000001
@@ -1107,8 +1107,8 @@
 2026-11-26 01:45:08.669 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004E4
 2026-11-26 01:45:08.669 W kernel     t30748 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:45:08.669 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004EC
-2026-11-26 01:45:09.122 I core       t20896 gbmp-net: peer 10.255.0.1 = 26.30.231.73:1010 (dir 3110) xnaddr.abOnline=GBMP
-2026-11-26 01:45:09.122 I core       t20896 gbmp-net: directory query from 26.30.231.73:3110 -> session, host address 26.30.231.73
+2026-11-26 01:45:09.122 I core       t20896 gbmp-net: peer 10.255.0.1 = 26.0.0.1:1010 (dir 3110) xnaddr.abOnline=GBMP
+2026-11-26 01:45:09.122 I core       t20896 gbmp-net: directory query from 26.0.0.1:3110 -> session, host address 26.0.0.1
 2026-11-26 01:45:09.123 I core       t20896 gbmp-net: directory query from 192.168.1.2:3110 -> session, host address 192.168.1.2
 2026-11-26 01:45:09.123 I core       t20896 gbmp-net: directory query from 127.0.0.1:3110 -> session, host address 127.0.0.1
 2026-11-26 01:45:09.536 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004EC
@@ -1117,129 +1117,129 @@
 2026-11-26 01:45:10.202 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004F4
 2026-11-26 01:45:10.202 W kernel     t30748 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:45:10.202 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80004FC
-2026-11-26 01:45:10.556 I core       t20896 gbmp-net: hello from 26.30.231.73:3110
-2026-11-26 01:45:10.619 I core       t24696 gbmp-net: recv #1 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:10.556 I core       t20896 gbmp-net: hello from 26.0.0.1:3110
+2026-11-26 01:45:10.619 I core       t24696 gbmp-net: recv #1 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:10.668 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 2)
-2026-11-26 01:45:10.668 I core       t22632 gbmp-net: send #1 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:10.668 I core       t22632 gbmp-net: send #1 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:10.668 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=19 001111114800000000000000C5919DED00004B (call 1)
-2026-11-26 01:45:10.718 I core       t21448 gbmp-net: recv #2 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:10.718 I core       t21448 gbmp-net: recv #2 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:10.768 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 3)
-2026-11-26 01:45:10.802 I core       t22632 gbmp-net: send #2 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:10.802 I core       t22632 gbmp-net: send #2 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:10.802 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=20 00121111493658A9A4EB01000000000001000033 (call 2)
-2026-11-26 01:45:10.885 I core       t27372 gbmp-net: recv #3 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:10.885 I core       t27372 gbmp-net: recv #3 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:10.935 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 4)
-2026-11-26 01:45:10.968 I core       t22632 gbmp-net: send #3 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:10.968 I core       t22632 gbmp-net: send #3 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:10.968 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=42 002811114A3658A9A4EB0200000000341111723658A9A4EB (call 3)
-2026-11-26 01:45:11.018 I core       t30920 gbmp-net: recv #4 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:11.068 I core       t22632 gbmp-net: recv #5 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.018 I core       t30920 gbmp-net: recv #4 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.068 I core       t22632 gbmp-net: recv #5 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.068 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000039] from fam=2 10.255.0.1:1000 (call 5)
 2026-11-26 01:45:11.068 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 6)
-2026-11-26 01:45:11.069 I core       t22632 gbmp-net: send #4 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.069 I core       t22632 gbmp-net: send #4 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.069 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=16 000E11114A3658A9A4EB030000000035 (call 4)
-2026-11-26 01:45:11.069 I core       t22632 gbmp-net: send #5 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.069 I core       t22632 gbmp-net: send #5 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.069 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=19 00111111600000000000000000000000000082 (call 5)
-2026-11-26 01:45:11.119 I core       t02344 gbmp-net: recv #6 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.119 I core       t02344 gbmp-net: recv #6 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.168 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 7)
-2026-11-26 01:45:11.202 I core       t22632 gbmp-net: send #6 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.202 I core       t22632 gbmp-net: send #6 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.202 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=32 001E1111713658A9A4EB0200C5919DED0D00000800000001 (call 6)
-2026-11-26 01:45:11.251 I core       t25860 gbmp-net: recv #7 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.251 I core       t25860 gbmp-net: recv #7 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.269 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 8)
 2026-11-26 01:45:11.302 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F80004FC
 2026-11-26 01:45:11.302 W kernel     t30748 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:45:11.302 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000504
-2026-11-26 01:45:11.368 I core       t22632 gbmp-net: send #7 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.368 I core       t22632 gbmp-net: send #7 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.368 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=95 005D1111723658A9A4EB0300004F0003789C9BCDC0C0C0CF (call 7)
-2026-11-26 01:45:11.419 I core       t13492 gbmp-net: recv #8 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:11.468 I core       t22632 gbmp-net: recv #9 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.419 I core       t13492 gbmp-net: recv #8 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.468 I core       t22632 gbmp-net: recv #9 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.468 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000057] from fam=2 10.255.0.1:1000 (call 9)
 2026-11-26 01:45:11.469 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 10)
-2026-11-26 01:45:11.502 I core       t22632 gbmp-net: send #8 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.502 I core       t22632 gbmp-net: send #8 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.502 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=446 01BC11114A3658A9A4EB04000000003611114A3658A9A4EB (call 8)
-2026-11-26 01:45:11.552 I core       t21040 gbmp-net: recv #10 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.552 I core       t21040 gbmp-net: recv #10 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.556 I core       t20896 gbmp-net: traffic/s out 6 pkt 481 B, in 7 pkt 273 B, max in-gap 167 ms (totals out 8 pkt 689 B, in 10 pkt 391 B)
-2026-11-26 01:45:11.601 I core       t22632 gbmp-net: recv #11 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.601 I core       t22632 gbmp-net: recv #11 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.601 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000007D] from fam=2 10.255.0.1:1000 (call 11)
-2026-11-26 01:45:11.602 I core       t22632 gbmp-net: recv #12 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.602 I core       t22632 gbmp-net: recv #12 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.602 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000007D] from fam=2 10.255.0.1:1000 (call 12)
-2026-11-26 01:45:11.602 I core       t22632 gbmp-net: send #9 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.602 I core       t22632 gbmp-net: send #9 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.602 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=44 002A11114A3658A9A4EB07000000003911114A3658A9A4EB (call 9)
-2026-11-26 01:45:11.602 I core       t22632 gbmp-net: recv #13 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.602 I core       t22632 gbmp-net: recv #13 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.602 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000054] from fam=2 10.255.0.1:1000 (call 13)
-2026-11-26 01:45:11.602 I core       t22632 gbmp-net: send #10 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.602 I core       t22632 gbmp-net: send #10 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.602 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=44 002A11114A3658A9A4EB0A000000003C11114A3658A9A4EB (call 10)
 2026-11-26 01:45:11.602 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 14)
-2026-11-26 01:45:11.602 I core       t22632 gbmp-net: send #11 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.602 I core       t22632 gbmp-net: send #11 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.602 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=115 00711111723658A9A4EB050000470002789C2B616060E0E7 (call 11)
-2026-11-26 01:45:11.618 I core       t30436 gbmp-net: recv #14 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:11.668 I core       t22632 gbmp-net: recv #15 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.618 I core       t30436 gbmp-net: recv #14 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.668 I core       t22632 gbmp-net: recv #15 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.668 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 15)
-2026-11-26 01:45:11.668 I core       t22632 gbmp-net: send #12 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.668 I core       t22632 gbmp-net: send #12 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.668 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=151 00951111723658A9A4EB060000510003789C65CA5B0A8040 (call 12)
-2026-11-26 01:45:11.668 I core       t22632 gbmp-net: recv #16 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.668 I core       t22632 gbmp-net: recv #16 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.668 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000054] from fam=2 10.255.0.1:1000 (call 16)
-2026-11-26 01:45:11.669 I core       t22632 gbmp-net: send #13 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.669 I core       t22632 gbmp-net: send #13 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.669 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB010000280002789C53656060E062 (call 13)
-2026-11-26 01:45:11.669 I core       t22632 gbmp-net: recv #17 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.669 I core       t22632 gbmp-net: recv #17 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.669 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 17)
-2026-11-26 01:45:11.669 I core       t22632 gbmp-net: recv #18 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.669 I core       t22632 gbmp-net: recv #18 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.669 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000010] from fam=2 10.255.0.1:1000 (call 18)
-2026-11-26 01:45:11.669 I core       t22632 gbmp-net: send #14 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.669 I core       t22632 gbmp-net: send #14 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.669 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=30 001C11114A3658A9A4EB0F000000004111114A3658A9A4EB (call 14)
 2026-11-26 01:45:11.669 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 19)
-2026-11-26 01:45:11.669 I core       t22632 gbmp-net: send #15 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.669 I core       t22632 gbmp-net: send #15 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.669 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB020000280002789C53656060E062 (call 15)
-2026-11-26 01:45:11.718 I core       t28492 gbmp-net: recv #19 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:11.736 I core       t22632 gbmp-net: send #16 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.718 I core       t28492 gbmp-net: recv #19 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.736 I core       t22632 gbmp-net: send #16 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.736 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=77 004B1111723658A9A4EB0700003D0002789CF3676060E0E7 (call 16)
 2026-11-26 01:45:11.737 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000504
 2026-11-26 01:45:11.737 W kernel     t30748 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:45:11.737 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F800050C
-2026-11-26 01:45:11.768 I core       t22632 gbmp-net: recv #20 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.768 I core       t22632 gbmp-net: recv #20 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.768 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 20)
-2026-11-26 01:45:11.769 I core       t22632 gbmp-net: send #17 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.769 I core       t22632 gbmp-net: send #17 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.769 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB030000280002789C53656060E062 (call 17)
-2026-11-26 01:45:11.769 I core       t22632 gbmp-net: recv #21 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.769 I core       t22632 gbmp-net: recv #21 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.769 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000003D] from fam=2 10.255.0.1:1000 (call 21)
 2026-11-26 01:45:11.770 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 22)
-2026-11-26 01:45:11.770 I core       t22632 gbmp-net: send #18 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.770 I core       t22632 gbmp-net: send #18 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.770 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB040000280002789C53656060E0E2 (call 18)
-2026-11-26 01:45:11.770 I core       t22632 gbmp-net: send #19 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.770 I core       t22632 gbmp-net: send #19 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.770 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB050000280002789C53656060E0E2 (call 19)
-2026-11-26 01:45:11.818 I core       t32240 gbmp-net: recv #22 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:11.868 I core       t22632 gbmp-net: recv #23 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.818 I core       t32240 gbmp-net: recv #22 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.868 I core       t22632 gbmp-net: recv #23 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.868 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 23)
-2026-11-26 01:45:11.868 I core       t22632 gbmp-net: send #20 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.868 I core       t22632 gbmp-net: send #20 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.868 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=55 00351111423658A9A4EB060000270002789C53656060E0E2 (call 20)
-2026-11-26 01:45:11.868 I core       t22632 gbmp-net: recv #24 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.868 I core       t22632 gbmp-net: recv #24 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.868 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 24)
-2026-11-26 01:45:11.868 I core       t22632 gbmp-net: send #21 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.868 I core       t22632 gbmp-net: send #21 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.868 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB070000280002789C53656060E0E2 (call 21)
 2026-11-26 01:45:11.869 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 25)
-2026-11-26 01:45:11.869 I core       t22632 gbmp-net: send #22 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.869 I core       t22632 gbmp-net: send #22 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.869 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB080000280002789C53656060E0E2 (call 22)
-2026-11-26 01:45:11.918 I core       t13572 gbmp-net: recv #25 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:11.969 I core       t22632 gbmp-net: recv #26 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.918 I core       t13572 gbmp-net: recv #25 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.969 I core       t22632 gbmp-net: recv #26 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:11.969 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 26)
 2026-11-26 01:45:11.969 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 27)
-2026-11-26 01:45:11.969 I core       t22632 gbmp-net: send #23 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.969 I core       t22632 gbmp-net: send #23 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.970 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB090000280002789C53656060E0E2 (call 23)
-2026-11-26 01:45:11.970 I core       t22632 gbmp-net: send #24 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:11.970 I core       t22632 gbmp-net: send #24 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:11.970 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=58 00381111423658A9A4EB0A00002A0002789C53656060E0E2 (call 24)
-2026-11-26 01:45:11.984 I core       t18576 gbmp-net: recv #27 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 01:45:12.035 I core       t22632 gbmp-net: recv #28 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:11.984 I core       t18576 gbmp-net: recv #27 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:12.035 I core       t22632 gbmp-net: recv #28 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:12.035 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 28)
-2026-11-26 01:45:12.035 I core       t22632 gbmp-net: recv #29 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:12.035 I core       t22632 gbmp-net: recv #29 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:12.035 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000002F] from fam=2 10.255.0.1:1000 (call 29)
-2026-11-26 01:45:12.035 I core       t22632 gbmp-net: send #25 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:12.035 I core       t22632 gbmp-net: send #25 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:12.035 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB0B0000280002789C53656060E0E2 (call 25)
 2026-11-26 01:45:12.036 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 30)
-2026-11-26 01:45:12.036 I core       t22632 gbmp-net: send #26 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:12.036 I core       t22632 gbmp-net: send #26 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:12.036 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=58 00381111423658A9A4EB0C00002A0002789C53656060E012 (call 26)
-2026-11-26 01:45:12.036 I core       t22632 gbmp-net: send #27 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:12.036 I core       t22632 gbmp-net: send #27 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:12.036 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB0D0000280002789C53656060E012 (call 27)
-2026-11-26 01:45:12.052 I core       t22732 gbmp-net: recv #30 26.30.231.73:1010 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:45:12.052 I core       t22732 gbmp-net: recv #30 26.0.0.1:1010 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:45:12.102 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000093] from fam=2 10.255.0.1:1000 (call 31)
-2026-11-26 01:45:12.102 I core       t22632 gbmp-net: send #28 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:12.102 I core       t22632 gbmp-net: send #28 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:12.102 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=55 00351111423658A9A4EB0E0000270002789C53656060E012 (call 28)
 2026-11-26 01:45:12.102 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000045] from fam=2 10.255.0.1:1000 (call 32)
 2026-11-26 01:45:12.103 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 33)
@@ -1254,13 +1254,13 @@
 2026-11-26 01:45:12.103 I core       t12660 gbmp-trace:   out msg=000B0012 arg+08=709BB300 -> 00090000474200C1824E738440000000709BB3704000018000006FC44036B310820C06940036B320000200000000000000C000024036B77440368AD400C00002
 2026-11-26 01:45:12.103 I core       t12660 gbmp-trace:   out msg=000B0012 arg+10=709BB2C0 -> 000000004035B82400090000474200C1000000004031A764825E30D04035B8E4709BB370709BB630000000004036B774000000004036B774824D16E800000000
 2026-11-26 01:45:12.103 I core       t12660 gbmp-trace:   out msg=000B0012 XUIDs: online@709BB300+0=00090000474200C1 online@709BB2C0+8=00090000474200C1
-2026-11-26 01:45:12.103 I core       t22632 gbmp-net: send #29 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:12.103 I core       t22632 gbmp-net: send #29 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:12.103 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=160 009E11114A3658A9A4EB11000000004311114A3658A9A4EB (call 29)
 2026-11-26 01:45:12.202 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[0000005D] from fam=2 10.255.0.1:1000 (call 34)
 2026-11-26 01:45:12.202 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 35)
 2026-11-26 01:45:12.203 E xam        t27440 Unimplemented XLIVEBASE message app=000000FC, msg=0005800E, arg1=7023B740, arg2=7023B7B0
 2026-11-26 01:45:12.203 I core       t27440 gbmp-trace: XMsgInProcessCall(app=000000FC, msg=0005800E , arg1=7023B740, arg2=7023B7B0) -> 80004005
-2026-11-26 01:45:12.236 I core       t22632 gbmp-net: send #30 10.255.0.1:1000 -> 26.30.231.73:1010 (proto 254)
+2026-11-26 01:45:12.236 I core       t22632 gbmp-net: send #30 10.255.0.1:1000 -> 26.0.0.1:1010 (proto 254)
 2026-11-26 01:45:12.236 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=133 008311114A3658A9A4EB1400000000461111723658A9A4EB (call 30)
 2026-11-26 01:45:12.269 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=41 00271111723658A9A4EB0A0000190000130000000F0A0000 (call 31)
 2026-11-26 01:45:12.368 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> 00000000 recvd=[00000029] from fam=2 10.255.0.1:1000 (call 36)
@@ -1270,8 +1270,8 @@
 2026-11-26 01:45:13.235 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F800050C
 2026-11-26 01:45:13.235 W kernel     t30748 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:45:13.236 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2MUSND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F8000514
-2026-11-26 01:45:13.360 I core       t20896 gbmp-net: peer 10.255.0.2 = 26.30.231.73:1020 (dir 3120) xnaddr.abOnline=GBMP
-2026-11-26 01:45:13.360 I core       t20896 gbmp-net: directory query from 26.30.231.73:3120 -> session, host address 26.30.231.73
+2026-11-26 01:45:13.360 I core       t20896 gbmp-net: peer 10.255.0.2 = 26.0.0.1:1020 (dir 3120) xnaddr.abOnline=GBMP
+2026-11-26 01:45:13.360 I core       t20896 gbmp-net: directory query from 26.0.0.1:3120 -> session, host address 26.0.0.1
 2026-11-26 01:45:13.360 I core       t20896 gbmp-net: directory query from 192.168.1.2:3120 -> session, host address 192.168.1.2
 2026-11-26 01:45:13.360 I core       t20896 gbmp-net: directory query from 127.0.0.1:3120 -> session, host address 127.0.0.1
 2026-11-26 01:45:13.435 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000048) -> 00000000 handle=F8000514
@@ -1283,7 +1283,7 @@
 2026-11-26 01:45:14.002 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=15 000D11114C3658A9A4EB0100000035 (call 34)
 2026-11-26 01:45:14.135 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.1:1000 (call 39)
 2026-11-26 01:45:14.135 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=56 00361111423658A9A4EB0F0000280002789C53656060E012 (call 35)
-2026-11-26 01:45:14.795 I core       t20896 gbmp-net: hello from 26.30.231.73:3120
+2026-11-26 01:45:14.795 I core       t20896 gbmp-net: hello from 26.0.0.1:3120
 2026-11-26 01:45:14.901 I core       t22632 gbmp-trace: WSARecvFrom(F80004A8, bufs=1, ovl=40361B70) -> FFFFFFFF recvd=[00000000] from fam=2 10.255.0.2:1000 (call 40)
 2026-11-26 01:45:14.901 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.1:1000, ovl=40361B20) -> 00000000 [0]len=15 000D1111643658A9A4EB020000004F (call 36)
 2026-11-26 01:45:14.935 I core       t22632 gbmp-trace: WSASendTo(F80004A8, bufs=1, flags=0, to fam=2 10.255.0.2:1000, ovl=40361B20) -> 00000000 [0]len=19 0011111148000000000000005BC0E70200006E (call 37)
@@ -1575,7 +1575,7 @@
 2026-11-26 01:45:46.285 I core       t30748 gbmp-trace: NtCreateFile('d:\MP_XB2SOUND.POD', access=80120089, disp=1, opts=00000060) -> 00000000 handle=F80007D8
 2026-11-26 01:45:46.311 I core       t20896 gbmp-net: traffic/s out 22 pkt 2680 B, in 18 pkt 1171 B, max in-gap 916 ms (totals out 289 pkt 21855 B, in 271 pkt 10405 B)
 2026-11-26 01:45:46.484 I core       t12660 gbmp-trace: closesocket(F80004A8) -> 00000000
-2026-11-26 01:45:46.484 I core       t12660 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=0247420000C0 abOnline=47424D5001000C1C00090000474200C003E80000
+2026-11-26 01:45:46.484 I core       t12660 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=0247420000C0 abOnline=47424D5001000C1C00090000474200C003E80000
 2026-11-26 01:45:46.485 I core       t12660 gbmp-net: session unpublished
 2026-11-26 01:45:46.485 I core       t12660 gbmp-trace:   in  msg=000B0011 arg+00=30048010 -> 000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF010000000000000030048040300480400000000000000001
 2026-11-26 01:45:46.485 I core       t12660 gbmp-trace: XMsgStartIORequest(app=000000FB, msg=000B0011 XSessionDelete, ovl=4035F2E4, buf=709BBC10, len=16) -> 000003E5 in=[30048010000000000000000000000000] out=[30048010000000000000000000000000]

@@ -1,14 +1,173 @@
 [0/2] Re-checking globbed directories...
-[1/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/comparison.cpp.obj
-[2/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/instruction_dispatch.cpp.obj
-[3/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/floating_point.cpp.obj
-[4/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/arithmetic.cpp.obj
-[5/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/control_flow.cpp.obj
-[6/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/logical.cpp.obj
-[7/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/context.cpp.obj
-[8/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/system.cpp.obj
-[9/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/memory.cpp.obj
-[10/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/builder/vector.cpp.obj
-[11/14] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/function_graph.cpp.obj
-[12/14] Linking CXX static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexcodegen.lib
-[13/14] Linking CXX executable D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexglue.exe
+[1/173] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/clock.cpp.obj
+[2/173] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/kernel_hook.cpp.obj
+[3/173] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/timer_queue.cpp.obj
+[4/173] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/dispatch.cpp.obj
+[5/173] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/clock_win.cpp.obj
+[6/173] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/ppc_detour_frame.cpp.obj
+[7/173] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/ppc_stack.cpp.obj
+[8/173] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/threading_win.cpp.obj
+[9/173] Building CXX object src/ppc/CMakeFiles/rexppc.dir/Release/detour_check.cpp.obj
+[10/173] Building CXX object src/base/CMakeFiles/rexbase.dir/Release/init.cpp.obj
+[11/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexbase.dll
+[12/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexppc.dll
+[13/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu.dll
+[14/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/cmake_pch.hxx.pch
+[15/173] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/cmake_pch.hxx.pch
+[16/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/cmake_pch.hxx.pch
+[17/173] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/svod.cpp.obj
+[18/173] Building CXX object src/filesystem/CMakeFiles/rexfilesystem-objects.dir/Release/stfs.cpp.obj
+[19/173] Building CXX object src/kernel/CMakeFiles/rexkernel.dir/Release/module_entry.cpp.obj
+[20/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/elf_module.cpp.obj
+[21/173] Building CXX object src/gpu/xenos/CMakeFiles/rexgpu-xenos-base.dir/Release/command_processor.cpp.obj
+[22/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/rexkernel_module.cpp.obj
+[23/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xma/register_file.cpp.obj
+[24/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xma/decoder.cpp.obj
+[25/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xma/context.cpp.obj
+[26/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/apu.cpp.obj
+[27/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/map_parser.cpp.obj
+[28/173] Building CXX object src/gpu/xenos/CMakeFiles/rexgpu-xenos-base.dir/Release/xenos_graphics_driver_base.cpp.obj
+[29/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/export.cpp.obj
+[30/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/event_object.cpp.obj
+[31/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/kernel_init.cpp.obj
+[32/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/title_runtime.cpp.obj
+[33/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/semaphore_object.cpp.obj
+[34/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/mutant_object.cpp.obj
+[35/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/notify_listener_object.cpp.obj
+[36/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/title_context.cpp.obj
+[37/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/symbolic_link_object.cpp.obj
+[38/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/file_object.cpp.obj
+[39/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/io_completion_object.cpp.obj
+[40/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/timer_object.cpp.obj
+[41/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/thread_state.cpp.obj
+[42/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/test_access.cpp.obj
+[43/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/ppc_hooks.cpp.obj
+[44/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/guest_stack.cpp.obj
+[45/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object/object.cpp.obj
+[46/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xex_module.cpp.obj
+[47/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/overlapped.cpp.obj
+[48/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module.cpp.obj
+[49/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/notification_broadcaster.cpp.obj
+[50/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/dispatcher.cpp.obj
+[51/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/kernel_thread.cpp.obj
+[52/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/thread_registry.cpp.obj
+[53/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/process.cpp.obj
+[54/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/object_table.cpp.obj
+[55/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/title_state.cpp.obj
+[56/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module_import.cpp.obj
+[57/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/best_fit_range_allocator.cpp.obj
+[58/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/kernel_module.cpp.obj
+[59/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module_object.cpp.obj
+[60/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/guest_allocator.cpp.obj
+[61/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/user_module.cpp.obj
+[62/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/workspace_heap.cpp.obj
+[63/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/module_registry.cpp.obj
+[64/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/guest_memory.cpp.obj
+[65/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xbdm/xbdm_module.cpp.obj
+[66/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/function_dispatcher.cpp.obj
+[67/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/memory.cpp.obj
+[68/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_debug.cpp.obj
+[69/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xbdm/forward.cpp.obj
+[70/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_hid.cpp.obj
+[71/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_error.cpp.obj
+[72/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xbdm/xbdm_forwards.cpp.obj
+[73/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_hal.cpp.obj
+[74/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_stub.cpp.obj
+[75/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_memory.cpp.obj
+[76/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_crypt.cpp.obj
+[77/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_io_info.cpp.obj
+[78/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_module.cpp.obj
+[79/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_xex.cpp.obj
+[80/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_ob.cpp.obj
+[81/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_usbcam.cpp.obj
+[82/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_strings.cpp.obj
+[83/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_io.cpp.obj
+[84/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_rtl.cpp.obj
+[85/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/loaded_command_line.cpp.obj
+[86/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_audio.cpp.obj
+[87/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_xconfig.cpp.obj
+[88/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_audio_xma.cpp.obj
+[89/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_video.cpp.obj
+[90/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/math.cpp.obj
+[91/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/heap.cpp.obj
+[92/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/debug.cpp.obj
+[93/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/memory.cpp.obj
+[94/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/file.cpp.obj
+[95/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/export.cpp.obj
+[96/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/xam_forwards.cpp.obj
+[97/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/string.cpp.obj
+[98/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/shim/threading.cpp.obj
+[99/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xboxkrnl/xboxkrnl_threading.cpp.obj
+[100/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/xam_stub.cpp.obj
+[101/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_bodies.cpp.obj
+[102/173] Building CXX object src/gpu/xenos/CMakeFiles/rexgpu-xenos-base.dir/Release/pipeline/texture/cache.cpp.obj
+[103/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/language.cpp.obj
+[104/173] Building CXX object src/kernel/CMakeFiles/rexkernel-objects.dir/Release/xam/forward.cpp.obj
+[105/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_title_lifecycle.cpp.obj
+[106/173] Building CXX object src/ui/CMakeFiles/rexui-objects.dir/Release/imgui_host.cpp.obj
+[107/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app_manager.cpp.obj
+[108/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexkernel.dll
+[109/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_state.cpp.obj
+[110/173] Building CXX object src/hid/CMakeFiles/rexhid-objects.dir/Release/input_system.cpp.obj
+[111/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/enumerator_object.cpp.obj
+[112/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_avatar.cpp.obj
+[113/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/socket_object.cpp.obj
+[114/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/user_profile.cpp.obj
+[115/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_module.cpp.obj
+[116/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_content_device.cpp.obj
+[117/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_content.cpp.obj
+[118/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/content_manager.cpp.obj
+[119/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_content_aggregate.cpp.obj
+[120/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_enum.cpp.obj
+[121/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_locale.cpp.obj
+[122/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_input.cpp.obj
+[123/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/achievement_manager.cpp.obj
+[124/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_debug.cpp.obj
+[125/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_nui.cpp.obj
+[126/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_msg.cpp.obj
+[127/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_party.cpp.obj
+[128/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_notify.cpp.obj
+[129/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_info.cpp.obj
+[130/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/content_package.cpp.obj
+[131/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_voice.cpp.obj
+[132/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_task.cpp.obj
+[133/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_video.cpp.obj
+[134/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_memory.cpp.obj
+[135/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_string.cpp.obj
+[136/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_ui.cpp.obj
+[137/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xlivebase_app.cpp.obj
+[138/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xgi_app.cpp.obj
+[139/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_net.cpp.obj
+[140/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xam_app.cpp.obj
+[141/173] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/xbdm_bodies.cpp.obj
+[142/173] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/xbdm_module.cpp.obj
+[143/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexapp.dll
+[144/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_file.cpp.obj
+[145/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/app/xmp_app.cpp.obj
+[146/173] Building CXX object src/xam/CMakeFiles/rexxam-objects.dir/Release/xam_user.cpp.obj
+[147/173] Building CXX object src/xam/CMakeFiles/rexxam.dir/Release/module_entry.cpp.obj
+[148/173] Building CXX object src/xbdm/CMakeFiles/rexxbdm-objects.dir/Release/xbdm_stub.cpp.obj
+[149/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexfilesystem.dll
+[150/173] Building CXX object src/xbdm/CMakeFiles/rexxbdm.dir/Release/module_entry.cpp.obj
+[151/173] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/ppc/instruction.cpp.obj
+[152/173] Linking CXX static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu-xenos-base.lib
+[153/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexapu.dll
+[154/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexhid.dll
+[155/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexui.dll
+[156/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexxam.dll
+[157/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexxbdm.dll
+[158/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu-xenos-null.dll
+[159/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexapu-sdl3.dll
+[160/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu-xenos-vulkan.dll
+[161/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexhid-sdl3.dll
+[162/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexhid-xinput.dll
+[163/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexui-sdl3.dll
+[164/173] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/phase_register.cpp.obj
+[165/173] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/codegen_context.cpp.obj
+[166/173] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/hook_scan.cpp.obj
+[167/173] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/config.cpp.obj
+[168/173] Building CXX object src/codegen/CMakeFiles/rexcodegen-objects.dir/Release/project_recompiler.cpp.obj
+[169/173] Building CXX object src/gpu/xenos/CMakeFiles/rexgpu-xenos-d3d12.dir/Release/d3d12/pipeline_cache.cpp.obj
+[170/173] Linking CXX static library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexcodegen.lib
+[171/173] Linking CXX shared library D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexgpu-xenos-d3d12.dll
+[172/173] Linking CXX executable D:\DEV\GB360_MP_recompilation_ReXGlue\rexglue-sdk\out\win-amd64\Release\rexglue.exe

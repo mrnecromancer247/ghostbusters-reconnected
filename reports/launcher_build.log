@@ -1,1 +1,65 @@
-ninja: no work to do.
+[1/13] Building CXX object CMakeFiles/gbmp_setup.dir/src/main.cpp.obj
+[2/13] Building CXX object CMakeFiles/gbmp_launcher.dir/src/main.cpp.obj
+[3/13] Building CXX object CMakeFiles/gbmp_setup.dir/src/setup.cpp.obj
+[4/13] Building CXX object CMakeFiles/gbmp_launcher.dir/src/update_check.cpp.obj
+D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/launcher/src/update_check.cpp:367:28: warning: 'u8path<std::basic_string<char>, 0>' is deprecated: warning STL4021: The std::filesystem::u8path() overloads are deprecated in C++20. The constructors of std::filesystem::path provide equivalent functionality via construction from u8string, u8string_view, or iterators with value_type char8_t. You can define _SILENCE_CXX20_U8PATH_DEPRECATION_WARNING or _SILENCE_ALL_CXX20_DEPRECATION_WARNINGS to suppress this warning. [-Wdeprecated-declarations]
+  367 |     ok = fs::copy_file(fs::u8path(asset), zip, fs::copy_options::overwrite_existing, ec);
+      |                            ^
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\filesystem:1410:5: note: 'u8path<std::basic_string<char>, 0>' has been explicitly marked deprecated here
+ 1410 |     _CXX20_DEPRECATE_U8PATH _NODISCARD path u8path(const _Src& _Source) { // construct a path from UTF-8 _Source
+      |     ^
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\include\yvals_core.h:1273:7: note: expanded from macro '_CXX20_DEPRECATE_U8PATH'
+ 1273 |     [[deprecated("warning STL4021: "                                                                                 \
+      |       ^
+1 warning generated.
+[5/13] Building CXX object CMakeFiles/gbmp_launcher.dir/src/system_info.cpp.obj
+[6/13] Building CXX object CMakeFiles/gbmp_launcher_tests.dir/src/system_info.cpp.obj
+[7/13] Building CXX object CMakeFiles/gbmp_launcher_tests.dir/src/settings.cpp.obj
+In file included from D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/launcher/src/settings.cpp:15:
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:3573:19: warning: identifier '_tpath' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 3573 |                 path operator"" _tpath(const char* str, size_t len)
+      |                      ~~~~~~~~~~~^~~~~~
+      |                      operator""_tpath
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:9601:27: warning: identifier '_toml' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 9601 |                 parse_result operator"" _toml(const char* str, size_t len)
+      |                              ~~~~~~~~~~~^~~~~
+      |                              operator""_toml
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:9610:27: warning: identifier '_toml' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 9610 |                 parse_result operator"" _toml(const char8_t* str, size_t len)
+      |                              ~~~~~~~~~~~^~~~~
+      |                              operator""_toml
+3 warnings generated.
+[8/13] Building CXX object CMakeFiles/gbmp_setup.dir/src/settings.cpp.obj
+In file included from D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/launcher/src/settings.cpp:15:
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:3573:19: warning: identifier '_tpath' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 3573 |                 path operator"" _tpath(const char* str, size_t len)
+      |                      ~~~~~~~~~~~^~~~~~
+      |                      operator""_tpath
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:9601:27: warning: identifier '_toml' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 9601 |                 parse_result operator"" _toml(const char* str, size_t len)
+      |                              ~~~~~~~~~~~^~~~~
+      |                              operator""_toml
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:9610:27: warning: identifier '_toml' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 9610 |                 parse_result operator"" _toml(const char8_t* str, size_t len)
+      |                              ~~~~~~~~~~~^~~~~
+      |                              operator""_toml
+3 warnings generated.
+[9/13] Building CXX object CMakeFiles/gbmp_launcher.dir/src/settings.cpp.obj
+In file included from D:/DEV/GB360_MP_recompilation_ReXGlue/work/gbmp/launcher/src/settings.cpp:15:
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:3573:19: warning: identifier '_tpath' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 3573 |                 path operator"" _tpath(const char* str, size_t len)
+      |                      ~~~~~~~~~~~^~~~~~
+      |                      operator""_tpath
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:9601:27: warning: identifier '_toml' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 9601 |                 parse_result operator"" _toml(const char* str, size_t len)
+      |                              ~~~~~~~~~~~^~~~~
+      |                              operator""_toml
+D:/DEV/GB360_MP_recompilation_ReXGlue/rexglue-sdk/thirdparty/tomlplusplus\toml.hpp:9610:27: warning: identifier '_toml' preceded by whitespace in a literal operator declaration is deprecated [-Wdeprecated-literal-operator]
+ 9610 |                 parse_result operator"" _toml(const char8_t* str, size_t len)
+      |                              ~~~~~~~~~~~^~~~~
+      |                              operator""_toml
+3 warnings generated.
+[10/13] Linking CXX executable gbmp_launcher_tests.exe
+[11/13] Linking CXX executable GBReconnected_Setup.exe
+[12/13] Building CXX object CMakeFiles/gbmp_launcher.dir/src/ui.cpp.obj
+[13/13] Linking CXX executable GBReconnected_Launcher.exe

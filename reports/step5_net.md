@@ -371,16 +371,16 @@ Facts from the run17 logs (host and client):
 
 ### Problem (network test with friends, 4 players over Radmin VPN)
 - First attempt: two players did not see each other (lobby and match: the last slot stayed "Recruiting..."), the
-  other two saw everyone. One of the two (aleoo) has a home LAN and Radmin; its `public_ip` was picked
+  other two saw everyone. One of the two (PlayerA) has a home LAN and Radmin; its `public_ip` was picked
   automatically (first non-loopback IPv4) = the LAN address 192.168.1.29, which went into its XNADDR.
 - A peer is learned either directly (its query / hello: the packet's source address, always reachable) or
   from the XNADDR the game relays through the host (the address the peer put there itself). The host
-  (Tornberry) had aleoo's real Radmin address; Sumi got aleoo's XNADDR (LAN address, unreachable over Radmin)
-  and its hello was lost; aleoo never got Sumi's address, so neither side could start. The owner saw aleoo
+  (PlayerC) had PlayerA's real Radmin address; PlayerB got PlayerA's XNADDR (LAN address, unreachable over Radmin)
+  and its hello was lost; PlayerA never got PlayerB's address, so neither side could start. The owner saw PlayerA
   only because both are on the same LAN.
-- Second attempt worked by luck of order (aleoo joined the host directly, the next player received a packet
-  from aleoo first). New XUIDs and the Radmin "Private" profile were not the cause.
-- Sumi crashed in the first attempt (null read at guest 0x4 in sub_82290188, a network apply of a physics
+- Second attempt worked by luck of order (PlayerA joined the host directly, the next player received a packet
+  from PlayerA first). New XUIDs and the Radmin "Private" profile were not the cause.
+- PlayerB crashed in the first attempt (null read at guest 0x4 in sub_82290188, a network apply of a physics
   object, called through the Net-Z update path sub_82619F10); probably a consequence of the split view of
   the session, not proven.
 
@@ -399,8 +399,8 @@ Facts from the run17 logs (host and client):
 
 ### Check (three copies on one PC, native renderer)
 - HostA hosts; BadB (`public_ip=192.0.2.1`) and BadC (`public_ip=192.0.2.2`), both unreachable, join in that
-  order. BadC: "does not answer ... asked 1 peers" -> HostA "reaches it at 26.30.231.73 ..." -> "now at
-  26.30.231.73:1010" in 2 s; all three see each other in the lobby, the match starts (arbitration of 3) and
+  order. BadC: "does not answer ... asked 1 peers" -> HostA "reaches it at 26.0.0.1 ..." -> "now at
+  26.0.0.1:1010" in 2 s; all three see each other in the lobby, the match starts (arbitration of 3) and
   plays with no packets from unknown senders (max gap 36-47 ms) (reports/run/addr3c_i*.log).
 - Not checked: two PCs on different networks; the launcher combo was not looked at (built only). All
   players need this build.

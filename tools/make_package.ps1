@@ -5,7 +5,8 @@
 # Inputs: the gbmp Release build, the launcher build (GBReconnected_Launcher.exe, GBReconnected_Setup.exe, shadercompiler\),
 # the SDK's rexglue.exe (achievements metadata), the Visual C++ runtime DLLs of dist\gbmp and its installer
 # (vc_redist.x64.exe from Visual Studio), the pipeline seed.
-param([string]$Out = "")
+# -WithBackground: also the launcher background picture (someone else's artwork: never for a public release).
+param([string]$Out = "", [switch]$WithBackground)
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
 if (-not $Out) { $Out = "$root\dist\GBReconnected" }
@@ -29,7 +30,9 @@ if (Test-Path $pipelines) { Copy-Item $pipelines "$Out\ng2-pipelines-seed.bin" }
 else { Write-Warning "no ${pipelines}: the package has no pipeline seed" }
 # Launcher background (optional, not in git: someone else's artwork): work\picture\launcher_background.jpg.
 $background = "$root\work\picture\launcher_background.jpg"
-if (Test-Path $background) { Copy-Item $background $Out } else { Write-Warning "no ${background}: the launcher has a plain background" }
+if ($WithBackground) {
+  if (Test-Path $background) { Copy-Item $background $Out } else { Write-Warning "no ${background}: the launcher has a plain background" }
+}
 Copy-Item "$runtime\msvcp140*.dll", "$runtime\vcruntime140*.dll" $Out
 # The Visual C++ Redistributable installer of the Visual Studio that built it (for a PC where the DLLs
 # next to GBReconnected.exe are not enough), the newest version found.

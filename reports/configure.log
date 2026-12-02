@@ -508,7 +508,7 @@ Call Stack (most recent call first):
 This warning is for project developers.  Use -Wno-author or -Wno-policy to
 suppress it.
 
--- Found PythonInterp: C:/Users/mrnec/AppData/Local/Programs/Python/Python314/python.exe (found suitable version "3.14.10", minimum required is "3")
+-- Found PythonInterp: C:/Users/player/AppData/Local/Programs/Python/Python314/python.exe (found suitable version "3.14.10", minimum required is "3")
 -- ===========================================
 -- ReXGlue Configuration Summary:
 --   Version: 0.11.0.0-dev.unknown (dev)

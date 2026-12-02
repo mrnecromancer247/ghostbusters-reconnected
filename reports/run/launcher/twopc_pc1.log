@@ -67,7 +67,7 @@
 2026-11-26 00:21:17.235 W kernel     t32684 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:21:17.273 W kernel     t32684 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:21:17.307 W kernel     t32684 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:21:17.322 I core       t32684 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 00:21:17.322 I core       t32684 gbmp-net: transport started: mode=auto instance=0 public_ip=26.0.0.1 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
 2026-11-26 00:21:17.322 W kernel     t32684 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:21:17.360 W apu        t27340 XMA: Write to unknown register (0601) value 00000002
 2026-11-26 00:21:17.362 W kernel     t32684 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -105,8 +105,8 @@
 2026-11-26 00:21:29.726 I core       t09460 gbmp-net: XSessionCreate HOST flags=0000003F slots 4+0 kid=80A9426B1C69FD09 nonce=EE7C6098DBA9F4CA
 2026-11-26 00:21:29.862 I core       t09460 gbmp-net: XNetCreateKey -> 0 kid=805270D9F207FE97
 2026-11-26 00:21:29.862 I core       t09460 gbmp-net: bind 0.0.0.0:1000 -> 0.0.0.0:1000 (proto 254)
-2026-11-26 00:21:29.862 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 00:21:29.863 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:21:29.862 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:21:29.863 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 00:21:29.863 I core       t09460 gbmp-net: session filled public slots = 1
 2026-11-26 00:21:29.863 I core       t09460 gbmp-net: XSessionJoinLocal session=30048010 count=1 xuids: 0009E423E7FF8886 -> members: 0009E423E7FF8886
 2026-11-26 00:21:29.863 I core       t09460 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
@@ -115,7 +115,7 @@
 2026-11-26 00:21:31.191 W kernel     t30036 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:21:32.525 W kernel     t30036 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:21:32.992 W kernel     t30036 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:21:34.092 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:21:34.092 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 00:21:34.092 I core       t09460 gbmp-net: session unpublished
 2026-11-26 00:21:34.225 W kernel     t30036 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:21:34.758 W kernel     t30036 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -137,8 +137,8 @@
 2026-11-26 00:21:44.724 I core       t09460 gbmp-net: XSessionCreate HOST flags=0000002F slots 4+0 kid=80F3FBCA3ADC2E62 nonce=8236C879C7D89273
 2026-11-26 00:21:44.864 I core       t09460 gbmp-net: XNetCreateKey -> 0 kid=80861E4A3BAE615F
 2026-11-26 00:21:44.864 I core       t09460 gbmp-net: bind 0.0.0.0:1000 -> 0.0.0.0:1000 (proto 254)
-2026-11-26 00:21:44.864 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 00:21:44.865 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:21:44.864 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:21:44.865 I core       t09460 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 00:21:44.865 C system     t09460 ==== gbmp crash report, rexglue 0.11.0.0-dev.unknown ====
 2026-11-26 00:21:44.865 C system     t09460 exception: ACCESS_VIOLATION (0xc0000005) at 0x00007ff7118cda86 (gbmp.exe+0x0055da86)
 2026-11-26 00:21:44.865 C system     t09460 fault address: 0x0000000100000000 (read)
@@ -274,7 +274,7 @@
 2026-11-26 00:32:02.735 W kernel     t16868 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:32:02.774 W kernel     t16868 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:32:02.809 W kernel     t16868 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:32:02.823 I core       t16868 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 00:32:02.823 I core       t16868 gbmp-net: transport started: mode=auto instance=0 public_ip=26.0.0.1 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
 2026-11-26 00:32:02.823 W kernel     t16868 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:32:02.862 W apu        t11020 XMA: Write to unknown register (0601) value 00000002
 2026-11-26 00:32:02.864 W kernel     t16868 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -306,15 +306,15 @@
 2026-11-26 00:32:10.477 I core       t11464 gbmp-net: XSessionCreate HOST flags=0000003F slots 4+0 kid=80C20437A2F71F45 nonce=27AD98BAF4B7B6C4
 2026-11-26 00:32:10.616 I core       t11464 gbmp-net: XNetCreateKey -> 0 kid=804F04A337BF31D7
 2026-11-26 00:32:10.616 I core       t11464 gbmp-net: bind 0.0.0.0:1000 -> 0.0.0.0:1000 (proto 254)
-2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 00:32:10.617 I core       t11464 gbmp-net: session filled public slots = 1
 2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XSessionJoinLocal session=30048010 count=1 xuids: 0009E423E7FF8886 -> members: 0009E423E7FF8886
 2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
 2026-11-26 00:32:10.617 I core       t11464 gbmp-net: XNetQosListen(flags=00000004, cb=15, data=[6D617877656C6C3234370000000001]) -> 0
 2026-11-26 00:32:11.110 W kernel     t18960 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:32:11.810 W kernel     t18960 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:32:12.211 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:32:12.211 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 00:32:12.211 I core       t11464 gbmp-net: session unpublished
 2026-11-26 00:32:12.976 W kernel     t18960 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:32:14.280 I core       t11464 gbmp-net: search sent to 23 addresses, 0 answers, 0 sessions
@@ -339,8 +339,8 @@
 2026-11-26 00:32:24.577 I core       t11464 gbmp-net: XSessionCreate HOST flags=0000002F slots 4+0 kid=8032ED6EFF2B5E61 nonce=90855B31F067C842
 2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XNetCreateKey -> 0 kid=8028A4A166FB10E6
 2026-11-26 00:32:24.682 I core       t11464 gbmp-net: bind 0.0.0.0:1000 -> 0.0.0.0:1000 (proto 254)
-2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 00:32:24.682 I core       t11464 gbmp-net: session filled public slots = 1
 2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XSessionJoinLocal session=30049010 count=1 xuids: 0009E423E7FF8886 -> members: 0009E423E7FF8886
 2026-11-26 00:32:24.682 I core       t11464 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
@@ -428,7 +428,7 @@
 2026-11-26 00:41:00.727 W kernel     t24480 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:41:00.767 W kernel     t24480 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:41:00.802 W kernel     t24480 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:41:00.816 I core       t24480 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 00:41:00.816 I core       t24480 gbmp-net: transport started: mode=auto instance=0 public_ip=26.0.0.1 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
 2026-11-26 00:41:00.816 W kernel     t24480 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:41:00.853 W apu        t21548 XMA: Write to unknown register (0601) value 00000002
 2026-11-26 00:41:00.854 W kernel     t24480 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -621,10 +621,10 @@
 2026-11-26 00:43:29.027 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:30.426 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:30.993 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:31.640 I core       t30164 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 00:43:31.640 I core       t30164 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 00:43:31.961 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:32.793 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:32.819 I core       t30164 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 00:43:32.819 I core       t30164 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 00:43:33.493 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:34.626 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:35.195 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -645,10 +645,10 @@
 2026-11-26 00:43:48.159 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:49.493 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:50.194 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:51.999 I core       t24956 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 00:43:52.000 I core       t24956 gbmp-net: peer 10.255.0.1 = 26.59.12.178:1000 (dir 3100) xnaddr.abOnline=GBMP
+2026-11-26 00:43:51.999 I core       t24956 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 00:43:52.000 I core       t24956 gbmp-net: peer 10.255.0.1 = 26.0.0.2:1000 (dir 3100) xnaddr.abOnline=GBMP
 2026-11-26 00:43:52.000 I core       t24956 gbmp-net: search sent to 23 addresses, 1 answers, 1 sessions
-2026-11-26 00:43:52.000 I core       t24956 gbmp-net:   search result aleoow: open 3/4 filled 1 contexts 8 properties 4 info=[80A1217873E37D421A3B0CB21A3B0CB203E8024742001CA947424D5001000C1C00091FFD14091CA903E800009C3CEC5D06587AD4EEA0AEB27BEFA6C4]
+2026-11-26 00:43:52.000 I core       t24956 gbmp-net:   search result PlayerA: open 3/4 filled 1 contexts 8 properties 4 info=[80A1217873E37D421A3B0CB21A3B0CB203E8024742001CA947424D5001000C1C00091FFD14091CA903E800009C3CEC5D06587AD4EEA0AEB27BEFA6C4]
 2026-11-26 00:43:52.008 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:52.027 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:52.128 I core       t24956 gbmp-net: QoS block 1 at 2FFA1000
@@ -659,79 +659,79 @@
 2026-11-26 00:43:52.526 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:52.531 I core       t24956 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
 2026-11-26 00:43:52.531 I core       t24956 gbmp-net: bind 0.0.0.0:1000 -> 0.0.0.0:1000 (proto 254)
-2026-11-26 00:43:52.531 I core       t24956 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 00:43:52.532 I core       t24956 gbmp-net: XNetXnAddrToInAddr(ina=26.59.12.178 online=26.59.12.178:1000 enet=024742001CA9 abOnline=47424D5001000C1C00091FFD14091CA903E80000) -> 0 ina=10.255.0.1
-2026-11-26 00:43:52.560 I core       t10804 gbmp-net: send #1 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:52.800 I core       t02408 gbmp-net: recv #1 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:52.531 I core       t24956 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:43:52.532 I core       t24956 gbmp-net: XNetXnAddrToInAddr(ina=26.0.0.2 online=26.0.0.2:1000 enet=024742001CA9 abOnline=47424D5001000C1C00091FFD14091CA903E80000) -> 0 ina=10.255.0.1
+2026-11-26 00:43:52.560 I core       t10804 gbmp-net: send #1 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:52.800 I core       t02408 gbmp-net: recv #1 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:43:52.826 I core       t30164 gbmp-net: traffic/s out 1 pkt 19 B, in 1 pkt 19 B, max in-gap 0 ms (totals out 1 pkt 19 B, in 1 pkt 19 B)
-2026-11-26 00:43:52.832 I core       t10804 gbmp-net: send #2 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:53.132 I core       t04108 gbmp-net: recv #2 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:53.193 I core       t10804 gbmp-net: send #3 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:53.498 I core       t26144 gbmp-net: recv #3 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:53.528 I core       t10804 gbmp-net: send #4 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:53.593 I core       t10804 gbmp-net: send #5 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:43:52.832 I core       t10804 gbmp-net: send #2 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:53.132 I core       t04108 gbmp-net: recv #2 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:53.193 I core       t10804 gbmp-net: send #3 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:53.498 I core       t26144 gbmp-net: recv #3 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:53.528 I core       t10804 gbmp-net: send #4 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:53.593 I core       t10804 gbmp-net: send #5 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:43:53.693 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:53.815 I core       t29616 gbmp-net: recv #4 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:53.815 I core       t29616 gbmp-net: recv #4 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:43:53.826 I core       t30164 gbmp-net: traffic/s out 4 pkt 218 B, in 3 pkt 90 B, max in-gap 365 ms (totals out 5 pkt 237 B, in 4 pkt 109 B)
 2026-11-26 00:43:53.827 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:53.827 I core       t10804 gbmp-net: send #6 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:53.897 I core       t00500 gbmp-net: recv #5 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:53.927 I core       t10804 gbmp-net: send #7 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:54.204 I core       t28072 gbmp-net: recv #6 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:54.261 I core       t10804 gbmp-net: send #8 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:54.604 I core       t16436 gbmp-net: recv #7 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:54.628 I core       t10804 gbmp-net: send #9 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:54.661 I core       t24956 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 00:43:54.661 I core       t10804 gbmp-net: send #10 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:43:53.827 I core       t10804 gbmp-net: send #6 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:53.897 I core       t00500 gbmp-net: recv #5 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:53.927 I core       t10804 gbmp-net: send #7 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:54.204 I core       t28072 gbmp-net: recv #6 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:54.261 I core       t10804 gbmp-net: send #8 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:54.604 I core       t16436 gbmp-net: recv #7 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:54.628 I core       t10804 gbmp-net: send #9 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:54.661 I core       t24956 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 00:43:54.661 I core       t10804 gbmp-net: send #10 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:43:54.827 I core       t30164 gbmp-net: traffic/s out 5 pkt 158 B, in 3 pkt 162 B, max in-gap 400 ms (totals out 10 pkt 395 B, in 7 pkt 271 B)
-2026-11-26 00:43:55.004 I core       t11088 gbmp-net: recv #8 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.028 I core       t10804 gbmp-net: send #11 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.029 I core       t10804 gbmp-net: send #12 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.060 I core       t10804 gbmp-net: send #13 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.060 I core       t10804 gbmp-net: send #14 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.061 I core       t10804 gbmp-net: send #15 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.094 I core       t10804 gbmp-net: send #16 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.160 I core       t10804 gbmp-net: send #17 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.160 I core       t10804 gbmp-net: send #18 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.192 I core       t10804 gbmp-net: send #19 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.260 I core       t10804 gbmp-net: send #20 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.260 I core       t10804 gbmp-net: send #21 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:43:55.004 I core       t11088 gbmp-net: recv #8 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.028 I core       t10804 gbmp-net: send #11 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.029 I core       t10804 gbmp-net: send #12 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.060 I core       t10804 gbmp-net: send #13 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.060 I core       t10804 gbmp-net: send #14 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.061 I core       t10804 gbmp-net: send #15 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.094 I core       t10804 gbmp-net: send #16 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.160 I core       t10804 gbmp-net: send #17 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.160 I core       t10804 gbmp-net: send #18 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.192 I core       t10804 gbmp-net: send #19 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.260 I core       t10804 gbmp-net: send #20 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.260 I core       t10804 gbmp-net: send #21 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:43:55.293 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:55.328 I core       t10804 gbmp-net: send #22 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.333 I core       t21068 gbmp-net: recv #9 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.360 I core       t10804 gbmp-net: send #23 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.361 I core       t10804 gbmp-net: send #24 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.393 I core       t10804 gbmp-net: send #25 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.443 I core       t17764 gbmp-net: recv #10 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.460 I core       t10804 gbmp-net: send #26 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.460 I core       t10804 gbmp-net: send #27 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.492 I core       t10804 gbmp-net: recv #11 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.492 I core       t10804 gbmp-net: send #28 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.494 I core       t10804 gbmp-net: recv #12 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.510 I core       t03380 gbmp-net: recv #13 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.559 I core       t10804 gbmp-net: send #29 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.559 I core       t10804 gbmp-net: send #30 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
-2026-11-26 00:43:55.584 I core       t22492 gbmp-net: recv #14 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.593 I core       t10804 gbmp-net: recv #15 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.639 I core       t31596 gbmp-net: recv #16 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.704 I core       t31488 gbmp-net: recv #17 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.728 I core       t10804 gbmp-net: recv #18 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.760 I core       t10804 gbmp-net: recv #19 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.761 I core       t10804 gbmp-net: recv #20 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.328 I core       t10804 gbmp-net: send #22 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.333 I core       t21068 gbmp-net: recv #9 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.360 I core       t10804 gbmp-net: send #23 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.361 I core       t10804 gbmp-net: send #24 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.393 I core       t10804 gbmp-net: send #25 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.443 I core       t17764 gbmp-net: recv #10 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.460 I core       t10804 gbmp-net: send #26 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.460 I core       t10804 gbmp-net: send #27 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.492 I core       t10804 gbmp-net: recv #11 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.492 I core       t10804 gbmp-net: send #28 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.494 I core       t10804 gbmp-net: recv #12 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.510 I core       t03380 gbmp-net: recv #13 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.559 I core       t10804 gbmp-net: send #29 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.559 I core       t10804 gbmp-net: send #30 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
+2026-11-26 00:43:55.584 I core       t22492 gbmp-net: recv #14 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.593 I core       t10804 gbmp-net: recv #15 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.639 I core       t31596 gbmp-net: recv #16 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.704 I core       t31488 gbmp-net: recv #17 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.728 I core       t10804 gbmp-net: recv #18 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.760 I core       t10804 gbmp-net: recv #19 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.761 I core       t10804 gbmp-net: recv #20 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:43:55.792 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:43:55.797 I core       t32128 gbmp-net: recv #21 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.826 I core       t10804 gbmp-net: recv #22 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.797 I core       t32128 gbmp-net: recv #21 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.826 I core       t10804 gbmp-net: recv #22 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:43:55.827 I core       t30164 gbmp-net: traffic/s out 29 pkt 1615 B, in 15 pkt 1511 B, max in-gap 400 ms (totals out 39 pkt 2012 B, in 22 pkt 1784 B)
-2026-11-26 00:43:55.838 I core       t25892 gbmp-net: recv #23 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.838 I core       t25892 gbmp-net: recv #23 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:43:55.859 I core       t24956 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
 2026-11-26 00:43:55.859 I core       t24956 gbmp-net: XSessionJoinLocal session=30048010 count=1 xuids: 0009E423E7FF8886 -> members: 0009E423E7FF8886
-2026-11-26 00:43:55.859 I core       t10804 gbmp-net: recv #24 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.861 I core       t10804 gbmp-net: recv #25 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:55.910 I core       t02044 gbmp-net: recv #26 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:56.012 I core       t09096 gbmp-net: recv #27 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:56.026 I core       t10804 gbmp-net: recv #28 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:56.026 I core       t10804 gbmp-net: recv #29 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
-2026-11-26 00:43:56.026 I core       t10804 gbmp-net: recv #30 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.859 I core       t10804 gbmp-net: recv #24 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.861 I core       t10804 gbmp-net: recv #25 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:55.910 I core       t02044 gbmp-net: recv #26 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:56.012 I core       t09096 gbmp-net: recv #27 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:56.026 I core       t10804 gbmp-net: recv #28 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:56.026 I core       t10804 gbmp-net: recv #29 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:43:56.026 I core       t10804 gbmp-net: recv #30 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:43:56.127 I core       t24956 gbmp-net: XSessionJoinRemote session=30048010 count=1 xuids: 00091FFD14091CA9 -> members: 0009E423E7FF8886 00091FFD14091CA9
 2026-11-26 00:43:56.193 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:43:56.260 E xam        t24480 Unimplemented XLIVEBASE message app=000000FC, msg=0005800E, arg1=7023B740, arg2=7023B7B0
@@ -1103,11 +1103,11 @@
 2026-11-26 00:45:13.900 I core       t30164 gbmp-net: traffic/s out 27 pkt 2105 B, in 27 pkt 2260 B, max in-gap 115 ms (totals out 982 pkt 76122 B, in 955 pkt 72455 B)
 2026-11-26 00:45:14.574 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:45:14.608 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:45:14.679 I core       t10804 gbmp-net: send #1000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:45:14.679 I core       t10804 gbmp-net: send #1000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:45:14.901 I core       t30164 gbmp-net: traffic/s out 21 pkt 1996 B, in 19 pkt 2608 B, max in-gap 166 ms (totals out 1003 pkt 78120 B, in 974 pkt 75066 B)
 2026-11-26 00:45:15.903 I core       t30164 gbmp-net: traffic/s out 20 pkt 1891 B, in 17 pkt 486 B, max in-gap 95 ms (totals out 1023 pkt 80013 B, in 991 pkt 75552 B)
 2026-11-26 00:45:16.275 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:45:16.414 I core       t11432 gbmp-net: recv #1000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:45:16.414 I core       t11432 gbmp-net: recv #1000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:45:16.641 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:45:16.904 I core       t30164 gbmp-net: traffic/s out 16 pkt 1138 B, in 15 pkt 425 B, max in-gap 101 ms (totals out 1039 pkt 81153 B, in 1006 pkt 75978 B)
 2026-11-26 00:45:17.906 I core       t30164 gbmp-net: traffic/s out 23 pkt 1049 B, in 21 pkt 1201 B, max in-gap 130 ms (totals out 1062 pkt 82203 B, in 1027 pkt 77180 B)
@@ -1224,9 +1224,9 @@
 2026-11-26 00:46:08.955 I core       t30164 gbmp-net: traffic/s out 14 pkt 254 B, in 13 pkt 883 B, max in-gap 271 ms (totals out 1982 pkt 121983 B, in 1983 pkt 145070 B)
 2026-11-26 00:46:09.308 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:46:09.956 I core       t30164 gbmp-net: traffic/s out 11 pkt 217 B, in 13 pkt 1003 B, max in-gap 401 ms (totals out 1993 pkt 122200 B, in 1996 pkt 146073 B)
-2026-11-26 00:46:10.167 I core       t19200 gbmp-net: recv #2000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:46:10.167 I core       t19200 gbmp-net: recv #2000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:46:10.174 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:46:10.314 I core       t10804 gbmp-net: send #2000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:46:10.314 I core       t10804 gbmp-net: send #2000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:46:10.956 I core       t30164 gbmp-net: traffic/s out 19 pkt 390 B, in 20 pkt 1367 B, max in-gap 106 ms (totals out 2012 pkt 122590 B, in 2016 pkt 147441 B)
 2026-11-26 00:46:11.241 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:46:11.957 I core       t30164 gbmp-net: traffic/s out 20 pkt 333 B, in 19 pkt 1344 B, max in-gap 162 ms (totals out 2032 pkt 122923 B, in 2035 pkt 148786 B)
@@ -1357,7 +1357,7 @@
 2026-11-26 00:47:05.373 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:47:05.972 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:47:06.013 I core       t30164 gbmp-net: traffic/s out 24 pkt 485 B, in 25 pkt 1616 B, max in-gap 137 ms (totals out 2911 pkt 152229 B, in 2991 pkt 264796 B)
-2026-11-26 00:47:06.301 I core       t10804 gbmp-net: recv #3000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:47:06.301 I core       t10804 gbmp-net: recv #3000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:47:07.013 I core       t30164 gbmp-net: traffic/s out 17 pkt 341 B, in 21 pkt 1457 B, max in-gap 113 ms (totals out 2928 pkt 152570 B, in 3012 pkt 266254 B)
 2026-11-26 00:47:07.172 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:47:07.772 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -1378,7 +1378,7 @@
 2026-11-26 00:47:12.405 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:47:12.506 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:47:12.538 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:47:12.748 I core       t10804 gbmp-net: send #3000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:47:12.748 I core       t10804 gbmp-net: send #3000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:47:13.016 I core       t30164 gbmp-net: traffic/s out 19 pkt 1556 B, in 17 pkt 3277 B, max in-gap 124 ms (totals out 3003 pkt 157180 B, in 3085 pkt 282371 B)
 2026-11-26 00:47:14.017 I core       t30164 gbmp-net: traffic/s out 12 pkt 419 B, in 12 pkt 2793 B, max in-gap 148 ms (totals out 3015 pkt 157599 B, in 3097 pkt 285167 B)
 2026-11-26 00:47:14.305 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -1537,7 +1537,7 @@
 2026-11-26 00:48:23.503 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:48:24.003 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:48:24.081 I core       t30164 gbmp-net: traffic/s out 17 pkt 358 B, in 19 pkt 1338 B, max in-gap 195 ms (totals out 3840 pkt 186884 B, in 3993 pkt 463315 B)
-2026-11-26 00:48:24.342 I core       t07640 gbmp-net: recv #4000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:48:24.342 I core       t07640 gbmp-net: recv #4000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:48:25.082 I core       t30164 gbmp-net: traffic/s out 17 pkt 397 B, in 21 pkt 1762 B, max in-gap 141 ms (totals out 3857 pkt 187281 B, in 4014 pkt 465079 B)
 2026-11-26 00:48:25.237 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:48:26.083 I core       t30164 gbmp-net: traffic/s out 14 pkt 324 B, in 17 pkt 1270 B, max in-gap 130 ms (totals out 3871 pkt 187605 B, in 4031 pkt 466350 B)
@@ -1561,7 +1561,7 @@
 2026-11-26 00:48:35.091 I core       t30164 gbmp-net: traffic/s out 8 pkt 365 B, in 9 pkt 2341 B, max in-gap 167 ms (totals out 3980 pkt 191522 B, in 4162 pkt 492038 B)
 2026-11-26 00:48:35.404 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:48:36.091 I core       t30164 gbmp-net: traffic/s out 9 pkt 454 B, in 12 pkt 2527 B, max in-gap 233 ms (totals out 3989 pkt 191976 B, in 4174 pkt 494568 B)
-2026-11-26 00:48:36.980 I core       t10804 gbmp-net: send #4000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:48:36.980 I core       t10804 gbmp-net: send #4000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:48:37.037 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:48:37.092 I core       t30164 gbmp-net: traffic/s out 11 pkt 427 B, in 10 pkt 2690 B, max in-gap 148 ms (totals out 4000 pkt 192403 B, in 4184 pkt 497258 B)
 2026-11-26 00:48:37.203 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -1693,7 +1693,7 @@
 2026-11-26 00:49:23.352 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:49:23.386 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:49:24.135 I core       t30164 gbmp-net: traffic/s out 26 pkt 2190 B, in 25 pkt 1614 B, max in-gap 99 ms (totals out 4770 pkt 242710 B, in 4999 pkt 594073 B)
-2026-11-26 00:49:24.167 I core       t10936 gbmp-net: recv #5000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:49:24.167 I core       t10936 gbmp-net: recv #5000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:49:24.386 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:49:25.135 I core       t30164 gbmp-net: traffic/s out 19 pkt 2074 B, in 22 pkt 1836 B, max in-gap 113 ms (totals out 4789 pkt 244784 B, in 5021 pkt 595909 B)
 2026-11-26 00:49:25.252 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -1765,7 +1765,7 @@
 2026-11-26 00:49:57.377 W kernel     t24480 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:49:57.475 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:49:57.991 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:49:58.000 I core       t10804 gbmp-net: send #5000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:49:58.000 I core       t10804 gbmp-net: send #5000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:49:58.163 I core       t30164 gbmp-net: traffic/s out 8 pkt 532 B, in 5 pkt 2050 B, max in-gap 395 ms (totals out 5001 pkt 259913 B, in 5228 pkt 613387 B)
 2026-11-26 00:49:58.176 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:49:58.201 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -1981,7 +1981,7 @@
 2026-11-26 00:50:43.201 I core       t30164 gbmp-net: traffic/s out 18 pkt 1322 B, in 15 pkt 2715 B, max in-gap 162 ms (totals out 5782 pkt 315425 B, in 5982 pkt 665794 B)
 2026-11-26 00:50:43.633 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:50:44.202 I core       t30164 gbmp-net: traffic/s out 16 pkt 1169 B, in 10 pkt 1796 B, max in-gap 197 ms (totals out 5798 pkt 316596 B, in 5992 pkt 667594 B)
-2026-11-26 00:50:44.559 I core       t22484 gbmp-net: recv #6000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:50:44.559 I core       t22484 gbmp-net: recv #6000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:50:45.202 I core       t30164 gbmp-net: traffic/s out 24 pkt 1443 B, in 21 pkt 2229 B, max in-gap 111 ms (totals out 5822 pkt 318039 B, in 6013 pkt 669823 B)
 2026-11-26 00:50:45.367 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:50:45.633 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2002,7 +2002,7 @@
 2026-11-26 00:50:52.208 I core       t30164 gbmp-net: traffic/s out 15 pkt 1164 B, in 13 pkt 1760 B, max in-gap 133 ms (totals out 5973 pkt 329499 B, in 6147 pkt 685218 B)
 2026-11-26 00:50:52.333 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:50:53.209 I core       t30164 gbmp-net: traffic/s out 22 pkt 1811 B, in 16 pkt 2612 B, max in-gap 299 ms (totals out 5995 pkt 331312 B, in 6163 pkt 687833 B)
-2026-11-26 00:50:53.377 I core       t10804 gbmp-net: send #6000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:50:53.377 I core       t10804 gbmp-net: send #6000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:50:54.084 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:50:54.210 I core       t30164 gbmp-net: traffic/s out 21 pkt 2136 B, in 22 pkt 1928 B, max in-gap 124 ms (totals out 6016 pkt 333448 B, in 6185 pkt 689761 B)
 2026-11-26 00:50:54.483 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2105,7 +2105,7 @@
 2026-11-26 00:51:34.350 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:51:35.247 I core       t30164 gbmp-net: traffic/s out 23 pkt 1488 B, in 26 pkt 1108 B, max in-gap 168 ms (totals out 6857 pkt 401031 B, in 6993 pkt 751089 B)
 2026-11-26 00:51:35.250 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:51:35.548 I core       t31140 gbmp-net: recv #7000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:51:35.548 I core       t31140 gbmp-net: recv #7000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:51:36.248 I core       t30164 gbmp-net: traffic/s out 21 pkt 1300 B, in 20 pkt 642 B, max in-gap 94 ms (totals out 6878 pkt 402332 B, in 7013 pkt 751732 B)
 2026-11-26 00:51:36.749 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:51:37.016 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2134,7 +2134,7 @@
 2026-11-26 00:51:41.449 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:51:42.250 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:51:42.254 I core       t30164 gbmp-net: traffic/s out 23 pkt 1353 B, in 18 pkt 1017 B, max in-gap 129 ms (totals out 6996 pkt 409341 B, in 7125 pkt 757456 B)
-2026-11-26 00:51:42.488 I core       t10804 gbmp-net: send #7000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:51:42.488 I core       t10804 gbmp-net: send #7000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:51:43.016 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:51:43.255 I core       t30164 gbmp-net: traffic/s out 20 pkt 1408 B, in 20 pkt 908 B, max in-gap 104 ms (totals out 7016 pkt 410750 B, in 7145 pkt 758365 B)
 2026-11-26 00:51:43.983 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2240,9 +2240,9 @@
 2026-11-26 00:52:26.866 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:52:27.300 I core       t30164 gbmp-net: traffic/s out 23 pkt 1170 B, in 24 pkt 1841 B, max in-gap 91 ms (totals out 7967 pkt 479332 B, in 7980 pkt 819673 B)
 2026-11-26 00:52:27.998 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:52:28.033 I core       t32604 gbmp-net: recv #8000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:52:28.033 I core       t32604 gbmp-net: recv #8000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:52:28.301 I core       t30164 gbmp-net: traffic/s out 31 pkt 1780 B, in 27 pkt 2386 B, max in-gap 82 ms (totals out 7998 pkt 481114 B, in 8007 pkt 822061 B)
-2026-11-26 00:52:28.335 I core       t10804 gbmp-net: send #8000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:52:28.335 I core       t10804 gbmp-net: send #8000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:52:29.303 I core       t30164 gbmp-net: traffic/s out 22 pkt 2272 B, in 22 pkt 2522 B, max in-gap 116 ms (totals out 8020 pkt 483391 B, in 8029 pkt 824588 B)
 2026-11-26 00:52:29.465 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:52:29.798 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2341,7 +2341,7 @@
 2026-11-26 00:53:12.097 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:53:12.345 I core       t30164 gbmp-net: traffic/s out 25 pkt 1657 B, in 20 pkt 1247 B, max in-gap 133 ms (totals out 8974 pkt 559544 B, in 8899 pkt 919619 B)
 2026-11-26 00:53:12.763 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:53:13.234 I core       t10804 gbmp-net: send #9000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:53:13.234 I core       t10804 gbmp-net: send #9000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:53:13.346 I core       t30164 gbmp-net: traffic/s out 30 pkt 1868 B, in 27 pkt 1881 B, max in-gap 102 ms (totals out 9004 pkt 561412 B, in 8926 pkt 921500 B)
 2026-11-26 00:53:13.829 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:53:14.030 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2350,7 +2350,7 @@
 2026-11-26 00:53:14.864 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:53:15.348 I core       t30164 gbmp-net: traffic/s out 29 pkt 1903 B, in 27 pkt 1733 B, max in-gap 75 ms (totals out 9060 pkt 565182 B, in 8980 pkt 924972 B)
 2026-11-26 00:53:15.363 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:53:16.179 I core       t10804 gbmp-net: recv #9000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:53:16.179 I core       t10804 gbmp-net: recv #9000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:53:16.349 I core       t30164 gbmp-net: traffic/s out 22 pkt 2052 B, in 25 pkt 1762 B, max in-gap 126 ms (totals out 9082 pkt 567236 B, in 9005 pkt 926736 B)
 2026-11-26 00:53:17.130 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:53:17.164 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2442,7 +2442,7 @@
 2026-11-26 00:54:01.383 I core       t30164 gbmp-net: traffic/s out 23 pkt 1394 B, in 19 pkt 997 B, max in-gap 107 ms (totals out 9973 pkt 637804 B, in 9895 pkt 986107 B)
 2026-11-26 00:54:01.997 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:54:02.197 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:54:02.340 I core       t10804 gbmp-net: send #10000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:54:02.340 I core       t10804 gbmp-net: send #10000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:54:02.384 I core       t30164 gbmp-net: traffic/s out 28 pkt 1943 B, in 27 pkt 1481 B, max in-gap 105 ms (totals out 10001 pkt 639749 B, in 9922 pkt 987589 B)
 2026-11-26 00:54:03.385 I core       t30164 gbmp-net: traffic/s out 28 pkt 1740 B, in 26 pkt 1321 B, max in-gap 72 ms (totals out 10029 pkt 641491 B, in 9948 pkt 988911 B)
 2026-11-26 00:54:03.962 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2451,7 +2451,7 @@
 2026-11-26 00:54:05.388 I core       t30164 gbmp-net: traffic/s out 20 pkt 1387 B, in 19 pkt 552 B, max in-gap 157 ms (totals out 10073 pkt 644295 B, in 9990 pkt 990450 B)
 2026-11-26 00:54:05.679 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:54:05.713 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:54:06.031 I core       t19028 gbmp-net: recv #10000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:54:06.031 I core       t19028 gbmp-net: recv #10000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:54:06.389 I core       t30164 gbmp-net: traffic/s out 18 pkt 1995 B, in 15 pkt 614 B, max in-gap 151 ms (totals out 10091 pkt 646290 B, in 10005 pkt 991064 B)
 2026-11-26 00:54:06.779 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:54:07.313 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2551,7 +2551,7 @@
 2026-11-26 00:54:46.545 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:54:46.779 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:54:47.427 I core       t30164 gbmp-net: traffic/s out 11 pkt 1733 B, in 12 pkt 956 B, max in-gap 202 ms (totals out 10984 pkt 712814 B, in 10819 pkt 1031864 B)
-2026-11-26 00:54:48.216 I core       t10804 gbmp-net: send #11000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:54:48.216 I core       t10804 gbmp-net: send #11000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:54:48.428 I core       t30164 gbmp-net: traffic/s out 20 pkt 1445 B, in 12 pkt 799 B, max in-gap 344 ms (totals out 11004 pkt 714260 B, in 10831 pkt 1032664 B)
 2026-11-26 00:54:48.645 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:54:49.438 I core       t30164 gbmp-net: traffic/s out 8 pkt 214 B, in 10 pkt 505 B, max in-gap 503 ms (totals out 11012 pkt 714476 B, in 10841 pkt 1033174 B)
@@ -2582,7 +2582,7 @@
 2026-11-26 00:55:02.450 I core       t30164 gbmp-net: traffic/s out 7 pkt 184 B, in 9 pkt 570 B, max in-gap 452 ms (totals out 11153 pkt 719697 B, in 10987 pkt 1041212 B)
 2026-11-26 00:55:02.561 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:55:03.029 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:55:03.419 I core       t21792 gbmp-net: recv #11000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:55:03.419 I core       t21792 gbmp-net: recv #11000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:55:03.451 I core       t30164 gbmp-net: traffic/s out 13 pkt 221 B, in 13 pkt 887 B, max in-gap 148 ms (totals out 11166 pkt 719918 B, in 11000 pkt 1042100 B)
 2026-11-26 00:55:04.295 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:55:04.452 I core       t30164 gbmp-net: traffic/s out 14 pkt 268 B, in 15 pkt 930 B, max in-gap 137 ms (totals out 11180 pkt 720186 B, in 11015 pkt 1043030 B)
@@ -2688,7 +2688,7 @@
 2026-11-26 00:55:51.500 I core       t30164 gbmp-net: traffic/s out 19 pkt 1192 B, in 19 pkt 1469 B, max in-gap 140 ms (totals out 11963 pkt 782096 B, in 11744 pkt 1088597 B)
 2026-11-26 00:55:52.161 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:55:52.500 I core       t30164 gbmp-net: traffic/s out 23 pkt 1170 B, in 24 pkt 1791 B, max in-gap 116 ms (totals out 11986 pkt 783267 B, in 11768 pkt 1090390 B)
-2026-11-26 00:55:53.037 I core       t10804 gbmp-net: send #12000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:55:53.037 I core       t10804 gbmp-net: send #12000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:55:53.227 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:55:53.502 I core       t30164 gbmp-net: traffic/s out 26 pkt 1554 B, in 27 pkt 1996 B, max in-gap 103 ms (totals out 12012 pkt 784823 B, in 11795 pkt 1092388 B)
 2026-11-26 00:55:54.227 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2707,7 +2707,7 @@
 2026-11-26 00:56:00.893 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:56:01.194 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:56:01.509 I core       t30164 gbmp-net: traffic/s out 24 pkt 2399 B, in 23 pkt 2592 B, max in-gap 93 ms (totals out 12205 pkt 799193 B, in 11998 pkt 1109321 B)
-2026-11-26 00:56:01.553 I core       t32380 gbmp-net: recv #12000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:56:01.553 I core       t32380 gbmp-net: recv #12000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:56:02.511 I core       t30164 gbmp-net: traffic/s out 19 pkt 2228 B, in 24 pkt 2414 B, max in-gap 87 ms (totals out 12224 pkt 801425 B, in 12022 pkt 1111740 B)
 2026-11-26 00:56:02.927 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:56:03.460 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2787,7 +2787,7 @@
 2026-11-26 00:56:37.526 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:56:37.541 I core       t30164 gbmp-net: traffic/s out 19 pkt 2108 B, in 24 pkt 1595 B, max in-gap 107 ms (totals out 12967 pkt 876625 B, in 12770 pkt 1221670 B)
 2026-11-26 00:56:38.542 I core       t30164 gbmp-net: traffic/s out 19 pkt 2564 B, in 21 pkt 2366 B, max in-gap 135 ms (totals out 12986 pkt 879189 B, in 12791 pkt 1224036 B)
-2026-11-26 00:56:39.137 I core       t10804 gbmp-net: send #13000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:56:39.137 I core       t10804 gbmp-net: send #13000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:56:39.326 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:56:39.542 I core       t30164 gbmp-net: traffic/s out 23 pkt 2164 B, in 25 pkt 2345 B, max in-gap 89 ms (totals out 13009 pkt 881355 B, in 12816 pkt 1226383 B)
 2026-11-26 00:56:39.560 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2805,7 +2805,7 @@
 2026-11-26 00:56:46.547 I core       t30164 gbmp-net: traffic/s out 16 pkt 1779 B, in 21 pkt 1773 B, max in-gap 172 ms (totals out 13155 pkt 896117 B, in 12982 pkt 1240567 B)
 2026-11-26 00:56:46.793 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:56:46.860 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:56:47.271 I core       t18300 gbmp-net: recv #13000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:56:47.271 I core       t18300 gbmp-net: recv #13000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:56:47.548 I core       t30164 gbmp-net: traffic/s out 17 pkt 1689 B, in 22 pkt 1672 B, max in-gap 124 ms (totals out 13172 pkt 897806 B, in 13004 pkt 1242239 B)
 2026-11-26 00:56:48.548 I core       t30164 gbmp-net: traffic/s out 20 pkt 1997 B, in 18 pkt 2008 B, max in-gap 169 ms (totals out 13192 pkt 899805 B, in 13022 pkt 1244249 B)
 2026-11-26 00:56:48.626 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2884,7 +2884,7 @@
 2026-11-26 00:57:25.725 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:57:25.992 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:57:26.585 I core       t30164 gbmp-net: traffic/s out 16 pkt 1085 B, in 19 pkt 465 B, max in-gap 134 ms (totals out 13994 pkt 963176 B, in 13761 pkt 1307693 B)
-2026-11-26 00:57:26.961 I core       t10804 gbmp-net: send #14000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:57:26.961 I core       t10804 gbmp-net: send #14000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:57:27.585 I core       t30164 gbmp-net: traffic/s out 15 pkt 935 B, in 11 pkt 281 B, max in-gap 171 ms (totals out 14009 pkt 964111 B, in 13772 pkt 1307974 B)
 2026-11-26 00:57:27.727 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:57:28.226 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2916,7 +2916,7 @@
 2026-11-26 00:57:39.592 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:57:39.597 I core       t30164 gbmp-net: traffic/s out 28 pkt 1484 B, in 23 pkt 2553 B, max in-gap 100 ms (totals out 14260 pkt 980191 B, in 13984 pkt 1320001 B)
 2026-11-26 00:57:39.691 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:57:40.431 I core       t32228 gbmp-net: recv #14000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:57:40.431 I core       t32228 gbmp-net: recv #14000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:57:40.597 I core       t30164 gbmp-net: traffic/s out 20 pkt 974 B, in 22 pkt 1485 B, max in-gap 96 ms (totals out 14280 pkt 981166 B, in 14006 pkt 1321487 B)
 2026-11-26 00:57:41.291 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:57:41.358 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -2986,7 +2986,7 @@
 2026-11-26 00:58:12.630 I core       t30164 gbmp-net: traffic/s out 20 pkt 1495 B, in 13 pkt 2319 B, max in-gap 125 ms (totals out 14976 pkt 1031189 B, in 14706 pkt 1389322 B)
 2026-11-26 00:58:13.074 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:58:13.631 I core       t30164 gbmp-net: traffic/s out 20 pkt 765 B, in 23 pkt 2576 B, max in-gap 97 ms (totals out 14996 pkt 1031956 B, in 14729 pkt 1391903 B)
-2026-11-26 00:58:13.744 I core       t10804 gbmp-net: send #15000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:58:13.744 I core       t10804 gbmp-net: send #15000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:58:14.173 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:58:14.632 I core       t30164 gbmp-net: traffic/s out 19 pkt 1168 B, in 16 pkt 2907 B, max in-gap 168 ms (totals out 15015 pkt 1033124 B, in 14745 pkt 1394810 B)
 2026-11-26 00:58:14.941 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3013,7 +3013,7 @@
 2026-11-26 00:58:25.640 I core       t30164 gbmp-net: traffic/s out 24 pkt 1385 B, in 21 pkt 1587 B, max in-gap 103 ms (totals out 15257 pkt 1045334 B, in 14977 pkt 1413339 B)
 2026-11-26 00:58:26.108 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:58:26.375 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:58:26.488 I core       t08204 gbmp-net: recv #15000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:58:26.488 I core       t08204 gbmp-net: recv #15000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:58:26.641 I core       t30164 gbmp-net: traffic/s out 26 pkt 1411 B, in 26 pkt 2072 B, max in-gap 196 ms (totals out 15283 pkt 1046746 B, in 15003 pkt 1415413 B)
 2026-11-26 00:58:27.643 I core       t30164 gbmp-net: traffic/s out 20 pkt 1856 B, in 20 pkt 1999 B, max in-gap 103 ms (totals out 15303 pkt 1048604 B, in 15023 pkt 1417414 B)
 2026-11-26 00:58:28.141 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3206,7 +3206,7 @@
 2026-11-26 00:59:36.704 I core       t30164 gbmp-net: traffic/s out 26 pkt 1576 B, in 16 pkt 999 B, max in-gap 229 ms (totals out 15980 pkt 1082049 B, in 15710 pkt 1473594 B)
 2026-11-26 00:59:36.789 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:59:37.690 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:59:37.694 I core       t10804 gbmp-net: send #16000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 00:59:37.694 I core       t10804 gbmp-net: send #16000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 00:59:37.706 I core       t30164 gbmp-net: traffic/s out 20 pkt 1531 B, in 19 pkt 1789 B, max in-gap 161 ms (totals out 16000 pkt 1083582 B, in 15729 pkt 1475385 B)
 2026-11-26 00:59:37.723 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:59:37.756 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3270,7 +3270,7 @@
 2026-11-26 00:59:51.606 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 00:59:51.721 I core       t30164 gbmp-net: traffic/s out 23 pkt 1671 B, in 14 pkt 652 B, max in-gap 133 ms (totals out 16296 pkt 1102972 B, in 15988 pkt 1490258 B)
 2026-11-26 00:59:52.005 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 00:59:52.362 I core       t31628 gbmp-net: recv #16000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 00:59:52.362 I core       t31628 gbmp-net: recv #16000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 00:59:52.721 I core       t30164 gbmp-net: traffic/s out 18 pkt 1889 B, in 19 pkt 1082 B, max in-gap 154 ms (totals out 16314 pkt 1104863 B, in 16007 pkt 1491341 B)
 2026-11-26 00:59:53.722 I core       t30164 gbmp-net: traffic/s out 18 pkt 1140 B, in 16 pkt 693 B, max in-gap 110 ms (totals out 16332 pkt 1106004 B, in 16023 pkt 1492035 B)
 2026-11-26 00:59:53.772 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3364,7 +3364,7 @@
 2026-11-26 01:00:28.751 I core       t30164 gbmp-net: traffic/s out 28 pkt 2044 B, in 33 pkt 2497 B, max in-gap 85 ms (totals out 16966 pkt 1161827 B, in 16567 pkt 1546865 B)
 2026-11-26 01:00:28.939 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:00:29.752 I core       t30164 gbmp-net: traffic/s out 25 pkt 1952 B, in 25 pkt 2824 B, max in-gap 100 ms (totals out 16991 pkt 1163779 B, in 16592 pkt 1549689 B)
-2026-11-26 01:00:30.110 I core       t10804 gbmp-net: send #17000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 01:00:30.110 I core       t10804 gbmp-net: send #17000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 01:00:30.738 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:00:30.753 I core       t30164 gbmp-net: traffic/s out 26 pkt 1942 B, in 21 pkt 2442 B, max in-gap 143 ms (totals out 17017 pkt 1165725 B, in 16613 pkt 1552136 B)
 2026-11-26 01:00:30.971 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3418,7 +3418,7 @@
 2026-11-26 01:00:51.089 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:00:51.775 I core       t30164 gbmp-net: traffic/s out 20 pkt 1019 B, in 19 pkt 1559 B, max in-gap 143 ms (totals out 17415 pkt 1198154 B, in 16985 pkt 1580073 B)
 2026-11-26 01:00:52.421 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:00:52.611 I core       t24424 gbmp-net: recv #17000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:00:52.611 I core       t24424 gbmp-net: recv #17000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:00:52.776 I core       t30164 gbmp-net: traffic/s out 17 pkt 833 B, in 17 pkt 796 B, max in-gap 136 ms (totals out 17432 pkt 1198988 B, in 17002 pkt 1580870 B)
 2026-11-26 01:00:52.988 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:00:53.776 I core       t30164 gbmp-net: traffic/s out 14 pkt 855 B, in 11 pkt 317 B, max in-gap 335 ms (totals out 17446 pkt 1199844 B, in 17013 pkt 1581187 B)
@@ -3496,7 +3496,7 @@
 2026-11-26 01:01:25.806 I core       t30164 gbmp-net: traffic/s out 12 pkt 1697 B, in 12 pkt 612 B, max in-gap 169 ms (totals out 17980 pkt 1234317 B, in 17554 pkt 1619936 B)
 2026-11-26 01:01:26.254 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:01:26.807 I core       t30164 gbmp-net: traffic/s out 19 pkt 1857 B, in 29 pkt 2760 B, max in-gap 137 ms (totals out 17999 pkt 1236176 B, in 17583 pkt 1622699 B)
-2026-11-26 01:01:26.826 I core       t10804 gbmp-net: send #18000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 01:01:26.826 I core       t10804 gbmp-net: send #18000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 01:01:27.155 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:01:27.808 I core       t30164 gbmp-net: traffic/s out 19 pkt 1812 B, in 25 pkt 2210 B, max in-gap 109 ms (totals out 18018 pkt 1237990 B, in 17608 pkt 1624911 B)
 2026-11-26 01:01:28.320 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3556,7 +3556,7 @@
 2026-11-26 01:01:50.487 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:01:50.833 I core       t30164 gbmp-net: traffic/s out 24 pkt 2122 B, in 17 pkt 2864 B, max in-gap 98 ms (totals out 18445 pkt 1285661 B, in 17984 pkt 1677819 B)
 2026-11-26 01:01:51.688 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:01:51.754 I core       t30060 gbmp-net: recv #18000 26.59.12.178:1000 -> 10.255.0.1:1000 (proto 254)
+2026-11-26 01:01:51.754 I core       t30060 gbmp-net: recv #18000 26.0.0.2:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:01:51.835 I core       t30164 gbmp-net: traffic/s out 16 pkt 1942 B, in 17 pkt 2694 B, max in-gap 114 ms (totals out 18461 pkt 1287605 B, in 18001 pkt 1680516 B)
 2026-11-26 01:01:52.821 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:01:52.836 I core       t30164 gbmp-net: traffic/s out 20 pkt 1270 B, in 12 pkt 1327 B, max in-gap 141 ms (totals out 18481 pkt 1288876 B, in 18013 pkt 1681844 B)
@@ -3618,7 +3618,7 @@
 2026-11-26 01:02:19.336 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:02:19.370 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:02:19.856 I core       t30164 gbmp-net: traffic/s out 16 pkt 338 B, in 21 pkt 2226 B, max in-gap 101 ms (totals out 18994 pkt 1322797 B, in 18496 pkt 1733462 B)
-2026-11-26 01:02:20.273 I core       t10804 gbmp-net: send #19000 10.255.0.1:1000 -> 26.59.12.178:1000 (proto 254)
+2026-11-26 01:02:20.273 I core       t10804 gbmp-net: send #19000 10.255.0.1:1000 -> 26.0.0.2:1000 (proto 254)
 2026-11-26 01:02:20.857 I core       t30164 gbmp-net: traffic/s out 16 pkt 357 B, in 19 pkt 1544 B, max in-gap 138 ms (totals out 19010 pkt 1323154 B, in 18515 pkt 1735006 B)
 2026-11-26 01:02:21.070 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:02:21.637 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3686,7 +3686,7 @@
 2026-11-26 01:02:44.721 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:02:44.854 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:02:44.876 I core       t30164 gbmp-net: traffic/s out 7 pkt 167 B, in 9 pkt 265 B, max in-gap 432 ms (totals out 19104 pkt 1325803 B, in 18615 pkt 1740708 B)
-2026-11-26 01:02:45.421 I core       t24956 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 01:02:45.421 I core       t24956 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 01:02:45.877 I core       t30164 gbmp-net: traffic/s out 1 pkt 15 B, in 1 pkt 15 B, max in-gap 203 ms (totals out 19105 pkt 1325818 B, in 18616 pkt 1740723 B)
 2026-11-26 01:02:46.319 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:02:46.686 W kernel     t19016 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3827,7 +3827,7 @@
 2026-11-26 01:05:09.291 W kernel     t14916 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:05:09.329 W kernel     t14916 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:05:09.365 W kernel     t14916 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:05:09.379 I core       t14916 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 01:05:09.379 I core       t14916 gbmp-net: transport started: mode=auto instance=0 public_ip=26.0.0.1 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
 2026-11-26 01:05:09.380 W kernel     t14916 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:05:09.419 W apu        t29616 XMA: Write to unknown register (0601) value 00000002
 2026-11-26 01:05:09.420 W kernel     t14916 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -3863,8 +3863,8 @@
 2026-11-26 01:05:20.216 I core       t08104 gbmp-net: XSessionCreate HOST flags=0000003F slots 4+0 kid=808D8BB88BBB1A02 nonce=65EFC00795C29F66
 2026-11-26 01:05:20.354 I core       t08104 gbmp-net: XNetCreateKey -> 0 kid=80CFBFE0F89832B7
 2026-11-26 01:05:20.354 I core       t08104 gbmp-net: bind 0.0.0.0:1000 -> 0.0.0.0:1000 (proto 254)
-2026-11-26 01:05:20.355 I core       t08104 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
-2026-11-26 01:05:20.355 I core       t08104 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 01:05:20.355 I core       t08104 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 01:05:20.355 I core       t08104 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 01:05:20.355 I core       t08104 gbmp-net: session filled public slots = 1
 2026-11-26 01:05:20.355 I core       t08104 gbmp-net: XSessionJoinLocal session=30048010 count=1 xuids: 0009E423E7FF8886 -> members: 0009E423E7FF8886
 2026-11-26 01:05:20.355 I core       t08104 gbmp-net: XNetQosListen(flags=00000001, cb=0, data=[]) -> 0
@@ -3897,11 +3897,11 @@
 2026-11-26 01:05:42.083 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:05:43.484 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:05:43.617 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:05:43.642 I core       t28472 gbmp-net: peer 10.255.0.1 = 26.59.12.178:1000 (dir 3100) xnaddr.abOnline=GBMP
-2026-11-26 01:05:43.642 I core       t28472 gbmp-net: directory query from 26.59.12.178:3100 -> session, host address 26.30.231.73
+2026-11-26 01:05:43.642 I core       t28472 gbmp-net: peer 10.255.0.1 = 26.0.0.2:1000 (dir 3100) xnaddr.abOnline=GBMP
+2026-11-26 01:05:43.642 I core       t28472 gbmp-net: directory query from 26.0.0.2:3100 -> session, host address 26.0.0.1
 2026-11-26 01:05:43.643 I core       t28472 gbmp-net: directory query from 192.168.1.29:3100 -> session, host address 192.168.1.2
 2026-11-26 01:05:44.750 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:05:45.089 I core       t28472 gbmp-net: peer 10.255.0.1 now at 192.168.1.29:1000 (was 26.59.12.178:1000)
+2026-11-26 01:05:45.089 I core       t28472 gbmp-net: peer 10.255.0.1 now at 192.168.1.29:1000 (was 26.0.0.2:1000)
 2026-11-26 01:05:45.090 I core       t28472 gbmp-net: hello from 192.168.1.29:3100
 2026-11-26 01:05:45.150 I core       t32484 gbmp-net: recv #1 192.168.1.29:1000 -> 10.255.0.1:1000 (proto 254)
 2026-11-26 01:05:45.216 I core       t23116 gbmp-net: send #1 10.255.0.1:1000 -> 192.168.1.29:1000 (proto 254)
@@ -4105,7 +4105,7 @@
 2026-11-26 01:06:44.834 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:06:46.300 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:06:46.666 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:06:47.534 I core       t08104 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.30.231.73 online=26.30.231.73:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
+2026-11-26 01:06:47.534 I core       t08104 gbmp-net: XNetGetTitleXnAddr -> E4 ina=26.0.0.1 online=26.0.0.1:1000 enet=024742008886 abOnline=47424D5001000C1C0009E423E7FF888603E80000
 2026-11-26 01:06:47.534 I core       t08104 gbmp-net: session unpublished
 2026-11-26 01:06:47.927 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:06:48.484 W kernel     t32212 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -4534,7 +4534,7 @@
 2026-11-26 01:20:08.706 W kernel     t25144 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:08.744 W kernel     t25144 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:08.779 W kernel     t25144 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:08.793 I core       t25144 gbmp-net: transport started: mode=auto instance=0 public_ip=26.30.231.73 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
+2026-11-26 01:20:08.793 I core       t25144 gbmp-net: transport started: mode=auto instance=0 public_ip=26.0.0.1 bind_ip=0.0.0.0 vdp_port=1000 dir_port=3100 (bind ok) join=0.0.0.0:0
 2026-11-26 01:20:08.794 W kernel     t25144 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:08.831 W apu        t32152 XMA: Write to unknown register (0601) value 00000002
 2026-11-26 01:20:08.832 W kernel     t25144 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -4576,7 +4576,7 @@
 2026-11-26 01:20:28.149 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:28.914 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:30.048 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:30.110 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:20:30.110 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:20:30.111 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:20:30.447 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:31.948 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -4596,16 +4596,16 @@
 2026-11-26 01:20:43.014 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:44.180 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:44.781 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:46.354 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:46.354 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:20:46.354 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:46.354 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:46.354 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:46.354 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:46.354 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:46.354 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:20:46.354 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:20:46.361 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:47.487 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:47.487 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:20:47.487 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:47.487 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:47.487 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:47.487 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:47.487 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:47.487 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:20:47.487 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:20:47.490 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:47.615 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -4615,100 +4615,100 @@
 2026-11-26 01:20:50.681 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:52.180 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:52.313 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:53.386 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:53.386 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:20:53.386 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:53.386 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:53.386 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:53.386 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:53.386 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:53.386 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:20:53.386 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
-2026-11-26 01:20:54.518 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:54.518 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:20:54.518 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:54.518 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:54.518 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:54.518 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:54.518 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:54.518 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:20:54.518 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:20:54.523 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:54.549 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:55.248 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:56.149 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:57.421 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:57.421 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:20:57.421 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:57.421 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:57.421 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:57.421 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:57.421 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:57.421 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:20:57.421 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:20:57.425 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:20:58.553 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:58.553 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:20:58.553 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:20:58.553 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:58.553 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:58.553 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:20:58.553 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:20:58.553 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:20:58.553 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:20:58.557 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:20:58.681 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:00.252 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:00.252 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:00.252 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:00.252 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:00.252 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:00.252 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:00.252 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:00.252 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:00.252 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:00.255 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:00.282 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:01.387 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:01.387 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:01.387 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:01.387 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:01.387 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:01.387 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:01.387 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:01.387 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:01.387 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:01.648 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:01.714 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:03.519 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:03.519 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:03.519 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:03.519 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:03.519 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:03.519 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:03.519 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:03.519 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:03.519 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:03.522 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:04.652 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:04.652 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:04.652 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:04.652 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:04.652 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:04.652 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:04.652 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:04.652 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:04.652 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:04.655 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:04.815 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:05.581 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:07.119 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:07.119 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:07.119 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:07.119 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:07.119 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:07.119 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:07.119 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:07.119 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:07.119 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:07.123 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:08.254 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:08.254 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:08.254 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:08.254 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:08.254 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:08.254 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:08.254 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:08.254 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:08.254 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:08.256 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:08.382 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:09.416 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:09.648 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:10.920 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:10.920 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:10.920 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:10.920 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:10.920 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:10.920 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:10.920 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:10.920 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:10.920 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
-2026-11-26 01:21:12.053 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:12.053 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:12.053 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:12.053 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:12.053 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:12.053 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:12.053 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:12.053 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:12.053 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:12.056 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:12.083 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:12.781 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:13.115 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:14.685 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:14.685 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:14.685 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:14.685 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:14.685 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:14.685 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:14.685 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:14.685 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:14.685 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:14.689 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:21:15.817 I core       t03828 gbmp-net: search answer from 26.59.12.178:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:15.817 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
-2026-11-26 01:21:15.818 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of aleoow (00091FFD14091CA9), filled 1/4
-2026-11-26 01:21:15.818 W core       t03828 gbmp-net: session of aleoow is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:15.817 I core       t03828 gbmp-net: search answer from 26.0.0.2:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:15.817 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
+2026-11-26 01:21:15.818 I core       t03828 gbmp-net: search answer from 192.168.1.29:3100: session of PlayerA (00091FFD14091CA9), filled 1/4
+2026-11-26 01:21:15.818 W core       t03828 gbmp-net: session of PlayerA is a ranked match, this search is for a player match: not offered (choose the same match type)
 2026-11-26 01:21:15.818 I core       t03828 gbmp-net: search sent to 23 addresses, 2 answers, 0 sessions
 2026-11-26 01:21:15.820 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:21:15.949 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
@@ -4781,27 +4781,27 @@
 2026-11-26 01:22:12.849 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:13.582 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:14.682 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:22:14.942 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:22:14.942 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:22:14.942 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:22:15.215 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:22:16.075 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:22:16.075 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:22:16.075 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:22:16.749 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:16.782 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:18.415 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:22:19.041 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:22:19.041 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:22:19.041 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:22:19.049 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:20.015 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:22:20.174 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:22:20.174 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:22:20.174 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:22:20.916 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:21.549 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:22:22.608 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:22:22.608 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:22:22.609 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:22:23.082 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:23.116 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
-2026-11-26 01:22:23.741 I core       t06956 gbmp-net: directory query from 26.59.12.178:3100 -> no session (not answered)
+2026-11-26 01:22:23.741 I core       t06956 gbmp-net: directory query from 26.0.0.2:3100 -> no session (not answered)
 2026-11-26 01:22:23.741 I core       t06956 gbmp-net: directory query from 192.168.1.29:3100 -> no session (not answered)
 2026-11-26 01:22:24.616 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
 2026-11-26 01:22:25.216 W kernel     t17700 unimplemented: NtQueryInformationFile(XFileXctdCompressionInformation)
