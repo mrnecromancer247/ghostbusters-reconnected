@@ -7640,7 +7640,7 @@ HostTexture* ToastTexture(uint32_t swapWidth, uint32_t swapHeight) {
   return UploadOverlay(t.texture, t.rgba, t.width, t.height, t.serial, t.uploaded);
 }
 
-// gbmp: the F8 menu's choices kept between starts, in <exe dir>\gbmp_graphics.toml (UseGraphicsFile).
+// gbmp: the F8 menu's choices kept between starts, in <exe dir>\GBReconnected_graphics.toml (UseGraphicsFile).
 // Read at the start over the gbmp.nr_* defaults (not over those given on the command line), written
 // whenever the menu changes something (a slider when it is let go).
 std::filesystem::path g_graphicsFile;
@@ -7777,7 +7777,7 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
 // GetAsyncKeyState / GetCursorPos, no window procedure involved) and so do the keys: Up / Down choose
 // a row, Left / Right change it, Enter / Space toggle. Only while this process's window is in front.
 // The panel is drawn with GDI into a bitmap when something on it changes, uploaded as a texture and
-// blended over the picture at present. Changes are kept in gbmp_graphics.toml.
+// blended over the picture at present. Changes are kept in GBReconnected_graphics.toml.
 enum class MenuRowKind { kCheck, kSlider, kChoice };
 struct MenuRow {
   const wchar_t* label;

@@ -8,6 +8,7 @@
 
 #include "nr.h"
 
+#include "../gbmp_names.h"
 #include "../gbmp_settings.h"
 #include "ng2/gpu/guest.h"
 #include "ng2/gpu/shader_cache.h"
@@ -61,7 +62,7 @@ void WindowThread(std::atomic<HWND>* out) {
   RegisterClassW(&wc);
   RECT r{0, 0, 950, 534};  // (right of a 950x534 game window put at 0,40: run_gbmp.ps1 -X 0)
   AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-  HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"gbmp native", WS_OVERLAPPEDWINDOW, 960, 40,
+  HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"Ghostbusters Reconnected - native renderer", WS_OVERLAPPEDWINDOW, 960, 40,
                               r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
   ShowWindow(hwnd, SW_SHOWNOACTIVATE);
   out->store(hwnd);
@@ -137,7 +138,7 @@ bool Ready() {
     if (given(s.nr_smaa)) keep |= ng2::video::kKeepSmaa;
     if (given(s.nr_fps)) keep |= ng2::video::kKeepFps;
     if (given(s.native_hz) || given(s.render_fps)) keep |= ng2::video::kKeepFrameLimit;
-    ng2::video::UseGraphicsFile(ExeDir() / "gbmp_graphics.toml", keep);
+    ng2::video::UseGraphicsFile(ExeDir() / gbmp::names::kGraphicsFile, keep);
   }
   const bool ok = ng2::video::CreateHostDevice();
   if (!ok) REXLOG_ERROR("gbmp-nr: the native renderer could not start; the comparison window stays empty");

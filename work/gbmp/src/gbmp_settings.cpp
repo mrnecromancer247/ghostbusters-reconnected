@@ -45,7 +45,7 @@ const Resolved& Resolve() {
       tag.resize(15);
     }
     REXLOG_INFO("gbmp: instance={} xuid={:016X} gamertag='{}'", instance, xuid, tag);
-    // Effective values of the settings the launcher passes (command line > gbmp.toml > defaults).
+    // Effective values of the settings the launcher passes (command line > GBReconnected.toml > defaults).
     std::string effective;
     for (const char* name :
          {"gpu.driver", "gpu.d3d12.adapter", "gpu.vulkan.device", "gpu.resolution_scale_x", "gpu.resolution_scale_y",

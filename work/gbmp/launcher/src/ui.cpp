@@ -2,6 +2,8 @@
 
 #include "ui.h"
 
+#include "../../src/gbmp_names.h"
+
 #include "gfx.h"
 #include "i18n.h"
 #include "achievements_text.h"
@@ -463,14 +465,14 @@ void App::SaveIfChanged() {
 }
 
 void App::SaveNativeIfChanged() {
-  if (GameRunning()) return;  // the game's F8 menu owns gbmp_graphics.toml while it runs
+  if (GameRunning()) return;  // the game's F8 menu owns GBReconnected_graphics.toml while it runs
   const bool missing = !fs::exists(NativeGraphicsFile(paths_));
   if (ng_ == ng_saved_ && !missing) return;
   std::string error;
   if (SaveNativeGraphics(paths_, ng_, error))
     ng_saved_ = ng_;
   else
-    Status("Cannot save gbmp_graphics.toml: " + error, true);
+    Status("Cannot save GBReconnected_graphics.toml: " + error, true);
 }
 
 void App::Status(std::string text, bool error) {
@@ -527,7 +529,7 @@ ImTextureID App::Icon(const fs::path& png) {
   return tex;
 }
 
-// Background picture: launcher_background.jpg (or .png) next to gbmp_launcher.exe, optional. It covers
+// Background picture: launcher_background.jpg (or .png) next to GBReconnected_Launcher.exe, optional. It covers
 // the window (scaled to fill, the part around kBackgroundFocusY of its height kept in view) under a dark
 // layer, so the controls stay readable; the windows over it are transparent.
 constexpr float kBackgroundFocusY = 0.40f;
@@ -607,7 +609,7 @@ bool App::Frame() {
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
                    ImGuiWindowFlags_NoBringToFrontOnFocus);
 
-  ImGui::TextUnformatted("Ghostbusters: The Video Game - Multiplayer");
+  ImGui::TextUnformatted(gbmp::names::kTitle);
   ImGui::SameLine();
   ImGui::TextColored(kDim, "  %s: %s  XUID %s", T("Gamertag"), s_.gamertag.c_str(), s_.xuid.c_str());
   if (!load_error_.empty()) ImGui::TextColored(kWarn, "%s", load_error_.c_str());
@@ -859,7 +861,7 @@ void App::GraphicsNative() {
   Help(T("Internal resolution: the game's render targets at this many times the console's 1280x720 "
          "(gbmp.nr_render_scale). x2 suits most dedicated GPUs; x3 needs a fast one."));
 
-  // gbmp_graphics.toml belongs to the game while it runs (its F8 menu writes it).
+  // GBReconnected_graphics.toml belongs to the game while it runs (its F8 menu writes it).
   const bool running = GameRunning();
   ImGui::BeginDisabled(running);
   ImGui::TextUnformatted(T("Frame limit"));
@@ -920,7 +922,7 @@ void App::GraphicsNative() {
   ImGui::Checkbox(T("FPS counter"), &ng_.fps);
   ImGui::EndDisabled();
   ImGui::TextColored(kDim, "%s", running ? T("The game is running: change these in its F8 menu.")
-                                         : T("F8 in the game opens the same options; both use gbmp_graphics.toml."));
+                                         : T("F8 in the game opens the same options; both use GBReconnected_graphics.toml."));
 
   Section(T("Shader cache"));
   ShaderCacheStatus();
@@ -1168,7 +1170,7 @@ void App::TabNetwork() {
   ImGui::PopTextWrapPos();
 
   Section(T("Windows Firewall"));
-  const fs::path exe = paths_.exe_dir / "gbmp.exe";
+  const fs::path exe = paths_.exe_dir / gbmp::names::kGameExe;
   if (!firewall_) {
     if (ImGui::Button(T("Check firewall"))) firewall_ = CheckFirewall(exe, s_.port, s_.dir_port);
   } else if (!firewall_->read_ok) {
@@ -1181,7 +1183,7 @@ void App::TabNetwork() {
       all &= ok;
       ImGui::TextColored(ok ? kGood : kBad, "%s: %s", T(names[i]),
                          !firewall_->enabled[i] ? T("firewall off")
-                                                : (firewall_->allowed[i] ? T("UDP to gbmp allowed") : T("incoming UDP blocked")));
+                                                : (firewall_->allowed[i] ? T("UDP to the game allowed") : T("incoming UDP blocked")));
     }
     if (!firewall_->rules.empty()) {
       std::string r;
@@ -1190,7 +1192,7 @@ void App::TabNetwork() {
     }
     if (!all) {
       ImGui::TextColored(kWarn, "%s", T("Other players cannot reach this PC's match on the blocked profiles."));
-      if (ImGui::Button(T("Allow gbmp.exe through the firewall..."))) confirm_firewall_ = true;
+      if (ImGui::Button(T("Allow the game through the firewall..."))) confirm_firewall_ = true;
     }
     ImGui::SameLine();
     if (ImGui::Button(T("Check again"))) firewall_ = CheckFirewall(exe, s_.port, s_.dir_port);
@@ -1821,7 +1823,7 @@ std::wstring App::CommandLine(std::string& summary) {
       {"title.game_root", PathText(Resolve(paths_, s_.game_root))},
       {"title.metadata_root", PathText(paths_.exe_dir / "metadata")},
       {"app.user_root", PathText(Resolve(paths_, s_.user_root))},
-      {"log.file_name", PathText(paths_.logs / "gbmp.log")},
+      {"log.file_name", PathText(paths_.logs / gbmp::names::kLogFile)},
       {"kernel.headless", "true"},
       {"gbmp.xuid", s_.xuid},
       {"gbmp.gamertag", s_.gamertag},
@@ -1836,7 +1838,7 @@ std::wstring App::CommandLine(std::string& summary) {
       {"hid.vibration", s_.vibration ? "true" : "false"},
       {"gbmp.buttons", s_.buttons},
       // Both renderers without decouple: the engine's own pacing (the emulation at the console's 30 FPS,
-      // the native renderer at the frame limit of gbmp_graphics.toml through gbmp.native_hz).
+      // the native renderer at the frame limit of GBReconnected_graphics.toml through gbmp.native_hz).
       {"gbmp.decouple", "false"},
       {"ui.fullscreen", s_.fullscreen ? "true" : "false"},
       {"ui.window_width", std::to_string(s_.window_width)},
@@ -1849,10 +1851,10 @@ std::wstring App::CommandLine(std::string& summary) {
       {"gbmp.mouse_invert", s_.mouse_invert ? "true" : "false"},
   };
   for (const auto& [action, keys] : s_.keys) a.push_back({"gbmp.key_" + action, keys});
-  // Only when chosen: otherwise a public_ip set by hand in gbmp.toml stays in effect.
+  // Only when chosen: otherwise a public_ip set by hand in GBReconnected.toml stays in effect.
   if (!public_ip.empty()) a.push_back({"gbmp.public_ip", public_ip});
   if (native) {
-    // The frame limit and the image options come from gbmp_graphics.toml (shared with the F8 menu):
+    // The frame limit and the image options come from GBReconnected_graphics.toml (shared with the F8 menu):
     // given here they would override the menu's choices.
     a.insert(a.end(), {
         {"gbmp.nr_primary", "true"},
@@ -1876,7 +1878,7 @@ std::wstring App::CommandLine(std::string& summary) {
   }
   // Copies installed before the achievement texts lost "Xbox LIVE": fixed on the way to the game.
   RenameXboxInAchievements(paths_.exe_dir / "metadata" / "achievements.toml");
-  std::wstring cmd = Quote((paths_.exe_dir / "gbmp.exe").wstring());
+  std::wstring cmd = Quote((paths_.exe_dir / gbmp::names::kGameExe).wstring());
   for (const auto& [k, v] : a) {
     cmd += L" " + Quote(Widen("--" + k + "=" + v));
     summary += std::format("--{}={}\n", k, v);
@@ -1910,7 +1912,7 @@ void App::Play() {
   PROCESS_INFORMATION pi{};
   if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, paths_.exe_dir.wstring().c_str(), &si,
                       &pi)) {
-    return Status(std::format("{} (error {})", T("Cannot start gbmp.exe"), GetLastError()), true);
+    return Status(std::format("{} (error {})", T("Cannot start the game"), GetLastError()), true);
   }
   CloseHandle(pi.hThread);
   if (game_process_) CloseHandle(game_process_);
@@ -2162,19 +2164,19 @@ void App::Popups() {
   center();
   if (ImGui::BeginPopupModal("##fw", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
     ImGui::PushTextWrapPos(0);
-    ImGui::TextUnformatted(T("Add an inbound Windows Firewall rule \"gbmp (UDP)\" for gbmp.exe, UDP ports of instances 0-7, "
+    ImGui::TextUnformatted(T("Add an inbound Windows Firewall rule \"Ghostbusters Reconnected (UDP)\" for GBReconnected.exe, UDP ports of instances 0-7, "
                              "all network profiles? Windows asks for administrator rights."));
-    ImGui::TextColored(kDim, "netsh advfirewall firewall add rule name=\"gbmp (UDP)\" dir=in action=allow protocol=UDP "
-                             "localport=%d-%d,%d-%d program=\"...\\gbmp.exe\"",
+    ImGui::TextColored(kDim, "netsh advfirewall firewall add rule name=\"Ghostbusters Reconnected (UDP)\" dir=in action=allow protocol=UDP "
+                             "localport=%d-%d,%d-%d program=\"...\\GBReconnected.exe\"",
                        s_.port, s_.port + 79, s_.dir_port, s_.dir_port + 79);
     ImGui::PopTextWrapPos();
     if (ImGui::Button(T("Add rule"))) {
       std::string error;
-      if (AddFirewallRule(paths_.exe_dir / "gbmp.exe", s_.port, s_.dir_port, error))
+      if (AddFirewallRule(paths_.exe_dir / gbmp::names::kGameExe, s_.port, s_.dir_port, error))
         Status(T("Firewall rule added."));
       else
         Status(std::format("{}: {}", T("Firewall rule not added"), error), true);
-      firewall_ = CheckFirewall(paths_.exe_dir / "gbmp.exe", s_.port, s_.dir_port);
+      firewall_ = CheckFirewall(paths_.exe_dir / gbmp::names::kGameExe, s_.port, s_.dir_port);
       confirm_firewall_ = false;
       ImGui::CloseCurrentPopup();
     }

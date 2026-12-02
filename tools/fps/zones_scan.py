@@ -1,4 +1,4 @@
-"""Scan a running gbmp.exe for the title's profiler zone objects {name*, id, next*} in guest
+"""Scan a running GBReconnected.exe for the title's profiler zone objects {name*, id, next*} in guest
 .data/.bss (0x83000000..0x84800000) and write zones.pkl (id -> [(addr, name)]) + zones_all.txt.
 usage: python -I zones_scan.py <pid>"""
 import sys,os,struct,pickle

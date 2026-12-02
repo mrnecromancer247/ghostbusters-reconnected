@@ -76,7 +76,7 @@ class App {
   Paths paths_;
   SDL_Window* window_;
   Settings s_, saved_;
-  NativeGraphics ng_, ng_saved_;  // gbmp_graphics.toml (shared with the game's F8 menu)
+  NativeGraphics ng_, ng_saved_;  // GBReconnected_graphics.toml (shared with the game's F8 menu)
   ShaderCacheInfo cache_;
   ShaderCacheBuilder builder_;
   bool play_after_build_ = false;

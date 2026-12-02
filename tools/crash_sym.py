@@ -1,4 +1,4 @@
-"""Symbolize gbmp.exe+0xOFFSET frames of a rexglue crash report using an lld-link /MAP file.
+"""Symbolize GBReconnected.exe+0xOFFSET frames of a rexglue crash report using an lld-link /MAP file.
 usage: python -I crash_sym.py <gbmp.map> <log>
 """
 import bisect, re, sys
@@ -33,6 +33,6 @@ for ln in open(log, encoding='utf-8', errors='replace'):
         seen = True
     if not seen:
         continue
-    m = re.search(r'gbmp\.exe\+0x([0-9a-fA-F]+)', ln)
+    m = re.search(r'(?:GBReconnected|gbmp)\.exe\+0x([0-9a-fA-F]+)', ln)
     if m:
         print(ln.rstrip()[ln.find('t0') + 7:] + '   ' + name(int(m.group(1), 16)))

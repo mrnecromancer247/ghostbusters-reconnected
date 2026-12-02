@@ -11,6 +11,7 @@
 #include "gbmp_framelog.h"
 #include "gbmp_hotkeys.h"
 #include "gbmp_keyboard.h"
+#include "gbmp_names.h"
 #include "gbmp_settings.h"
 
 namespace {
@@ -35,6 +36,10 @@ void ApplyTitleDefaults(rex::SettingsRegistry& settings) {
   if (auto set = settings.SetText(rex::SettingLayer::kTitle, "gpu.vblank_source", "display"); !set) {
     REXLOG_WARN("gbmp: default gpu.vblank_source not set: {}", set.error().message);
   }
+  // ui.title: the project's name and version (the SDK's default is the app name and its build label).
+  if (auto set = settings.SetText(rex::SettingLayer::kTitle, "ui.title", gbmp::names::kTitle); !set) {
+    REXLOG_WARN("gbmp: default ui.title not set: {}", set.error().message);
+  }
   wchar_t exe[MAX_PATH] = {};
   if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) return;
   const std::filesystem::path root = std::filesystem::path(exe).parent_path() / "cache";
@@ -43,11 +48,19 @@ void ApplyTitleDefaults(rex::SettingsRegistry& settings) {
   }
 }
 
+// gbmp.toml and gbmp_graphics.toml of an install updated in place: to the new names before the SDK reads
+// <exe dir>\GBReconnected.toml (gbmp_names.h).
+int MigrateOldFiles() {
+  wchar_t exe[MAX_PATH] = {};
+  if (GetModuleFileNameW(nullptr, exe, MAX_PATH)) gbmp::names::MigrateOldFiles(std::filesystem::path(exe).parent_path());
+  return 0;
+}
+
 }  // namespace
 
 class GbmpApp : public rex::app::TitleApp {
  public:
-  GbmpApp() : TitleApp("gbmp", kPPCImageConfig) {}
+  GbmpApp() : TitleApp((MigrateOldFiles(), gbmp::names::kApp), kPPCImageConfig) {}
 
  protected:
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {

@@ -1,4 +1,4 @@
-"""Who writes a guest address: attaches to gbmp.exe as a debugger for a moment, sets a hardware
+"""Who writes a guest address: attaches to GBReconnected.exe as a debugger for a moment, sets a hardware
 write watchpoint (DR0, 4 bytes) on every thread, counts the host RIPs of the hits for <seconds>,
 symbolizes them with gbmp.map, clears the watchpoint and detaches (the process keeps running).
 usage: python -I watch.py <pid> <guest addr hex>[,addr2,...up to 4] [seconds] [map]
@@ -62,7 +62,7 @@ def rip_of(tid):
     return struct.unpack_from('<Q', (C.c_byte * 1232).from_address(ctx_addr), 0xF8)[0]
 
 import os
-def stack_of(tid):  # gbmp.exe return addresses in the first 2 KB above RSP (heuristic call chain)
+def stack_of(tid):  # GBReconnected.exe return addresses in the first 2 KB above RSP (heuristic call chain)
     th = k.OpenThread(0x1FFFFF, False, tid)
     C.memset(ctx_addr, 0, 1232); struct.pack_into('<I', (C.c_byte * 1232).from_address(ctx_addr), 0x30, 0x100001)
     k.GetThreadContext(C.c_void_p(th), C.c_void_p(ctx_addr)); k.CloseHandle(C.c_void_p(th))

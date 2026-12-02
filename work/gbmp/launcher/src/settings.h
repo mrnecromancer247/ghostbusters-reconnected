@@ -1,4 +1,4 @@
-// gbmp_launcher - launcher settings (user_data\settings.toml) and the gbmp.exe command line.
+// gbmp_launcher - launcher settings (user_data\settings.toml) and the GBReconnected.exe command line.
 #pragma once
 
 #include <cstdint>
@@ -12,7 +12,7 @@ namespace launcher {
 namespace fs = std::filesystem;
 
 struct Paths {
-  fs::path exe_dir;    // folder of gbmp_launcher.exe (and gbmp.exe)
+  fs::path exe_dir;    // folder of GBReconnected_Launcher.exe (and GBReconnected.exe)
   fs::path data_dir;   // portable user_data folder (settings.toml, logs, backups)
   fs::path settings;   // data_dir / settings.toml
   fs::path logs;       // data_dir / logs
@@ -77,7 +77,7 @@ struct Settings {
 /** Resolves the portable folders; data_override comes from --data <dir> (testing a second profile). */
 Paths MakePaths(const fs::path& data_override);
 
-/** The native renderer's options, shared with the game's F8 menu: <exe dir>\gbmp_graphics.toml (written
+/** The native renderer's options, shared with the game's F8 menu: <exe dir>\GBReconnected_graphics.toml (written
  *  by the game when the menu changes something, read by it at the start; video.cpp SaveGraphicsFile). The
  *  launcher does not pass these on the command line, which would override the menu's choices. */
 struct NativeGraphics {

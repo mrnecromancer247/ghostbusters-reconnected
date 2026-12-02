@@ -1,16 +1,18 @@
-// gbmp_launcher version resource
+// GBReconnected_Launcher.exe / GBReconnected_Setup.exe version resource (the version: gbmp_version.h)
+#include "../../src/gbmp_version.h"
+
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION GBR_VERSION_MAJOR,GBR_VERSION_MINOR,GBR_VERSION_PATCH,0
+PRODUCTVERSION GBR_VERSION_MAJOR,GBR_VERSION_MINOR,GBR_VERSION_PATCH,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "gbmp launcher"
-      VALUE "ProductName", "gbmp"
-      VALUE "FileVersion", "1.0.0"
-      VALUE "OriginalFilename", "gbmp_launcher.exe"
+      VALUE "FileDescription", "Ghostbusters Reconnected launcher"
+      VALUE "ProductName", "Ghostbusters Reconnected"
+      VALUE "FileVersion", GBR_VERSION_STRING
+      VALUE "ProductVersion", GBR_VERSION_STRING
     END
   END
   BLOCK "VarFileInfo"

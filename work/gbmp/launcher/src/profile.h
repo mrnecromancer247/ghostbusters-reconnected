@@ -1,4 +1,4 @@
-// gbmp_launcher - the player's local data written by gbmp.exe under app.user_root:
+// gbmp_launcher - the player's local data written by GBReconnected.exe under app.user_root:
 //  - gbmp_stats2\<XUID>.txt: LIVE statistics (gbmp_stats.cpp), "<view> <attribute> <XUSER_DATA hex>"
 //  - achievements\494707F4.toml: unlocked achievements (SDK)
 // and the game facts needed to show them (reports\launcher.md "Profile data"):
@@ -6,7 +6,7 @@
 //  - hunter ranks: money thresholds (table 0x82ABF364) and names (PlayerRank_* ids, 0x82ABF2B4)
 //  - Most Wanted: bit n of mostwanted_ghost_captured (n < 18) / bit n-18 of ..._captured2 (n < 20),
 //    n = index in the Most Wanted table (sub_82452DB0)
-// Only touched while gbmp.exe is not running.
+// Only touched while GBReconnected.exe is not running.
 #pragma once
 
 #include <cstdint>

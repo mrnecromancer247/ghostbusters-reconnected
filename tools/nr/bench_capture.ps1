@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\nr\bench_capture.ps1 -Name sse_2 [-Every 15] [-Seconds 0.5]
 param([string]$Name = "run", [int]$Every = 15, [double]$Seconds = 0.5)
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
-$p = Get-Process gbmp_sse, gbmp_v3, gbmp_dw, gbmp -ErrorAction SilentlyContinue | Select-Object -First 1
+$p = Get-Process GBReconnected, gbmp_sse, gbmp_v3, gbmp_dw, gbmp -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $p) { "no game running"; exit 1 }
 "capturing $($p.ProcessName) pid $($p.Id)"
 $n = 0

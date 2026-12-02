@@ -1,4 +1,6 @@
-# gb360-mp-recomp
+# Ghostbusters Reconnected
+
+Multiplayer for *Ghostbusters: The Video Game* (2009) on PC. A fan project, not affiliated with the rights holders. Version 1.0.0 (`work/gbmp/src/gbmp_version.h`).
 
 Static recompilation of the multiplayer executable of **Ghostbusters: The Video Game** (Xbox 360, `ghost_360_MP.xex`, Title Update 2 = v2) into a native Windows program with the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). Goal: PC multiplayer with the **game's original network code** (Net-Z, DOEntity, 214 CRPCs). Xbox LIVE services are replaced by direct UDP between players by IP, without a server.
 
@@ -21,7 +23,7 @@ Multiplayer only: the campaign (`default.xex`) and emulators are not used.
 | 5.3b | Ranked Match crash (unfilled XSessionArbitrationRegister result) | fixed; Ranked campaign played, Most Wanted ghosts appear |
 | 5.3c | LIVE statistics (Most Wanted, career cash, ranks) stored locally per XUID | done; persists across restarts |
 | 5.4 | Two PCs on a LAN (host and client from a copied build, `dist/`) | joined and played, 2026-11-25; needs a different `gbmp.xuid` on each PC (the same XUID makes the client resolve the host to itself: "match failed") and `gbmp.public_ip` when a VPN adapter (Radmin, WARP) is present |
-| 5.5 | Launcher `gbmp_launcher.exe`; no Host/Join: `gbmp.net_mode=auto`, match search on every network adapter (LAN, Radmin, Hamachi, ...), host answers with the address of the adapter the search came in through | done 2026-11-26, `reports/launcher.md`; two instances on one PC found each other through LAN and Radmin and played |
+| 5.5 | Launcher `GBReconnected_Launcher.exe`; no Host/Join: `gbmp.net_mode=auto`, match search on every network adapter (LAN, Radmin, Hamachi, ...), host answers with the address of the adapter the search came in through | done 2026-11-26, `reports/launcher.md`; two instances on one PC found each other through LAN and Radmin and played |
 | 5.6 | Smooth ghosts on clients (see below) | done 2026-11-28, `reports/remote_turn.md`; 4 players over Radmin: smooth, ~11 KB/s in, ~6 KB/s out per client |
 | 5.7 | Players on PCs with several networks (home LAN + Radmin) see each other in any join order | done 2026-11-28, `reports/step5_net.md` 5.4; checked with three copies on one PC |
 | — | Host migration | not tested |
@@ -66,7 +68,7 @@ All three settings set to the original values (`ghost_send_hz=0`, `ghost_snap_di
   - `gbmp_xnet.inc`: XNet and XSession without a server (search, join, arbitration, stats messages);
   - `gbmp_stats.*`: local LIVE statistics store keyed by the title's XVC2 stats schema;
   - `gbmp_focus_input.inc`: gamepad input only for the focused window.
-- `work/gbmp/launcher/` — `gbmp_launcher.exe` (Dear ImGui on SDL3 + Direct3D 11): graphics, display, network, profile (statistics, achievements, Most Wanted, resets with backup), game folder and input settings; starts `gbmp.exe` with them. Built by `launcher_build.bat`. Third-party components: `THIRD-PARTY-NOTICES.md`.
+- `work/gbmp/launcher/` — `GBReconnected_Launcher.exe` (Dear ImGui on SDL3 + Direct3D 11): graphics, display, network, profile (statistics, achievements, Most Wanted, resets with backup), game folder and input settings; starts `GBReconnected.exe` with them. Built by `launcher_build.bat`. Third-party components: `THIRD-PARTY-NOTICES.md`.
 - `sdk_changes/` — patches to the ReXGlue SDK (diff + README each): 0001 WSAWaitForMultipleEvents (fWaitAll), 0002 socket address hooks, 0003 socket traffic hook, 0005 CAS present effect, 0006 frame pacing (display vblank source, frame latency limit, pacing event log), 0007 separate D3D12 / Vulkan shader storage files, 0008 CAS checkbox and sharpness slider in the settings overlay (F4), 0009 achievement toast animation (bottom centre) and unlock sound, 0010 achievement icon paths, 0011 achievement icon crash fix (texture ref), 0012 only_listed in achievements.toml, 0013 hid.user_device (pad of user 0). 0004 exists only on branch `fps-wip`.
 - `tools/` — Python analysis scripts: XEX imports, function probe/disassembler, crash symbolization from the map file, xexp patching, stats schema dump (`spa_stats.py`), window snapshots.
 - `reports/` — step reports, logs (except large ones), screenshots `reports/run/*.png`.
@@ -74,7 +76,7 @@ All three settings set to the original values (`ghost_send_hz=0`, `ghost_snap_di
 
 ## Requirements
 
-Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.25 (tested 4.4.4), Ninja, Git, Python 3, Vulkan SDK ≥ 1.4.313 (needed at configure time even for D3D12). If the Vulkan SDK has no VMA component, use the VulkanMemoryAllocator v3.3.0 header in `deps/` (see below). All `cmake` calls run in an x64 environment (`vcvars64.bat`; the bat files do this). Windows Smart App Control blocks freshly built unsigned binaries (`rexglue.exe`, `gbmp.exe`); it had to be turned off on the test machine.
+Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.25 (tested 4.4.4), Ninja, Git, Python 3, Vulkan SDK ≥ 1.4.313 (needed at configure time even for D3D12). If the Vulkan SDK has no VMA component, use the VulkanMemoryAllocator v3.3.0 header in `deps/` (see below). All `cmake` calls run in an x64 environment (`vcvars64.bat`; the bat files do this). Windows Smart App Control blocks freshly built unsigned binaries (`rexglue.exe`, `GBReconnected.exe`); it had to be turned off on the test machine.
 
 ## How to reproduce
 
@@ -124,7 +126,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
 3. **Build and install the SDK**: `step2_build.bat` (configure preset `win-amd64` with `-DREXGLUE_VMA_INCLUDE_DIR=...` and build the CLI), then `step4_sdk.bat` (full Release build + `cmake --install` into `rexglue-sdk\out\install\win-amd64`).
 4. **Game files (your own)**:
    - `ghost_360_MP.xex` from the disc + `ghost_360_MP.xexp` from TU2 → v2 XEX. The simplest way: build the launcher
-     (`launcher_build.bat`) and run `gbmp_setup.exe --source <disc .iso or folder> --update <TU package or .xexp>` next
+     (`launcher_build.bat`) and run `GBReconnected_Setup.exe --source <disc .iso or folder> --update <TU package or .xexp>` next
      to a gbmp build (it writes `game\` and `metadata\`; reports/launcher.md section 10). The recipe: apply the
      patch (`tools/applyxexp.py ghost_360_MP.xex ghost_360_MP.xexp out.img` gives `.img` + `.hdr`), then set the
      header's file format info (option 0x3FF) to size 8, no encryption, no compression and append the image. The
@@ -176,7 +178,7 @@ Set the environment variable `GBMP_TRACE=0` to silence the `gbmp_trace` logging.
 
 ## Launcher
 
-`gbmp_launcher.exe` sits next to `gbmp.exe` and keeps its settings in `user_data\settings.toml`
+`GBReconnected_Launcher.exe` sits next to `GBReconnected.exe` and keeps its settings in `user_data\settings.toml`
 (portable). Play starts the game with them as `--setting=value` arguments; `gbmp.toml` and the .bat
 files still work without it. Players do not choose Host or Join: in the game, Create Match hosts and
 a match search finds hosts on every network of the PC. Details, the meaning of the profile data

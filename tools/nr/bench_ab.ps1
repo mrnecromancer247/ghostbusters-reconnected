@@ -1,13 +1,13 @@
 # A/B run of two gbmp builds with the launcher's own arguments (dist\gbmp\user_data\logs\last_launch.txt),
 # each with its own log: reports\run\bench_<Build>_<Run>.log. Compare with tools\nr\drawcost.py.
 #   powershell -ExecutionPolicy Bypass -File tools\nr\bench_ab.ps1 -Build gbmp [-Run 1] [-Profile] [-NoWorker] [-Pgo] [-Gpu Intel] [-Scale 1] [-Extra "--gbmp.native_hz=30"] [-Gaps]
-# Build: gbmp (dist\gbmp\gbmp.exe) or a copy dist\gbmp\gbmp_<Build>.exe put there for a comparison.
+# Build: gbmp (dist\gbmp\GBReconnected.exe) or a copy dist\gbmp\gbmp_<Build>.exe put there for a comparison.
 # -NoWorker: the draw worker off (NG2_DRAW_WORKER=0). -Profile: NG2_PROFILE=1 (its 5-s thread scan makes a
 # ~50 ms frame every 5 s: compare frame times only between runs that both profile or both don't).
 param([string]$Build = "gbmp", [int]$Run = 1, [switch]$Profile, [switch]$NoWorker, [switch]$Pgo, [string]$Gpu = "", [double]$Scale = 0, [string]$Extra = "", [switch]$Gaps)
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $dist = "$root\dist\gbmp"
-$exe = if ($Build -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$Build.exe" }
+$exe = if ($Build -eq "gbmp") { "$dist\GBReconnected.exe" } else { "$dist\gbmp_$Build.exe" }
 $log = "$root\reports\run\bench_$($Build)_$Run.log"
 if (Test-Path $log) { Remove-Item $log -Confirm:$false }
 $a = Get-Content "$dist\user_data\logs\last_launch.txt" | Where-Object { $_ -and $_ -notmatch '^--log\.file_name=' }

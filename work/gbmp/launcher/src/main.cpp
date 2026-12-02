@@ -1,20 +1,21 @@
-// gbmp_launcher - settings and profile launcher for gbmp.exe.
+// gbmp_launcher - settings and profile launcher for GBReconnected.exe.
 //
-// A separate exe next to gbmp.exe: it keeps its settings in user_data\settings.toml and starts the
-// game with them as --setting=value arguments, so gbmp.exe and its .bat files keep working without
-// it (gbmp.toml, the command line). Window and input: SDL3 (the SDK's build); drawing: Dear ImGui
+// A separate exe next to GBReconnected.exe: it keeps its settings in user_data\settings.toml and starts the
+// game with them as --setting=value arguments, so GBReconnected.exe and its .bat files keep working without
+// it (GBReconnected.toml, the command line). Window and input: SDL3 (the SDK's build); drawing: Dear ImGui
 // with Direct3D 11 (the SDK builds SDL3 without its 2D renderer).
 //
-// The same file builds gbmp_setup.exe (GBMP_SETUP): the installer of the game files (setup.h).
-//   gbmp_setup.exe [--source <iso or folder>] [--update <TU package or .xexp>] [--install]
+// The same file builds GBReconnected_Setup.exe (GBMP_SETUP): the installer of the game files (setup.h).
+//   GBReconnected_Setup.exe [--source <iso or folder>] [--update <TU package or .xexp>] [--install]
 //
-// usage: gbmp_launcher.exe [--data <folder>] [--tab <graphics|display|network|profile|game|input>] [--play]
+// usage: GBReconnected_Launcher.exe [--data <folder>] [--tab <graphics|display|network|profile|game|input>] [--play]
 //                          [--build-shaders]
 //   --data: another user_data folder (e.g. a second test profile); --tab: tab shown first;
 //   --play: start the game with the saved settings at once (shortcuts; builds the shader cache first when
 //   the native renderer needs it); --build-shaders: (re)build the native renderer's shader cache at once
 
 #include "gfx.h"
+#include "../../src/gbmp_names.h"
 #include "i18n.h"
 #include "settings.h"
 #ifdef GBMP_SETUP
@@ -156,10 +157,10 @@ int main(int argc, char** argv) {
   launcher::Paths paths = launcher::MakePaths(data);
 
 #ifdef GBMP_SETUP
-  const char* title = "gbmp setup";
+  const char* title = "Ghostbusters Reconnected " GBR_VERSION_STRING " - setup";
   const int width = 820, height = 600;
 #else
-  const char* title = "gbmp launcher";
+  const char* title = gbmp::names::kTitle;
   const int width = 980, height = 760;
 #endif
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {

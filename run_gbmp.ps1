@@ -1,4 +1,4 @@
-# Run gbmp.exe windowed with a file log, wait up to $Seconds, then stop it.
+# Run GBReconnected.exe windowed with a file log, wait up to $Seconds, then stop it.
 # usage: powershell -File run_gbmp.ps1 -Name run01 [-Seconds 90] [-Instance 0] [-X 40 -Y 40]
 #        [-UserRoot path] [-NoWait] [-Extra "--kernel.headless=true ..."]
 # Instance N: --gbmp.instance=N, own user root (work\user_inst<N>, seeded once from the profile in
@@ -7,7 +7,7 @@
 param([string]$Name = "run01", [int]$Seconds = 90, [int]$Instance = 0, [int]$X = -1, [int]$Y = -1,
       [string]$UserRoot = "", [switch]$NoWait, [string]$Extra = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
-$exe  = "$root\work\gbmp\out\build\win-amd64-sdk\Release\gbmp.exe"
+$exe  = "$root\work\gbmp\out\build\win-amd64-sdk\Release\GBReconnected.exe"
 $logd = "$root\reports\run"
 New-Item -ItemType Directory -Force $logd | Out-Null
 $log  = "$logd\$Name.log"

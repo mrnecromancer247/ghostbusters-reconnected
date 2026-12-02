@@ -7,22 +7,22 @@ Every file ported from another project keeps a header naming its source, its aut
 license, and is listed in the table "Ported or derived code" below.
 
 The repository's own code does not include third-party source files yet. The programs built from it
-(`gbmp.exe`, `gbmp_launcher.exe`) are linked with the components below; their sources are taken
+(`GBReconnected.exe`, `GBReconnected_Launcher.exe`) are linked with the components below; their sources are taken
 from the ReXGlue SDK checkout (`rexglue-sdk/`, `rexglue-sdk/thirdparty/`), which is not part of this
 repository.
 
 | Component | Used in | License |
 |---|---|---|
-| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) (runtime DLLs `rex*.dll`, headers; `rexglue.exe` CLI) | `gbmp.exe`; `gbmp_setup.exe` runs `rexglue.exe init achievements` | BSD 3-Clause |
-| [SDL3](https://github.com/libsdl-org/SDL) (`SDL3.dll`) | `gbmp.exe`, `gbmp_launcher.exe` | zlib |
-| [Dear ImGui](https://github.com/ocornut/imgui) 1.92.5 (core, SDL3 and Direct3D 11 backends) | `gbmp_launcher.exe` (and the SDK's overlay) | MIT |
-| [toml++](https://github.com/marzer/tomlplusplus) | `gbmp_launcher.exe` (and the SDK) | MIT |
-| [stb_image](https://github.com/nothings/stb) | `gbmp_launcher.exe` (achievement icons) | MIT / public domain |
-| Vulkan headers ([Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), from the Vulkan SDK) | `gbmp_launcher.exe` (adapter list; the loader is opened at run time) | Apache 2.0 / MIT |
+| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) (runtime DLLs `rex*.dll`, headers; `rexglue.exe` CLI) | `GBReconnected.exe`; `GBReconnected_Setup.exe` runs `rexglue.exe init achievements` | BSD 3-Clause |
+| [SDL3](https://github.com/libsdl-org/SDL) (`SDL3.dll`) | `GBReconnected.exe`, `GBReconnected_Launcher.exe` | zlib |
+| [Dear ImGui](https://github.com/ocornut/imgui) 1.92.5 (core, SDL3 and Direct3D 11 backends) | `GBReconnected_Launcher.exe` (and the SDK's overlay) | MIT |
+| [toml++](https://github.com/marzer/tomlplusplus) | `GBReconnected_Launcher.exe` (and the SDK) | MIT |
+| [stb_image](https://github.com/nothings/stb) | `GBReconnected_Launcher.exe` (achievement icons) | MIT / public domain |
+| Vulkan headers ([Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), from the Vulkan SDK) | `GBReconnected_Launcher.exe` (adapter list; the loader is opened at run time) | Apache 2.0 / MIT |
 | [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) (ng2recomp's fork + `deps_changes/xenosrecomp` patches; `shadercompiler/XenosRecomp.exe`, `LICENSE.md` beside it) | the launcher's "Build shader cache" step | MIT |
 | [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (`shadercompiler/dxcompiler.dll`) | XenosRecomp | University of Illinois/NCSA |
 | [{fmt}](https://github.com/fmtlib/fmt) (`shadercompiler/fmt.dll`) | XenosRecomp | MIT |
-| [SMAA](https://github.com/iryoku/smaa) (c) Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro, Diego Gutierrez (`SMAA.hlsl`, `Textures/AreaTex.h`, `SearchTex.h`, from `deps/smaa` at 71c806a, unchanged) | `gbmp.exe` (native renderer: SMAA 1x on the final picture) | MIT |
+| [SMAA](https://github.com/iryoku/smaa) (c) Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro, Diego Gutierrez (`SMAA.hlsl`, `Textures/AreaTex.h`, `SearchTex.h`, from `deps/smaa` at 71c806a, unchanged) | `GBReconnected.exe` (native renderer: SMAA 1x on the final picture) | MIT |
 
 The full license texts are in the corresponding `LICENSE` files of those projects
 (`rexglue-sdk/LICENSE`, `rexglue-sdk/thirdparty/*/LICENSE*`).
@@ -33,7 +33,7 @@ The full license texts are in the corresponding `LICENSE` files of those project
 |---|---|---|---|
 | [ng2recomp](https://github.com/gamboozino/ng2recomp) (c) gamboozino and contributors | GPL-3.0-or-later | facts only so far: the XDK D3D function map method and names (`docs/d3d-map-*.md`), device layout, used to find our functions | `work/gbmp/src/gbmp_d3dtrace.cpp`, `tools/nr/match_ng2.py`, `reports/d3d_map.md` |
 | [pgr4-native](https://github.com/shaunsingh/pgr4-native) | MIT | the D3D register-shadow table and entry-point scan method (`scripts/analysis/scan_d3d_surface.py`), re-implemented | `tools/nr/gen_index.py`, `reports/d3d_map.md` |
-| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c`, built into `tools/nr/podx`, `gbmp_launcher.exe` (shader cache step) and `gbmp_setup.exe` (Title Update delta patch: `lzxd_xmem_set_reference`) |
+| [libmspack](https://www.cabextract.org.uk/libmspack/) (c) Stuart Caie | LGPL-2.1 | `lzxd.c` copied with one switch (no pad byte after odd-length uncompressed blocks, as some XMemCompress streams); `system.c` built from the SDK checkout | `tools/nr/podx/lzxd_xmem.c`, built into `tools/nr/podx`, `GBReconnected_Launcher.exe` (shader cache step) and `GBReconnected_Setup.exe` (Title Update delta patch: `lzxd_xmem_set_reference`) |
 
 ## References consulted, nothing copied
 

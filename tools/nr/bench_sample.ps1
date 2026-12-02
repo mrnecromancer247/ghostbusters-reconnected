@@ -5,7 +5,7 @@
 param([string]$Name = "run", [int]$Every = 20, [double]$Seconds = 5, [int]$Hz = 500)
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $map = "$root\work\gbmp\out\build\win-amd64-sdk\gbmp.map"
-$p = Get-Process gbmp -ErrorAction SilentlyContinue | Select-Object -First 1
+$p = Get-Process GBReconnected, gbmp -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $p) { "no game running"; exit 1 }
 "sampling pid $($p.Id)"
 $n = 0

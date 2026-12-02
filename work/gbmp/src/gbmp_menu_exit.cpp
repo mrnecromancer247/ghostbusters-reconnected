@@ -20,6 +20,7 @@
 // "Exit to Desktop" too.
 
 #include "generated/default/gbmp_funcs.h"
+#include "gbmp_names.h"
 #include "nr/nr.h"
 
 #include <atomic>
@@ -81,14 +82,18 @@ bool PrepareTexts(u8* base) {
   return g_exitText != 0;
 }
 
-// The game's window: this process's visible top-level window titled "gbmp ..." (the SDK's window).
+// The game's window: this process's visible top-level window titled "Ghostbusters Reconnected" (the SDK's
+// window, ui.title set in main.cpp; the native renderer's comparison window has a class of its own).
 BOOL CALLBACK CloseGameWindow(HWND hwnd, LPARAM) {
   DWORD pid = 0;
   GetWindowThreadProcessId(hwnd, &pid);
   if (pid != GetCurrentProcessId() || !IsWindowVisible(hwnd) || GetWindow(hwnd, GW_OWNER)) return TRUE;
-  wchar_t title[16] = {};
-  GetWindowTextW(hwnd, title, 16);
-  if (wcsncmp(title, L"gbmp [", 6) != 0) return TRUE;
+  wchar_t cls[32] = {};
+  GetClassNameW(hwnd, cls, 32);
+  if (wcscmp(cls, L"gbmp_native") == 0) return TRUE;
+  wchar_t title[64] = {};
+  GetWindowTextW(hwnd, title, 64);
+  if (wcsncmp(title, gbmp::names::kProductW, wcslen(gbmp::names::kProductW)) != 0) return TRUE;
   PostMessageW(hwnd, WM_CLOSE, 0, 0);
   return FALSE;
 }

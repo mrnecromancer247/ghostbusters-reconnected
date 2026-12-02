@@ -1,0 +1,23 @@
+// GBReconnected.exe version resource (the version: gbmp_version.h)
+#include "gbmp_version.h"
+
+1 VERSIONINFO
+FILEVERSION GBR_VERSION_MAJOR,GBR_VERSION_MINOR,GBR_VERSION_PATCH,0
+PRODUCTVERSION GBR_VERSION_MAJOR,GBR_VERSION_MINOR,GBR_VERSION_PATCH,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Ghostbusters Reconnected"
+      VALUE "ProductName", "Ghostbusters Reconnected"
+      VALUE "FileVersion", GBR_VERSION_STRING
+      VALUE "ProductVersion", GBR_VERSION_STRING
+      VALUE "OriginalFilename", "GBReconnected.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

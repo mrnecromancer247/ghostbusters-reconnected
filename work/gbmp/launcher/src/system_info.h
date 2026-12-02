@@ -1,5 +1,5 @@
 // gbmp_launcher - what the launcher reads from the system: GPUs, network adapters, network
-// profiles, Windows Firewall rules, running gbmp.exe. Nothing here changes the system; the two
+// profiles, Windows Firewall rules, running GBReconnected.exe. Nothing here changes the system; the two
 // fixes (firewall rule, Private profile) only start an elevated command when the user asks.
 #pragma once
 
@@ -49,19 +49,19 @@ struct FirewallStatus {
   bool read_ok = false;
   std::string error;
   bool enabled[3] = {};  // domain, private, public: firewall on for that profile
-  bool allowed[3] = {};  // an enabled inbound allow rule covers gbmp.exe UDP on both ports
+  bool allowed[3] = {};  // an enabled inbound allow rule covers GBReconnected.exe UDP on both ports
   std::vector<std::string> rules;  // names of the matching rules
 };
 
-/** Reads the firewall state for inbound UDP to gbmp.exe on the two ports. */
+/** Reads the firewall state for inbound UDP to GBReconnected.exe on the two ports. */
 FirewallStatus CheckFirewall(const std::filesystem::path& gbmp_exe, int port, int dir_port);
 
-/** Starts an elevated netsh that adds an inbound UDP allow rule for gbmp.exe (UAC prompt). */
+/** Starts an elevated netsh that adds an inbound UDP allow rule for GBReconnected.exe (UAC prompt). */
 bool AddFirewallRule(const std::filesystem::path& gbmp_exe, int port, int dir_port, std::string& error);
 /** Starts an elevated PowerShell Set-NetConnectionProfile ... -NetworkCategory Private (UAC prompt). */
 bool SetNetworkPrivate(uint32_t if_index, std::string& error);
 
-/** Number of running gbmp.exe processes. */
+/** Number of running GBReconnected.exe processes. */
 int RunningGameCount();
 
 void OpenFolder(const std::filesystem::path& dir);

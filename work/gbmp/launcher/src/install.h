@@ -4,7 +4,7 @@
 //  - Title Update 2: the TU package (STFS "LIVE" file, e.g. TU_14KE1VK_0000004000000.00000000000G1) or
 //    its ghost_360_MP.xexp.
 // The multiplayer executable ghost_360_MP.xex (disc, v1) + ghost_360_MP.xexp (TU2) are turned into the
-// decrypted, uncompressed v2 default.xex that gbmp.exe runs (tools/applyxexp.py, then the file format
+// decrypted, uncompressed v2 default.xex that GBReconnected.exe runs (tools/applyxexp.py, then the file format
 // header set to "no encryption, no compression"); its SHA-256 must be kXexTu2Sha256. The disc's
 // archives and video\ are copied next to it into game\, and the achievements metadata (metadata\) is
 // written from it by the SDK's rexglue.exe.

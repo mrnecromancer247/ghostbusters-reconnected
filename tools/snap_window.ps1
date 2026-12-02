@@ -1,6 +1,6 @@
 # Capture only the window of a process (PrintWindow) to PNG.
-# usage: snap_window.ps1 -ProcName gbmp -Out path.png
-param([string]$ProcName = "gbmp", [string]$Out, [int]$ProcId = 0)
+# usage: snap_window.ps1 -ProcName GBReconnected -Out path.png
+param([string]$ProcName = "GBReconnected", [string]$Out, [int]$ProcId = 0)
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System; using System.Runtime.InteropServices;

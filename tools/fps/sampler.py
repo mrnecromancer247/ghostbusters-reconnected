@@ -1,5 +1,5 @@
-"""Heuristic stack sampler for gbmp.exe (x64, recompiled guest code).
-Suspends each thread, reads RIP/RSP and scans the stack for return addresses inside gbmp.exe,
+"""Heuristic stack sampler for GBReconnected.exe (x64, recompiled guest code).
+Suspends each thread, reads RIP/RSP and scans the stack for return addresses inside GBReconnected.exe,
 symbolized with gbmp.map. Reports per thread: self (RIP) and inclusive (on stack) counts.
 usage: python -I sampler.py <pid> <map> <seconds> <hz> [thread_name_filter]
 """
@@ -37,7 +37,7 @@ class THREADENTRY32(C.Structure):
                 ('dwFlags', W.DWORD)]
 
 hp = k32.OpenProcess(PROCESS_ALL, False, pid)
-# module base (ASLR): find gbmp.exe via EnumProcessModules
+# module base (ASLR): find GBReconnected.exe via EnumProcessModules
 psapi = C.WinDLL('psapi')
 mods = (C.c_void_p * 1024)(); need = W.DWORD()
 psapi.EnumProcessModules(hp, mods, C.sizeof(mods), C.byref(need))

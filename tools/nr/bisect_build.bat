@@ -12,5 +12,7 @@ if not exist "%WT%\work\game" mklink /J "%WT%\work\game" "%REPO%\work\game" >nul
 cd /d "%WT%\work\gbmp" || exit /b 4
 cmake --preset win-amd64 -B out/build/rel -DREXSDK_DIR= -DCMAKE_PREFIX_PATH=%REPO:\=/%/rexglue-sdk/out/install/win-amd64 > "%WT%\configure.log" 2>&1 || exit /b 5
 cmake --build out/build/rel --config Release -j 8 > "%WT%\build.log" 2>&1 || exit /b 6
-copy /y out\build\rel\Release\gbmp.exe "%REPO%\dist\gbmp\gbmp_%1.exe" >nul || exit /b 7
+set OUT=out\build\rel\Release\GBReconnected.exe
+if not exist %OUT% set OUT=out\build\rel\Release\gbmp.exe
+copy /y %OUT% "%REPO%\dist\gbmp\gbmp_%1.exe" >nul || exit /b 7
 echo built %1

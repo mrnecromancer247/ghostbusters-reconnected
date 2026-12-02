@@ -460,7 +460,7 @@ bool BuildXex(const std::vector<uint8_t>& base, const std::vector<uint8_t>& x, s
   }
   img.resize(new_isz);
 
-  // The file gbmp.exe runs: no encryption, no compression (file format info = size 8, 0, 0).
+  // The file GBReconnected.exe runs: no encryption, no compression (file format info = size 8, 0, 0).
   const uint32_t nffi = [&] {
     const uint32_t count = Be32(&hdr[20]);
     for (uint32_t i = 0; i < count; ++i)

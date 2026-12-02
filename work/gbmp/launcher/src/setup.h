@@ -1,5 +1,5 @@
 // gbmp_setup - the first step for a new player: picks the disc (image or files) and Title Update 2,
-// installs the game files next to gbmp.exe (install.h) and starts the launcher, which asks for the
+// installs the game files next to GBReconnected.exe (install.h) and starts the launcher, which asks for the
 // gamertag and builds the shader cache.
 #pragma once
 

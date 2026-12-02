@@ -2,6 +2,8 @@
 
 #include "system_info.h"
 
+#include "../../src/gbmp_names.h"
+
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -365,7 +367,7 @@ bool RunElevated(const std::wstring& file, const std::wstring& args, std::string
 bool AddFirewallRule(const std::filesystem::path& gbmp_exe, int port, int dir_port, std::string& error) {
   // Ports of instances 0..7 (port + 10 * instance).
   const std::wstring args = std::format(
-      L"advfirewall firewall add rule name=\"gbmp (UDP)\" dir=in action=allow protocol=UDP "
+      L"advfirewall firewall add rule name=\"Ghostbusters Reconnected (UDP)\" dir=in action=allow protocol=UDP "
       L"localport={}-{},{}-{} program=\"{}\" profile=private,public,domain",
       port, port + 79, dir_port, dir_port + 79, gbmp_exe.wstring());
   return RunElevated(L"netsh.exe", args, error);
@@ -384,7 +386,7 @@ int RunningGameCount() {
   if (snap == INVALID_HANDLE_VALUE) return 0;
   PROCESSENTRY32W e{sizeof(e)};
   for (BOOL ok = Process32FirstW(snap, &e); ok; ok = Process32NextW(snap, &e))
-    if (_wcsicmp(e.szExeFile, L"gbmp.exe") == 0) ++n;
+    if (_wcsicmp(e.szExeFile, gbmp::names::kGameExe) == 0) ++n;
   CloseHandle(snap);
   return n;
 }

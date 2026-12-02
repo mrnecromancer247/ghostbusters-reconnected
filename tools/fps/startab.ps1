@@ -17,7 +17,7 @@ $cfg = @(
   "--gbmp.decouple=true --gbmp.interp_camera=true --gbmp.interp_objects=true"
 )[$Config]
 $common = "--gbmp.bind_ip=127.0.0.1 --gbmp.public_ip=127.0.0.1 --gbmp.render_fps=60 --gpu.vsync=true --gpu.guest_vblank_hz=1000 --gbmp.start_trace=true $cfg $Extra"
-taskkill /IM gbmp.exe /F 2>$null | Out-Null
+taskkill /IM GBReconnected.exe /F 2>$null | Out-Null; taskkill /IM gbmp.exe /F 2>$null | Out-Null
 Start-Sleep 2
 $name = "ab$($Config)_$($Run)"
 powershell -File "$root\run_gbmp.ps1" -Name "$($name)_i0" -Instance 0 -Seconds 1800 -NoWait -X 0 -Y 40 -Extra "--gbmp.net_mode=host $common"

@@ -2,6 +2,8 @@
 
 #include "setup.h"
 
+#include "../../src/gbmp_names.h"
+
 #include "game_files.h"
 #include "i18n.h"
 
@@ -82,7 +84,7 @@ void SetupApp::PickUpdate() {
 }
 
 void SetupApp::StartLauncher() {
-  std::wstring cmd = L"\"" + (exe_dir_ / "gbmp_launcher.exe").wstring() + L"\" --first-run";
+  std::wstring cmd = L"\"" + (exe_dir_ / gbmp::names::kLauncherExe).wstring() + L"\" --first-run";
   STARTUPINFOW si{sizeof(si)};
   PROCESS_INFORMATION pi{};
   if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, exe_dir_.c_str(), &si, &pi)) {
@@ -113,7 +115,7 @@ bool SetupApp::Frame() {
   ImGui::SetNextWindowSize(vp->WorkSize);
   ImGui::Begin("##setup", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-  ImGui::TextUnformatted("Ghostbusters: The Video Game - Multiplayer");
+  ImGui::TextUnformatted(gbmp::names::kTitle);
   ImGui::SameLine();
   ImGui::TextColored(kDim, "  %s", T("setup"));
   ImGui::TextWrapped("%s", T("The game files come from your own copy of the Xbox 360 game: the disc (an image or its "

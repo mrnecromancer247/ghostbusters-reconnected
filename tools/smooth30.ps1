@@ -19,7 +19,7 @@ $args = "--kernel.headless=true --gbmp.net_mode=host --gbmp.bind_ip=127.0.0.1 --
         "--gpu.driver=$Driver --gpu.resolution_scale_x=$Scale --gpu.resolution_scale_y=$Scale " +
         "--gpu.max_frame_latency=$Latency --gpu.pacing_log=$csv " +
         "--gbmp.pacing_ab=$Modes --gbmp.pacing_ab_seconds=$Seconds $Extra"
-taskkill /IM gbmp.exe /F 2>$null | Out-Null
+taskkill /IM GBReconnected.exe /F 2>$null | Out-Null; taskkill /IM gbmp.exe /F 2>$null | Out-Null
 Start-Sleep 1
 $out = powershell -File "$root\run_gbmp.ps1" -Name $name -Instance 0 -Seconds 3600 -NoWait -X 0 -Y 40 -Extra $args
 $out

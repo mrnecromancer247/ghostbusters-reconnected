@@ -1,4 +1,4 @@
-# gbmp_launcher - settings and profile launcher for gbmp.exe (Dear ImGui on SDL3 + Direct3D 11).
+# gbmp_launcher - settings and profile launcher for GBReconnected.exe (Dear ImGui on SDL3 + Direct3D 11).
 #
 # Standalone project: uses the SDL3 package installed with the SDK and the Dear ImGui, toml++ and
 # stb sources from the SDK's thirdparty directory. No other dependencies (Windows SDK libraries and
@@ -56,6 +56,20 @@ add_executable(gbmp_setup WIN32
   src/install.cpp)
 target_compile_definitions(gbmp_setup PRIVATE GBMP_SETUP)
 
+# The program files: GBReconnected_Launcher.exe, GBReconnected_Setup.exe (targets stay; src/gbmp_names.h).
+set_target_properties(gbmp_launcher PROPERTIES OUTPUT_NAME GBReconnected_Launcher)
+set_target_properties(gbmp_setup PROPERTIES OUTPUT_NAME GBReconnected_Setup)
+# The program icon, when work/picture/app_icon.ico is there (not in git: someone else's artwork).
+set(GBR_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../../picture/app_icon.ico")
+if (EXISTS "${GBR_ICON}")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc" "101 ICON \"${GBR_ICON}\"\n")
+  set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc" PROPERTIES OBJECT_DEPENDS "${GBR_ICON}")
+  target_sources(gbmp_launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc")
+  target_sources(gbmp_setup PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc")
+else ()
+  message(STATUS "no ${GBR_ICON}: the launcher and setup get no icon")
+endif ()
+
 foreach(t gbmp_launcher gbmp_setup)
   target_include_directories(${t} PRIVATE
     src
@@ -71,7 +85,7 @@ foreach(t gbmp_launcher gbmp_setup)
     d3d11 d3dcompiler dxgi iphlpapi ws2_32 ole32 oleaut32 shell32 bcrypt)
 endforeach()
 
-# SDL3.dll next to the launcher (gbmp.exe uses the same one).
+# SDL3.dll next to the launcher (GBReconnected.exe uses the same one).
 add_custom_command(TARGET gbmp_launcher POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:gbmp_launcher>)
 

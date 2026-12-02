@@ -116,4 +116,18 @@ else ()
 endif ()
 
 rexglue_setup_target(gbmp)
+# The program file: GBReconnected.exe (the target stays gbmp; src/gbmp_names.h).
+set_target_properties(gbmp PROPERTIES OUTPUT_NAME GBReconnected)
+if (WIN32)
+  target_sources(gbmp PRIVATE src/gbmp.rc)  # version resource (src/gbmp_version.h)
+  # The program icon, when work/picture/app_icon.ico is there (not in git: someone else's artwork).
+  set(GBR_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../picture/app_icon.ico")
+  if (EXISTS "${GBR_ICON}")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc" "101 ICON \"${GBR_ICON}\"\n")
+    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc" PROPERTIES OBJECT_DEPENDS "${GBR_ICON}")
+    target_sources(gbmp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gbr_icon.rc")
+  else ()
+    message(STATUS "no ${GBR_ICON}: GBReconnected.exe gets no icon")
+  endif ()
+endif ()
 target_link_libraries(gbmp PRIVATE gbmp_common)

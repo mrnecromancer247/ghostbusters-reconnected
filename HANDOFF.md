@@ -1,4 +1,4 @@
-# GB360 MP recompilation - state (2026-11-24)
+# Ghostbusters Reconnected (gbmp) - state (2026-11-24)
 
 **FPS work is on hold: all of it is on branch fps-wip, the plan is in reports\fps_plan.md.**
 

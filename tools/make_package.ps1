@@ -1,14 +1,14 @@
 # Assembles the player package: programs only, no game files, no profile.
 #   powershell -ExecutionPolicy Bypass -File tools\make_package.ps1 [-Out <folder>]
-# The player starts gbmp_setup.exe: it asks for the disc (image or files) and Title Update 2, installs
-# game\ and metadata\ from them, then starts gbmp_launcher.exe (gamertag, XUID, shader cache).
-# Inputs: the gbmp Release build, the launcher build (gbmp_launcher.exe, gbmp_setup.exe, shadercompiler\),
+# The player starts GBReconnected_Setup.exe: it asks for the disc (image or files) and Title Update 2, installs
+# game\ and metadata\ from them, then starts GBReconnected_Launcher.exe (gamertag, XUID, shader cache).
+# Inputs: the gbmp Release build, the launcher build (GBReconnected_Launcher.exe, GBReconnected_Setup.exe, shadercompiler\),
 # the SDK's rexglue.exe (achievements metadata), the Visual C++ runtime DLLs of dist\gbmp and its installer
 # (vc_redist.x64.exe from Visual Studio), the pipeline seed.
 param([string]$Out = "")
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
-if (-not $Out) { $Out = "$root\dist\gbmp_package" }
+if (-not $Out) { $Out = "$root\dist\GBReconnected" }
 $release = "$root\work\gbmp\out\build\win-amd64-sdk\Release"
 $launcher = "$root\work\gbmp\launcher\out"
 $sdkbin = "$root\rexglue-sdk\out\install\win-amd64\bin"
@@ -16,8 +16,8 @@ $runtime = "$root\dist\gbmp"
 
 if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force $Out | Out-Null
-Copy-Item "$release\gbmp.exe", "$release\*.dll" $Out
-Copy-Item "$launcher\gbmp_launcher.exe", "$launcher\gbmp_setup.exe", "$launcher\SDL3.dll" $Out
+Copy-Item "$release\GBReconnected.exe", "$release\*.dll" $Out
+Copy-Item "$launcher\GBReconnected_Launcher.exe", "$launcher\GBReconnected_Setup.exe", "$launcher\SDL3.dll" $Out
 Copy-Item -Recurse "$launcher\shadercompiler" "$Out\shadercompiler"
 Copy-Item "$sdkbin\rexglue.exe" $Out
 # Pipeline seed: the pipelines recorded in our own play (work\gbmp\pipelines\gbmp_pipelines_seed.bin,
@@ -32,7 +32,7 @@ $background = "$root\work\picture\launcher_background.jpg"
 if (Test-Path $background) { Copy-Item $background $Out } else { Write-Warning "no ${background}: the launcher has a plain background" }
 Copy-Item "$runtime\msvcp140*.dll", "$runtime\vcruntime140*.dll" $Out
 # The Visual C++ Redistributable installer of the Visual Studio that built it (for a PC where the DLLs
-# next to gbmp.exe are not enough), the newest version found.
+# next to GBReconnected.exe are not enough), the newest version found.
 $redist = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\vc_redist.x64.exe" -ErrorAction SilentlyContinue |
   Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
 if ($redist) { Copy-Item $redist.FullName "$Out\vc_redist.x64.exe" } else { Write-Warning "no vc_redist.x64.exe found" }

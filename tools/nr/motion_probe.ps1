@@ -42,7 +42,7 @@ public static class Probe {
   }
 }
 "@
-$p = Get-Process gbmp -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+$p = Get-Process GBReconnected, gbmp -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 if (-not $p) { "no gbmp window"; exit 1 }
 if ($Out) { New-Item -ItemType Directory -Force $Out | Out-Null }
 [Probe]::Run($p.MainWindowHandle, $Seconds, $Size, $Out)

@@ -1,6 +1,6 @@
 @echo off
-rem Builds gbmp_launcher.exe (work\gbmp\launcher) against the installed SDK (SDL3) and the SDK's
-rem thirdparty sources (Dear ImGui, toml++, stb). Output: work\gbmp\launcher\out\gbmp_launcher.exe
+rem Builds GBReconnected_Launcher.exe (work\gbmp\launcher) against the installed SDK (SDL3) and the SDK's
+rem thirdparty sources (Dear ImGui, toml++, stb). Output: work\gbmp\launcher\out\GBReconnected_Launcher.exe
 rem usage: launcher_build.bat [configure]
 call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 || exit /b 1
 cd /d "%~dp0work\gbmp\launcher" || exit /b 1

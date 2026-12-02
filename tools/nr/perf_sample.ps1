@@ -1,9 +1,9 @@
-# Samples a running gbmp.exe for N seconds: GPU utilisation and board power (nvidia-smi, once a second)
+# Samples a running GBReconnected.exe for N seconds: GPU utilisation and board power (nvidia-smi, once a second)
 # and the process's CPU time (cores busy on average). Native renderer vs emulation comparisons.
 #   powershell -ExecutionPolicy Bypass -File tools\nr\perf_sample.ps1 [-Seconds 30] [-Label name]
 param([int]$Seconds = 30, [string]$Label = "")
-$p = Get-Process gbmp -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $p) { "no gbmp.exe"; exit 1 }
+$p = Get-Process GBReconnected, gbmp -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $p) { "no GBReconnected.exe"; exit 1 }
 $cpu0 = $p.TotalProcessorTime.TotalSeconds; $t0 = Get-Date
 $util = @(); $power = @()
 for ($i = 0; $i -lt $Seconds; $i++) {

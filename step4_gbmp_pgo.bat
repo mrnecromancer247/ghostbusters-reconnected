@@ -18,7 +18,7 @@ exit /b 9
 set BDIR=out/build/win-amd64-pgogen
 cmake --preset win-amd64 -B %BDIR% -DREXSDK_DIR= -DCMAKE_PREFIX_PATH=%PREFIX% "-DCMAKE_CXX_FLAGS=-fprofile-instr-generate -DGBMP_PGO_GENERATE" "-DCMAKE_EXE_LINKER_FLAGS=-fprofile-instr-generate" > ..\..\reports\step4_gbmp_pgogen_configure.log 2>&1 || exit /b 2
 cmake --build %BDIR% --config Release -j 8 > ..\..\reports\step4_gbmp_pgogen_build.log 2>&1 || exit /b 3
-copy /y out\build\win-amd64-pgogen\Release\gbmp.exe ..\..\dist\gbmp\gbmp_pgogen.exe >nul
+copy /y out\build\win-amd64-pgogen\Release\GBReconnected.exe ..\..\dist\gbmp\gbmp_pgogen.exe >nul
 exit /b 0
 
 :merge

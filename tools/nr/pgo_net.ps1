@@ -7,7 +7,7 @@
 param([string]$Build = "pgogen", [string]$Name = "net_pgo", [switch]$Pgo, [double]$Scale = 0, [string]$Gpu1 = "", [string]$Extra = "", [string]$Build1 = "", [string]$Root1 = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
 $dist = "$root\dist\gbmp"
-function Get-GbExe([string]$b) { if ($b -eq "gbmp") { "$dist\gbmp.exe" } else { "$dist\gbmp_$b.exe" } }
+function Get-GbExe([string]$b) { if ($b -eq "gbmp") { "$dist\GBReconnected.exe" } else { "$dist\gbmp_$b.exe" } }
 $exe = Get-GbExe $Build
 if ($Pgo) {
   $env:LLVM_PROFILE_FILE = "$root\work\gbmp\pgo\gbmp-%p.profraw"

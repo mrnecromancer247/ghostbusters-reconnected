@@ -2,6 +2,8 @@
 
 #include "settings.h"
 
+#include "../../src/gbmp_names.h"
+
 #include <windows.h>
 #include <bcrypt.h>
 
@@ -19,6 +21,7 @@ Paths MakePaths(const fs::path& data_override) {
   wchar_t exe[MAX_PATH] = {};
   GetModuleFileNameW(nullptr, exe, MAX_PATH);
   p.exe_dir = fs::path(exe).parent_path();
+  gbmp::names::MigrateOldFiles(p.exe_dir);  // gbmp.toml, gbmp_graphics.toml of an install updated in place
   p.data_dir = data_override.empty() ? p.exe_dir / "user_data"
                                      : (data_override.is_absolute() ? data_override : p.exe_dir / data_override);
   p.settings = p.data_dir / "settings.toml";
@@ -169,7 +172,7 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
       error = "cannot write " + tmp.string();
       return false;
     }
-    f << "# gbmp launcher settings (written by gbmp_launcher.exe)\n\n" << t << "\n";
+    f << "# gbmp launcher settings (written by GBReconnected_Launcher.exe)\n\n" << t << "\n";
   }
   fs::rename(tmp, paths.settings, ec);
   if (ec) {
@@ -180,7 +183,7 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
 }
 
 fs::path NativeGraphicsFile(const Paths& paths) {
-  return paths.exe_dir / "gbmp_graphics.toml";
+  return paths.exe_dir / gbmp::names::kGraphicsFile;
 }
 
 bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
