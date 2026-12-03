@@ -213,6 +213,7 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   integer("smaa_quality", g.smaa_quality);
   flag("msaa", g.msaa);
   integer("msaa_samples", g.msaa_samples);
+  number("render_scale", g.render_scale);
   integer("frame_limit", g.frame_limit);
   flag("fps", g.fps);
   flag("ping", g.ping);
@@ -224,6 +225,7 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   g.smaa_quality = std::clamp(g.smaa_quality, 1, 3);
   g.msaa_samples = g.msaa_samples >= 8 ? 8 : g.msaa_samples >= 4 ? 4 : 2;
   g.frame_limit = g.frame_limit <= 30 ? 30 : 60;
+  if (g.render_scale > 0) g.render_scale = std::clamp(g.render_scale, 1.0, 3.0);
   if (g.msaa) g.fxaa = g.smaa = false;  // (the game's order: MSAA kept, then SMAA)
   if (g.smaa) g.fxaa = false;
   return true;
@@ -235,9 +237,9 @@ bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "frame_limit = {}\nfps = {}\nping = {}\n",
+      "render_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g.ao, g.ao_quality, g.ao_strength, g.cas, g.cas_sharpness, g.fxaa, g.fxaa_quality, g.smaa, g.smaa_quality,
-      g.msaa, g.msaa_samples, g.frame_limit, g.fps, g.ping);
+      g.msaa, g.msaa_samples, g.render_scale > 0 ? g.render_scale : 2.0, g.frame_limit, g.fps, g.ping);
   const fs::path file = NativeGraphicsFile(paths);
   const fs::path tmp = file.string() + ".tmp";
   {

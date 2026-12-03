@@ -511,6 +511,7 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bo
   game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
   if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
   LoadNativeGraphics(paths_, ng_);
+  TakeNativeScale();
   ng_saved_ = ng_;
   cache_ = CheckShaderCache(paths_.exe_dir, Resolve(paths_, s_.game_root));
   ApplyColorScheme(s_.buttons == "playstation" ? "ps3" : "xbox");
@@ -536,8 +537,19 @@ void App::SaveIfChanged() {
     Status("Cannot save settings.toml: " + error, true);
 }
 
+// The F8 menu's Resolution (render_scale in GBReconnected_graphics.toml) as the launcher's render scale.
+void App::TakeNativeScale() {
+  if (ng_.render_scale <= 0) return;
+  static constexpr double kScales[] = {1.0, 1.5, 2.0, 3.0};
+  double best = kScales[0];
+  for (double v : kScales)
+    if (std::abs(v - ng_.render_scale) < std::abs(best - ng_.render_scale)) best = v;
+  s_.native_scale = best;
+}
+
 void App::SaveNativeIfChanged() {
   if (GameRunning()) return;  // the game's F8 menu owns GBReconnected_graphics.toml while it runs
+  ng_.render_scale = s_.native_scale;  // (the file's copy, read by the game only without gbmp.nr_render_scale)
   const bool missing = !fs::exists(NativeGraphicsFile(paths_));
   if (ng_ == ng_saved_ && !missing) return;
   std::string error;
@@ -2179,6 +2191,7 @@ void App::PollGame() {
   if (before && !running_count_) {
     ReloadProfile();
     LoadNativeGraphics(paths_, ng_);  // what the F8 menu changed
+    TakeNativeScale();
     ng_saved_ = ng_;
   }
 }

@@ -46,6 +46,7 @@ class App {
   void ShaderBuildPopup();
   void WelcomePopups();
   void SaveNativeIfChanged();
+  void TakeNativeScale();
   /** Icon, title, version and the update button. */
   void Header();
   void TabNetwork();

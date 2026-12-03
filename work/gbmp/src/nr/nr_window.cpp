@@ -137,6 +137,7 @@ bool Ready() {
     if (given(s.nr_fxaa)) keep |= ng2::video::kKeepFxaa;
     if (given(s.nr_smaa)) keep |= ng2::video::kKeepSmaa;
     if (given(s.nr_fps)) keep |= ng2::video::kKeepFps;
+    if (given(s.nr_render_scale)) keep |= ng2::video::kKeepScale;
     if (given(s.native_hz) || given(s.render_fps)) keep |= ng2::video::kKeepFrameLimit;
     ng2::video::UseGraphicsFile(ExeDir() / gbmp::names::kGraphicsFile, keep);
   }

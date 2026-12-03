@@ -7657,12 +7657,12 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "frame_limit = {}\nfps = {}\nping = {}\n",
+      "render_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_frameLimit.load(), g_fpsShown.load(),
-      g_pingShown.load());
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), ScaleOf(RenderScaleHalves()), g_frameLimit.load(),
+      g_fpsShown.load(), g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
   FILE* file = std::fopen(temp.string().c_str(), "wb");
@@ -7742,6 +7742,9 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     g_fpsShown = flag("fps", g_fpsShown.load());
   }
   g_pingShown = flag("ping", g_pingShown.load());
+  if (!(keep & kKeepScale) && values.count("render_scale")) {
+    REXCVAR_SET(render_scale, std::clamp(number("render_scale", 1.0), 1.0, 8.0));
+  }
   if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
     g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
     if (g_frameLimitHandler) {
@@ -7764,7 +7767,7 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     g_fxaaOn = false;
     REXLOG_INFO("video: FXAA and SMAA both on: SMAA kept");
   }
-  REXLOG_INFO("video: frame limit {}", g_frameLimit.load());
+  REXLOG_INFO("video: frame limit {}, render scale {}", g_frameLimit.load(), ScaleOf(RenderScaleHalves()));
 }
 
 // gbmp: the F8 graphics menu -----------------------------------------------------------
@@ -7773,7 +7776,8 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
 // sharpening (on, sharpness 0-1), FXAA for old / integrated GPUs (on, quality), SMAA (on, quality),
 // MSAA (on, 2x / 4x / 8x: the antialiasing cvar, applied at the next frame by RunSwap's
 // ApplyRenderScale; FXAA, SMAA and MSAA are one at a time: the one on locks the others, grey), the frame
-// limit (30 / 60: g_frameLimitHandler), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
+// limit (30 / 60: g_frameLimitHandler), the render scale (x1 720p .. x3 2160p: the render_scale cvar, applied
+// like MSAA at the next frame), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
 // GetAsyncKeyState / GetCursorPos, no window procedure involved) and so do the keys: Up / Down choose
 // a row, Left / Right change it, Enter / Space toggle. Only while this process's window is in front.
 // The panel is drawn with GDI into a bitmap when something on it changes, uploaded as a texture and
@@ -7783,13 +7787,13 @@ struct MenuRow {
   const wchar_t* label;
   MenuRowKind kind;
   int32_t parent;  // the check row that turns this one on (-1: none)
-  const wchar_t* choices[3];
+  const wchar_t* choices[4];
   int32_t mark;         // a slider's mark: its default, 0-100
   const wchar_t* note;  // a check box's note after On / Off, in small type
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
-// 10 samples, 11 frame limit, 12 FPS counter, 13 ping (under the counter).
+// 10 samples, 11 resolution (render scale), 12 frame limit, 13 FPS counter, 14 ping (under the counter).
 constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
@@ -7804,12 +7808,20 @@ constexpr MenuRow kMenuRows[] = {
     {L"Quality", MenuRowKind::kChoice, 7, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
     {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa},
     {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x", L"8x"}, 0, nullptr, 0},
-    {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60", nullptr}, 0, nullptr, 0},
+    {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
+    {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Ping", MenuRowKind::kCheck, 12, {}, 0, L"other players", 0},
+    {L"Ping", MenuRowKind::kCheck, 13, {}, 0, L"other players", 0},
 };
+constexpr int32_t kRowScale = 11, kRowFrameLimit = 12;
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
-int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[2] ? 3 : 2; }
+int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[3] ? 4 : row.choices[2] ? 3 : 2; }
+// The resolution row's scales (render_scale) and the nearest one's index for the current scale.
+constexpr double kMenuScales[] = {1.0, 1.5, 2.0, 3.0};
+int32_t MenuScaleIndex() {
+  const uint32_t halves = RenderScaleHalves();
+  return halves <= 2 ? 0 : halves == 3 ? 1 : halves <= 5 ? 2 : 3;
+}
 
 struct MenuValues;
 bool MenuRowLocked(const MenuValues& values, int32_t row);
@@ -7846,9 +7858,10 @@ MenuValues ReadMenuValues() {
   m.v[9] = REXCVAR_GET(antialiasing) >= 2;
   int32_t samples = g_msaaSamples.load();
   m.v[10] = samples >= 8 ? 2 : samples >= 4 ? 1 : 0;
-  m.v[11] = g_frameLimit.load() <= 30 ? 0 : 1;
-  m.v[12] = g_fpsShown.load();
-  m.v[13] = g_pingShown.load();
+  m.v[kRowScale] = MenuScaleIndex();
+  m.v[kRowFrameLimit] = g_frameLimit.load() <= 30 ? 0 : 1;
+  m.v[13] = g_fpsShown.load();
+  m.v[14] = g_pingShown.load();
   return m;
 }
 
@@ -7862,9 +7875,12 @@ void WriteMenuValues(const MenuValues& m) {
   g_fxaaQuality = m.v[6] + 1;
   g_smaaOn = m.v[7] != 0;
   g_smaaQuality = m.v[8] + 1;
-  g_fpsShown = m.v[12] != 0;
-  g_pingShown = m.v[13] != 0;
-  const int32_t limit = m.v[11] ? 60 : 30;
+  g_fpsShown = m.v[13] != 0;
+  g_pingShown = m.v[14] != 0;
+  if (m.v[kRowScale] != MenuScaleIndex()) {
+    SetRenderScale(kMenuScales[std::clamp(m.v[kRowScale], 0, 3)]);  // (RunSwap: ApplyRenderScale)
+  }
+  const int32_t limit = m.v[kRowFrameLimit] ? 60 : 30;
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
     g_frameLimitHandler(limit);
   }
@@ -7901,6 +7917,9 @@ std::unique_ptr<RenderPipeline> g_aoMenuPipeline;
 constexpr int32_t kMenuWidth = 390, kMenuTop = 44, kMenuRowHeight = 34;
 constexpr int32_t kMenuHeight = kMenuTop + kMenuRowCount * kMenuRowHeight + 10;
 constexpr int32_t kMenuControlX = 160, kMenuSliderWidth = 150, kMenuButtonWidth = 64, kMenuButtonStep = 68;
+// A choice row's buttons: four are narrower to fit the panel.
+int32_t MenuButtonWidth(const MenuRow& row) { return MenuChoiceCount(row) > 3 ? 50 : kMenuButtonWidth; }
+int32_t MenuButtonStep(const MenuRow& row) { return MenuChoiceCount(row) > 3 ? 54 : kMenuButtonStep; }
 int32_t MenuRowY(int32_t row) { return kMenuTop + row * kMenuRowHeight; }
 
 void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
@@ -7990,14 +8009,14 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
       text(kMenuControlX + kMenuSliderWidth + 12, y + 7, number, normalFont, labelColor);
     } else {
       for (int32_t i = 0; i < MenuChoiceCount(r); i++) {
-        int32_t bx = kMenuControlX + i * kMenuButtonStep;
+        int32_t bx = kMenuControlX + i * MenuButtonStep(r);
         bool chosen = value == i;
-        fill(bx, y + 4, kMenuButtonWidth, 26, chosen ? (active ? accent : grey) : dark);
+        fill(bx, y + 4, MenuButtonWidth(r), 26, chosen ? (active ? accent : grey) : dark);
         int32_t tw = textWidth(r.choices[i], normalFont);
-        text(bx + (kMenuButtonWidth - tw) / 2, y + 7, r.choices[i], normalFont, chosen ? RGB(255, 255, 255) : labelColor);
+        text(bx + (MenuButtonWidth(r) - tw) / 2, y + 7, r.choices[i], normalFont, chosen ? RGB(255, 255, 255) : labelColor);
       }
-      if (row == 11 && value == 0) {  // the frame limit 30
-        const int32_t nx = kMenuControlX + MenuChoiceCount(r) * kMenuButtonStep + 4;
+      if (row == kRowFrameLimit && value == 0) {  // the frame limit 30
+        const int32_t nx = kMenuControlX + MenuChoiceCount(r) * MenuButtonStep(r) + 4;
         text(nx, y + 3, L"experimental,", smallFont, RGB(240, 170, 60));
         text(nx, y + 17, L"not recommended", smallFont, RGB(240, 170, 60));
       }
@@ -8071,8 +8090,8 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
       if (ux >= kMenuControlX - 8 && ux <= kMenuControlX + kMenuSliderWidth + 8) menu.dragging = hoverRow;
     } else {
       for (int32_t i = 0; i < MenuChoiceCount(r); i++) {
-        float bx = float(kMenuControlX + i * kMenuButtonStep);
-        if (ux >= bx && ux < bx + kMenuButtonWidth) values.v[hoverRow] = i;
+        float bx = float(kMenuControlX + i * MenuButtonStep(r));
+        if (ux >= bx && ux < bx + MenuButtonWidth(r)) values.v[hoverRow] = i;
       }
     }
   }
@@ -8125,11 +8144,12 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     WriteMenuValues(values);
     if (menu.dragging < 0) {
       SaveGraphicsFile();
-      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, limit {}, "
-                  "FPS {}",
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, scale {}, "
+                  "limit {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
-                  values.v[11] ? 60 : 30, values.v[12]);
+                  kMenuScales[std::clamp(values.v[kRowScale], 0, 3)], values.v[kRowFrameLimit] ? 60 : 30,
+                  values.v[13]);
     }
   }
 }

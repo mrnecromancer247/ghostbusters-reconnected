@@ -47,7 +47,7 @@ void SetFpsCounter(bool shown);
 // gbmp: the F8 menu's choices kept in this file: read now over the values set above (but not the groups
 // in keep: given on the command line), written whenever the menu changes something.
 enum : uint32_t { kKeepAo = 1, kKeepCas = 2, kKeepMsaa = 4, kKeepFps = 8, kKeepFxaa = 16, kKeepFrameLimit = 32,
-               kKeepSmaa = 64 };
+               kKeepSmaa = 64, kKeepScale = 128 };
 void UseGraphicsFile(const std::filesystem::path& path, uint32_t keep);
 // gbmp: each frame's picture presented twice (FIFO: every frame two refreshes, the game held to the
 // monitor's pace): the frame limit 30.
