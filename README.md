@@ -74,9 +74,21 @@ If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_re
   turn it back on without resetting Windows).
 - An antivirus may flag an unknown new program; the source code is all here, and the release zip is built from it.
 
+**NVIDIA graphics: set the power mode (recommended, important on laptops).** The game runs at 60 FPS without
+loading the GPU fully, so the NVIDIA driver may lower the GPU clock (an RTX 4060 Laptop stayed at 780 MHz),
+and busy moments (proton streams hitting walls, explosions) then drop frames. Once after the install:
+
+1. Open the **NVIDIA App** → *Graphics* → *Program Settings* (or the **NVIDIA Control Panel** →
+   *Manage 3D settings* → *Program Settings*).
+2. Add **both** programs from the game folder: `GBReconnected.exe` and `GBReconnected_Launcher.exe`.
+3. For each of them set **Power management mode** to **Prefer maximum performance**.
+
+AMD and Intel graphics do not need this.
+
 ### Known issues
 
 - Integrated graphics Intel Iris Xe does not hold a steady 60 FPS (AMD Radeon 680M does, at render scale x1).
+- NVIDIA laptops may hold the GPU at a low clock in this game: see **NVIDIA graphics** under Install.
 - When the host leaves mid-match, a client takes over after a pause of a few seconds; once, with 4 players in
   a Player Match, it failed for everyone (not reproduced since).
 - Windows only.
