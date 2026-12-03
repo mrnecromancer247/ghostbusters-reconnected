@@ -45,7 +45,8 @@ Nothing is downloaded during the install: the game files come only from your cop
 | Disk | about 5 GB free (game files copied from your disc, shader cache) | |
 | Network | LAN, or the internet through a VPN network (see below) | LAN, Radmin VPN |
 
-Integrated graphics (Intel Iris Xe) runs the game, but not at a steady 60 FPS: choose render scale x1 there.
+Integrated graphics: choose render scale x1 (720p). AMD Radeon 680M holds 60 FPS there (with ambient occlusion);
+Intel Iris Xe runs the game, but not at a steady 60 FPS.
 Weaker hardware than the tested PCs has not been measured.
 
 ### Install
@@ -75,7 +76,7 @@ If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_re
 
 ### Known issues
 
-- Integrated graphics (Intel Iris Xe) does not hold a steady 60 FPS.
+- Integrated graphics Intel Iris Xe does not hold a steady 60 FPS (AMD Radeon 680M does, at render scale x1).
 - When the host leaves mid-match, a client takes over after a pause of a few seconds; once, with 4 players in
   a Player Match, it failed for everyone (not reproduced since).
 - Windows only.
@@ -177,8 +178,10 @@ The launcher's **Graphics** tab:
 - **Shader cache:** its state and a button to build it again. It is built once from your game files
   (several minutes) and rebuilt only when the shader compiler changes in an update.
 
-The **F8** menu in the game has the same image options plus their quality levels, MSAA samples and the ping
-of the other players; changes apply at once and are saved for the next start (also shown in the launcher).
+The **F8** menu in the game has the same image options plus their quality levels, MSAA samples, the resolution
+(720p / 1080p / 1440p / 2160p) and the ping of the other players; changes apply at once and are saved for the
+next start (also shown in the launcher). Lowering the resolution there shows at once whether a slow scene is
+limited by the video card.
 
 ### Profile, achievements and trophies
 

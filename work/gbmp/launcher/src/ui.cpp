@@ -999,11 +999,11 @@ void App::IntegratedHint() {
     ImGui::TextColored(kWarn, "%s", T("Integrated GPU: the Xbox 360 emulation is far too slow here (Intel Iris Xe: 6-7 FPS, "
                                       "driver resets while a match loads). Use the native renderer."));
   } else {
-    ImGui::TextColored(kWarn, "%s", T("Integrated GPU: for a steady picture use scale x1, FXAA instead of MSAA, no "
-                                      "ambient occlusion and the 30 FPS limit."));
+    ImGui::TextColored(kWarn, "%s", T("Integrated GPU: for a steady picture use scale x1, FXAA instead of MSAA and no "
+                                      "ambient occlusion."));
   }
   if (ImGui::Button(T("Use the settings for an integrated GPU"))) ApplyIntegratedPreset();
-  Help(T("Native renderer, scale x1 (720p), frame limit 30, FXAA (medium) instead of MSAA, ambient occlusion off, "
+  Help(T("Native renderer, scale x1 (720p), frame limit 60, FXAA (medium) instead of MSAA, ambient occlusion off, "
          "CAS sharpening on. Everything can be changed afterwards, also in the game (F8)."));
 }
 
@@ -1011,7 +1011,7 @@ void App::ApplyIntegratedPreset() {
   s_.renderer = "native";
   s_.native_scale = 1.0;
   if (!GameRunning()) {
-    ng_.frame_limit = 30;
+    ng_.frame_limit = 60;  // (30 is only in the game's F8 menu, experimental)
     ng_.fxaa = true;
     ng_.fxaa_quality = 2;
     ng_.smaa = false;
