@@ -28,13 +28,26 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
 
 ### What you need
 
-- Windows 10 or 11, 64-bit; a GPU with Vulkan support and an up-to-date driver; about 5 GB of free space.
 - Your own **Ghostbusters: The Video Game for Xbox 360**: the disc as an `.iso` image or a folder of its
   files (with `ghost_360_MP.xex`).
 - Its **Title Update 2**: the update package (a file like `TU_14KE1VK_0000004000000.00000000000G1`) or the
   `ghost_360_MP.xexp` taken from it.
 
 Nothing is downloaded during the install: the game files come only from your copy.
+
+### System requirements
+
+| | Minimum | Tested on |
+|---|---|---|
+| OS | Windows 10 or 11, 64-bit | Windows 11 |
+| GPU | Vulkan 1.2 with an up-to-date driver (native renderer); Direct3D 12 for the Xbox 360 GPU emulation | NVIDIA RTX 3070 Laptop, RTX 4060 Laptop (render scale x1.5-x2) |
+| CPU | a recent 64-bit CPU; the game runs mostly on one thread, so single-core speed matters most | AMD Ryzen 7 7735HS |
+| RAM | 8 GB (estimate) | |
+| Disk | about 5 GB free (game files copied from your disc, shader cache) | |
+| Network | LAN, or the internet through a VPN network (see below) | LAN, Radmin VPN |
+
+Integrated graphics (Intel Iris Xe) runs the game, but not at a steady 60 FPS: choose render scale x1 there.
+Weaker hardware than the tested PCs has not been measured.
 
 ### Install
 
@@ -80,22 +93,107 @@ If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_re
 
 ### Controls
 
-A gamepad uses the Xbox 360 layout. Keyboard and mouse use the PC version's layout:
+A **gamepad is recommended**: the game was made for one. Keyboard and mouse work too, with the layout of the
+PC version of the game. Gamepad and keyboard can be used at the same time.
 
-| Action | Key |
-|---|---|
-| Move / look | W A S D / mouse |
-| Fire | left / right mouse button |
-| Capture stream | Shift |
-| Trap | F |
-| Equipment | 1-4 |
-| Vent | R |
-| Interact / jump | E / Space |
-| PKE meter | X |
-| Pause / back | Escape |
+| Action | Xbox 360 | PlayStation 3 | Keyboard and mouse |
+|---|---|---|---|
+| Move | left stick | left stick | W A S D |
+| Look / aim | right stick | right stick | mouse |
+| Primary fire | RT | R2 | left mouse button |
+| Secondary fire / slam | LT | L2 | right mouse button |
+| Capture stream (hold) | LB | L1 | Shift |
+| Vent the Proton Pack | RB | R1 | R |
+| Interact / pick up the trap / revive | A | Cross | E |
+| Jump / evade / sprint | B | Circle | Space |
+| Throw the ghost trap | X | Square | F |
+| PKE meter / paragoggles | Y | Triangle | X |
+| Proton Pack (Blast Stream / Boson Dart) | d-pad up | d-pad up | 1 |
+| Dark Matter Generator (Shock Blast / Stasis) | d-pad left | d-pad left | 2 |
+| Plasm Distribution System (Slime Blower / Tether) | d-pad down | d-pad down | 3 |
+| Composite Particle System (Meson / Overload) | d-pad right | d-pad right | 4 |
+| Field guide | Back | Select | Tab |
+| Pause menu | Start | Start | Escape |
+| Menus: move / accept / back | d-pad / A / B | d-pad / Cross / Circle | arrows / Enter / Escape or Backspace |
 
-Keys can be changed on the launcher's **Input** tab (*Reset to Defaults* goes back to this layout).
-Other keys: **F11** or **Alt+Enter** fullscreen, **F8** graphics menu, **F4** settings overlay.
+The button pictures in the game's menus and hints follow the launcher's **Theme** tab: *Xbox 360* or
+*PlayStation 3* (the PS3 pictures come from the PS3 version's art). The theme also sets the launcher's
+colours and whether unlocks show as Xbox achievements or PS3 trophies.
+
+The launcher's **Input** tab:
+
+- **Controller:** which pad plays: the first one (default), any connected one, or a chosen one.
+- **Vibration:** controller rumble on or off.
+- **Input only while the game window has focus:** with two copies of the game on one PC, each reacts only
+  while its own window is active.
+- **Sticks:** extra left / right stick deadzone (0 % = only the game's own deadzone), for worn sticks that drift.
+- **Keyboard and mouse:** on or off; mouse sensitivity; invert mouse look; every key can be changed (click
+  the key of an action, then press the new key or mouse button). **Reset to Defaults** goes back to the layout above.
+
+Other keys in the game: **F11** or **Alt+Enter** fullscreen, **F8** graphics menu, **F4** settings overlay.
+
+### Graphics
+
+On the Xbox 360 the multiplayer runs at 30 FPS at console resolution. Ghostbusters Reconnected draws the game
+with a **native Vulkan renderer**: the game's Direct3D calls are taken over and drawn on your GPU directly
+(no emulation of the Xbox 360 GPU), with the game's own shaders translated for Vulkan on your PC. On top of
+the original picture:
+
+- **60 FPS**: the game's engine runs at 60 Hz, as in the PC version of the game;
+- **higher resolution**: render scale up to x3 (2160p);
+- **ambient occlusion** (GTAO), **sharpening** (AMD FidelityFX CAS) and **anti-aliasing**: FXAA, SMAA or MSAA;
+- about half the GPU power of the Xbox 360 GPU emulation for the same picture.
+
+The **Xbox 360 GPU emulation** (Direct3D 12 or Vulkan, from the ReXGlue SDK) stays as a fallback for a PC where
+the native renderer does not work; it always runs at the console's 30 FPS.
+
+The launcher's **Graphics** tab:
+
+- **Screen:** windowed or fullscreen, and the monitor.
+- **Renderer:** *Native* (recommended) or *Xbox 360 GPU emulation*; for the native renderer, the video card
+  (useful on laptops with two GPUs).
+- **Resolution:** render scale x1 (720p), x1.5 (1080p), x2 (1440p) or x3 (2160p).
+- **Image:** ambient occlusion (quality and strength), sharpening (strength), anti-aliasing (off, FXAA,
+  SMAA or MSAA), FPS counter.
+- **Shader cache:** its state and a button to build it again. It is built once from your game files
+  (several minutes) and rebuilt only when the shader compiler changes in an update.
+
+The **F8** menu in the game has the same image options plus their quality levels, MSAA samples and the ping
+of the other players; changes apply at once and are saved for the next start (also shown in the launcher).
+
+### Profile, achievements and trophies
+
+Your Ghostbusting career is kept on your PC, per player (XUID). As on Xbox LIVE, it grows **only in Ranked
+Matches**: career money and rank (with the suit colours that come with it), Most Wanted ghosts, post-job
+awards and the achievements count there; Player Matches are for fun and change nothing. The career is saved
+at the end of every successfully completed job; an achievement is saved the moment it unlocks.
+
+**Achievements / trophies.** The 10 multiplayer achievements of the Xbox 360 version, plus
+**Who You Gonna Call?** for earning all of them. They pop up in the game as Xbox 360 achievements or as
+PS3 trophies, after the launcher's **Theme** tab; Who You Gonna Call? is a mythic achievement / platinum
+trophy.
+
+The launcher's **Profile** tab shows:
+
+- **Player:** your gamertag and XUID.
+- **Ghostbusting career (Ranked):** rank, career money and the other statistics.
+- **Achievements** (Trophies with the PS3 theme): each one with a progress bar; hold the mouse over it to see
+  what is done and what is missing.
+- **Most Wanted ghosts:** the 20 ghosts with the game's pictures, captured ones marked; hold the mouse over a
+  ghost to see what makes it appear.
+- **Post-job awards:** the 45 awards of the wrap-up screen after a job (Overachiever needs 30 of them).
+
+The launcher reads the profile again **every time the game closes**, so after a session the progress is up to
+date (*Reload* reads it at any time).
+
+**Reset.** The Profile tab can start parts of the career over, for example to earn the achievements again:
+*Most Wanted*, *Money and rank*, *All statistics*, *Achievements* (or *Trophies*) and *Everything*. Before any
+reset a backup of the statistics and achievements is written to `user_data\backups`.
+
+- To earn everything again from the start, reset **Everything**.
+- Resetting only the achievements keeps the statistics: the achievements they already meet come back as
+  soon as the game checks them again (at the end of the next job or campaign, the next pickup or trap; the
+  Most Wanted ones at the next start).
 
 ### Where things are
 
