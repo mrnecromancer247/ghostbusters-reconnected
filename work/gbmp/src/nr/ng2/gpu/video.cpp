@@ -104,6 +104,8 @@ extern const uint8_t g_copy_7e3_ms_ps[];
 extern const size_t g_copy_7e3_ms_ps_size;
 extern const uint8_t g_scale_ps[];
 extern const size_t g_scale_ps_size;
+extern const uint8_t g_stretch_ps[];
+extern const size_t g_stretch_ps_size;
 extern const uint8_t g_depth_copy_ps[];
 extern const size_t g_depth_copy_ps_size;
 extern const uint8_t g_depth_copy_ms_ps[];
@@ -371,6 +373,7 @@ std::unique_ptr<RenderShader> g_copyShader;
 std::unique_ptr<RenderShader> g_copy7e3Shader;
 std::unique_ptr<RenderShader> g_copy7e3MsShader;
 std::unique_ptr<RenderShader> g_scaleShader;
+std::unique_ptr<RenderShader> g_stretchShader;  // gbmp: StretchCopy
 std::unique_ptr<RenderShader> g_debugShader;
 std::unique_ptr<RenderShader> g_aoDebugShader;  // gbmp: ambient occlusion (RunAmbientOcclusion)
 std::unique_ptr<RenderShader> g_aoShader;
@@ -1386,6 +1389,9 @@ std::unordered_map<SurfaceKey, std::unique_ptr<HostTexture>, SurfaceKeyHash> g_s
 // (ResolvedKey): different shapes can share an address, e.g. two shadow map
 // sizes resolved to the same memory in one frame.
 std::unordered_map<uint64_t, std::unique_ptr<HostTexture>> g_resolvedTextures;
+// gbmp: resolves at a lower scale than their destination's, before being stretched into it
+// (RunResolve), by format and host size.
+std::unordered_map<uint64_t, std::unique_ptr<HostTexture>> g_resolveScratch;
 // The latest resolve to each address, for a texture that views it with
 // another shape or format.
 std::unordered_map<uint32_t, HostTexture*> g_lastResolve;
@@ -3081,7 +3087,15 @@ uint64_t ResolvedKey(uint32_t address, const xenos::xe_gpu_texture_fetch_t& fetc
 // Host texture backing a guest texture written by resolves.
 // scale: the source's, so the copy is pixel for pixel.
 uint64_t ResolvedMemoryHash(uint32_t address, uint32_t size);
+void StretchCopy(HostTexture& source, HostTexture& dest, const RenderRect& from, const RenderRect& to);
 
+// gbmp: a resolve destination keeps its scale while it is one of the current ones and above the
+// source's: the resolve is then stretched into it (RunResolve). The end-of-match screens resolve
+// into one 1280x720 texture both from the final picture's targets (at the window's scale) and from
+// the scene's (at the render scale): above 1080p on a 1080p screen the texture was made again
+// twice a frame, each time holding only the last resolve's rect, and the scoreboard's captions
+// read whatever the new memory held (garbled letters, 2026-12-04).
+// Made again at another scale, it takes the old one's pixels stretched, not uninitialized memory.
 HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture_fetch_t& fetch,
                                    uint32_t scale) {  // (in halves)
   RenderFormat format = ResolveTextureFormat(fetch.format);
@@ -3091,8 +3105,13 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
   uint32_t width = fetch.size_2d.width + 1;
   uint32_t height = fetch.size_2d.height + 1;
   auto& slot = g_resolvedTextures[ResolvedKey(address, fetch)];
+  std::unique_ptr<HostTexture> previous;
   if (slot && slot->halfScale != scale) {
-    g_garbage[g_frame].push_back(std::move(slot));  // resolved at another render scale
+    const uint32_t kept = slot->halfScale;
+    const bool current = kept == 2 || kept == g_finalScale || kept == g_resolutionScale;
+    if (!(current && kept > scale)) {
+      previous = std::move(slot);  // resolved at another render scale: its pixels carried over below
+    }
   }
   if (!slot) {
     auto host = std::make_unique<HostTexture>();
@@ -3120,6 +3139,9 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
       if (auto it = g_resolvedMemory.find(address); it != g_resolvedMemory.end()) {
         it->second.stale = true;
       }
+      if (previous) {
+        g_garbage[g_frame].push_back(std::move(previous));
+      }
       return nullptr;
     }
     // Depth textures, and k_8's (#123), read their single channel
@@ -3135,6 +3157,13 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
     SetDescriptor(*host);
     REXLOG_INFO("video: resolve texture {:#x} {}x{} format {}", address, width, height,
                 uint32_t(fetch.format));
+    if (previous) {
+      if (previous->descriptor && host->descriptor) {
+        StretchCopy(*previous, *host, RenderRect(0, 0, int32_t(previous->width), int32_t(previous->height)),
+                    RenderRect(0, 0, int32_t(host->width), int32_t(host->height)));
+      }
+      g_garbage[g_frame].push_back(std::move(previous));
+    }
     slot = std::move(host);
   }
   g_lastResolve[address] = slot.get();
@@ -3296,6 +3325,50 @@ void ResolveByDraw(HostTexture& source, HostTexture& dest, int32_t x1, int32_t y
   commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 2);
   commandList->setGraphicsDescriptorSet(g_samplerDescriptorSet.get(), 3);
   commandList->setGraphicsPushConstants(0, constants, 0, sizeof(constants));
+  commandList->setViewports(&viewport, 1);
+  commandList->setScissors(&scissor, 1);
+  commandList->drawInstanced(3, 1, 0, 0);
+}
+
+// gbmp: the rect `from` of a single-sampled texture (host pixels) stretched onto `to` of a resolve
+// destination, bilinear: a resolve texture's pixels carried between render scales.
+void StretchCopy(HostTexture& source, HostTexture& dest, const RenderRect& from, const RenderRect& to) {
+  if (!source.descriptor || to.right <= to.left || to.bottom <= to.top) {
+    return;
+  }
+  auto& pipeline = g_copyPipelines[(uint64_t(reinterpret_cast<uintptr_t>(g_stretchShader.get())) << 8) ^
+                                   uint64_t(dest.format)];
+  if (!pipeline) {
+    RenderGraphicsPipelineDesc desc;
+    desc.pipelineLayout = g_pipelineLayout.get();
+    desc.vertexShader = g_fullscreenShader.get();
+    desc.pixelShader = g_stretchShader.get();
+    desc.renderTargetFormat[0] = dest.format;
+    desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
+    desc.renderTargetCount = 1;
+    pipeline = g_device->createGraphicsPipeline(desc);
+  }
+  Transition(source, RenderTextureLayout::SHADER_READ);
+  BindFramebuffer(&dest, nullptr);
+  auto* commandList = CommandList();
+  RenderViewport viewport(float(to.left), float(to.top), float(to.right - to.left), float(to.bottom - to.top));
+  RenderRect scissor(to.left, to.top, to.right, to.bottom);
+  struct {
+    uint32_t texture, sampler;
+    float u, v, width, height;
+  } constants = {source.descriptor,
+                 SAMPLER_LINEAR_CLAMP,
+                 float(from.left) / float(source.width),
+                 float(from.top) / float(source.height),
+                 float(from.right - from.left) / float(source.width),
+                 float(from.bottom - from.top) / float(source.height)};
+  commandList->setGraphicsPipelineLayout(g_pipelineLayout.get());
+  commandList->setPipeline(pipeline.get());
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 0);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 1);
+  commandList->setGraphicsDescriptorSet(g_textureDescriptorSet.get(), 2);
+  commandList->setGraphicsDescriptorSet(g_samplerDescriptorSet.get(), 3);
+  commandList->setGraphicsPushConstants(0, &constants, 0, sizeof(constants));
   commandList->setViewports(&viewport, 1);
   commandList->setScissors(&scissor, 1);
   commandList->drawInstanced(3, 1, 0, 0);
@@ -9578,6 +9651,7 @@ void CreatePipelines() {
   g_copy7e3Shader = CreateShader(g_copy_7e3_ps, g_copy_7e3_ps_size);
   g_copy7e3MsShader = CreateShader(g_copy_7e3_ms_ps, g_copy_7e3_ms_ps_size);
   g_scaleShader = CreateShader(g_scale_ps, g_scale_ps_size);
+  g_stretchShader = CreateShader(g_stretch_ps, g_stretch_ps_size);
   g_debugShader = CreateShader(g_debug_ps, g_debug_ps_size);
   g_aoDebugShader = CreateShader(g_ao_debug_ps, g_ao_debug_ps_size);
   g_aoShader = CreateShader(g_ao_ps, g_ao_ps_size);
@@ -10747,6 +10821,7 @@ void DestroyHostDevice() {
   g_copy7e3Shader.reset();
   g_copy7e3MsShader.reset();
   g_scaleShader.reset();
+  g_stretchShader.reset();
   g_reducedBloom.reset();
   g_rectListShader.reset();
   g_framebuffers.clear();
@@ -10755,6 +10830,7 @@ void DestroyHostDevice() {
   g_movieTexture.reset();
   g_movieUploaded = 0;
   g_lastResolve.clear();
+  g_resolveScratch.clear();
   g_resolvedTextures.clear();
   g_resolvedMemory.clear();
   g_presentPipeline.reset();
@@ -10940,6 +11016,32 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
     auto fetch = ReadTextureFetch(destTexture);
     uint32_t address = PhysicalAddress(uint32_t(fetch.base_address) << 12);
     HostTexture* dest = GetResolveDestination(address, fetch, target->halfScale);
+    // gbmp: a destination kept at a higher scale than the source's (GetResolveDestination): resolved
+    // at the source's scale into a scratch texture of its size, then that rect stretched into it.
+    HostTexture* stretchTo = nullptr;
+    if (dest && dest->halfScale != target->halfScale) {
+      const uint32_t scratchWidth = HostCoord(fetch.size_2d.width + 1, target->halfScale);
+      const uint32_t scratchHeight = HostCoord(fetch.size_2d.height + 1, target->halfScale);
+      auto& scratch = g_resolveScratch[uint64_t(dest->format) << 40 | uint64_t(scratchWidth) << 20 | scratchHeight];
+      if (!scratch) {
+        scratch = std::make_unique<HostTexture>();
+        scratch->halfScale = target->halfScale;
+        scratch->width = scratchWidth;
+        scratch->height = scratchHeight;
+        scratch->format = dest->format;
+        scratch->texture = g_device->createTexture(RenderTextureDesc::Texture2D(
+            scratchWidth, scratchHeight, 1, dest->format, RenderTextureFlag::RENDER_TARGET));
+        if (scratch->texture) {
+          SetDescriptor(*scratch);
+        }
+      }
+      if (scratch->texture && scratch->descriptor) {
+        stretchTo = dest;
+        dest = scratch.get();
+      } else {
+        dest = nullptr;
+      }
+    }
     if (dest) {
       NoteCarriedWrite(dest);
       int32_t x1 = 0, y1 = 0, x2 = int32_t(target->width), y2 = int32_t(target->height);
@@ -10996,11 +11098,23 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
               RenderTextureCopyLocation::Subresource(target->texture.get()), dx, dy, 0, &box);
         }
       }
+      const bool whole = dx == 0 && dy == 0 && x2 - x1 == int32_t(dest->width) && y2 - y1 == int32_t(dest->height);
+      if (stretchTo && x2 > x1 && y2 > y1) {
+        NoteCarriedWrite(stretchTo);
+        const uint32_t from = dest->halfScale, to = stretchTo->halfScale;
+        auto rescale = [&](int32_t v) { return int32_t((int64_t(v) * to + from / 2) / from); };
+        RenderRect fromRect(int32_t(dx), int32_t(dy), int32_t(dx) + (x2 - x1), int32_t(dy) + (y2 - y1));
+        RenderRect toRect(rescale(fromRect.left), rescale(fromRect.top),
+                          std::min(rescale(fromRect.right), int32_t(stretchTo->width)),
+                          std::min(rescale(fromRect.bottom), int32_t(stretchTo->height)));
+        StretchCopy(*dest, *stretchTo, fromRect, toRect);
+        Transition(*stretchTo, RenderTextureLayout::SHADER_READ);
+        dest = stretchTo;
+      }
       // Small destinations wholly written go back to guest memory too, for
       // the CPU (depth doesn't: its texture holds floats, not the 24_8 the
       // CPU would read).
-      if (!depth && dx == 0 && dy == 0 && x2 - x1 == int32_t(dest->width) &&
-          y2 - y1 == int32_t(dest->height)) {
+      if (!depth && whole) {
         QueueResolveReadback(address, fetch, *dest);
       }
     }
@@ -11313,6 +11427,10 @@ void ApplyRenderScale() {
   g_boundFramebuffer = nullptr;
   g_surfaces.clear();
   g_resolveTemps.clear();
+  for (auto& [key, texture] : g_resolveScratch) {
+    g_garbage[g_frame].push_back(std::move(texture));
+  }
+  g_resolveScratch.clear();
   // Resolved textures stay (guest memory never got their pixels); each is
   // made again at the new scale by its next resolve (GetResolveDestination).
   const bool newSamples = samples != g_antialiasing;

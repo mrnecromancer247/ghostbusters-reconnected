@@ -81,7 +81,7 @@ target_compile_definitions(gbmp_common PRIVATE NOMINMAX)
 set(GBMP_DXC "${GBMP_DEPS}/XenosRecomp/thirdparty/dxc-bin/bin/x64/dxc.exe")
 set(GBMP_NR_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/nr_shaders")
 foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_ps:ps_6_0 copy_7e3_ps:ps_6_0
-               copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0 ao_debug_ps:ps_6_0
+               copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 stretch_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0 ao_debug_ps:ps_6_0
                ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0 fxaa_ps:ps_6_0
                smaa_edge_ps:ps_6_0 smaa_weight_low_ps:ps_6_0 smaa_weight_medium_ps:ps_6_0 smaa_weight_high_ps:ps_6_0
                smaa_blend_ps:ps_6_0)
