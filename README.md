@@ -314,6 +314,47 @@ vblank). Measured on one PC (60 Hz monitor, RTX 3070 Laptop), see `reports/smoot
 - Remaining single hitches of 0.15-0.9 s at wave changes ("Wave Complete!") are the title loading
   content (`MP_XB2SET`, `MP_XB2SOUND`) on its own thread, not presentation.
 
+## Credits
+
+- [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) by Tom Clay: the recompiler and Xbox 360 runtime this
+  is built on, itself derived from [Xenia](https://xenia.jp) (BSD-3-Clause)
+- [ng2recomp](https://github.com/gamboozino/ng2recomp) by gamboozino and contributors: the native renderer is
+  ported from its Vulkan renderer, with its forks of plume and XenosRecomp and its map of the XDK Direct3D
+  functions (GPL-3.0)
+- [Unleashed Recompiled](https://github.com/hedge-dev/UnleashedRecomp) by hedge-dev: the renderer ng2recomp's
+  follows (GPL-3.0)
+- [XenosRecomp](https://github.com/hedge-dev/XenosRecomp) by hedge-dev: the shader translator (MIT)
+- [plume](https://github.com/renderbag/plume) by renderbag: the Vulkan layer (MIT)
+- [pgr4-native](https://github.com/shaunsingh/pgr4-native) by shaunsingh: the method for finding the
+  Direct3D entry points and the device's register shadow (MIT)
+- [libmspack](https://www.cabextract.org.uk/libmspack/) by Stuart Caie: the LZX decoder for the game's
+  archives and the title update (LGPL-2.1)
+- [XeGTAO](https://github.com/GameTechDev/XeGTAO) by Intel and "Practical Real-Time Strategies for Accurate
+  Indirect Occlusion" by Jorge Jimenez et al.: the ambient occlusion follows them (MIT)
+- [SMAA](https://github.com/iryoku/smaa) by Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro
+  and Diego Gutierrez (MIT); FXAA 3.11 by Timothy Lottes and AMD FidelityFX CAS: the anti-aliasing and
+  sharpening follow their descriptions
+- [SDL3](https://github.com/libsdl-org/SDL) (zlib), [Dear ImGui](https://github.com/ocornut/imgui) by Omar
+  Cornut (MIT), [toml++](https://github.com/marzer/tomlplusplus) by Mark Gillard (MIT),
+  [stb_image](https://github.com/nothings/stb) by Sean Barrett (MIT / public domain),
+  [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (NCSA) and
+  [{fmt}](https://github.com/fmtlib/fmt) (MIT)
+- Fonts: [Oswald](https://github.com/googlefonts/OswaldFont) by The Oswald Project Authors and
+  [IBM Plex Sans](https://github.com/IBM/plex) by IBM (SIL Open Font License 1.1)
+- [RPCS3](https://rpcs3.net) and the PlayStation 3 version of the game: a reference for how the game should
+  look where the Xbox 360 GPU emulation differs
+- [crackdown-xbox360-recompiled](https://github.com/saulob/crackdown-xbox360-recompiled) by saulob: an example
+  of a launcher for a ReXGlue title (read only, nothing taken)
+- Program icon: made from the icon of *Ghostbusters: The Video Game Remastered* (Saber Interactive, Mad Dog
+  Games), recoloured
+- The players who tested matches over LAN and Radmin VPN
+
+Licenses and what each part is used for: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+*Ghostbusters* is a trademark of Columbia Pictures Industries, Inc. *Ghostbusters: The Video Game* was
+developed by Terminal Reality and published by Atari. This project is not affiliated with or endorsed by
+any of them.
+
 ## Legal
 
 This repository contains only original code, patches and reports. Game code and assets come only from your own legally obtained copies; code generated from the XEX is not included. Note: `tools/applyxexp.py` contains the publicly known Xbox 360 retail AES key (constant `RETAIL`) needed to decrypt the XEX.
