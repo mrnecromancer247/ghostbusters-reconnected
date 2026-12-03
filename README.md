@@ -211,10 +211,10 @@ trophy.
 #### Which achievements can be earned in Player Matches
 
 Up to version 1.0.3 we wrote that the career achievements unlock **only in Ranked Matches**. The original
-game's code shows that this is not so. At the start of every match the game reads the saved career and adds
-to it in memory what happens in the match, and it checks most achievements against that sum in any match.
-Only saving is limited to Ranked: what is earned in a Player Match counts towards an achievement during
-that match, but it is not added to the career afterwards.
+game's code shows that this is not so for all of them. At the start of every match the game reads the saved
+career and adds to it in memory what happens in the match, and several achievements are checked against
+that sum in any match. Only saving is limited to Ranked: what is earned in a Player Match counts towards an
+achievement during that match, but it is not added to the career afterwards.
 
 So an achievement can unlock in a Player Match while the saved career (and so the launcher's counter) stays
 below the target, for example *It's a Living* after 50 ghosts in one Player Match with 0 saved. From the next
@@ -222,22 +222,22 @@ version the launcher shows an unlocked achievement with all its conditions met, 
 where each one can be earned. Copies of 1.0.0 .. 1.0.3 get the new descriptions as soon as the new launcher
 opens; unlocked achievements and saved statistics are not touched.
 
-| Achievement | Description | Where | How the game checks it |
+| Achievement | Description | Where | Why |
 |---|---|---|---|
-| Loans Paid Off | Earn more than $100,000 career money. | **Ranked only** | End of a job. The money check is skipped in Player Matches. |
-| On the Payroll | Successfully complete one campaign. | Player or Ranked | End of a campaign with no failed job. Uses no statistic. |
-| Egon's Guinea Pig | Use one of every pickup (both power-ups and equipment). | Player or Ranked | Every time a pickup is used: 8 kinds, saved career plus this match. |
-| Payday! | Be the overall top earner in each campaign setting. | Player or Ranked | End of a won campaign: top earner of all 4 locations. |
-| It's a Living | Trap or destroy 50 ghosts. | Player or Ranked | Every ghost trapped or destroyed: saved career plus this match. |
-| Wanted! | Defeat three Most Wanted Ghosts. | **Ranked only** | When a Most Wanted ghost is defeated; they do not appear in Player Matches. |
-| Employee of the Month | Be top earner in each job type. | Player or Ranked | End of a job: top earner of all 6 job types. |
+| Loans Paid Off | Earn more than $100,000 career money. | **Ranked only** | The game skips this check in Player Matches. |
+| On the Payroll | Successfully complete one campaign. | Player or Ranked | Checked at the end of a campaign with no failed job; uses no saved statistic. Not tested in a Player Match yet. |
+| Egon's Guinea Pig | Use one of every pickup (both power-ups and equipment). | Player or Ranked | Checked at every pickup: the 8 kinds of the saved career plus this match. Tested: unlocks in a Player Match. |
+| Payday! | Be the overall top earner in each campaign setting. | **Ranked only** | Needs a campaign won as top earner in all 4 locations; one campaign gives one location and a Player Match saves none. |
+| It's a Living | Trap or destroy 50 ghosts. | Player or Ranked | Checked at every ghost: the saved career plus this match. Tested: unlocks in a Player Match. |
+| Wanted! | Defeat three Most Wanted Ghosts. | **Ranked only** | Most Wanted ghosts do not appear in Player Matches. |
+| Employee of the Month | Be top earner in each job type. | **Ranked only** | Needs top earner in all 6 job types, kept only in the saved career. |
 | No Job Too Big | Defeat all Most Wanted Ghosts. | **Ranked only** | As Wanted!, all 20 ghosts. |
-| Gozer's Most Wanted | Successfully complete each job in every location. | Player or Ranked | End of a job: every job type completed in every location. |
-| Overachiever | Get over $2,500,000, over 30 post-job awards and 50 completed jobs. | **Ranked only** | End of a job. Skipped in Player Matches, like Loans Paid Off. |
+| Gozer's Most Wanted | Successfully complete each job in every location. | **Ranked only** | Needs every job type in every location, kept only in the saved career. |
+| Overachiever | Get over $2,500,000, over 30 post-job awards and 50 completed jobs. | **Ranked only** | The game skips this check in Player Matches, like Loans Paid Off. |
 | Who You Gonna Call? | Become an absolute Ghostbuster: earn all the others. | Anywhere | Added by this package: unlocks once the other 10 are unlocked. |
 
-In practice the career achievements still come from Ranked Matches: a Player Match can only finish one
-whose target is reached within that match on top of the saved career.
+Even for the three that can be earned in a Player Match, the progress made there is not kept: there the
+target has to be reached within one match, on top of what Ranked Matches have saved.
 
 The launcher's **Profile** tab shows:
 
