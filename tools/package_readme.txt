@@ -21,8 +21,8 @@ Playing together:
 1. Before the match, everyone who plays together must be in one network: the same LAN / Wi-Fi, or over
    the internet the same VPN network (Radmin VPN - free, nothing else to set up; Hamachi; ZeroTier).
    Tailscale has no broadcast: add the host's Tailscale address on the launcher's Network tab.
-2. Let the game through the Windows firewall (UDP ports 1000 and 3100): when Windows asks at the first
-   start, tick both Private and Public networks and press Allow access; or launcher -> Network tab ->
+2. Let the game through the Windows firewall (UDP ports 1000 and 3100): at the first start Windows asks
+   to allow the game through the firewall: tick Private and Public, press Allow; or launcher -> Network tab ->
    Check firewall -> Allow the game through the firewall. Then Check again: the Domain, Private and
    Public lines should be green ("UDP to the game allowed"); Private and Public are enough unless the
    PC is in a company domain. A red "incoming UDP blocked" line: players cannot reach you over that

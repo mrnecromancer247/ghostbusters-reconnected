@@ -74,9 +74,8 @@ If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_re
      host by itself: add the host's Tailscale address on the launcher's **Network** tab.
 2. **Let the game through the Windows firewall.** Other players reach you over UDP (ports **1000** and
    **3100**). Either:
-   - when Windows asks at the first start of `GBReconnected.exe` ("Windows Defender Firewall has blocked some
-     features"), tick **both Private and Public networks** and press **Allow access** (VPN networks such as
-     Radmin VPN are often marked Public); or
+   - at the first start of `GBReconnected.exe` Windows asks to allow it through the firewall: tick **Private** and
+     **Public** and press **Allow**; or
    - open the launcher's **Network** tab, press **Check firewall** and, if something is red,
      **Allow the game through the firewall...** (asks for administrator rights).
 
@@ -85,8 +84,8 @@ If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_re
    "firewall off"). A red "incoming UDP blocked" line means that players cannot reach you over a network of
    that kind. The launcher's button makes all three green; the Windows prompt covers only Private and Public,
    which is enough unless your PC is in a company domain.
-3. **Host and join.** The host chooses *Create Match* (Player or Ranked) in the game; the others search for a
-   match. The search asks every network of the PC at once (LAN, Wi-Fi, Radmin VPN, Hamachi, ...).
+3. **Host and join.** In the game, the host chooses *Create Match* (Player or Ranked); the others search for
+   a match. The search asks every network of the PC at once (LAN, Wi-Fi, Radmin VPN, Hamachi, ...).
    - Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
    - Every player needs a different XUID; the launcher makes one per PC, so do not copy `user_data\` between
      PCs.
