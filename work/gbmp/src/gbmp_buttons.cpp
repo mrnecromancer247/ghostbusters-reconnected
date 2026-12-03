@@ -154,8 +154,10 @@ constexpr Record kRecords[] = {
     // Second group: Y, left, right, d-pad (no PS3 record: the HUD list's pieces). The 360's Y cell is
     // inset (0.7578..0.9922, 0..0.1172) and cut the edges of the PS3 triangle: the whole cell.
     {0x82AC0BD0, 0.75f, 1.0f, 0.0f, 0.125f, 32.0f, 32.0f},                     // Y -> triangle
-    {0x82AC0BF0, 0.984375f, 0.7734375f, 0.5234375f, 0.609375f, 32.0f, 26.0f},  // left arrow -> piece
-    {0x82AC0C10, 0.7734375f, 0.984375f, 0.5234375f, 0.609375f, 32.0f, 26.0f},  // right arrow -> piece
+    // (the cell as drawn is the left piece, its point facing the d-pad's centre; the right one is it
+    // mirrored. Were the other way round: Prev/Next Player on the scoreboard swapped, 2026-12-04)
+    {0x82AC0BF0, 0.7734375f, 0.984375f, 0.5234375f, 0.609375f, 32.0f, 26.0f},  // left arrow -> piece
+    {0x82AC0C10, 0.984375f, 0.7734375f, 0.5234375f, 0.609375f, 32.0f, 26.0f},  // right arrow -> piece
     {0x82AC0C30, kEmpty[0], kEmpty[1], kEmpty[2], kEmpty[3], 32.0f, 32.0f},    // whole d-pad
 };
 
@@ -201,12 +203,13 @@ void PatchHudList(u8* base, u32 list) {
     return;
   }
   // u0, v0, u1, v1: up, left, down, right (PS3 entries 8..11; its dark left piece points at the
-  // wrong cell, the light one is used for both sets).
+  // wrong cell, the light one is used for both sets). Left is the cell as drawn, right mirrored (the
+  // PS3 values had them the other way round, 2026-12-04).
   static constexpr float kPad[4][4] = {
       {0.79296875f, 0.384765625f, 0.96484375f, 0.490234375f},
-      {0.984375f, 0.5234375f, 0.7734375f, 0.609375f},
-      {0.79296875f, 0.490234375f, 0.96484375f, 0.384765625f},
       {0.7734375f, 0.5234375f, 0.984375f, 0.609375f},
+      {0.79296875f, 0.490234375f, 0.96484375f, 0.384765625f},
+      {0.984375f, 0.5234375f, 0.7734375f, 0.609375f},
   };
   auto set = [&](u32 i, float u0, float v0, float u1, float v1) {
     const u32 e = arr + 20 * i;
