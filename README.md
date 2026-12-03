@@ -51,14 +51,32 @@ If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_re
 
 ### Playing together
 
-- **Host:** in the game choose *Create Match* (Player or Ranked). **Join:** search for a match; every network
-  of your PC is asked at once (LAN, Wi-Fi, Radmin VPN, Hamachi, ...).
-- Over the internet, all players join the same VPN network, for example
-  [Radmin VPN](https://www.radmin-vpn.com/) (free, nothing else to set up). Tailscale has no broadcast:
-  add the host's Tailscale address on the launcher's **Network** tab.
-- UDP ports **1000** and **3100** must be allowed in the Windows firewall: **Network** tab → *Check firewall*.
-- Every player needs a different XUID; the launcher makes one per PC, so do not copy `user_data\` between PCs.
-- Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
+1. **Be in one network before the match.** Everyone who plays together must be in the same network
+   before anyone creates or searches for a match:
+   - at home: the same LAN or Wi-Fi;
+   - over the internet: the same VPN network, for example [Radmin VPN](https://www.radmin-vpn.com/)
+     (free, nothing else to set up), [Hamachi](https://vpn.net/) or [ZeroTier](https://www.zerotier.com/).
+     All players join the same network (name and password) in that program first.
+   - [Tailscale](https://tailscale.com/) works too, but it has no broadcast, so the search cannot find the
+     host by itself: add the host's Tailscale address on the launcher's **Network** tab.
+2. **Let the game through the Windows firewall.** Other players reach you over UDP (ports **1000** and
+   **3100**). Either:
+   - when Windows asks at the first start of `GBReconnected.exe` ("Windows Defender Firewall has blocked some
+     features"), tick **both Private and Public networks** and press **Allow access** (VPN networks such as
+     Radmin VPN are often marked Public); or
+   - open the launcher's **Network** tab, press **Check firewall** and, if something is red,
+     **Allow the game through the firewall...** (asks for administrator rights).
+
+   Then press **Check again**. The launcher shows one line for each kind of network Windows knows:
+   **Domain**, **Private** and **Public**. Each should be **green**, saying "UDP to the game allowed" (or
+   "firewall off"). A red "incoming UDP blocked" line means that players cannot reach you over a network of
+   that kind. The launcher's button makes all three green; the Windows prompt covers only Private and Public,
+   which is enough unless your PC is in a company domain.
+3. **Host and join.** The host chooses *Create Match* (Player or Ranked) in the game; the others search for a
+   match. The search asks every network of the PC at once (LAN, Wi-Fi, Radmin VPN, Hamachi, ...).
+   - Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
+   - Every player needs a different XUID; the launcher makes one per PC, so do not copy `user_data\` between
+     PCs.
 
 ### Controls
 

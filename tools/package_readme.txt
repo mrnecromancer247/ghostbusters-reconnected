@@ -17,12 +17,18 @@ folder (Microsoft Visual C++ Redistributable 2015-2022, x64) once.
    it build the shader cache (several minutes, once).
 3. Play. Later starts: GBReconnected_Launcher.exe.
 
-Playing together: in the game, Create Match to host; search for a match to join.
-Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
-Over the internet: all players join one VPN network, e.g. Radmin VPN (free, nothing to set up).
-The search asks every network of the PC (LAN, Wi-Fi, Radmin VPN, Hamachi, ...). Tailscale has no broadcast: add the
-host's address on the launcher's Network tab. UDP ports 1000 and 3100 must be allowed in the
-firewall (Network tab -> Check firewall).
+Playing together:
+1. Before the match, everyone who plays together must be in one network: the same LAN / Wi-Fi, or over
+   the internet the same VPN network (Radmin VPN - free, nothing else to set up; Hamachi; ZeroTier).
+   Tailscale has no broadcast: add the host's Tailscale address on the launcher's Network tab.
+2. Let the game through the Windows firewall (UDP ports 1000 and 3100): when Windows asks at the first
+   start, tick both Private and Public networks and press Allow access; or launcher -> Network tab ->
+   Check firewall -> Allow the game through the firewall. Then Check again: the Domain, Private and
+   Public lines should be green ("UDP to the game allowed"); Private and Public are enough unless the
+   PC is in a company domain. A red "incoming UDP blocked" line: players cannot reach you over that
+   kind of network.
+3. In the game, the host chooses Create Match; the others search for a match (every network of the PC
+   is asked at once). Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
 
 Keys: F11 or Alt+Enter - fullscreen; F8 - graphics menu; F4 - settings overlay.
 Keyboard and mouse use the PC version's layout (launcher Input tab to change keys); a gamepad works too.
