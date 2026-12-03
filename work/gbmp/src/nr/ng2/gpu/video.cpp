@@ -2896,6 +2896,25 @@ uint32_t g_tilingWidth = 0, g_tilingHeight = 0;  // gbmp: SetTilingExtent (game 
 std::string g_preferredDevice;  // gbmp: SetPreferredDevice
 extern bool g_writesGuestMemory;  // gbmp: SetWritesGuestMemory
 
+// gbmp: the light atlas (2048x512, see GetSurface) and NG2_SCALE_LIGHT_ATLAS.
+bool LightAtlasKey(uint32_t width, uint32_t height) {
+  return width == 2048 && height == 512;
+}
+int LightAtlasMode() {  // 0: 1x, 1: scaled, 2: blink
+  static const int mode = [] {
+    const char* v = std::getenv("NG2_SCALE_LIGHT_ATLAS");
+    if (!v) return 0;
+    if (std::strcmp(v, "blink") == 0) return 2;
+    return *v == '1' ? 1 : 0;
+  }();
+  return mode;
+}
+std::atomic<int> g_lightAtlasBlinkScaled{0};  // (blink) 1 while scaled, shown by the FPS counter
+bool LightAtlasScaled() {
+  const int mode = LightAtlasMode();
+  return mode == 1 || (mode == 2 && g_lightAtlasBlinkScaled.load() != 0);
+}
+
 HostTexture* GetSurface(uint32_t surface, bool depth) {
   if (!surface) {
     return nullptr;
@@ -2960,10 +2979,16 @@ HostTexture* GetSurface(uint32_t surface, bool depth) {
       const char* v = std::getenv("NG2_SCALE_REFLECTION");
       return !(v && *v == '0');
     }();
+    // gbmp: the 2048x512 pass with depth (four 512x512 tiles, a 5_6_5 texture the scene's light passes
+    // read) at 1x too: when a dynamic light shows up the game fills it with ~230 full-target draws a frame,
+    // which at 2x (4096x1024) took 50-140 ms frames on an RTX 3070 Laptop (2026-12-03, NG2_PROFILE=2:
+    // vs 0AAD1F1F23559CFF / ps DA2AC9E97895E5D9). NG2_SCALE_LIGHT_ATLAS=1: scaled again, =blink: 1x and
+    // scaled by turns, a second each (BlinkLightAtlas), to compare the two in one recording.
+    const bool lightAtlas = !LightAtlasScaled() && LightAtlasKey(key.width, key.height);
     // (base_resolution_720p: its bloom chain is 320x180 and 322x182, up to 400)
     const uint32_t small = ::ng2::Base720p() ? 400 : 320;
-    host->halfScale = key.width <= small && key.height <= small &&
-                          !(scaleReflection && key.width == 256 && key.height == 128)
+    host->halfScale = lightAtlas || (key.width <= small && key.height <= small &&
+                                     !(scaleReflection && key.width == 256 && key.height == 128))
                       ? 2
                   : FinalTarget(key.width, key.height) ? g_finalScale
                                                        : g_resolutionScale;
@@ -7588,7 +7613,11 @@ void RenderFpsBitmap(FpsCounter& counter) {
   swprintf(text, 32, L"%d FPS", fps);
   SetTextColor(dc, color);
   TextOutW(dc, 10 * s, 4 * s, text, int(wcslen(text)));
-  swprintf(text, 32, L"%.1f ms", counter.ms10 / 10.0);
+  if (LightAtlasMode() == 2) {
+    swprintf(text, 32, L"atlas %s", g_lightAtlasBlinkScaled.load() ? L"2x" : L"1x");
+  } else {
+    swprintf(text, 32, L"%.1f ms", counter.ms10 / 10.0);
+  }
   SelectObject(dc, smallFont);
   SetTextColor(dc, RGB(190, 190, 200));
   SIZE size = {};
@@ -7662,6 +7691,11 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
   uint32_t scale = std::max(1u, swapHeight / 720);
   counter.x = std::max(0, int32_t(swapWidth) - int32_t(((counter.pings.empty() ? kFpsWidth : kPingWidth) + 16) * scale));
   counter.y = int32_t(16 * scale);
+  static int atlasShown = -1;  // (blink: the label changes with it)
+  if (LightAtlasMode() == 2 && atlasShown != g_lightAtlasBlinkScaled.load()) {
+    atlasShown = g_lightAtlasBlinkScaled.load();
+    changed = true;
+  }
   if (changed || scale != counter.scale || counter.rgba.empty()) {
     counter.scale = scale;
     RenderFpsBitmap(counter);
@@ -11206,6 +11240,38 @@ void UpdateGammaTable(uint32_t device) {
   Transition(*g_gammaTable, RenderTextureLayout::SHADER_READ);
 }
 
+// gbmp: NG2_SCALE_LIGHT_ATLAS=blink: between frames, every second, the light atlas's targets made again
+// at the other scale (1x on even seconds, the render scale on odd ones); logged, and the FPS counter says
+// which ("atlas 1x" / "atlas 2x").
+void BlinkLightAtlas() {
+  if (LightAtlasMode() != 2) {
+    return;
+  }
+  const int want = int((SteadyNs() / 1'000'000'000) & 1);
+  if (want == g_lightAtlasBlinkScaled.load()) {
+    return;
+  }
+  WaitForGPU();
+  uint32_t dropped = 0;
+  for (auto it = g_surfaces.begin(); it != g_surfaces.end();) {
+    if (!LightAtlasKey(it->first.width, it->first.height)) {
+      ++it;
+      continue;
+    }
+    const HostTexture* texture = it->second.get();
+    if (auto temp = g_resolveTemps.find(texture); temp != g_resolveTemps.end()) {
+      g_descriptors.Free(temp->second->descriptor);
+      g_resolveTemps.erase(temp);
+    }
+    ForgetTexture(texture);
+    g_descriptors.Free(it->second->descriptor);
+    it = g_surfaces.erase(it);
+    dropped++;
+  }
+  g_lightAtlasBlinkScaled = want;
+  REXLOG_INFO("video: light atlas {} ({} targets made again)", want ? "scaled" : "1x", dropped);
+}
+
 // A new render_scale or antialiasing, between frames: the render targets are
 // made again at the new size and sample count (their contents start over).
 void ApplyRenderScale() {
@@ -11289,6 +11355,7 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
     }
   }
   Present(front);
+  BlinkLightAtlas();
   ApplyRenderScale();
   ReportProfile();
 }
