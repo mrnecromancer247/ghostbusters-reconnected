@@ -5103,6 +5103,20 @@ struct PipelineWorkers {
 } g_pipelineWorkers;
 std::unordered_set<uint64_t> g_pendingPipelines;  // asked of the workers, not taken yet
 std::unordered_set<uint64_t> g_earlyQueued;  // asked early, still in the queue (under its mutex)
+// gbmp: the pipelines asked early (the list, the seed) not made yet, how many and since when (under the
+// queue's mutex): when the last is made, the log says how long the background making took.
+std::unordered_set<uint64_t> g_earlyBatch;
+uint32_t g_earlyBatchCount = 0;
+bool g_earlyBatchAsking = false;  // MakeListedPipelines still asking: not done even if the set is empty
+std::chrono::steady_clock::time_point g_earlyBatchStart;
+
+// The early batch's end in the log (under the queue's mutex).
+void ReportEarlyBatch() {
+  const double seconds =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - g_earlyBatchStart).count();
+  REXLOG_INFO("video: {} listed pipelines made in the background in {:.1f} s", g_earlyBatchCount, seconds);
+  g_earlyBatchCount = 0;
+}
 std::filesystem::path g_pipelineListPath;
 std::unordered_set<uint64_t> g_listedPipelines;   // in the list file
 constexpr uint32_t kPipelineListMagic = 0x4E473250;  // "NG2P"
@@ -5125,6 +5139,9 @@ void PipelineWorker() {
     auto pipeline = MakePipeline(job.key, job.vertexShader, job.pixelShader);
     std::lock_guard lock(w.mutex);
     w.made.emplace_back(job.hash, std::move(pipeline));
+    if (g_earlyBatch.erase(job.hash) && g_earlyBatch.empty() && !g_earlyBatchAsking) {
+      ReportEarlyBatch();
+    }
   }
 }
 
@@ -5142,6 +5159,8 @@ void StopPipelineWorkers() {
     w.stop = true;
     w.jobs.clear();
     g_earlyQueued.clear();
+    g_earlyBatch.clear();
+    g_earlyBatchCount = 0;
   }
   w.wake.notify_all();
   for (auto& thread : w.threads) {
@@ -5179,6 +5198,11 @@ void AskForPipeline(uint64_t hash, const PipelineKey& key, RenderShader* vertexS
     PipelineJob job{hash, key, vertexShader, pixelShader};
     if (early) {
       g_earlyQueued.insert(hash);
+      if (g_earlyBatchCount == 0) {
+        g_earlyBatchStart = std::chrono::steady_clock::now();
+      }
+      g_earlyBatch.insert(hash);
+      g_earlyBatchCount++;
       g_pipelineWorkers.jobs.push_back(job);
     } else {
       g_pipelineWorkers.jobs.push_front(job);
@@ -5363,6 +5387,10 @@ std::filesystem::path PipelineSeedPath() {
 // at start. The seed's aren't copied into the player's list: it's read at
 // every start, so the player's list holds only what the seed lacks.
 void MakeListedPipelines() {
+  {
+    std::lock_guard lock(g_pipelineWorkers.mutex);
+    g_earlyBatchAsking = true;
+  }
   uint32_t own = 0, seeded = 0;
   if (!g_pipelineListPath.empty()) {
     own = AskForListedPipelines(g_pipelineListPath, false);
@@ -5372,6 +5400,11 @@ void MakeListedPipelines() {
   }
   REXLOG_INFO("video: making {} listed pipelines and {} from the seed in the background", own,
               seeded);
+  std::lock_guard lock(g_pipelineWorkers.mutex);
+  g_earlyBatchAsking = false;
+  if (g_earlyBatch.empty() && g_earlyBatchCount != 0) {
+    ReportEarlyBatch();  // (all made while they were being asked)
+  }
 }
 
 RenderPipeline* GetPipeline(const PipelineKey& key, RenderShader* vertexShader,
