@@ -60,6 +60,10 @@ Weaker hardware than the tested PCs has not been measured.
 4. Let the launcher build the **shader cache** (several minutes, once). Without it the first matches stutter.
 5. Press **Play**. Next time just start `GBReconnected_Launcher.exe`.
 
+**Always start the game through the launcher** (`GBReconnected_Launcher.exe`), not by opening
+`GBReconnected.exe` directly. The launcher passes the game your settings, network, gamertag and graphics options,
+and checks the shader cache before every start.
+
 If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_redist.x64.exe` from the zip once.
 
 **Windows warnings.** The programs are not signed with a paid certificate, so Windows may warn about them:
