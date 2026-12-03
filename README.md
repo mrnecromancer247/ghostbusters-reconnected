@@ -6,8 +6,7 @@ Ghostbusters Reconnected is a **static recompilation** of the Xbox 360 multiplay
 (`ghost_360_MP.xex`, Title Update 2) into a native Windows x64 program, built with the
 [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). The game's own PowerPC code is translated to C++
 ahead of time and compiled; it is not an emulator. The PC release of the game never had multiplayer:
-this project brings the console multiplayer to PC with the **game's original network code**. Xbox LIVE,
-which shut down long ago, is replaced by direct connections between players: no server, no account.
+this project brings the console multiplayer to PC with the **game's original network code**. Xbox LIVE is replaced by direct connections between players: no server, no account.
 
 A fan project, not affiliated with or endorsed by the rights holders. **No game files are included**:
 you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.0.
@@ -385,7 +384,8 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    `GBR_SHADER_CACHE_REVISION`: the launcher's cache stamp records it, so Play rebuilds the cache.
 2. Build the game (`step4_gbmp.bat build`) and the launcher (`launcher_build.bat`), commit and push.
 3. `powershell -ExecutionPolicy Bypass -File tools\make_release.ps1 [-Changes changes.md] [-Publish]`: makes the
-   package zip and the release text (`distelease_notes_<version>.md`). It compares the shader compiler with the
+   package zip and the release text (`dist
+elease_notes_<version>.md`). It compares the shader compiler with the
    latest release and checks the revision; when either changed, the text says that the first Play rebuilds the
    shader cache. With `-Publish` it creates the GitHub release `v<version>` with the zip, and every installed
    launcher offers the update.
