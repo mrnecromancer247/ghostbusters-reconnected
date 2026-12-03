@@ -4,6 +4,8 @@
 
 #include "pod.h"
 
+#include "../../src/gbmp_version.h"
+
 #include <algorithm>
 #include <cstring>
 #include <format>
@@ -39,6 +41,8 @@ std::string StampText(const fs::path& exe_dir, const fs::path& game_root, std::s
   inputs.push_back(CompilerDir(exe_dir) / "XenosRecomp.exe");
   inputs.push_back(CompilerDir(exe_dir) / "shader_common.h");
   std::string text = std::string(kStampHeader) + "\n";
+  // From revision 2 on (revision 1 adds no line, so caches built before it stay valid).
+  if (GBR_SHADER_CACHE_REVISION > 1) text += std::format("renderer_revision {}\n", GBR_SHADER_CACHE_REVISION);
   for (const auto& p : inputs) {
     std::error_code ec;
     const auto size = fs::file_size(p, ec);

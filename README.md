@@ -242,6 +242,18 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
      ```
      Host: Create Match (Player or Ranked). Client: Player Match → find → join. Gamepad input goes only to the focused window.
 
+## Releasing
+
+1. Raise the version in `work/gbmp/src/gbmp_version.h`. If players must rebuild the shader cache although the
+   shader compiler is unchanged (e.g. the renderer reads the cache differently), also raise
+   `GBR_SHADER_CACHE_REVISION`: the launcher's cache stamp records it, so Play rebuilds the cache.
+2. Build the game (`step4_gbmp.bat build`) and the launcher (`launcher_build.bat`), commit and push.
+3. `powershell -ExecutionPolicy Bypass -File tools\make_release.ps1 [-Changes changes.md] [-Publish]`: makes the
+   package zip and the release text (`distelease_notes_<version>.md`). It compares the shader compiler with the
+   latest release and checks the revision; when either changed, the text says that the first Play rebuilds the
+   shader cache. With `-Publish` it creates the GitHub release `v<version>` with the zip, and every installed
+   launcher offers the update.
+
 ## Settings (`gbmp.*`)
 
 | Setting | Default | Meaning |
