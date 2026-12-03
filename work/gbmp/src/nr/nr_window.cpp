@@ -7,6 +7,7 @@
 // built on the player's machine (tools/nr/build_shader_cache.ps1).
 
 #include "nr.h"
+#include "screenshot.h"
 
 #include "../gbmp_names.h"
 #include "../gbmp_settings.h"
@@ -97,6 +98,12 @@ bool Ready() {
     // written back to guest memory (the emulation, on the null driver, no longer does it).
     ng2::video::SetWritesGuestMemory(true);
     REXLOG_INFO("gbmp-nr: native renderer is the game's renderer (gpu.driver should be null)");
+    // The SDK's overlays (F3 debug, ` console, F4 settings, F7 achievements) are drawn by its presenter,
+    // which this renderer replaces: unseen, they could still take the keyboard (an open console). Unbound.
+    for (const char* name : {"ui.bind.debug", "ui.bind.console", "ui.bind.settings", "ui.bind.achievements"}) {
+      auto result = REX_SETTINGS().SetText(name, "");
+      if (!result) REXLOG_WARN("gbmp-nr: {} not unbound: {}", name, result.error().message);
+    }
   } else {
     static std::atomic<HWND> hwnd{nullptr};
     std::thread(WindowThread, &hwnd).detach();
@@ -104,6 +111,7 @@ bool Ready() {
     ng2::video::SetTargetWindow(hwnd.load());
   }
   ng2::video::SetPipelineListPath(ExeDir() / "cache" / "gbmp_pipelines.bin");
+  gbmp::nr::SetScreenshotDir(ExeDir() / "ScreenShots");  // F12
   ng2::video::SetPreferredDevice(gbmp::Settings().nr_gpu.Get());
   ng2::video::SetSyncPipelines(gbmp::Settings().nr_sync_pipelines.Get());
   ng2::video::SetDrawWorker(gbmp::Settings().nr_draw_worker.Get());

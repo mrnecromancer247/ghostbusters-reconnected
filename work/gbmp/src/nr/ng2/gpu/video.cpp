@@ -20,6 +20,7 @@ bool Base720p();  // base_resolution.cpp
 #include "prompts.h"
 #include "win_display.h"
 #include "../../nr.h"  // gbmp: the draw worker's guest memory (guest_alloc.cpp)
+#include "../../screenshot.h"  // gbmp: F12 screenshots
 #include "../../../gbmp_transport.h"  // gbmp: peer round trips under the FPS counter
 
 #include <atomic>
@@ -1207,6 +1208,7 @@ uint32_t g_inGameHeaderBase = ~0u;
 // The display gamma table (UpdateGammaTable).
 std::unique_ptr<HostTexture> g_gammaTable;
 uint64_t g_gammaTableHash = 0;
+std::vector<uint16_t> g_gammaCpu;  // gbmp: the table as uploaded (3 x 256), for screenshots; empty = none
 
 // NG2_DEBUG_HIGHLIGHT=<vs hash>: that vertex shader's draws in magenta.
 // =cycle:<seconds>: from that long after the first draw, each vertex shader
@@ -1274,7 +1276,8 @@ void DebugColor(uint64_t vertexShader, float color[4]) {
 // F7: the next frames' draws (NG2_TRACE_FRAMES, 60 by default) into
 // ~/ng2-trace-<n>/draws.txt, with a small picture every 10 frames, for bug
 // reports. The key is seen on SDL's event thread; the trace starts at the
-// next present.
+// next present. gbmp: only with NG2_TRACE=1 (a player's F7 wrote ~350 MB with
+// a memory dump and froze the game for a moment).
 std::atomic<bool> g_traceRequest{false};
 std::atomic<bool> g_interpShotRequest{false};  // F8 (NG2_INTERP_SHOTS): take the pictures now
 FILE* g_traceFile = nullptr;
@@ -1295,11 +1298,20 @@ bool TraceAllConstants() {
 }
 thread_local std::string g_drawStack;  // NG2_TRACE_STACKS: the last draw's guest call chain
 
+std::atomic<bool> g_screenshotRequest{false};  // gbmp: F12
+
 bool SDLCALL WatchTraceKey(void*, SDL_Event* event) {
+  if (event->type == SDL_EVENT_KEY_DOWN && event->key.key == SDLK_F12 && !event->key.repeat) {
+    g_screenshotRequest = true;
+  }
   if (event->type == SDL_EVENT_KEY_DOWN && event->key.key == SDLK_F8 && !event->key.repeat) {
     g_interpShotRequest = true;
   }
-  if (event->type == SDL_EVENT_KEY_DOWN && event->key.key == SDLK_F7 && !event->key.repeat) {
+  static const bool traceKey = [] {
+    const char* on = std::getenv("NG2_TRACE");
+    return on && *on && *on != '0';
+  }();
+  if (traceKey && event->type == SDL_EVENT_KEY_DOWN && event->key.key == SDLK_F7 && !event->key.repeat) {
     g_traceRequest = true;
   }
   return true;
@@ -7226,6 +7238,64 @@ struct TracePicture {
 };
 TracePicture g_tracePicture;
 
+// gbmp: F12's picture: the front buffer (after the post effects, before the overlays) copied to a
+// readback buffer in the frame's command list, read once that frame's fence has been waited for (its
+// slot used again, NUM_FRAMES presents later: no wait of its own), then written on a thread of its own.
+struct ScreenshotCopy {
+  std::unique_ptr<RenderBuffer> buffer;
+  uint64_t size = 0;
+  uint32_t width = 0, height = 0, rowWidth = 0;
+  bool wide = false;
+  bool pending = false;
+  uint32_t frame = 0;          // the slot its copy was recorded in
+  uint32_t presentsLeft = 0;   // until that slot has been waited for
+};
+ScreenshotCopy g_screenshot;
+
+void ScreenshotFrame(HostTexture* frontBuffer) {
+  ScreenshotCopy& shot = g_screenshot;
+  if (shot.pending) {
+    if (shot.presentsLeft > 0) shot.presentsLeft--;
+    if (shot.presentsLeft == 0 && !g_commandListPending[shot.frame]) {
+      shot.pending = false;
+      const uint32_t texel = shot.wide ? 8 : 4;
+      const auto* data = static_cast<const uint8_t*>(shot.buffer->map());
+      if (data) {
+        std::vector<uint8_t> pixels(data, data + size_t(shot.rowWidth) * shot.height * texel);
+        shot.buffer->unmap();
+        gbmp::nr::SaveScreenshot(std::move(pixels), shot.width, shot.height, shot.rowWidth, shot.wide, g_gammaCpu);
+      }
+    }
+    return;  // (F12 again while one is on its way: ignored)
+  }
+  if (!g_screenshotRequest.exchange(false) || !gbmp::nr::ScreenshotsEnabled()) {
+    return;
+  }
+  if (!frontBuffer || frontBuffer->samples != RenderSampleCount::COUNT_1 ||
+      (frontBuffer->format != RenderFormat::R8G8B8A8_UNORM && frontBuffer->format != RenderFormat::R16G16B16A16_UNORM)) {
+    REXLOG_WARN("video: no screenshot: the front buffer is {}", frontBuffer ? "not a plain colour picture" : "missing");
+    return;
+  }
+  const bool wide = frontBuffer->format == RenderFormat::R16G16B16A16_UNORM;
+  const uint32_t rowWidth = (frontBuffer->width + 63) & ~63u;
+  const uint64_t size = uint64_t(rowWidth) * frontBuffer->height * (wide ? 8 : 4);
+  if (!shot.buffer || shot.size < size) {
+    shot.buffer = g_device->createBuffer(RenderBufferDesc::ReadbackBuffer(size));
+    shot.size = shot.buffer ? size : 0;
+  }
+  if (!shot.buffer) return;
+  shot.width = frontBuffer->width, shot.height = frontBuffer->height;
+  shot.rowWidth = rowWidth, shot.wide = wide;
+  Transition(*frontBuffer, RenderTextureLayout::COPY_SOURCE);
+  CommandList()->copyTextureRegion(
+      RenderTextureCopyLocation::PlacedFootprint(shot.buffer.get(), frontBuffer->format, frontBuffer->width,
+                                                 frontBuffer->height, 1, rowWidth),
+      RenderTextureCopyLocation::Subresource(frontBuffer->texture.get()));
+  shot.pending = true;
+  shot.frame = g_frame;
+  shot.presentsLeft = NUM_FRAMES;
+}
+
 // One in four pixels each way, as a PPM.
 void WriteTracePicture() {
   TracePicture& picture = g_tracePicture;
@@ -8522,6 +8592,7 @@ void Present(HostTexture* frontBuffer) {
       RequestDisplayRate();
     }
   }
+  ScreenshotFrame(frontBuffer);
   if (g_traceFile || g_traceRequest || g_tracePicture.pending) {
     TraceFrame(frontBuffer);
   } else if (Tracing()) {
@@ -11082,6 +11153,7 @@ void UpdateGammaTable(uint32_t device) {
   // With a 10-bit front buffer (D3DFORMAT 0x28280136 at dev+0x3518) D3D keeps
   // the same bytes as 128 PWL {base, delta} pairs instead: not handled yet.
   if (guest::Load32(device + guest::device::kFrontFormat) == 0x28280136) {
+    g_gammaCpu.clear();
     if (g_gammaTable) {
       g_garbage[g_frame].push_back(std::move(g_gammaTable));  // a frame may still read it
     }
@@ -11103,6 +11175,7 @@ void UpdateGammaTable(uint32_t device) {
     return;
   }
   g_gammaTableHash = hash;
+  g_gammaCpu.assign(&table[0][0], &table[0][0] + 3 * 256);
   if (!g_gammaTable) {
     g_gammaTable = std::make_unique<HostTexture>();
     g_gammaTable->width = 256;

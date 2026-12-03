@@ -150,7 +150,7 @@ The launcher's **Input** tab:
 - **Keyboard and mouse:** on or off; mouse sensitivity; invert mouse look; every key can be changed (click
   the key of an action, then press the new key or mouse button). **Reset to Defaults** goes back to the layout above.
 
-Other keys in the game: **F11** or **Alt+Enter** fullscreen, **F8** graphics menu, **F4** settings overlay.
+Other keys in the game: **F11** or **Alt+Enter** fullscreen, **F8** graphics menu, **F12** screenshot (into the `ScreenShots` folder next to the game; `ScreenShots\screenshot_format.txt` picks jpeg (default), png or bmp). (The SDK overlays, F3 / F4 / ` / F7, are only in the emulated GPU mode.)
 
 ### Graphics
 
