@@ -7600,6 +7600,122 @@ HostTexture* FpsTexture(uint32_t swapWidth, uint32_t swapHeight) {
                        counter.uploaded);
 }
 
+// gbmp: while the listed pipelines (the seed) are still being made in the background, after the first second
+// (with the driver's cache warm they take a fraction of one): a notice at the bottom left with the count, so
+// the stutter of a first start after an update or a new driver is explained. Gone when the last is made.
+struct ShaderNotice {
+  uint32_t made = 0, total = 0;  // as drawn
+  uint32_t scale = 0;
+  std::chrono::steady_clock::time_point checked{};
+  bool shown = false;
+  std::vector<uint8_t> rgba;
+  uint32_t width = 0, height = 0;
+  uint64_t serial = 0, uploaded = 0;
+  std::unique_ptr<HostTexture> texture;
+  int32_t x = 0, y = 0;
+};
+ShaderNotice g_shaderNotice;
+constexpr int32_t kNoticeWidth = 420, kNoticeHeight = 46;
+
+void RenderShaderNoticeBitmap(ShaderNotice& n) {
+  const int32_t s = int32_t(n.scale);
+  const int32_t w = kNoticeWidth * s, h = kNoticeHeight * s;
+  BITMAPINFO info = {};
+  info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = w;
+  info.bmiHeader.biHeight = -h;
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  HDC dc = CreateCompatibleDC(nullptr);
+  HBITMAP bitmap = dc ? CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+  if (!bitmap || !bits) {
+    if (dc) DeleteDC(dc);
+    return;
+  }
+  HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
+  RECT all = {0, 0, w, h};
+  HBRUSH brush = CreateSolidBrush(RGB(22, 22, 28));
+  FillRect(dc, &all, brush);
+  DeleteObject(brush);
+  // A progress line along the bottom edge.
+  const int32_t done = n.total ? int32_t(int64_t(w) * n.made / n.total) : 0;
+  RECT bar = {0, h - 3 * s, done, h};
+  brush = CreateSolidBrush(RGB(86, 156, 255));
+  FillRect(dc, &bar, brush);
+  DeleteObject(brush);
+  auto makeFont = [&](int32_t size, int weight) {
+    return CreateFontW(-size * s, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                       CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+  };
+  HFONT big = makeFont(15, FW_SEMIBOLD), smallFont = makeFont(12, FW_NORMAL);
+  HGDIOBJ oldFont = SelectObject(dc, big);
+  SetBkMode(dc, TRANSPARENT);
+  wchar_t text[96];
+  swprintf(text, 96, L"Preparing shaders  %u / %u", n.made, n.total);
+  SetTextColor(dc, RGB(235, 235, 240));
+  TextOutW(dc, 10 * s, 5 * s, text, int(wcslen(text)));
+  SelectObject(dc, smallFont);
+  SetTextColor(dc, RGB(170, 170, 180));
+  const wchar_t* note = L"Once after an update or a new video driver: short stutters until done";
+  TextOutW(dc, 10 * s, 24 * s, note, int(wcslen(note)));
+  GdiFlush();
+  n.width = uint32_t(w);
+  n.height = uint32_t(h);
+  n.rgba.resize(size_t(w) * h * 4);
+  const uint8_t* source = static_cast<const uint8_t*>(bits);
+  for (size_t i = 0; i < size_t(w) * h; i++) {
+    n.rgba[i * 4 + 0] = source[i * 4 + 2];
+    n.rgba[i * 4 + 1] = source[i * 4 + 1];
+    n.rgba[i * 4 + 2] = source[i * 4 + 0];
+    n.rgba[i * 4 + 3] = 220;
+  }
+  SelectObject(dc, oldFont);
+  SelectObject(dc, oldBitmap);
+  DeleteObject(big);
+  DeleteObject(smallFont);
+  DeleteObject(bitmap);
+  DeleteDC(dc);
+  n.serial++;
+}
+
+// Once a frame at present: the notice on the GPU while the background making lasts, else null.
+HostTexture* ShaderNoticeTexture(uint32_t swapWidth, uint32_t swapHeight) {
+  ShaderNotice& n = g_shaderNotice;
+  const auto now = std::chrono::steady_clock::now();
+  if (now - n.checked >= std::chrono::milliseconds(250)) {  // the count, four times a second
+    n.checked = now;
+    uint32_t left = 0, total = 0;
+    std::chrono::steady_clock::time_point start;
+    {
+      std::lock_guard lock(g_pipelineWorkers.mutex);
+      left = uint32_t(g_earlyBatch.size());
+      total = g_earlyBatchCount;
+      start = g_earlyBatchStart;
+    }
+    const bool show = left != 0 && total != 0 && now - start >= std::chrono::seconds(1);
+    const uint32_t made = total - std::min(left, total);
+    if (show != n.shown || made != n.made || total != n.total) {
+      n.shown = show;
+      n.made = made;
+      n.total = total;
+      n.rgba.clear();  // drawn again
+    }
+  }
+  if (!n.shown || !g_device || !swapWidth || !swapHeight) {
+    return nullptr;
+  }
+  const uint32_t scale = std::max(1u, swapHeight / 720);
+  n.x = int32_t(16 * scale);
+  n.y = std::max(0, int32_t(swapHeight) - int32_t((kNoticeHeight + 16) * scale));
+  if (scale != n.scale || n.rgba.empty()) {
+    n.scale = scale;
+    RenderShaderNoticeBitmap(n);
+  }
+  return UploadOverlay(n.texture, n.rgba, n.width, n.height, n.serial, n.uploaded);
+}
+
 // gbmp: achievement toasts (gbmp::nr::PushAchievementToast, from the SDK's unlock notification on the
 // unlocking thread), one after another, with the unlock sound, for kToastSeconds each. toast_bitmap.cpp
 // draws and places them (the SDK's slide toast or a PS3 trophy notification); the picture is drawn again
@@ -8435,6 +8551,10 @@ void Present(HostTexture* frontBuffer) {
   const uint32_t aoMenuDescriptor = aoMenu ? aoMenu->descriptor : 0;
   const int32_t aoMenuX = g_aoMenu.x, aoMenuY = g_aoMenu.y;
   const uint32_t aoMenuWidth = aoMenu ? aoMenu->width : 0, aoMenuHeight = aoMenu ? aoMenu->height : 0;
+  HostTexture* notice = g_swapChain ? ShaderNoticeTexture(g_swapChain->getWidth(), g_swapChain->getHeight()) : nullptr;
+  const uint32_t noticeDescriptor = notice ? notice->descriptor : 0;
+  const int32_t noticeX = g_shaderNotice.x, noticeY = g_shaderNotice.y;
+  const uint32_t noticeWidth = notice ? notice->width : 0, noticeHeight = notice ? notice->height : 0;
   if (frontBuffer) {
     Transition(*frontBuffer, RenderTextureLayout::SHADER_READ);
   }
@@ -8708,6 +8828,7 @@ void Present(HostTexture* frontBuffer) {
         l->drawInstanced(3, 1, 0, 0);
       };
       drawOverlay(fpsDescriptor, fpsX, fpsY, fpsWidth, fpsHeight);
+      drawOverlay(noticeDescriptor, noticeX, noticeY, noticeWidth, noticeHeight);
       drawOverlay(toastDescriptor, toastX, toastY, toastWidth, toastHeight);
       drawOverlay(aoMenuDescriptor, aoMenuX, aoMenuY, aoMenuWidth, aoMenuHeight);
       if (shotPicture >= 0 && source == frontBuffer) {
