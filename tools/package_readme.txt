@@ -9,6 +9,9 @@ Windows 10/11 x64, a GPU with Vulkan (or Direct3D 12 for the emulation), up-to-d
 about 5 GB of free disk space.
 If Windows says a DLL is missing (MSVCP140.dll, VCRUNTIME140.dll): run vc_redist.x64.exe from this
 folder (Microsoft Visual C++ Redistributable 2015-2022, x64) once.
+Windows warnings: the programs are not signed, so SmartScreen may say "Windows protected your PC":
+press More info, then Run anyway. Windows 11's Smart App Control blocks unsigned programs and has to
+be turned off (Windows Security -> App & browser control) to run the game.
 
 1. Start GBReconnected_Setup.exe. Choose the disc and the title update (found by themselves when they lie
    in this folder), press Install. The game files are copied into game\ (a few minutes); nothing is
@@ -34,3 +37,4 @@ Keys: F11 or Alt+Enter - fullscreen; F8 - graphics menu; F4 - settings overlay.
 Keyboard and mouse use the PC version's layout (launcher Input tab to change keys); a gamepad works too.
 Settings: user_data\settings.toml; game log: user_data\logs\gbmp.log.
 Third-party components: THIRD-PARTY-NOTICES.md. License: LICENSE (GPL-3.0-or-later).
+Problems: https://github.com/mrnecromancer247/ghostbusters-reconnected/issues (attach user_data\logs\gbmp.log).

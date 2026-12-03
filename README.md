@@ -62,6 +62,23 @@ Weaker hardware than the tested PCs has not been measured.
 
 If Windows says that `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, run `vc_redist.x64.exe` from the zip once.
 
+**Windows warnings.** The programs are not signed with a paid certificate, so Windows may warn about them:
+
+- "Windows protected your PC" (SmartScreen): press **More info**, then **Run anyway**.
+- **Smart App Control** (Windows 11) blocks unsigned programs without asking: it has to be turned off in
+  *Windows Security → App & browser control → Smart App Control* to run the game (Windows does not let you
+  turn it back on without resetting Windows).
+- An antivirus may flag an unknown new program; the source code is all here, and the release zip is built from it.
+
+### Known issues
+
+- Integrated graphics (Intel Iris Xe) does not hold a steady 60 FPS.
+- When the host leaves mid-match, a client takes over after a pause of a few seconds; once, with 4 players in
+  a Player Match, it failed for everyone (not reproduced since).
+- Windows only.
+- Report problems on [GitHub Issues](https://github.com/mrnecromancer247/ghostbusters-reconnected/issues), with
+  `user_data\logs\gbmp.log` attached.
+
 ### Playing together
 
 1. **Be in one network before the match.** Everyone who plays together must be in the same network
@@ -231,7 +248,7 @@ the campaign (`default.xex`) is not used. Goal of the network work: the original
 | 5.5 | Launcher `GBReconnected_Launcher.exe`; no Host/Join: `gbmp.net_mode=auto`, match search on every network adapter (LAN, Radmin, Hamachi, ...), host answers with the address of the adapter the search came in through | done 2026-11-26, `reports/launcher.md`; two instances on one PC found each other through LAN and Radmin and played |
 | 5.6 | Smooth ghosts on clients (see below) | done 2026-11-28, `reports/remote_turn.md`; 4 players over Radmin: smooth, ~11 KB/s in, ~6 KB/s out per client |
 | 5.7 | Players on PCs with several networks (home LAN + Radmin) see each other in any join order | done 2026-11-28, `reports/step5_net.md` 5.4; checked with three copies on one PC |
-| — | Host migration | not tested |
+| 5.8 | Host migration: the host leaves mid-match, a client takes over | done 2026-11-26, `reports/launcher.md` section 7: Ranked and Player matches went on after a 4-8 s pause; one Player Match run with 4 players failed and was not reproduced |
 
 ### Smooth ghosts on clients
 
