@@ -1,6 +1,6 @@
 // gbmp launcher / setup: the achievement texts of metadata\achievements.toml without "Xbox LIVE" and
-// with where they can be earned. Career statistics (money, ghosts, jobs) are saved only in Ranked
-// Matches (XSessionWriteStats), and the money check (131) runs only there (reports/achievements_test.md).
+// with where they can be earned: 131, 136, 138 and 140 in Ranked Matches only, the others in any match. Career
+// statistics (money, ghosts, jobs) are saved only in Ranked Matches (reports/achievements_test.md).
 // Same table in tools/achievements_mp_only.py. The setup runs it after reading the achievements; the
 // launcher on the way to the game, for copies installed before.
 #pragma once
@@ -19,28 +19,63 @@ extern const size_t g_icon_141_size;
 
 namespace launcher {
 
-// The title's English descriptions (and the "online" ones of an earlier build) -> the new text.
+// The title's English descriptions, those of the "online" build and of gbmp 1.0.0 .. 1.0.3 -> the new
+// text, which says where each can be earned: 131 and 140 are checked (sub_823C0A30) only with a flag that
+// is set in Ranked Matches only; Most Wanted ghosts (136, 138) do not appear in Player Matches (owner's
+// test); the others are checked in every match.
 inline const std::pair<const char*, const char*> kAchievementTexts[] = {
-    {"More than $100,000 earned in Xbox LIVE.", "Earn more than $100,000 career money in Ranked Matches."},
-    {"More than $100,000 earned online.", "Earn more than $100,000 career money in Ranked Matches."},
-    {"Successfully complete one Xbox LIVE campaign.", "Successfully complete one campaign."},
-    {"Successfully complete one online campaign.", "Successfully complete one campaign."},
+    {"More than $100,000 earned in Xbox LIVE.",
+     "Earn more than $100,000 career money. Ranked Matches only."},
+    {"More than $100,000 earned online.",
+     "Earn more than $100,000 career money. Ranked Matches only."},
+    {"Earn more than $100,000 career money in Ranked Matches.",
+     "Earn more than $100,000 career money. Ranked Matches only."},
+    {"Successfully complete one Xbox LIVE campaign.",
+     "Successfully complete one campaign. Player or Ranked Match."},
+    {"Successfully complete one online campaign.",
+     "Successfully complete one campaign. Player or Ranked Match."},
+    {"Successfully complete one campaign.",
+     "Successfully complete one campaign. Player or Ranked Match."},
+    {"Use one of every pickup (both power-ups and equipment).",
+     "Use one of every pickup (both power-ups and equipment). Player or Ranked Match."},
     {"Be the overall top earner in each Xbox LIVE campaign setting.",
-     "Be the overall top earner in each campaign setting in Ranked Matches."},
+     "Be the overall top earner in each campaign setting. Player or Ranked Match."},
     {"Be the overall top earner in each online campaign setting.",
-     "Be the overall top earner in each campaign setting in Ranked Matches."},
-    {"Trap over 50 ghosts in your Xbox LIVE Ghostbusting career.", "Trap or destroy 50 ghosts in Ranked Matches."},
-    {"Trap over 50 ghosts in your online Ghostbusting career.", "Trap or destroy 50 ghosts in Ranked Matches."},
-    {"Be top earner in each Xbox LIVE job type.", "Be top earner in each job type in Ranked Matches."},
-    {"Be top earner in each online job type.", "Be top earner in each job type in Ranked Matches."},
+     "Be the overall top earner in each campaign setting. Player or Ranked Match."},
+    {"Be the overall top earner in each campaign setting in Ranked Matches.",
+     "Be the overall top earner in each campaign setting. Player or Ranked Match."},
+    {"Trap over 50 ghosts in your Xbox LIVE Ghostbusting career.",
+     "Trap or destroy 50 ghosts. Player or Ranked Match."},
+    {"Trap over 50 ghosts in your online Ghostbusting career.",
+     "Trap or destroy 50 ghosts. Player or Ranked Match."},
+    {"Trap or destroy 50 ghosts in Ranked Matches.",
+     "Trap or destroy 50 ghosts. Player or Ranked Match."},
+    {"Defeat three Most Wanted Ghosts.",
+     "Defeat three Most Wanted Ghosts. Ranked Matches only."},
+    {"Defeat three Most Wanted Ghosts. Player or Ranked Match.",
+     "Defeat three Most Wanted Ghosts. Ranked Matches only."},
+    {"Be top earner in each Xbox LIVE job type.",
+     "Be top earner in each job type. Player or Ranked Match."},
+    {"Be top earner in each online job type.",
+     "Be top earner in each job type. Player or Ranked Match."},
+    {"Be top earner in each job type in Ranked Matches.",
+     "Be top earner in each job type. Player or Ranked Match."},
+    {"Defeat all Most Wanted Ghosts.",
+     "Defeat all Most Wanted Ghosts. Ranked Matches only."},
+    {"Defeat all Most Wanted Ghosts. Player or Ranked Match.",
+     "Defeat all Most Wanted Ghosts. Ranked Matches only."},
     {"Successfully complete each Xbox LIVE job in every location.",
-     "Successfully complete each job in every location in Ranked Matches."},
+     "Successfully complete each job in every location. Player or Ranked Match."},
     {"Successfully complete each online job in every location.",
-     "Successfully complete each job in every location in Ranked Matches."},
+     "Successfully complete each job in every location. Player or Ranked Match."},
+    {"Successfully complete each job in every location in Ranked Matches.",
+     "Successfully complete each job in every location. Player or Ranked Match."},
     {"Get over $2,500,000 in Xbox LIVE, over 30 post-job awards, 50 jobs completed.",
-     "Get over $2,500,000, over 30 post-job awards and 50 completed jobs in Ranked Matches."},
+     "Get over $2,500,000, over 30 post-job awards and 50 completed jobs. Ranked Matches only."},
     {"Get over $2,500,000 online, over 30 post-job awards, 50 jobs completed.",
-     "Get over $2,500,000, over 30 post-job awards and 50 completed jobs in Ranked Matches."},
+     "Get over $2,500,000, over 30 post-job awards and 50 completed jobs. Ranked Matches only."},
+    {"Get over $2,500,000, over 30 post-job awards and 50 completed jobs in Ranked Matches.",
+     "Get over $2,500,000, over 30 post-job awards and 50 completed jobs. Ranked Matches only."},
 };
 
 /** Rewrites the file only when it changes; false when it cannot be read or written. */

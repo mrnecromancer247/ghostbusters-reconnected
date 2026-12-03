@@ -162,17 +162,24 @@ struct AchievementState {
 
 AchievementState StateOf(const Profile& p, const Achievement& a) {
   AchievementState s;
+  // The game unlocks from the saved career plus the match being played, and saves the career only after a
+  // won Ranked job (reports/achievements_test.md). An unlocked achievement so shows its conditions as met:
+  // the game counted them when it unlocked it, whatever was saved.
+  const bool done = a.unlocked;
+  auto Need = [&](int64_t have, int64_t need, std::string what) {
+    return ::launcher::Need(done ? std::max(have, need) : have, need, std::move(what));
+  };
   auto count = [&](int64_t have, int64_t need) {
     s.fill = static_cast<float>(std::min(have, need)) / static_cast<float>(need);
     s.bar = std::format("{} / {}", std::min(have, need), need);
   };
   auto bits = [&](int64_t mask, const char* const* names, int n, const char* what) {
     for (int i = 0; i < n; ++i)
-      s.lines.push_back({(mask >> i & 1) ? Mark::kMet : Mark::kMissing, std::format("{}: {}", T(what), T(names[i]))});
+      s.lines.push_back({(done || (mask >> i & 1)) ? Mark::kMet : Mark::kMissing, std::format("{}: {}", T(what), T(names[i]))});
   };
   switch (a.id) {
     case 131: {
-      const int64_t money = p.Value(kStatMoney);
+      const int64_t money = done ? std::max<int64_t>(p.Value(kStatMoney), 100000) : p.Value(kStatMoney);
       s.fill = std::min(1.0f, money / 100000.0f);
       s.bar = std::format("{} / {}", Money(std::min<int64_t>(money, 100000)), Money(100000));
       s.lines.push_back({money >= 100000 ? Mark::kMet : Mark::kMissing,
@@ -208,7 +215,7 @@ AchievementState StateOf(const Profile& p, const Achievement& a) {
       const int need = a.id == 136 ? 3 : 20;
       count(p.MostWantedCount(), need);
       s.lines.push_back(Need(p.MostWantedCount(), need, T("Most Wanted ghosts captured")));
-      if (a.id == 138) {
+      if (a.id == 138 && !done) {
         std::string missing;
         for (int i = 0; i < 20; ++i)
           if (!p.MostWantedCaptured(i)) missing += std::string(missing.empty() ? "" : ", ") + kMostWanted[i].name;
@@ -223,30 +230,33 @@ AchievementState StateOf(const Profile& p, const Achievement& a) {
       break;
     }
     case 139: {
-      int done = 0;
+      const bool done_all = done;
+      int jobs_done = 0;
       for (int l = 0; l < 4; ++l) {
         std::string have, missing;
         for (int j = 0; j < 6; ++j) {
-          std::string& to = LevelJobs(p, l, j) > 0 ? have : missing;
+          const bool met = done_all || LevelJobs(p, l, j) > 0;
+          std::string& to = met ? have : missing;
           to += std::string(to.empty() ? "" : ", ") + T(kJobTypes[j]);
-          done += LevelJobs(p, l, j) > 0;
+          jobs_done += met;
         }
         s.lines.push_back({missing.empty() ? Mark::kMet : Mark::kMissing,
                            std::format("{}: {}", T(kLocations[l]),
                                        missing.empty() ? std::string(T("every job type"))
                                                        : std::format("{} {}", T("missing"), missing))});
       }
-      count(done, 24);
+      count(jobs_done, 24);
       s.lines.push_back({Mark::kInfo, T("The game checks its own list of maps per location; the launcher shows job "
                                         "types per location, so the last one may still be missing.")});
       break;
     }
     case 140: {
-      const int64_t money = p.Value(kStatMoney);
+      const int64_t money = done ? std::max<int64_t>(p.Value(kStatMoney), 2500000) : p.Value(kStatMoney);
       int64_t jobs = 0;
       int awards = 0;
       for (uint16_t i = 0; i < 3; ++i) awards += Bits(p.Value({kStatAwardsFirst.view, uint16_t(kStatAwardsFirst.attr + i)}));
       for (int l = 0; l < 4; ++l) jobs += LocationJobs(p, l);
+      if (done) awards = std::max(awards, 30), jobs = std::max<int64_t>(jobs, 50);
       // Each part weighs the same.
       s.fill = (std::min(1.0f, money / 2500000.0f) + std::min(1.0f, awards / 30.0f) + std::min(1.0f, jobs / 50.0f)) / 3;
       s.bar = std::format("{}%", int(s.fill * 100));

@@ -198,15 +198,46 @@ limited by the video card.
 
 ### Profile, achievements and trophies
 
-Your Ghostbusting career is kept on your PC, per player (XUID). As on Xbox LIVE, it grows **only in Ranked
+Your Ghostbusting career is kept on your PC, per player (XUID). As on Xbox LIVE, it is saved **only in Ranked
 Matches**: career money and rank (with the suit colours that come with it), Most Wanted ghosts, post-job
-awards and the achievements count there; Player Matches are for fun and change nothing. The career is saved
-at the end of every successfully completed job; an achievement is saved the moment it unlocks.
+awards and the other statistics. The career is saved at the end of every successfully completed Ranked job;
+an achievement is saved the moment it unlocks.
 
 **Achievements / trophies.** The 10 multiplayer achievements of the Xbox 360 version, plus
 **Who You Gonna Call?** for earning all of them. They pop up in the game as Xbox 360 achievements or as
 PS3 trophies, after the launcher's **Theme** tab; Who You Gonna Call? is a mythic achievement / platinum
 trophy.
+
+#### Which achievements can be earned in Player Matches
+
+Up to version 1.0.3 we wrote that the career achievements unlock **only in Ranked Matches**. The original
+game's code shows that this is not so. At the start of every match the game reads the saved career and adds
+to it in memory what happens in the match, and it checks most achievements against that sum in any match.
+Only saving is limited to Ranked: what is earned in a Player Match counts towards an achievement during
+that match, but it is not added to the career afterwards.
+
+So an achievement can unlock in a Player Match while the saved career (and so the launcher's counter) stays
+below the target, for example *It's a Living* after 50 ghosts in one Player Match with 0 saved. From the next
+version the launcher shows an unlocked achievement with all its conditions met, and the descriptions say
+where each one can be earned. Copies of 1.0.0 .. 1.0.3 get the new descriptions as soon as the new launcher
+opens; unlocked achievements and saved statistics are not touched.
+
+| Achievement | Description | Where | How the game checks it |
+|---|---|---|---|
+| Loans Paid Off | Earn more than $100,000 career money. | **Ranked only** | End of a job. The money check is skipped in Player Matches. |
+| On the Payroll | Successfully complete one campaign. | Player or Ranked | End of a campaign with no failed job. Uses no statistic. |
+| Egon's Guinea Pig | Use one of every pickup (both power-ups and equipment). | Player or Ranked | Every time a pickup is used: 8 kinds, saved career plus this match. |
+| Payday! | Be the overall top earner in each campaign setting. | Player or Ranked | End of a won campaign: top earner of all 4 locations. |
+| It's a Living | Trap or destroy 50 ghosts. | Player or Ranked | Every ghost trapped or destroyed: saved career plus this match. |
+| Wanted! | Defeat three Most Wanted Ghosts. | **Ranked only** | When a Most Wanted ghost is defeated; they do not appear in Player Matches. |
+| Employee of the Month | Be top earner in each job type. | Player or Ranked | End of a job: top earner of all 6 job types. |
+| No Job Too Big | Defeat all Most Wanted Ghosts. | **Ranked only** | As Wanted!, all 20 ghosts. |
+| Gozer's Most Wanted | Successfully complete each job in every location. | Player or Ranked | End of a job: every job type completed in every location. |
+| Overachiever | Get over $2,500,000, over 30 post-job awards and 50 completed jobs. | **Ranked only** | End of a job. Skipped in Player Matches, like Loans Paid Off. |
+| Who You Gonna Call? | Become an absolute Ghostbuster: earn all the others. | Anywhere | Added by this package: unlocks once the other 10 are unlocked. |
+
+In practice the career achievements still come from Ranked Matches: a Player Match can only finish one
+whose target is reached within that match on top of the saved career.
 
 The launcher's **Profile** tab shows:
 
