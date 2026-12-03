@@ -83,7 +83,8 @@ and busy moments (proton streams hitting walls, explosions) then drop frames. On
 2. Add **both** programs from the game folder: `GBReconnected.exe` and `GBReconnected_Launcher.exe`.
 3. For each of them set **Power management mode** to **Prefer maximum performance**.
 
-AMD and Intel graphics do not need this.
+AMD graphics: not tested. A similar setting may help if the GPU clock stays low there too (AMD Software:
+Adrenalin Edition → *Gaming* → add the game → a performance-oriented profile).
 
 ### Known issues
 
