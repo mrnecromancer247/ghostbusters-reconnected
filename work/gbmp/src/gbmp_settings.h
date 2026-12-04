@@ -158,6 +158,10 @@ class GbmpSettings : public rex::SettingOwner {
               "Ghosts on the host: send the ghost's movement (real position + velocity) at least this many "
               "times a second of game time instead of only when the clients' extrapolation drifts (0 = the "
               "original dead-reckoning rule, 3-8 a second; 60 = every frame)", rex::Range{0.0, 60.0});
+  REX_SETTING(bool, side_dodge_fix, true,
+              "Extra characters (Ghoul, Mayor, Grant, Jason, Peck, Zombie, ethereal hunters): their skeleton files "
+              "lack the multiplayer side jump with the proton pack, so they could not dodge left / right; use the "
+              "single-player side jump animation for them (gbmp_animfix.cpp)", rex::kStartupOnly);
   REX_SETTING(bool, ghost_send_log, false,
               "Diagnostics (host): every 5 s log how the ghosts' network movement value is captured, judged by "
               "its dead-reckoning send policy and packed, per ghost (gbmp-ghostsend lines)", rex::kStartupOnly);
