@@ -159,7 +159,7 @@ class GbmpSettings : public rex::SettingOwner {
               "times a second of game time instead of only when the clients' extrapolation drifts (0 = the "
               "original dead-reckoning rule, 3-8 a second; 60 = every frame)", rex::Range{0.0, 60.0});
   REX_SETTING(bool, side_dodge_fix, true,
-              "Extra characters (Ghoul, Mayor, Grant, Jason, Peck, Zombie, ethereal hunters): their skeleton files "
+              "Ghoul and Mayor (Ghoul/Mayor Heads DLC): their skeleton files "
               "lack the multiplayer side jump with the proton pack, so they could not dodge left / right; use the "
               "single-player side jump animation for them (gbmp_animfix.cpp)", rex::kStartupOnly);
   REX_SETTING(bool, hunter_aim_every_frame, true,
