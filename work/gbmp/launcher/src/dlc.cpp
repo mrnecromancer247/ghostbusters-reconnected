@@ -86,7 +86,12 @@ std::optional<DlcPackage> ReadDlcPackage(const fs::path& file) {
   DlcPackage p;
   p.file = file;
   p.name = name.empty() ? FileText(file) : Narrow(name);
-  p.ghoul_mayor = p.name.find("Ghoul") != std::string::npos || p.name.find("Mayor") != std::string::npos;
+  if (p.name.find("Ghoul") != std::string::npos || p.name.find("Mayor") != std::string::npos)
+    p.kind = DlcKind::kGhoulMayor;
+  else if (p.name.find("Gold") != std::string::npos)
+    p.kind = DlcKind::kGoldPack;
+  else if (p.name.find("Jumpsuit") != std::string::npos)
+    p.kind = DlcKind::kJumpsuit;
   return p;
 }
 
@@ -96,7 +101,7 @@ std::vector<DlcPackage> ListDlc(const fs::path& dir) {
   for (const auto& e : fs::directory_iterator(dir, ec)) {
     std::error_code fec;
     if (e.is_regular_file(fec))
-      if (auto p = ReadDlcPackage(e.path()); p && p->ghoul_mayor) out.push_back(std::move(*p));
+      if (auto p = ReadDlcPackage(e.path()); p && p->kind != DlcKind::kOther) out.push_back(std::move(*p));
   }
   std::sort(out.begin(), out.end(), [](const DlcPackage& a, const DlcPackage& b) { return a.name < b.name; });
   return out;
@@ -119,9 +124,8 @@ std::vector<std::string> AddDlc(const std::vector<fs::path>& sources, const fs::
     } else {
       Collect(source, found);
     }
-    // Other Ghostbusters DLC (Gold Pack, Jumpsuit) is left out without a word.
-    std::erase_if(found, [](const DlcPackage& p) { return !p.ghoul_mayor; });
-    if (found.empty()) log.push_back(std::format("{}: no Ghoul/Mayor Heads package", FileText(source)));
+    std::erase_if(found, [](const DlcPackage& p) { return p.kind == DlcKind::kOther; });
+    if (found.empty()) log.push_back(std::format("{}: no Ghostbusters DLC package", FileText(source)));
     for (const auto& p : found) {
       std::error_code cec;
       fs::copy_file(p.file, dir / p.file.filename(), fs::copy_options::overwrite_existing, cec);

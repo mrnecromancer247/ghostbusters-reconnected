@@ -20,9 +20,12 @@ be turned off (Windows Security -> App & browser control) to run the game.
    it build the shader cache (several minutes, once).
 3. Play. Later starts: GBReconnected_Launcher.exe.
 
-DLC: the game supports the Ghoul/Mayor Heads pre-order DLC (the Mayor and the Ghoul as multiplayer
-characters). Launcher -> Game tab -> Add DLC... and pick your Xbox 360 package (the file, a folder with it
-or a .zip); it is copied to dlc\ and used from the next start.
+DLC: the game supports Ghoul/Mayor Heads (the Mayor and the Ghoul as multiplayer characters), the Gold
+Pack (Golden Proton Pack) and the Ghostbusters Jumpsuit (Ghostbusters II shoulder patch). Launcher ->
+Game tab -> Add DLC... and pick your Xbox 360 packages (the file, a folder with it or a .zip); they are
+copied to dlc\ and used from the next start. Gold Pack and Jumpsuit each have an on/off box in the
+launcher's DLC list. Other players see them even without the DLC. The black spots around the
+Ghostbusters II patch logo (an original game bug) are fixed in the native renderer.
 
 Playing together:
 1. Before the match, everyone who plays together must be in one network: the same LAN / Wi-Fi, or over

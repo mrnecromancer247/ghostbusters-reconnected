@@ -30,6 +30,12 @@ class GbmpSettings : public rex::SettingOwner {
               "Keep 'Xbox LIVE' / 'Xbox 360' / 'Xbox' in the title's texts. false = replaced (online, "
               "Controller, ...)",
               rex::kStartupOnly);
+  REX_SETTING(bool, gold_pack, true,
+              "Golden Proton Pack when the Gold Pack DLC is in the dlc folder (the title's option is in the "
+              "single player menu only)");
+  REX_SETTING(bool, jumpsuit, true,
+              "Ghostbusters II shoulder patch when the Ghostbusters Jumpsuit DLC is in the dlc folder (the "
+              "title's option is in the single player menu only)");
   REX_SETTING(bool, input_log, false,
               "Diagnostics: log user 0's gamepad state as the title reads it (gbmp-input lines) whenever it changes "
               "noticeably, with the window focus and the call's result");

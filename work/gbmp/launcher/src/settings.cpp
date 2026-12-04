@@ -96,6 +96,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "game", "game_root", s.game_root);
   Get(t, "game", "user_root", s.user_root);
   Get(t, "game", "after_play", s.after_play);
+  Get(t, "game", "gold_pack", s.gold_pack);
+  Get(t, "game", "jumpsuit", s.jumpsuit);
 
   Get(t, "input", "focus_input", s.focus_input);
   Get(t, "input", "vibration", s.vibration);

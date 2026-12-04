@@ -55,6 +55,8 @@ struct Settings {
   std::string game_root = "game";   // title.game_root (relative to the exe folder or absolute)
   std::string user_root = "user";   // app.user_root: saves, statistics, achievements
   std::string after_play = "minimize";  // minimize | close | keep
+  bool gold_pack = true;            // gbmp.gold_pack: Golden Proton Pack (Gold Pack DLC)
+  bool jumpsuit = true;             // gbmp.jumpsuit: Ghostbusters II shoulder patch (Jumpsuit DLC)
 
   // Input
   bool focus_input = true;          // gbmp.focus_input

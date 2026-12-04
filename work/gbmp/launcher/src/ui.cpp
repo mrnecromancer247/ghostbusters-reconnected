@@ -1568,18 +1568,27 @@ void App::TabGame() {
   }
 
   Section(T("DLC"));
-  DimWrapped(T("The game supports the Ghoul/Mayor Heads pre-order DLC: it adds the Mayor and the Ghoul to the multiplayer "
-               "characters (LB in the game lobby). Bring your own Xbox 360 package: the file itself, a folder with it "
-               "or a .zip. It is copied to the dlc folder next to the game and used from the next start."));
+  DimWrapped(T("Ghoul/Mayor Heads adds the Mayor and the Ghoul to the multiplayer characters (LB in the game lobby). "
+               "The Gold Pack gives your Ghostbuster the Golden Proton Pack, the Jumpsuit a Ghostbusters II "
+               "shoulder patch; the game turns these two on only in its single player menu, so here a box does it. Bring "
+               "your own Xbox 360 package: the file itself, a folder with it or a .zip. It is copied to the dlc "
+               "folder next to the game and used from the next start."));
   if (dlc_.empty()) {
     ImGui::TextColored(kDim, "%s", T("No DLC installed."));
   } else {
     int remove = -1;
     for (int i = 0; i < int(dlc_.size()); ++i) {
       const DlcPackage& p = dlc_[i];
-      ImGui::TextColored(kGood, "%s", p.name.c_str());
-      ImGui::SameLine();
       ImGui::PushID(i);
+      ImGui::TextColored(kGood, "%s", p.name.c_str());
+      if (p.kind == DlcKind::kGoldPack || p.kind == DlcKind::kJumpsuit) {
+        bool& on = p.kind == DlcKind::kGoldPack ? s_.gold_pack : s_.jumpsuit;
+        ImGui::SameLine();
+        ImGui::Checkbox("##on", &on);
+        Help(p.kind == DlcKind::kGoldPack ? T("gbmp.gold_pack: your Ghostbuster wears the Golden Proton Pack.")
+                                          : T("gbmp.jumpsuit: your Ghostbuster wears the Ghostbusters II shoulder patch."));
+      }
+      ImGui::SameLine();
       if (ImGui::SmallButton(T("Remove"))) remove = i;
       ImGui::PopID();
     }
@@ -2142,6 +2151,8 @@ std::wstring App::CommandLine(std::string& summary) {
       {"hid.user_device", s_.controller == "any" ? std::string() : s_.controller},
       {"hid.vibration", s_.vibration ? "true" : "false"},
       {"gbmp.buttons", s_.buttons},
+      {"gbmp.gold_pack", s_.gold_pack ? "true" : "false"},
+      {"gbmp.jumpsuit", s_.jumpsuit ? "true" : "false"},
       // Both renderers without decouple: the engine's own pacing (the emulation at the console's 30 FPS,
       // the native renderer at the frame limit of GBReconnected_graphics.toml through gbmp.native_hz).
       {"gbmp.decouple", "false"},

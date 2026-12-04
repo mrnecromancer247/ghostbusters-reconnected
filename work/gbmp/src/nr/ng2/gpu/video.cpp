@@ -259,6 +259,11 @@ struct HostTexture {
   uint32_t halfScale = 2;
   bool prompts = false;   // the button atlas or its palette (prompts.cpp)
   uint32_t guestMsaa = 0;  // gbmp: a render target's guest MSAA (0 none, 1 2x, 2 4x)
+  // gbmp: the jumpsuit colour mask (gb2patch below): its copy cut for the GB2 shoulder patch, and the
+  // patch's generation it was made with.
+  bool gbMask = false;
+  uint32_t gbGeneration = 0;
+  std::unique_ptr<HostTexture> gbFixed;
 };
 
 struct DescriptorAllocator {
@@ -2762,6 +2767,9 @@ void BeginFrame() {
 }
 
 void SwitchInterp();
+namespace gb2patch {
+void Forget(const HostTexture& texture);
+}
 
 // What a frame slot's last frame left, its drawing done: its uploads, the
 // textures freed during it, its log (its present, which ran the log again,
@@ -2771,7 +2779,11 @@ void ReclaimSlot(uint32_t slot) {
   g_copyUploads[slot].Reset();
   g_interpUploads[slot].Reset();
   for (auto& texture : g_garbage[slot]) {
+    gb2patch::Forget(*texture);
     g_descriptors.Free(texture->descriptor);
+    if (texture->gbFixed) {
+      g_descriptors.Free(texture->gbFixed->descriptor);
+    }
     ForgetTexture(texture.get());
   }
   g_garbage[slot].clear();
@@ -4190,6 +4202,273 @@ void CopyLevel(const xenos::xe_gpu_texture_fetch_t& fetch, const TextureFormatIn
   }
 }
 
+// gbmp: the Ghostbusters II shoulder patch (the Jumpsuit DLC). In multiplayer a jumpsuit is coloured
+// where the mask tw_jumpsuit_mask_diff (BC3, 1024x1024, red and alpha) is 1 and shows its diffuse
+// where it is 0. The mask is cut for the usual logo; jumpsuit_gb2_pack.mtb swaps in its own diffuse
+// (jumpsuit_II_pack_diff, BC1) but keeps that mask: the old ghost's arm, left of the circle, showed
+// the dark GB2 cloth as a dark patch, and the "2" fingers were coloured like the suit (the same on the
+// console). Draws with the GB2 diffuse get a copy of the mask cut for the GB2 logo, found in the
+// diffuse itself: its white and red pixels with a 1 texel outline, and what they enclose.
+namespace gb2patch {
+// FNV-1a 64 of the first 64 KB of level 0 as uploaded (untiled, little endian).
+constexpr uint64_t kDiffuseHash = 0x68a23ae02075e27dull;
+constexpr uint64_t kMaskHash = 0x4a51dc9f74bea301ull;
+constexpr uint32_t kSize = 1024;
+constexpr uint32_t kX0 = 840, kY0 = 16, kX1 = 964, kY1 = 136;  // the logo's area (both logos)
+constexpr uint32_t kW = kX1 - kX0, kH = kY1 - kY0;
+std::vector<uint8_t> g_logo;  // kW x kH, 1 = the GB2 logo
+uint32_t g_generation = 0;    // a new logo
+uint32_t g_diffuseDescriptor = 0, g_maskDescriptor = 0, g_fixedDescriptor = 0;
+
+uint64_t Fnv(const uint8_t* data, size_t bytes) {
+  uint64_t h = 0xcbf29ce484222325ull;
+  for (size_t i = 0; i < bytes; i++) {
+    h = (h ^ data[i]) * 0x100000001b3ull;
+  }
+  return h;
+}
+
+uint16_t Le16(const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }
+
+// A BC1 pixel's colour (r, g, b, 0..255).
+std::array<int, 3> Bc1Pixel(const uint8_t* level, uint32_t width, uint32_t x, uint32_t y) {
+  const uint8_t* block = level + (size_t(y / 4) * (width / 4) + x / 4) * 8;
+  uint16_t c[2] = {Le16(block), Le16(block + 2)};
+  uint32_t bits = uint32_t(block[4]) | uint32_t(block[5]) << 8 | uint32_t(block[6]) << 16 |
+                  uint32_t(block[7]) << 24;
+  uint32_t index = (bits >> (2 * ((y & 3) * 4 + (x & 3)))) & 3;
+  std::array<int, 3> e[2];
+  for (int i = 0; i < 2; i++) {
+    e[i] = {(c[i] >> 11) * 255 / 31, ((c[i] >> 5) & 63) * 255 / 63, (c[i] & 31) * 255 / 31};
+  }
+  if (index < 2) return e[index];
+  std::array<int, 3> out;
+  for (int k = 0; k < 3; k++) {
+    out[k] = c[0] > c[1] ? (index == 2 ? (2 * e[0][k] + e[1][k]) / 3 : (e[0][k] + 2 * e[1][k]) / 3)
+                         : (index == 2 ? (e[0][k] + e[1][k]) / 2 : 0);
+  }
+  return out;
+}
+
+// A BC3 pixel's alpha.
+int Bc3Alpha(const uint8_t* level, uint32_t width, uint32_t x, uint32_t y) {
+  const uint8_t* block = level + (size_t(y / 4) * (width / 4) + x / 4) * 16;
+  int a0 = block[0], a1 = block[1];
+  uint64_t bits = 0;
+  for (int i = 0; i < 6; i++) bits |= uint64_t(block[2 + i]) << (8 * i);
+  uint32_t index = uint32_t(bits >> (3 * ((y & 3) * 4 + (x & 3)))) & 7;
+  if (index == 0) return a0;
+  if (index == 1) return a1;
+  if (a0 > a1) return ((8 - index) * a0 + (index - 1) * a1) / 7;
+  if (index == 6) return 0;
+  if (index == 7) return 255;
+  return ((6 - index) * a0 + (index - 1) * a1) / 5;
+}
+
+// The art's dark red strip between the circle and the left of the tail (2 texels wide, it showed as a
+// black spot): the circle's red, and the tail's pinkish edge next to it white, in level 0 and in the
+// mips that cover it (blocks encoded again).
+constexpr uint32_t kTailX0 = 888, kTailX1 = 892, kTailY0 = 98, kTailY1 = 104;
+constexpr uint32_t kTailEdgeX = 890, kTailEdgeY = 100;  // the tail's edge: from here, white
+constexpr std::array<int, 3> kTailWhite = {0xff, 0xff, 0xff};
+constexpr std::array<int, 3> kCircleRed = {0xb4, 0x08, 0x08};
+
+uint16_t To565(const std::array<int, 3>& c) {
+  return uint16_t((std::clamp(c[0], 0, 255) * 31 + 127) / 255 << 11 |
+                  (std::clamp(c[1], 0, 255) * 63 + 127) / 255 << 5 | (std::clamp(c[2], 0, 255) * 31 + 127) / 255);
+}
+
+void EncodeBc1(const std::array<std::array<int, 3>, 16>& pixels, uint8_t* block) {
+  // endpoints: the two pixels furthest apart; 4 colour mode (c0 > c1)
+  int best = -1;
+  uint32_t a = 0, b = 0;
+  for (uint32_t i = 0; i < 16; i++) {
+    for (uint32_t j = i + 1; j < 16; j++) {
+      int d = 0;
+      for (int k = 0; k < 3; k++) d += (pixels[i][k] - pixels[j][k]) * (pixels[i][k] - pixels[j][k]);
+      if (d > best) best = d, a = i, b = j;
+    }
+  }
+  uint16_t c0 = To565(pixels[a]), c1 = To565(pixels[b]);
+  if (c0 < c1) std::swap(c0, c1);
+  if (c0 == c1) c1 = c0 > 0 ? c0 - 1 : 0, c0 = c1 + 1;  // (still 4 colour mode)
+  auto expand = [](uint16_t c) {
+    return std::array<int, 3>{(c >> 11) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31};
+  };
+  std::array<int, 3> e0 = expand(c0), e1 = expand(c1);
+  std::array<std::array<int, 3>, 4> palette;
+  palette[0] = e0, palette[1] = e1;
+  for (int k = 0; k < 3; k++) {
+    palette[2][k] = (2 * e0[k] + e1[k]) / 3;
+    palette[3][k] = (e0[k] + 2 * e1[k]) / 3;
+  }
+  uint32_t bits = 0;
+  for (uint32_t i = 0; i < 16; i++) {
+    int bestIndex = 0, bestD = INT32_MAX;
+    for (int n = 0; n < 4; n++) {
+      int d = 0;
+      for (int k = 0; k < 3; k++) d += (pixels[i][k] - palette[n][k]) * (pixels[i][k] - palette[n][k]);
+      if (d < bestD) bestD = d, bestIndex = n;
+    }
+    bits |= uint32_t(bestIndex) << (2 * i);
+  }
+  block[0] = uint8_t(c0), block[1] = uint8_t(c0 >> 8), block[2] = uint8_t(c1), block[3] = uint8_t(c1 >> 8);
+  for (int k = 0; k < 4; k++) block[4 + k] = uint8_t(bits >> (8 * k));
+}
+
+void TouchUpDiffuse(std::vector<uint8_t*>& levels, const std::vector<std::pair<uint32_t, uint32_t>>& sizes) {
+  std::vector<uint8_t> level0(levels[0], levels[0] + size_t(kSize / 4) * (kSize / 4) * 8);
+  auto value0 = [&](uint32_t x, uint32_t y) {
+    std::array<int, 3> c = Bc1Pixel(level0.data(), kSize, x, y);
+    if (x >= kTailX0 && x < kTailX1 && y >= kTailY0 && y < kTailY1) {
+      if (x < kTailEdgeX) return kCircleRed;
+      if (y >= kTailEdgeY && c[0] + c[1] + c[2] > 3 * 0x50) return kTailWhite;
+    }
+    return c;
+  };
+  for (size_t i = 0; i < levels.size() && i < 4; i++) {
+    auto [width, height] = sizes[i];
+    uint32_t step = 1u << i;
+    if (width < 4 || height < 4 || kSize >> i != width) break;
+    for (uint32_t by = kTailY0 / step / 4; by <= (kTailY1 - 1) / step / 4; by++) {
+      for (uint32_t bx = kTailX0 / step / 4; bx <= (kTailX1 - 1) / step / 4; bx++) {
+        std::array<std::array<int, 3>, 16> pixels;
+        for (uint32_t p = 0; p < 16; p++) {
+          uint32_t x = (bx * 4 + p % 4) * step, y = (by * 4 + p / 4) * step;
+          std::array<int, 3> sum = {0, 0, 0};
+          for (uint32_t dy = 0; dy < step; dy++) {
+            for (uint32_t dx = 0; dx < step; dx++) {
+              auto c = value0(x + dx, y + dy);
+              for (int k = 0; k < 3; k++) sum[k] += c[k];
+            }
+          }
+          for (int k = 0; k < 3; k++) pixels[p][k] = sum[k] / int(step * step);
+        }
+        EncodeBc1(pixels, levels[i] + (size_t(by) * (width / 4) + bx) * 8);
+      }
+    }
+  }
+}
+
+// From the GB2 diffuse's level 0.
+void ReadLogo(const uint8_t* level) {
+  std::vector<std::array<int, 3>> pixels(kW * kH);
+  for (uint32_t y = 0; y < kH; y++) {
+    for (uint32_t x = 0; x < kW; x++) {
+      pixels[y * kW + x] = Bc1Pixel(level, kSize, kX0 + x, kY0 + y);
+    }
+  }
+  // The logo's own colours (white, light grey, red) and a 1 texel outline around them: the dark
+  // shadow the art has right of the fingers and under the tail (2-3 texels) goes with the cloth.
+  std::vector<uint8_t> core(kW * kH), barrier(kW * kH, 0);
+  for (uint32_t i = 0; i < kW * kH; i++) {
+    core[i] = std::max({pixels[i][0], pixels[i][1], pixels[i][2]}) >= 100;
+  }
+  for (uint32_t y = 0; y < kH; y++) {
+    for (uint32_t x = 0; x < kW; x++) {
+      for (int dy = -1; dy <= 1 && !barrier[y * kW + x]; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+          int nx = int(x) + dx, ny = int(y) + dy;
+          if (nx >= 0 && ny >= 0 && nx < int(kW) && ny < int(kH) && core[ny * kW + nx]) {
+            barrier[y * kW + x] = 1;
+            break;
+          }
+        }
+      }
+    }
+  }
+  auto isCloth = [&](uint32_t i) { return !barrier[i]; };
+  std::vector<uint8_t> reached(kW * kH, 0);
+  std::vector<uint32_t> stack;
+  for (uint32_t y = 0; y < kH; y++) {
+    for (uint32_t x = 0; x < kW; x++) {
+      if (y == 0 || y == kH - 1 || x == 0 || x == kW - 1) stack.push_back(y * kW + x);
+    }
+  }
+  while (!stack.empty()) {
+    uint32_t i = stack.back();
+    stack.pop_back();
+    if (reached[i] || !isCloth(i)) continue;
+    reached[i] = 1;
+    uint32_t x = i % kW, y = i / kW;
+    if (x > 0) stack.push_back(i - 1);
+    if (x + 1 < kW) stack.push_back(i + 1);
+    if (y > 0) stack.push_back(i - kW);
+    if (y + 1 < kH) stack.push_back(i + kW);
+  }
+  std::vector<uint8_t> logo(kW * kH);
+  uint32_t count = 0;
+  for (uint32_t i = 0; i < kW * kH; i++) {
+    logo[i] = !reached[i];
+    count += logo[i];
+  }
+  if (logo != g_logo) {
+    g_logo = std::move(logo);
+    g_generation++;
+    REXLOG_INFO("video: GB2 shoulder patch found ({} pixels): its own cut of the jumpsuit mask", count);
+  }
+}
+
+// The mask's levels (BC3, as uploaded), cut for the GB2 logo: level 0's pixels in the area are 0 on
+// the logo and 1 elsewhere, the other levels' averages of level 0. Red and alpha both.
+void CutMask(std::vector<uint8_t*>& levels, const std::vector<std::pair<uint32_t, uint32_t>>& sizes) {
+  const uint8_t* original = nullptr;
+  std::vector<uint8_t> level0(levels[0], levels[0] + size_t(kSize / 4) * (kSize / 4) * 16);
+  original = level0.data();
+  auto value0 = [&](uint32_t x, uint32_t y) -> int {
+    if (x >= kX0 && x < kX1 && y >= kY0 && y < kY1) {
+      return g_logo[(y - kY0) * kW + (x - kX0)] ? 0 : 255;
+    }
+    return Bc3Alpha(original, kSize, x, y);
+  };
+  for (size_t i = 0; i < levels.size(); i++) {
+    auto [width, height] = sizes[i];
+    uint32_t step = 1u << i;
+    if (width < 4 || height < 4 || kSize >> i != width) break;
+    uint32_t bx0 = (kX0 / step) / 4, bx1 = ((kX1 + step - 1) / step + 3) / 4;
+    uint32_t by0 = (kY0 / step) / 4, by1 = ((kY1 + step - 1) / step + 3) / 4;
+    for (uint32_t by = by0; by < std::min(by1, height / 4); by++) {
+      for (uint32_t bx = bx0; bx < std::min(bx1, width / 4); bx++) {
+        uint64_t alphaBits = 0;
+        uint32_t colorBits = 0;
+        for (uint32_t p = 0; p < 16; p++) {
+          uint32_t x = (bx * 4 + p % 4) * step, y = (by * 4 + p / 4) * step;
+          int sum = 0;
+          for (uint32_t dy = 0; dy < step; dy++) {
+            for (uint32_t dx = 0; dx < step; dx++) sum += value0(x + dx, y + dy);
+          }
+          int v = sum / int(step * step);
+          // alpha 255, 0 and six steps between (index 2 = 6/7 ... 7 = 1/7)
+          int a = (v * 7 + 127) / 255;  // 0..7 sevenths
+          uint32_t alphaIndex = a == 7 ? 0 : a == 0 ? 1 : uint32_t(8 - a);
+          // red 255, 0, 2/3, 1/3
+          int r = (v * 3 + 127) / 255;  // 0..3 thirds
+          uint32_t colorIndex = r == 3 ? 0 : r == 0 ? 1 : r == 2 ? 2 : 3;
+          alphaBits |= uint64_t(alphaIndex) << (3 * p);
+          colorBits |= colorIndex << (2 * p);
+        }
+        uint8_t* block = levels[i] + (size_t(by) * (width / 4) + bx) * 16;
+        block[0] = 255;
+        block[1] = 0;
+        for (int k = 0; k < 6; k++) block[2 + k] = uint8_t(alphaBits >> (8 * k));
+        block[8] = 0x00, block[9] = 0xF8;  // red
+        block[10] = 0, block[11] = 0;     // black
+        for (int k = 0; k < 4; k++) block[12 + k] = uint8_t(colorBits >> (8 * k));
+      }
+    }
+  }
+}
+
+// A freed texture (ReclaimSlot): not drawn with again.
+void Forget(const HostTexture& texture) {
+  if (texture.descriptor && texture.descriptor == g_diffuseDescriptor) g_diffuseDescriptor = 0;
+  if (texture.descriptor && texture.descriptor == g_maskDescriptor) {
+    g_maskDescriptor = 0;
+    g_fixedDescriptor = 0;
+  }
+}
+}  // namespace gb2patch
+
 // Uploads a guest texture and its mips: endian swap, untile.
 std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& fetch,
                                            const TextureFormatInfo& info,
@@ -4320,6 +4599,40 @@ std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& 
     }
     uploads.push_back(upload);
   }
+  // gbmp: the GB2 shoulder patch's diffuse and the jumpsuit mask (gb2patch).
+  bool gbDiffuse = false, gbMask = false;
+  std::vector<Upload> gbFixedUploads;
+  if (header.empty() && width == gb2patch::kSize && height == gb2patch::kSize &&
+      (info.format == RenderFormat::BC1_UNORM || info.format == RenderFormat::BC3_UNORM)) {
+    uint64_t h = gb2patch::Fnv(uploads[0].data, 65536);
+    if (info.format == RenderFormat::BC1_UNORM && h == gb2patch::kDiffuseHash) {
+      gbDiffuse = true;
+      std::vector<uint8_t*> levels;
+      std::vector<std::pair<uint32_t, uint32_t>> sizes;
+      for (size_t i = 0; i < uploads.size(); i++) {
+        levels.push_back(uploads[i].data);
+        sizes.push_back({used->levels[i].width, used->levels[i].height});
+      }
+      gb2patch::TouchUpDiffuse(levels, sizes);
+      gb2patch::ReadLogo(uploads[0].data);
+    } else if (info.format == RenderFormat::BC3_UNORM && h == gb2patch::kMaskHash) {
+      gbMask = true;
+      if (!gb2patch::g_logo.empty()) {
+        std::vector<uint8_t*> levels;
+        std::vector<std::pair<uint32_t, uint32_t>> sizes;
+        for (size_t i = 0; i < uploads.size(); i++) {
+          const LevelLayout& level = used->levels[i];
+          uint64_t bytes = uint64_t((level.width + 3) / 4) * ((level.height + 3) / 4) * 16;
+          Upload copy = AllocateCopySource(bytes, 16);
+          std::memcpy(copy.data, uploads[i].data, bytes);
+          gbFixedUploads.push_back(copy);
+          levels.push_back(copy.data);
+          sizes.push_back({level.width, level.height});
+        }
+        gb2patch::CutMask(levels, sizes);
+      }
+    }
+  }
   // The base level, for the dumps below.
   uint32_t blocksX = (width + info.blockSize - 1) / info.blockSize;
   uint32_t blocksY = (height + info.blockSize - 1) / info.blockSize;
@@ -4389,6 +4702,7 @@ std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& 
       std::fclose(f);
     }
   }
+  auto make = [&](const std::vector<Upload>& levelUploads) -> std::unique_ptr<HostTexture> {
   auto host = std::make_unique<HostTexture>();
   host->prompts = isPrompts;
   host->width = width;
@@ -4407,9 +4721,9 @@ std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& 
     uint32_t rowTexels = (level.width + info.blockSize - 1) / info.blockSize * info.blockSize;
     CommandList()->copyTextureRegion(
         RenderTextureCopyLocation::Subresource(host->texture.get(), i),
-        RenderTextureCopyLocation::PlacedFootprint(uploads[i].buffer, info.format, level.width,
+        RenderTextureCopyLocation::PlacedFootprint(levelUploads[i].buffer, info.format, level.width,
                                                    level.height, 1, rowTexels,
-                                                   uploads[i].offset));
+                                                   levelUploads[i].offset));
   }
 
   RenderTextureViewDesc viewDesc;
@@ -4423,6 +4737,25 @@ std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& 
   host->descriptor = g_descriptors.Allocate();
   if (host->descriptor) {
     WriteTextureDescriptor(host->descriptor, host->texture.get(), host->view.get());
+  }
+  return host;
+  };
+  auto host = make(uploads);
+  if (host && gbDiffuse) {
+    gb2patch::g_diffuseDescriptor = host->descriptor;
+  }
+  if (host && gbMask) {
+    host->gbMask = true;
+    host->gbGeneration = gb2patch::g_generation;
+    gb2patch::g_maskDescriptor = host->descriptor;
+    gb2patch::g_fixedDescriptor = 0;
+    if (!gbFixedUploads.empty()) {
+      host->gbFixed = make(gbFixedUploads);
+      if (host->gbFixed) {
+        Transition(*host->gbFixed, RenderTextureLayout::SHADER_READ);
+        gb2patch::g_fixedDescriptor = host->gbFixed->descriptor;
+      }
+    }
   }
   return host;
 }
@@ -4737,6 +5070,9 @@ uint32_t LookUpTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
                 g_frameCount - cached.changedFrame > kTextureStableFrames;
   bool due = stable ? g_frameCount - cached.checkedFrame >= kTextureRecheckFrames
                     : cached.checkedFrame != g_frameCount;
+  // gbmp: the jumpsuit mask, made again once the GB2 shoulder patch is known (gb2patch).
+  bool gbMask = cached.host && cached.host->gbMask;
+  due |= gbMask && cached.host->gbGeneration != gb2patch::g_generation;
   g_profile.textureLookups++;
   if (due) {
     cached.checkedFrame = g_frameCount;
@@ -4748,6 +5084,9 @@ uint32_t LookUpTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
                                      : 0);
     if (header) {
       hash += MenuHeaderGeneration();
+    }
+    if (gbMask) {
+      hash += uint64_t(gb2patch::g_generation) * 0x9E3779B97F4A7C15ull;
     }
     if (promptTexture) {
       // (once a frame, so the atlas and its palette are made for the same set)
@@ -4774,6 +5113,9 @@ uint32_t LookUpTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
       // (a texture that couldn't be made keeps its hash too: not retried until
       // its content changes)
       cached.contentHash = retry && cached.host ? 0 : hash;
+      if (cached.host && cached.host->gbMask && !gbMask && cached.contentHash) {
+        cached.contentHash += uint64_t(gb2patch::g_generation) * 0x9E3779B97F4A7C15ull;
+      }
     }
   }
   if (!cached.host) {
@@ -6733,6 +7075,19 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
       shared.textureIndices[3][slot] = descriptor;  // 1D (sampled as Nx1 2D)
       shared.samplerIndices[slot] =
           GetSampler(fetch, REXCVAR_GET(smooth_normal_maps) && ps && (ps->normalMapSlots >> slot & 1));
+    }
+  }
+  // gbmp: a draw with the GB2 shoulder patch's diffuse takes the jumpsuit mask cut for it (gb2patch).
+  if (gb2patch::g_fixedDescriptor && gb2patch::g_diffuseDescriptor && gb2patch::g_maskDescriptor) {
+    bool gb2 = false;
+    for (uint32_t slot = 0; slot < 32; slot++) {
+      gb2 |= shared.textureIndices[0][slot] == gb2patch::g_diffuseDescriptor;
+    }
+    for (uint32_t slot = 0; gb2 && slot < 32; slot++) {
+      if (shared.textureIndices[0][slot] == gb2patch::g_maskDescriptor) {
+        shared.textureIndices[0][slot] = gb2patch::g_fixedDescriptor;
+        shared.textureIndices[3][slot] = gb2patch::g_fixedDescriptor;
+      }
     }
   }
   // The title menu's labels are 8-bit pictures looked up in a 256x1 palette

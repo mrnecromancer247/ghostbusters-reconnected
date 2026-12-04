@@ -89,11 +89,21 @@ Adrenalin Edition → *Gaming* → add the game → a performance-oriented profi
 
 ### DLC
 
-The game supports the **Ghoul/Mayor Heads** pre-order DLC: it adds the Mayor and the Ghoul to the multiplayer
-characters (LB in the game lobby). Bring your own Xbox 360 package (a file named
-`E77CD22A5F0C80C68E19597EC4A4D90771A3A0AD49`): launcher → **Game** tab → **Add DLC...** and pick the file,
-a folder with it or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. The
-other DLC of the game (Gold Pack, Ghostbusters II jumpsuit) shows nothing in multiplayer and is not used.
+The game supports its three DLC packages:
+
+- **Ghoul/Mayor Heads** (`E77CD22A5F0C80C68E19597EC4A4D90771A3A0AD49`): the Mayor and the Ghoul as multiplayer
+  characters (LB in the game lobby).
+- **Gold Pack** (`D085F7D74F972E385B7DAF303D0D653248E8EF5A49`): the Golden Proton Pack.
+- **Ghostbusters Jumpsuit** (`345CECE0FF92E8043D1DF6203B82F53CD3EFF20749`): the Ghostbusters II shoulder patch.
+
+Bring your own Xbox 360 packages: launcher → **Game** tab → **Add DLC...** and pick the file, a folder with it
+or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. The game turns the Gold
+Pack and the Jumpsuit on only in its single player menu; here each has a box in the launcher's DLC list
+(`gbmp.gold_pack`, `gbmp.jumpsuit`, on by default).
+
+Other players see your Gold Pack and shoulder patch even without the DLC: the art is on the disc. The original
+Ghostbusters II patch shows black spots around the logo (its material borrows the Ghostbusters patch's colour
+mask); the native renderer draws it clean.
 
 ### Known issues
 
