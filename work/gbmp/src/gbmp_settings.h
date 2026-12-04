@@ -162,6 +162,10 @@ class GbmpSettings : public rex::SettingOwner {
               "Extra characters (Ghoul, Mayor, Grant, Jason, Peck, Zombie, ethereal hunters): their skeleton files "
               "lack the multiplayer side jump with the proton pack, so they could not dodge left / right; use the "
               "single-player side jump animation for them (gbmp_animfix.cpp)", rex::kStartupOnly);
+  REX_SETTING(bool, hunter_aim_every_frame, true,
+              "Hunters: send the own hunter's aim (upper body yaw / pitch) every frame it changes instead of the "
+              "original at most 15 times a second and only past 1 degree, so the other players see the upper "
+              "body move smoothly (gbmp_hunteraim.cpp)", rex::kStartupOnly);
   REX_SETTING(bool, ghost_send_log, false,
               "Diagnostics (host): every 5 s log how the ghosts' network movement value is captured, judged by "
               "its dead-reckoning send policy and packed, per ghost (gbmp-ghostsend lines)", rex::kStartupOnly);
