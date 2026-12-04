@@ -20,6 +20,10 @@ be turned off (Windows Security -> App & browser control) to run the game.
    it build the shader cache (several minutes, once).
 3. Play. Later starts: GBReconnected_Launcher.exe.
 
+DLC: the game supports the Ghoul/Mayor Heads pre-order DLC (the Mayor and the Ghoul as multiplayer
+characters). Launcher -> Game tab -> Add DLC... and pick your Xbox 360 package (the file, a folder with it
+or a .zip); it is copied to dlc\ and used from the next start.
+
 Playing together:
 1. Before the match, everyone who plays together must be in one network: the same LAN / Wi-Fi, or over
    the internet the same VPN network (Radmin VPN - free, nothing else to set up; Hamachi; ZeroTier).

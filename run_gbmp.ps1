@@ -5,9 +5,9 @@
 # which the DISCLAIMER dialog was already answered), window moved to X/Y (SDK has no window
 # position setting; moved from outside with SetWindowPos once the window exists).
 param([string]$Name = "run01", [int]$Seconds = 90, [int]$Instance = 0, [int]$X = -1, [int]$Y = -1,
-      [string]$UserRoot = "", [switch]$NoWait, [string]$Extra = "")
+      [string]$UserRoot = "", [switch]$NoWait, [string]$Extra = "", [string]$Exe = "")
 $root = "D:\DEV\GB360_MP_recompilation_ReXGlue"
-$exe  = "$root\work\gbmp\out\build\win-amd64-sdk\Release\GBReconnected.exe"
+if (-not $Exe) { $Exe = "$root\work\gbmp\out\build\win-amd64-sdk\Release\GBReconnected.exe" }  # -Exe: another copy (e.g. one without dlc\)
 $logd = "$root\reports\run"
 New-Item -ItemType Directory -Force $logd | Out-Null
 $log  = "$logd\$Name.log"

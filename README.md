@@ -22,6 +22,7 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
 - The 10 multiplayer achievements, shown as Xbox 360 achievements or PS3 trophies, plus a new one for
   earning all of them: **Who You Gonna Call?** (platinum trophy / mythic achievement).
 - A launcher for all options, your profile and career, with backups.
+- The **Ghoul/Mayor Heads** pre-order DLC from your own copy: the Mayor and the Ghoul as multiplayer characters.
 
 ## Getting started
 
@@ -85,6 +86,14 @@ and busy moments (proton streams hitting walls, explosions) then drop frames. On
 
 AMD graphics: not tested. A similar setting may help if the GPU clock stays low there too (AMD Software:
 Adrenalin Edition → *Gaming* → add the game → a performance-oriented profile).
+
+### DLC
+
+The game supports the **Ghoul/Mayor Heads** pre-order DLC: it adds the Mayor and the Ghoul to the multiplayer
+characters (LB in the game lobby). Bring your own Xbox 360 package (a file named
+`E77CD22A5F0C80C68E19597EC4A4D90771A3A0AD49`): launcher → **Game** tab → **Add DLC...** and pick the file,
+a folder with it or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. The
+other DLC of the game (Gold Pack, Ghostbusters II jumpsuit) shows nothing in multiplayer and is not used.
 
 ### Known issues
 

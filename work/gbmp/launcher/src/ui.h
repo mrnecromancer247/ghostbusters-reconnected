@@ -1,6 +1,7 @@
 // gbmp_launcher - the launcher window (header, tabs Graphics, Network, Profile, Game, Input).
 #pragma once
 
+#include "dlc.h"
 #include "game_files.h"
 #include "profile.h"
 #include "shader_cache.h"
@@ -165,6 +166,12 @@ class App {
   std::mutex dialog_mutex_;
   std::optional<std::string> dialog_result_;  // folder picked in the SDL dialog
   int dialog_target_ = 0;                     // 1 game root, 2 user root
+  std::vector<std::filesystem::path> dlc_picked_;  // files picked in the "Add DLC..." dialog
+
+  // DLC packages in <exe dir>\dlc (dlc.h)
+  std::vector<DlcPackage> dlc_;
+  std::vector<std::string> dlc_log_;  // result of the last "Add DLC..."
+  void RefreshDlc();
 };
 
 }  // namespace launcher

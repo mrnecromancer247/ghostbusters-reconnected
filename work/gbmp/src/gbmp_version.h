@@ -4,8 +4,8 @@
 
 #define GBR_VERSION_MAJOR 1
 #define GBR_VERSION_MINOR 0
-#define GBR_VERSION_PATCH 5
-#define GBR_VERSION_STRING "1.0.5"
+#define GBR_VERSION_PATCH 6
+#define GBR_VERSION_STRING "1.0.6"
 
 // Shader cache revision: raise it when a release needs every player to rebuild the shader cache while
 // the shader compiler (shadercompiler\XenosRecomp.exe, shader_common.h) stays the same, e.g. a new way

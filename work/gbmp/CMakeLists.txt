@@ -43,7 +43,7 @@ rexglue_project(gbmp OUTPUT_DIR generated/default)
 # Host sources. src/main.cpp stays on the executable.
 set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp
     src/gbmp_frame.cpp src/gbmp_camera.cpp src/gbmp_objects.cpp src/gbmp_netupdates.cpp src/gbmp_ghostmove.cpp src/gbmp_starttrace.cpp src/gbmp_effects.cpp src/gbmp_buttons.cpp src/gbmp_text.cpp src/gbmp_keyboard.cpp src/gbmp_menu_exit.cpp
-    src/gbmp_hotkeys.cpp src/gbmp_achievements.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/nr/toast_bitmap.cpp src/nr/screenshot.cpp src/gbmp_pgo.cpp
+    src/gbmp_hotkeys.cpp src/gbmp_dlc.cpp src/gbmp_achievements.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/nr/toast_bitmap.cpp src/nr/screenshot.cpp src/gbmp_pgo.cpp
     src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.

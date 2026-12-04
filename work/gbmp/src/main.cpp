@@ -8,6 +8,7 @@
 #include <filesystem>
 
 #include "generated/default/gbmp_init.h"
+#include "gbmp_dlc.h"
 #include "gbmp_framelog.h"
 #include "gbmp_hotkeys.h"
 #include "gbmp_keyboard.h"
@@ -78,6 +79,7 @@ class GbmpApp : public rex::app::TitleApp {
 
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     gbmp::keyboard::Start(GetInput());
+    gbmp::dlc::Register(title);
     return TitleApp::OnTitleLaunch(title);
   }
 };

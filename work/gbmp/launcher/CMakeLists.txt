@@ -29,6 +29,7 @@ set(UI_SOURCES
   src/main.cpp
   src/settings.cpp
   src/game_files.cpp
+  src/dlc.cpp
   src/i18n.cpp
   src/lzx_mem.cpp
   ${PODX}/lzxd_xmem.c

@@ -520,6 +520,7 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bo
   ReloadProfile();
   game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
   if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
+  RefreshDlc();
   LoadNativeGraphics(paths_, ng_);
   TakeNativeScale();
   ng_saved_ = ng_;
@@ -796,6 +797,11 @@ bool App::Frame() {
         ReloadProfile();
       }
       dialog_result_.reset();
+    }
+    if (!dlc_picked_.empty()) {
+      dlc_log_ = AddDlc(dlc_picked_, paths_.exe_dir / "dlc");
+      dlc_picked_.clear();
+      RefreshDlc();
     }
   }
 
@@ -1561,6 +1567,52 @@ void App::TabGame() {
     if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
   }
 
+  Section(T("DLC"));
+  DimWrapped(T("The game supports the Ghoul/Mayor Heads pre-order DLC: it adds the Mayor and the Ghoul to the multiplayer "
+               "characters (LB in the game lobby). Bring your own Xbox 360 package: the file itself, a folder with it "
+               "or a .zip. It is copied to the dlc folder next to the game and used from the next start."));
+  if (dlc_.empty()) {
+    ImGui::TextColored(kDim, "%s", T("No DLC installed."));
+  } else {
+    int remove = -1;
+    for (int i = 0; i < int(dlc_.size()); ++i) {
+      const DlcPackage& p = dlc_[i];
+      ImGui::TextColored(kGood, "%s", p.name.c_str());
+      ImGui::SameLine();
+      ImGui::PushID(i);
+      if (ImGui::SmallButton(T("Remove"))) remove = i;
+      ImGui::PopID();
+    }
+    if (remove >= 0) {
+      std::error_code ec;
+      std::filesystem::remove(dlc_[remove].file, ec);
+      dlc_log_ = {ec ? std::format("{}: {} ({})", dlc_[remove].name, T("not removed, close the game first"), ec.message())
+                     : std::format("{}: {}", dlc_[remove].name, T("removed"))};
+      RefreshDlc();
+    }
+  }
+  if (ImGui::Button(T("Add DLC..."))) {
+    static const SDL_DialogFileFilter kFilters[] = {{"Xbox 360 package or .zip", "*"}, {"Zip archive", "zip"}};
+    SDL_ShowOpenFileDialog(
+        [](void* self, const char* const* files, int) {
+          if (!files) return;
+          auto* app = static_cast<App*>(self);
+          std::lock_guard lock(app->dialog_mutex_);
+          for (; *files; ++files) app->dlc_picked_.push_back(std::filesystem::path(std::u8string(
+                                      reinterpret_cast<const char8_t*>(*files))));
+        },
+        this, window_, kFilters, 2, nullptr, true);
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(T("Open DLC folder"))) {
+    std::error_code ec;
+    std::filesystem::create_directories(paths_.exe_dir / "dlc", ec);
+    OpenFolder(paths_.exe_dir / "dlc");
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(T("Check again##dlc"))) RefreshDlc();
+  for (const auto& line : dlc_log_) ImGui::TextColored(kDim, "%s", line.c_str());
+
   Section(T("Player data"));
   ImGui::SetNextItemWidth(ImGui::GetFontSize() * 26);
   if (ImGui::InputText(T("User folder"), user_root_input_, sizeof(user_root_input_),
@@ -1607,6 +1659,8 @@ void App::TabGame() {
 
   ImGui::TextColored(kDim, "%s %s", T("Settings:"), PathText(paths_.settings).c_str());
 }
+
+void App::RefreshDlc() { dlc_ = ListDlc(paths_.exe_dir / "dlc"); }
 
 // ---------------------------------------------------------------- Input
 

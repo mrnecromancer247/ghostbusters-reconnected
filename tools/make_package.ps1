@@ -40,6 +40,8 @@ $redist = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Redist\
   Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
 if ($redist) { Copy-Item $redist.FullName "$Out\vc_redist.x64.exe" } else { Write-Warning "no vc_redist.x64.exe found" }
 Copy-Item "$root\THIRD-PARTY-NOTICES.md", "$root\LICENSE" $Out
+# dlc\: empty; players add their own Ghoul/Mayor Heads package (launcher Game tab, Add DLC...).
+New-Item -ItemType Directory -Force "$Out\dlc" | Out-Null
 # The launcher's fonts are embedded in it; the OFL asks for their license next to them.
 New-Item -ItemType Directory -Force "$Out\fonts" | Out-Null
 Copy-Item "$root\work\gbmp\launcher\fonts\OFL-*.txt" "$Out\fonts"
