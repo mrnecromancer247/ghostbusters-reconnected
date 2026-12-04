@@ -158,6 +158,10 @@ class GbmpSettings : public rex::SettingOwner {
               "Ghosts on the host: send the ghost's movement (real position + velocity) at least this many "
               "times a second of game time instead of only when the clients' extrapolation drifts (0 = the "
               "original dead-reckoning rule, 3-8 a second; 60 = every frame)", rex::Range{0.0, 60.0});
+  REX_SETTING(bool, hunter_aim_every_frame, true,
+              "Hunters: send the own hunter's aim (upper body yaw / pitch) every frame it changes instead of the "
+              "original at most 15 times a second and only past 1 degree, so the other players see the upper "
+              "body move smoothly (gbmp_hunteraim.cpp)", rex::kStartupOnly);
   REX_SETTING(bool, ghost_send_log, false,
               "Diagnostics (host): every 5 s log how the ghosts' network movement value is captured, judged by "
               "its dead-reckoning send policy and packed, per ghost (gbmp-ghostsend lines)", rex::kStartupOnly);
