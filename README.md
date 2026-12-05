@@ -144,6 +144,13 @@ mask); the native renderer draws it clean.
    that exist for one player and not for another), and this leads to errors and crashes. Common causes: the
    Windows firewall (step 2), the VPN network set as **Public** in Windows, or two VPN programs at once (turn
    off the ones you do not play over, e.g. Tailscale next to Radmin).
+
+   The launcher's **Network** tab helps with the first two:
+   - **Check firewall** shows whether the game's UDP ports (1000 and 3100) are open for each kind of network,
+     and **Allow the game through the firewall...** opens them;
+   - the list of this PC's networks shows each network's Windows profile; next to a **Public** one (Radmin VPN
+     and Hamachi often are), **Make Private...** turns it into a home (Private) network, so the firewall does
+     not treat it as a strange network and does not block the other players.
 4. **Mind the latency.** Do not expect a good game with a ping above **200 ms** between any two players: the
    ghosts and the other hunters jump and hits land late. The original game on the consoles played badly at such
    delays too. Play over the nearest players' network; a VPN relay (Radmin, Hamachi, ZeroTier, when a direct link

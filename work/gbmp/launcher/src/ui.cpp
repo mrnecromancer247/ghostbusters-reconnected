@@ -1205,7 +1205,9 @@ void App::TabNetwork() {
   DimWrapped(T("Every player must reach every other player, not only the host: the game is peer-to-peer and the "
                "clients exchange data with each other directly. Before a match, check in the VPN program that "
                "everyone pings everyone; a pair that cannot reach each other may not see each other in the match, "
-               "which leads to errors and crashes. With a ping above 200 ms the game plays badly (as it did on "
+               "which leads to errors and crashes. Below: Check firewall shows whether the game's ports are open, and "
+               "Make Private turns a Public network (often Radmin VPN or Hamachi) into a home one that the firewall "
+               "does not block. With a ping above 200 ms the game plays badly (as it did on "
                "the original consoles)."));
   DimWrapped(T("Who should host: a player at 60 FPS (Graphics tab: frame limit 60). The host moves the ghosts; a "
                "host at 30 FPS makes them move in steps for players at 60."));
