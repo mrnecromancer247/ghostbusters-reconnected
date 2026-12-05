@@ -66,7 +66,9 @@ def xrefs(target):
         for ins in md.disasm(image[start:(f[1] if f else h + 16)], base + start):
             a = ins.address - base
             if a <= h < a + ins.size:
-                if hex(target + base)[2:].lower() in ins.op_str.lower():
+                # capstone prints RIP-relative operands as [rip + disp], so check the address itself
+                disp = struct.unpack_from('<i', image, h)[0]
+                if a + ins.size + disp == target or hex(target + base)[2:].lower() in ins.op_str.lower():
                     confirmed.append((a, f[0] if f else None, f'{ins.mnemonic} {ins.op_str}'))
                 break
     return confirmed

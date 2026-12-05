@@ -122,8 +122,9 @@ even (`4db53eb`: 62 of 113): not fixed yet.
 
 The 2009 PC `ghost_w32.exe` (refs/pc2009) and the Remastered `ghost.exe` carry a debug option "Render in
 parallel with simulation" (category "Rendering", above "Render set shadows" / "Render without 30Hz lock" /
-"Render with 60Hz lock"). The Xbox 360 MP image has the list without it. In the Remastered exe nothing
-references it (the debug menu is gone). In the 2009 exe it is registered at 0x586F70 (flag 0x9964F3) and read
+"Render with 60Hz lock"). The Xbox 360 MP image has the list without it. The Remastered exe registers it
+(rva 0x1ED3F4) with the flag (rva 0xDCF34F) set to 1 in .data, the same as the 2009 exe (0x9964F3 = 1), so both
+PC versions render as a job by default; the PS3 build has it off (flag in BSS). In the 2009 exe it is registered at 0x586F70 (flag 0x9964F3) and read
 in the loop function 0x58C600 (single player, class CGame, vtable 0x90CAC4): after the update (vcall +0x84) and
 0x58C510 / 0x5887D0 / 0x600DC0, the render (0x588650) is submitted to the engine's CJobQueue (0x19028AC)
 instead of running inline (0x586C50); the main thread goes on with the rest of the iteration (sound, debug
@@ -204,3 +205,32 @@ twice a second into `user_data\logs\gpu_clocks.csv`) on both PCs:
   the 780 MHz session was partly in full screen. After a clean driver removal (DDU) and reinstall the game
   runs at 2250 MHz. For a report of a GPU stuck at a low clock only in our game: a clean driver reinstall
   first.
+
+## 13. Where else the main thread could go faster (2026-12-05: nothing cheap left)
+
+Questions checked one by one, all on the owner's 12700H unless noted.
+
+- **Other versions of the engine.** The render-as-a-job mode of section 9 is on by default in the 2009 PC exe
+  and in Remastered (same loop: 0x1F0070, job submitted at 0x1F03CC, waited before the flip at 0x1F070D), and
+  off in the PS3 build. The PS3 EBOOT (EU BCES00642 / US BLUS30307 1.03, decrypted with `rpcs3 --decrypt`
+  into the git-ignored `refs/ps3`) registers the option at 0x3EFE4, its flag 0x1178BB8 is in BSS (0) and
+  only the debug menu could set it. Live thread list of the PS3 game (RPCS3 debugger): simulation and render
+  on `main_thread`, one PPU `jobQueueWorker`, physics, animation and audio jobs on 5 SPURS SPUs. No version
+  pipelines the next frame's simulation with this frame's render. On the 360 the Flip follows the render
+  directly, so a render job would have nothing to overlap.
+- **The guest D3D library.** Our hooks call the original D3D 360 functions (they still write the PM4
+  stream; the SDK's command processor turns it into fences). Its share of the main thread's work: 8 %
+  (tsampler capture of 2026-12-04, waits removed: game code 74 %, our native code 17 %, D3D 360 8 %).
+  Skipping its command writes would save under 1 ms and endanger the fences.
+- **Fat functions.** None: the game code is flat. The top one, `sub_82413B60` (~3 %), is a spin wait on a job
+  word (the main thread waiting for the job workers); its generated code is three instructions per loop.
+- **Argument registers r3-r10 in C++ locals** (loaded at entry, stored to ctx before every call, tail call,
+  trap and return, reloaded after every call; applied by a script to the generated code). Inner loops lose
+  their ctx traffic, but most functions are small and called often: the exe grew from 34.6 to 41.2 MB and
+  the main thread got slower. A/B, both without PGO, solo Player Match, `NG2_PROFILE`: median 324 ms of CPU
+  a second (baseline) against 347 (locals), higher in every draws-per-frame band. Dropped. Syncing fewer
+  registers (only r3 after a call) is not safe: the Xbox compiler's whole-program optimization may count on
+  a callee keeping some volatile registers.
+
+Tool fix: `tools/pc/pcx.py` missed every RIP-relative reference (capstone prints them as `[rip + disp]`),
+which is why section 9 first said that Remastered no longer references the option.
