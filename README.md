@@ -137,7 +137,18 @@ mask); the native renderer draws it clean.
    "firewall off"). A red "incoming UDP blocked" line means that players cannot reach you over a network of
    that kind. The launcher's button makes all three green; the Windows prompt covers only Private and Public,
    which is enough unless your PC is in a company domain.
-3. **Host and join.** In the game, the host chooses *Create Match* (Player or Ranked); the others search for
+3. **Check that every player reaches every other player.** The game is peer-to-peer: the clients exchange
+   data not only with the host but also with each other directly. Before the match, every player pings every
+   other player's address in the VPN program (Radmin VPN, Hamachi, ... show a ping for each member). If one
+   pair cannot reach each other, the players may not see each other in the match (missing players, objects
+   that exist for one player and not for another), and this leads to errors and crashes. Common causes: the
+   Windows firewall (step 2), the VPN network set as **Public** in Windows, or two VPN programs at once (turn
+   off the ones you do not play over, e.g. Tailscale next to Radmin).
+4. **Mind the latency.** Do not expect a good game with a ping above **200 ms** between any two players: the
+   ghosts and the other hunters jump and hits land late. The original game on the consoles played badly at such
+   delays too. Play over the nearest players' network; a VPN relay (Radmin, Hamachi, ZeroTier, when a direct link
+   fails) adds its own delay.
+5. **Host and join.** In the game, the host chooses *Create Match* (Player or Ranked); the others search for
    a match. The search asks every network of the PC at once (LAN, Wi-Fi, Radmin VPN, Hamachi, ...).
    - Let a player with a steady 60 FPS host: the host moves the ghosts for everyone.
    - Every player needs a different XUID; the launcher makes one per PC, so do not copy `user_data\` between
