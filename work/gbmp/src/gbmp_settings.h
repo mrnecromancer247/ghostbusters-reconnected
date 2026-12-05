@@ -154,18 +154,37 @@ class GbmpSettings : public rex::SettingOwner {
               "each frame and pulled to the host's target with this time constant in ms (0 = off); the game "
               "object itself is placed there (use with ghost_snap_distance 0 and ghost_send_hz on the host)",
               rex::Range{0.0, 500.0});
-  REX_SETTING(double, ghost_send_hz, 60.0,
+  REX_SETTING(double, ghost_send_hz, 30.0,
               "Ghosts on the host: send the ghost's movement (real position + velocity) at least this many "
               "times a second of game time instead of only when the clients' extrapolation drifts (0 = the "
               "original dead-reckoning rule, 3-8 a second; 60 = every frame)", rex::Range{0.0, 60.0});
+  REX_SETTING(double, physics_send_hz, 15.0,
+              "Moving physics objects on the host (thrown bottles, physics projectiles, debris): send their "
+              "movement at least this many times a second of game time while they move instead of only when "
+              "the clients' straight-line extrapolation drifts (0 = the original rule, a few times a second for "
+              "an object on an arc; 60 = every frame; gbmp_physsend.cpp)", rex::Range{0.0, 60.0});
+  REX_SETTING(double, physics_send_speed, 1.0,
+              "Moving physics objects on the host: speed in units a second from which physics_send_hz applies "
+              "(the object stays included 0.5 s after it slows down)", rex::Range{0.0, 100.0});
+  REX_SETTING(double, physics_snap_distance, 0.0,
+              "Network copies of moving physics objects (client: thrown objects, ghosts' lobbed energy balls): "
+              "distance from the movement target past which the game puts the object there at once instead of "
+              "steering (5 = the original: the copy flew on its own and was snapped back several units twice a "
+              "flight; 0 = always: the copy follows the host's samples, for use with physics_send_hz on the host)",
+              rex::Range{0.0, 100.0});
+  REX_SETTING(bool, physics_send_log, false,
+              "Diagnostics: every 5 s log per physics object class how often its movement was judged / sent / "
+              "forced (host) and how often copies were applied and jumped (client) - gbmp-physsend lines",
+              rex::kStartupOnly);
   REX_SETTING(bool, side_dodge_fix, true,
               "Ghoul and Mayor (Ghoul/Mayor Heads DLC): their skeleton files "
               "lack the multiplayer side jump with the proton pack, so they could not dodge left / right; use the "
               "single-player side jump animation for them (gbmp_animfix.cpp)", rex::kStartupOnly);
-  REX_SETTING(bool, hunter_aim_every_frame, true,
-              "Hunters: send the own hunter's aim (upper body yaw / pitch) every frame it changes instead of the "
-              "original at most 15 times a second and only past 1 degree, so the other players see the upper "
-              "body move smoothly (gbmp_hunteraim.cpp)", rex::kStartupOnly);
+  REX_SETTING(double, hunter_aim_hz, 30.0,
+              "Hunters: how many times a second the own hunter's aim (upper body yaw / pitch) may be sent when it "
+              "changes; the original is at most 15 a second and only past 1 degree (0 = original), 60 = every "
+              "frame. The other players see the upper body move smoothly (gbmp_hunteraim.cpp)",
+              rex::Range{0.0, 60.0}, rex::kStartupOnly);
   REX_SETTING(bool, ghost_send_log, false,
               "Diagnostics (host): every 5 s log how the ghosts' network movement value is captured, judged by "
               "its dead-reckoning send policy and packed, per ghost (gbmp-ghostsend lines)", rex::kStartupOnly);

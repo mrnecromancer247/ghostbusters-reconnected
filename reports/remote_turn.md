@@ -274,7 +274,7 @@ pitch) moves with "less than 30 frames" in the other window (gamepad).
   second (sub_825F91B8; a cap <= 0 = always). Every other property in that table has cap -1. Earlier
   measurement: the copy's pitch changed ~7 times a second, ~70 ms behind (aim2.csv).
 - Fix: src/gbmp_hunteraim.cpp hooks sub_8261C458 at lr 0x8226E05C (aimHeading) / 0x8226E108
-  (aimPitch): cap -1, tolerance 0. Setting gbmp.hunter_aim_every_frame (default true, startup only);
+  (aimPitch): cap -1, tolerance 0. Setting gbmp.hunter_aim_every_frame (default true, startup only; replaced 2026-12-05 by gbmp.hunter_aim_hz, default 30);
   log line "gbmp-hunteraim: ... cap 15 -> none".
 - Owner (two native 60 copies): "стало лучше".
 - Traffic (15-min match, aimnet_on_i0/_i1.log vs net_backport_i0/_i1.log of 2026-12-03, different

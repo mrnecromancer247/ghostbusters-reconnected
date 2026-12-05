@@ -9,9 +9,12 @@
 // send). Measured: the copy's pitch changed ~7 times a second. All the hunter's other properties in that
 // table have no cap (-1).
 //
-// gbmp.hunter_aim_every_frame (default on): at registration the two calls get no cap (-1: sub_825F91B8
-// says "send" for i <= 0) and a tolerance of 0, so a changed aim is sent every frame like the other
-// properties. Off = the original 15 a second / 1 degree. Read once when the table is built (game start).
+// gbmp.hunter_aim_hz (default 30): at registration the two calls get a tolerance of 0 and a cap for that rate.
+// sub_825F91B8 sends when the game time since the last send is >= 1 / cap, so a cap of exactly 30 at 60 fps
+// (two frames = 1/30 s) could miss by rounding and send every third frame; the cap is hz * 1.25 (the limit
+// falls between frames: 30 -> every second frame at 60 fps, every frame at 30). 60 or more = no cap (-1:
+// "send" for i <= 0), every frame. 0 = the original 15 a second / 1 degree. Read once when the table is
+// built (game start).
 
 #include "generated/default/gbmp_funcs.h"
 #include "gbmp_settings.h"
@@ -19,13 +22,17 @@
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>
 
+#include <cmath>
+
 REX_HOOK_RAW(sub_8261C458) {
   const u32 lr = static_cast<u32>(ctx.lr);
   // Return addresses of the aimHeading / aimPitch policy calls in sub_8226DCA8.
-  if ((lr == 0x8226E05C || lr == 0x8226E108) && gbmp::Settings().hunter_aim_every_frame.Get()) {
-    REXLOG_INFO("gbmp-hunteraim: {} send policy: cap {} -> none, tolerance {:.5f} -> 0",
-                lr == 0x8226E05C ? "aimHeading" : "aimPitch", static_cast<int32_t>(ctx.r6.u32), ctx.f1.f64);
-    ctx.r6.u64 = static_cast<u64>(-1);
+  const double hz = gbmp::Settings().hunter_aim_hz.Get();
+  if ((lr == 0x8226E05C || lr == 0x8226E108) && hz > 0) {
+    const int32_t cap = hz >= 60.0 ? -1 : static_cast<int32_t>(std::ceil(hz * 1.25));
+    REXLOG_INFO("gbmp-hunteraim: {} send policy: cap {} -> {}, tolerance {:.5f} -> 0",
+                lr == 0x8226E05C ? "aimHeading" : "aimPitch", static_cast<int32_t>(ctx.r6.u32), cap, ctx.f1.f64);
+    ctx.r6.u64 = static_cast<u64>(static_cast<int64_t>(cap));
     ctx.f1.f64 = 0.0;
   }
   __imp__sub_8261C458(ctx, base);
