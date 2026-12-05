@@ -908,33 +908,11 @@ void App::TabGraphics() {
     if (ImGui::Button(T("Refresh##mon"))) RefreshMonitors();
   }
 
-  Section(T("Renderer"));
-  if (ImGui::RadioButton(T("Native"), s_.renderer == "native")) s_.renderer = "native";
-  ImGui::SameLine();
-  if (ImGui::RadioButton(T("Xbox 360 GPU emulation"), s_.renderer == "emulated")) s_.renderer = "emulated";
-  Help(T("Native: the game's draws rendered directly with Vulkan at 60 FPS, ambient occlusion, sharpening, "
-         "anti-aliasing, about half the GPU load. Needs the shader cache built from your game files once.\n\n"
-         "Xbox 360 GPU emulation: only if the native renderer does not work on this PC. Always the console's 30 FPS "
-         "and about twice the GPU power; a host at 30 FPS makes the ghosts move in steps for players at 60."));
-
-  if (s_.renderer == "emulated") {
-    ImGui::Indent();
-    ImGui::TextUnformatted(T("Graphics API"));
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Direct3D 12", s_.api == "d3d12")) s_.api = "d3d12";
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Vulkan", s_.api == "vulkan")) s_.api = "vulkan";
-    Help(T("Direct3D 12 is recommended: fewer shader-compile stalls (reports/smooth30.md)."));
-    ImGui::Unindent();
-  }
   ImGui::Spacing();
   AdapterCombo();
   IntegratedHint();
 
-  if (s_.renderer == "native")
-    GraphicsNative();
-  else
-    GraphicsEmulated();
+  GraphicsNative();  // (the Xbox 360 GPU emulation is no longer offered: everyone plays on the native renderer)
 }
 
 void App::AdapterCombo() {
@@ -1224,8 +1202,8 @@ void App::TabNetwork() {
                            "match to join. The search asks every network of this PC at once - LAN, Wi-Fi, Radmin VPN, "
                            "Hamachi, ZeroTier - and the host answers each player with its address on that network."));
   ImGui::PopTextWrapPos();
-  DimWrapped(T("Who should host: a player at 60 FPS (Graphics tab: native renderer, frame limit 60). The host moves "
-               "the ghosts; a host at 30 FPS makes them move in steps for players at 60."));
+  DimWrapped(T("Who should host: a player at 60 FPS (Graphics tab: frame limit 60). The host moves the ghosts; a "
+               "host at 30 FPS makes them move in steps for players at 60."));
 
   Section(T("Host addresses to ask directly"));
   ImGui::PushTextWrapPos(0);
@@ -1884,10 +1862,11 @@ std::string SdkKeyName(ImGuiKey key) {
 
 void App::KeyboardSection() {
   Section(T("Keyboard and mouse"));
-  ImGui::Checkbox(T("Keyboard and mouse control the player"), &s_.keyboard);
+  ImGui::Checkbox(T("Keyboard and mouse (KB+M)"), &s_.keyboard);
   Help(T("gbmp.keyboard: the PC version's layout, together with the controller. In menus: arrows, Enter "
          "(accept), Escape or Backspace (back). In a match Escape opens the pause menu, and the window "
-         "holds the mouse (Alt+Tab lets it go)."));
+         "holds the mouse (Alt+Tab lets it go).\n\nOff: controller only - the game window neither holds the "
+         "mouse nor takes the keys (F8, F11, F12 still work)."));
   ImGui::TextColored(kDim, "%s", T("The controls are taken from the PC version of the game."));
   if (!s_.keyboard) {
     capturing_.clear();

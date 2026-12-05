@@ -16,7 +16,7 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
 - All multiplayer modes and maps of the Xbox 360 version, Player and Ranked matches, up to 4 players.
 - No server: create a match and others find it over LAN or a VPN (Radmin VPN, Hamachi, ZeroTier, Tailscale, ...).
 - Native renderer at 60 FPS and high resolutions, with ambient occlusion, sharpening (CAS) and FXAA / SMAA /
-  MSAA (F8 menu). The Xbox 360 GPU emulation is kept as a fallback.
+  MSAA (F8 menu).
 - Keyboard and mouse with the PC version's layout, or a gamepad; Xbox 360 or PlayStation 3 button prompts.
 - Local career: statistics, ranks, money, Most Wanted ghosts and post-job awards are kept on your PC.
 - The 10 multiplayer achievements, shown as Xbox 360 achievements or PS3 trophies, plus a new one for
@@ -196,14 +196,13 @@ the original picture:
 - **ambient occlusion** (GTAO), **sharpening** (AMD FidelityFX CAS) and **anti-aliasing**: FXAA, SMAA or MSAA;
 - about half the GPU power of the Xbox 360 GPU emulation for the same picture.
 
-The **Xbox 360 GPU emulation** (Direct3D 12 or Vulkan, from the ReXGlue SDK) stays as a fallback for a PC where
-the native renderer does not work; it always runs at the console's 30 FPS.
+The launcher always starts the game on the native renderer (since 1.0.9 the Xbox 360 GPU emulation is no longer
+offered: a host at the emulation's 30 FPS made the ghosts and projectiles move in steps for players at 60).
 
 The launcher's **Graphics** tab:
 
 - **Screen:** windowed or fullscreen, and the monitor.
-- **Renderer:** *Native* (recommended) or *Xbox 360 GPU emulation*; for the native renderer, the video card
-  (useful on laptops with two GPUs).
+- **Video adapter:** the video card (useful on laptops with two GPUs).
 - **Resolution:** render scale x1 (720p), x1.5 (1080p), x2 (1440p) or x3 (2160p).
 - **Image:** ambient occlusion (quality and strength), sharpening (strength), anti-aliasing (off, FXAA,
   SMAA or MSAA), FPS counter.

@@ -20,6 +20,17 @@ namespace launcher {
 
 namespace {
 
+// Windows 11 puts a minimized program's work on efficiency cores at low clocks (EcoQoS power throttling):
+// with the launcher minimized the shader build used only part of the CPU. Opting the process out (state
+// mask 0 = never throttle execution speed) keeps it at full speed in the background.
+void NoPowerThrottling(HANDLE process) {
+  PROCESS_POWER_THROTTLING_STATE state{};
+  state.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+  state.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+  state.StateMask = 0;
+  SetProcessInformation(process, ProcessPowerThrottling, &state, sizeof(state));
+}
+
 // The archives that hold shader containers (materials, packages of characters and objects, map
 // sets): tools/nr/build_shader_cache.ps1's list.
 const char* const kPods[] = {"MP_XB2PKGART", "MP_XB2SET", "MP_XB2PKG", "XB2PKGART"};
@@ -208,6 +219,7 @@ void ShaderCacheBuilder::Run(fs::path exe_dir, fs::path game_root) {
   fs::create_directories(containers, ec);
   const fs::path compiler = CompilerDir(exe_dir);
   const fs::path out = exe_dir / "cache" / "gbmp_shaders.new.bin";  // (XenosRecomp: a ".bin" path = binary cache)
+  NoPowerThrottling(GetCurrentProcess());  // (the archive decoding threads below run in the launcher)
 
   auto finish = [&](bool ok) {
     fs::remove_all(work, ec);
@@ -272,7 +284,7 @@ void ShaderCacheBuilder::Run(fs::path exe_dir, fs::path game_root) {
   std::atomic<bool> read_failed{false};
   std::mutex fail_mutex;
   std::string fail_text;
-  const unsigned threads = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+  const unsigned threads = std::clamp(std::thread::hardware_concurrency(), 1u, 32u);  // every core
   std::vector<std::thread> pool;
   for (unsigned t = 0; t < threads; ++t) {
     pool.emplace_back([&] {
@@ -329,7 +341,7 @@ void ShaderCacheBuilder::Run(fs::path exe_dir, fs::path game_root) {
   PROCESS_INFORMATION pi{};
   fs::create_directories(out.parent_path(), ec);
   if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE,
-                      CREATE_NO_WINDOW | CREATE_SUSPENDED | BELOW_NORMAL_PRIORITY_CLASS, nullptr,
+                      CREATE_NO_WINDOW | CREATE_SUSPENDED | NORMAL_PRIORITY_CLASS, nullptr,
                       compiler.c_str(), &si, &pi)) {
     CloseHandle(read_pipe);
     CloseHandle(write_pipe);
@@ -338,6 +350,8 @@ void ShaderCacheBuilder::Run(fs::path exe_dir, fs::path game_root) {
     return finish(false);
   }
   if (job) AssignProcessToJobObject(job, pi.hProcess);
+  // Full speed also while the launcher is minimized: normal priority (was below normal) and no EcoQoS.
+  NoPowerThrottling(pi.hProcess);
   ResumeThread(pi.hThread);
   CloseHandle(pi.hThread);
   CloseHandle(write_pipe);

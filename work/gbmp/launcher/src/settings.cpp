@@ -118,7 +118,7 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "launcher", "background", s.background);
 
   s.render_scale = std::clamp(s.render_scale, 1, 3);
-  if (s.renderer != "native" && s.renderer != "emulated") s.renderer = "native";
+  s.renderer = "native";  // (the emulation is no longer offered; an old "emulated" setting moves to native)
   s.native_scale = std::clamp(s.native_scale, 1.0, 3.0);
   if (s.api != "d3d12" && s.api != "vulkan") s.api = "d3d12";
   s.instance = std::clamp(s.instance, 0, 7);
