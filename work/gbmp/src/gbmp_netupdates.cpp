@@ -9,6 +9,7 @@
 
 #include "generated/default/gbmp_funcs.h"
 #include "gbmp_settings.h"
+#include "nr/nr.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/ppc/hook.h>
@@ -16,6 +17,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <format>
 #include <map>
@@ -213,4 +215,44 @@ REX_HOOK_RAW(sub_82290188) {
     return;
   }
   __imp__sub_82290188(ctx, base);
+}
+
+// Guard: the local player's slot in the session's player table (sub_8261D048: the 4 slots of 36 bytes at
+// +16, matched against the local station id from sub_8261C9E0; 0 when the local station is not there).
+// Four of its five callers check for 0; the multiplayer bookkeeping in sub_823B6700 (CCharacter) reads
+// [slot+28] right after the call (return address 0x823B6770) without a check: a client crashed there on
+// 2026-12-05 (owner, v1.0.8, a match with a degraded link: 5-8 packets a second from the host). For that
+// call only, a missing slot is answered with a zeroed dummy slot: [+28] = 0 < 2 takes the function's own
+// early exit, the same as when fewer than two players are counted.
+REX_HOOK_RAW(sub_8261D048) {
+  const rex::u32 lr = static_cast<rex::u32>(ctx.lr);
+  __imp__sub_8261D048(ctx, base);
+  if (ctx.r3.u32 != 0 || lr != 0x823B6770) return;
+  static const rex::u32 dummy = gbmp::nr::AllocGuestSystem(64);  // zeroed, never written by the game
+  if (!dummy) return;
+  static std::atomic<rex::u32> count{0};
+  const rex::u32 n = ++count;
+  if (n <= 10 || n % 100 == 0)
+    REXLOG_WARN("gbmp-guard: local player not in the session's player table (sub_823B6700) - skipped ({} so far)", n);
+  ctx.r3.u64 = dummy;
+}
+
+// Guard: damage to a physics object (sub_822D2C28, CPhysicsObject; r3 object, r4 damage info) reads the
+// object's definition [obj+1008] (+116 and more) without a check. A client crashed there on 2026-12-05
+// (friend's log, v1.0.8, read of guest 0x74) while applying a network update from the host (Net-Z
+// sub_82619F10 -> sub_82628D88): the object had no definition on that client (not set up yet or being torn
+// down). Without one the call returns 0 at once, as the function's own early exit (0x822D2E3C) does.
+REX_HOOK_RAW(sub_822D2C28) {
+  const rex::u32 object = ctx.r3.u32;
+  if (object >= 0x10000 && _byteswap_ulong(*reinterpret_cast<const rex::u32*>(base + object + 1008)) == 0) {
+    static std::atomic<rex::u32> count{0};
+    const rex::u32 n = ++count;
+    if (n <= 10 || n % 100 == 0)
+      REXLOG_WARN("gbmp-guard: damage to physics object {:08X} without a definition (+1008 = 0) skipped ({} so far, "
+                  "from {:08X})",
+                  object, n, static_cast<rex::u32>(ctx.lr));
+    ctx.r3.u64 = 0;
+    return;
+  }
+  __imp__sub_822D2C28(ctx, base);
 }
