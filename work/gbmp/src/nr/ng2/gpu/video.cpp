@@ -5552,7 +5552,10 @@ struct PipelineWorkers {
   std::vector<std::pair<uint64_t, std::unique_ptr<RenderPipeline>>> made;
   std::vector<std::thread> threads;
   bool stop = false;
-} g_pipelineWorkers;
+};
+// Never destroyed: the game exits without DestroyHostDevice, so the workers are still running at exit and
+// destroying their joinable std::threads called std::terminate (abort 0xc0000409 on closing the game).
+PipelineWorkers& g_pipelineWorkers = *new PipelineWorkers;
 std::unordered_set<uint64_t> g_pendingPipelines;  // asked of the workers, not taken yet
 std::unordered_set<uint64_t> g_earlyQueued;  // asked early, still in the queue (under its mutex)
 // gbmp: the pipelines asked early (the list, the seed) not made yet, how many and since when (under the
@@ -10537,6 +10540,19 @@ bool CreateHostDevice() {
 #endif
       DisplayClockThread();
     });
+    // The game exits without DestroyHostDevice, so at exit the thread was still polling g_swapChain while
+    // the static destructors freed it (access violation on closing the game). An atexit handler registered
+    // now runs before the destructors of the statics made earlier (g_swapChain included): stop it there.
+    static const bool atExit = [] {
+      std::atexit([] {
+        g_displayRun.store(false);
+        if (g_displayThread && g_displayThread->joinable()) {
+          g_displayThread->join();
+        }
+      });
+      return true;
+    }();
+    (void)atExit;
   }
 #if defined(_WIN32)
   else {

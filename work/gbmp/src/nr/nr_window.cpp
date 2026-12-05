@@ -203,7 +203,9 @@ static void WatchAchievements() {
   if (done.load(std::memory_order_relaxed)) return;
   rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
   if (!runtime || done.exchange(true)) return;
-  static rex::ScopeGuard guard = runtime->GetAchievementManager().RegisterNotificationCallback(
+  // Never destroyed: a static guard ran at process exit, after the runtime had destroyed the achievement
+  // manager, and erased from its freed callback map (rexxam.dll access violation on every game close).
+  static rex::ScopeGuard* guard = new rex::ScopeGuard(runtime->GetAchievementManager().RegisterNotificationCallback(
       [](const rex::xam::AchievementEvent& event) {
         ToastText toast;
         toast.label = event.achievement.label;
@@ -214,7 +216,8 @@ static void WatchAchievements() {
         toast.platinum = event.achievement.id == 141;  // gbmp_achievements.h
         REXLOG_INFO("gbmp-nr: achievement toast {:08X} '{}'", event.achievement.id, toast.label);
         PushAchievementToast(std::move(toast));
-      });
+      }));
+  (void)guard;
   g_toasts_ready.store(true, std::memory_order_relaxed);
   // Diagnostics: GBMP_TEST_TOAST=N shows the first N achievements' toasts now (nothing is unlocked).
   if (const char* test = std::getenv("GBMP_TEST_TOAST"); test && *test) {
