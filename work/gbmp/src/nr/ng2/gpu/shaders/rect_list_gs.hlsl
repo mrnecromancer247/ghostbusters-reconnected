@@ -2,9 +2,10 @@
 // rectangle; the fourth is v1 + v2 - v0 for every output (as Xenia does).
 //
 // Translated vertex shaders write TEXCOORD0-7 (locations 0-7), COLOR0-1
-// (8-9) and TEXCOORD8-15 (10-17); NG2's pixel shaders only read TEXCOORD0-7
-// and COLOR0-1, and passing all 18 would exceed the 64 geometry input
-// components some GPUs allow, so only those pass through. Each is its own
+// (8-9) and TEXCOORD8-15 (10-17). Passing all 18 would exceed the 64 geometry
+// input components some GPUs allow, so TEXCOORD0-9 and COLOR0-1 pass through
+// (52 with the position). gbmp: TEXCOORD8 too, the PKE goggles' reticle reads
+// it, and without it the quarter of each ring drawn as a rectangle was lost. Each is its own
 // variable at its location, as the vertex shader declares them (an array at
 // locations 0-7 is matched element by element on most drivers, but not, it
 // seems, on Intel's: there the sprites drawn as rectangles took their colour
@@ -22,6 +23,8 @@ struct Vertex
     [[vk::location(7)]] float4 t7 : TEXCOORD7;
     [[vk::location(8)]] float4 color0 : COLOR0;
     [[vk::location(9)]] float4 color1 : COLOR1;
+    [[vk::location(10)]] float4 t8 : TEXCOORD8;
+    [[vk::location(11)]] float4 t9 : TEXCOORD9;
 };
 
 Vertex Fourth(Vertex corner, Vertex a, Vertex b)
@@ -38,6 +41,8 @@ Vertex Fourth(Vertex corner, Vertex a, Vertex b)
     v.t7 = a.t7 + b.t7 - corner.t7;
     v.color0 = a.color0 + b.color0 - corner.color0;
     v.color1 = a.color1 + b.color1 - corner.color1;
+    v.t8 = a.t8 + b.t8 - corner.t8;
+    v.t9 = a.t9 + b.t9 - corner.t9;
     return v;
 }
 
