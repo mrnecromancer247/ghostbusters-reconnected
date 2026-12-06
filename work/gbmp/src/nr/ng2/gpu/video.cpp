@@ -1408,6 +1408,7 @@ struct ResolvedMemory {
   uint32_t size = 0;
   uint64_t hash = 0;
   uint64_t checkedFrame = ~0ull;
+  uint64_t resolvedFrame = 0;  // gbmp: the latest resolve's frame (for the log of old reads)
   bool stale = false;
 };
 std::unordered_map<uint32_t, ResolvedMemory> g_resolvedMemory;
@@ -3182,6 +3183,15 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
   auto& memory = g_resolvedMemory[address];
   memory.size = uint32_t(std::min<uint64_t>(uint64_t(width) * height * RenderFormatSize(format),
                                             GUEST_MEMORY_SIZE - address));
+  // gbmp: a mark at the start of the memory, so that the CPU loading anything there is seen even
+  // when it loads the same bytes the memory held before (resolves don't write it): the results
+  // screen's font, loaded again where a picture had been resolved since the last time, kept the
+  // same bytes and its captions were drawn from that picture (broken letters, 2026-12-06).
+  if (memory.size >= 16) {
+    const uint32_t mark[4] = {0x474D524Bu, address, uint32_t(g_frameCount), ~address};
+    std::memcpy(guest::Physical(address), mark, sizeof(mark));
+  }
+  memory.resolvedFrame = g_frameCount;
   memory.hash = ResolvedMemoryHash(address, memory.size);
   memory.checkedFrame = g_frameCount;
   memory.stale = false;
@@ -5028,6 +5038,19 @@ uint32_t LookUpTexture(const xenos::xe_gpu_texture_fetch_t& fetch) {
       return it->second->descriptor | ((it->second->halfScale - 2) << 20);
     }
     if (auto it = g_lastResolve.find(base); it != g_lastResolve.end()) {
+      // gbmp: a texture read from an older resolve of another shape, once per shape (to see a
+      // texture taken for a picture, as the results screen's font was)
+      if (auto m = g_resolvedMemory.find(base);
+          m != g_resolvedMemory.end() && g_frameCount - m->second.resolvedFrame > 60) {
+        static std::unordered_set<uint64_t> logged;
+        uint64_t shape = XXH3_64bits(&fetch, sizeof(fetch)) ^ base;
+        if (logged.size() < 200 && logged.insert(shape).second) {
+          REXLOG_INFO("video: texture {:#x} {}x{} format {} read from a {}x{} resolve {} frames old",
+                      base, fetch.size_2d.width + 1, fetch.size_2d.height + 1,
+                      uint32_t(fetch.format), it->second->width, it->second->height,
+                      g_frameCount - m->second.resolvedFrame);
+        }
+      }
       NoteCarriedRead(it->second);
       Transition(*it->second, RenderTextureLayout::SHADER_READ);
       return it->second->descriptor | ((it->second->halfScale - 2) << 20);
