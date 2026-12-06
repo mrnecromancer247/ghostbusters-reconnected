@@ -5947,6 +5947,9 @@ struct PendingDraw {
   HostTexture* postTarget = nullptr;  // gbmp: the final composite's target: FXAA / CAS once it is drawn
 };
 std::optional<PendingDraw> g_pendingDraw;
+// gbmp: the target the final composite was drawn into this frame: what follows into it is the 2D (HUD,
+// text, menus), squeezed about the centre at a wider aspect (Draw) for the presenter to stretch back.
+HostTexture* g_hudTarget = nullptr;
 void RunPostEffects(HostTexture& target);
 
 
@@ -7677,6 +7680,16 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     record.scissor = RenderRect(left, top, std::max(left, edge(8, targetWidth)),
                                 std::max(top, edge(12, targetHeight)));
   }
+  if (g_hudTarget && target == g_hudTarget) {
+    const float sx = aspect::SqueezeX();
+    if (sx != 1.0f) {
+      const float cx = targetWidth * 0.5f;
+      record.viewport.x = cx + (record.viewport.x - cx) * sx;
+      record.viewport.width *= sx;
+      record.scissor.left = int32_t(std::floor(cx + (float(record.scissor.left) - cx) * sx));
+      record.scissor.right = int32_t(std::ceil(cx + (float(record.scissor.right) - cx) * sx));
+    }
+  }
   record.pushConstants[0] = vsConstants.address;
   record.pushConstants[1] = psConstants.address;
   record.pushConstants[2] = sharedUpload.address;
@@ -7694,6 +7707,9 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   // inline draw (BeginVertices: the game writes its vertices after the call), so it is drawn at the
   // next hooked call (FlushPendingDraw) and the passes follow it there. (Flushing it here drew it with
   // the last frame's vertices: the picture's colours changed whenever CAS or FXAA was on.)
+  if (ps && ps->entry->hash == kFinalCompositePixelShader && target) {
+    g_hudTarget = target;
+  }
   if (ps && ps->entry->hash == kFinalCompositePixelShader && target && PostActive()) {
     if (inlineData && g_pendingDraw) {
       g_pendingDraw->postTarget = target;
@@ -11847,6 +11863,7 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
     return;
   }
   FlushPendingDraw();
+  g_hudTarget = nullptr;
   BeginFrame();
   UpdateGammaTable(device);
   HostTexture* front = nullptr;

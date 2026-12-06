@@ -28,7 +28,7 @@ bool HudShown() { return false; }
 bool MenuShown() { return false; }
 bool ManualShown() { return false; }
 bool In2DPass() { return false; }
-float SqueezeX() { return 1.0f; }
+float SqueezeX() { return std::min(1.0f, (16.0f / 9.0f) / Aspect()); }
 float SqueezeY() { return 1.0f; }
 void SetConstantWritable(bool) {}
 void SetWindowShape(uint32_t width, uint32_t height) { gbmp::aspect::SetWindowShape(width, height); }
