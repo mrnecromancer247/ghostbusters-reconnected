@@ -5947,12 +5947,17 @@ struct PendingDraw {
   InlineData data;
   float widen = 1.0f;  // the Options header's: x by this much from its left edge
   bool movie = false;  // a movie the game draws itself (a scroll's): 2D at other aspects
+  bool hud = false;    // gbmp: 2D after the composite (GBMP_HUD_BOXES)
+  uint64_t hudPs = 0;
   HostTexture* postTarget = nullptr;  // gbmp: the final composite's target: FXAA / CAS once it is drawn
 };
 std::optional<PendingDraw> g_pendingDraw;
+// gbmp: the PKE goggles' frame (a full-screen rect of a 1024x512 picture, after the composite).
+constexpr uint64_t kGogglesFramePixelShader = 0x6B766CC757A35A2D;
 // gbmp: the target the final composite was drawn into this frame: what follows into it is the 2D (HUD,
 // text, menus), squeezed about the centre at a wider aspect (Draw) for the presenter to stretch back.
 HostTexture* g_hudTarget = nullptr;
+bool g_hudBoxFrame = false;  // GBMP_HUD_BOXES: this frame's 2D boxes are logged (one frame in 5 s)
 void RunPostEffects(HostTexture& target);
 
 
@@ -6181,6 +6186,43 @@ void FlushPendingDraw() {
           *reinterpret_cast<uint32_t*>(guest::Virtual(address + 4 * k)) = rex::byte_swap(bits);
         }
       }
+    }
+  }
+  // gbmp: a 2D piece (squeezed about the centre in Draw) in the outer third of the game's 1280-pixel width
+  // stays at its edge of the wider picture: the weapon wheel and money at the left, button prompts at the
+  // right. Decided by the piece's own box (positions in pixels; a clip-space quad stays centred).
+  if (pending.hud && data.stride >= 8 && pending.record.targetCount) {
+    uint32_t n = data.vertexBytes / data.stride;
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+    for (uint32_t i = 0; i < n; i++) {
+      float x = guest::LoadFloat(data.vertexAddress + i * data.stride);
+      float y = guest::LoadFloat(data.vertexAddress + i * data.stride + 4);
+      x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+    }
+    static const bool boxes = std::getenv("GBMP_HUD_BOXES") != nullptr;
+    if (boxes && g_hudBoxFrame) {
+      REXLOG_INFO("gbmp-hudbox: ps {:016X} n {} x {:.0f}..{:.0f} y {:.0f}..{:.0f}", pending.hudPs, n, x0, x1, y0, y1);
+    }
+    const float sx = aspect::SqueezeX();
+    const float centre = (x0 + x1) * 0.5f;
+    // A full-screen pass (a blur or flash of the picture, a fade) covers the whole wider picture: not
+    // squeezed (the goggles' frame is, with black beside it).
+    const bool pixelsFull = x0 <= 1.0f && x1 >= 1279.0f && y0 <= 1.0f && y1 >= 719.0f;
+    const bool clipFull = x0 <= -0.99f && x1 >= 0.99f && x1 <= 1.01f && y0 <= -0.99f && y1 >= 0.99f && y1 <= 1.01f;
+    if (sx != 1.0f && n && (pixelsFull || clipFull) && pending.hudPs != kGogglesFramePixelShader) {
+      const float cx = float(pending.record.targets[0]->width) * 0.5f;
+      pending.record.viewport.x = cx + (pending.record.viewport.x - cx) / sx;
+      pending.record.viewport.width /= sx;
+      pending.record.scissor.left = int32_t(std::floor(cx + (float(pending.record.scissor.left) - cx) / sx));
+      pending.record.scissor.right = int32_t(std::ceil(cx + (float(pending.record.scissor.right) - cx) / sx));
+    } else if (sx != 1.0f && n && x1 > 2.0f && x1 - x0 < 1280.0f * 0.5f &&
+        (centre < 1280.0f * 0.35f || centre > 1280.0f * 0.65f)) {
+      const float pivot = centre < 640.0f ? 0.0f : 1280.0f;
+      const float hostScale = float(pending.record.targets[0]->width) / 1280.0f;
+      const float shift = (pivot - 640.0f) * (1.0f - sx) * hostScale;
+      pending.record.viewport.x += shift;
+      pending.record.scissor.left = int32_t(std::floor(float(pending.record.scissor.left) + shift));
+      pending.record.scissor.right = int32_t(std::ceil(float(pending.record.scissor.right) + shift));
     }
   }
   SyncGuestMemory(PhysicalAddress(data.vertexAddress), data.vertexBytes, true);
@@ -6633,8 +6675,6 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
 // composite, so the HUD's text is left as drawn. The final target is copied, then FXAA or SMAA (copy ->
 // temp, or the target alone) and CAS (-> target). FXAA, SMAA and MSAA are one at a time. The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
 constexpr uint64_t kFinalCompositePixelShader = 0x2F82069F5DBC7C5C;
-// gbmp: the PKE goggles' frame (a full-screen rect of a 1024x512 picture, after the composite).
-constexpr uint64_t kGogglesFramePixelShader = 0x6B766CC757A35A2D;
 std::atomic<bool> g_casOn{true};
 std::atomic<float> g_casSharpness{0.5f};  // 0-1
 std::atomic<bool> g_fxaaOn{false};
@@ -7731,6 +7771,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   if (inlineData) {
     g_pendingDraw = PendingDraw{std::move(record), *inlineData,
                                 widenHeader ? g_menuHeader.widthScale : 1.0f, movieQuad};
+    g_pendingDraw->hud = g_hudTarget && target == g_hudTarget;
+    g_pendingDraw->hudPs = ps ? ps->entry->hash : 0;
   } else {
     SubmitDraw(record);
   }
@@ -11895,6 +11937,12 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
   }
   FlushPendingDraw();
   g_hudTarget = nullptr;
+  {
+    static auto last = std::chrono::steady_clock::now();
+    auto now = std::chrono::steady_clock::now();
+    g_hudBoxFrame = now - last > std::chrono::seconds(5);
+    if (g_hudBoxFrame) last = now;
+  }
   BeginFrame();
   UpdateGammaTable(device);
   HostTexture* front = nullptr;
