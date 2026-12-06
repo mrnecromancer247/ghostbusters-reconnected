@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <bit>
 #include <cstdlib>
 
 #include <windows.h>
@@ -76,3 +77,35 @@ REX_HOOK_RAW(sub_8260AA88) {
     REXLOG_INFO("gbmp-aspect: projection aspect {:.4f}", aspect);
   }
 }
+
+// A world point to the screen (sub_82606F30, sub_82606D00: HUD labels over ghosts and players, the goggles'
+// target ring): r4 = out, +20 screen x in the game's 1280x720 pixels (written only when the point is in
+// front and inside; centre x at 0x83970CAC). The 2D is squeezed about the centre by 16:9 / aspect for the
+// presenter's stretch, so the x is moved out by the inverse: once squeezed it is where the point is in the
+// wider 3D. (Not the viewport's own transform: that is the GPU's and narrows the whole picture.)
+namespace {
+template <auto Original>
+void ProjectWider(auto& ctx, uint8_t* base) {
+  const float aspect = gbmp::aspect::Current();
+  if (aspect == 16.0f / 9.0f) {
+    Original(ctx, base);
+    return;
+  }
+  auto* x = reinterpret_cast<uint32_t*>(base + ctx.r4.u32 + 20);
+  const uint32_t before = *x;
+  constexpr uint32_t kUnset = 0xFFFFFFFFu;  // (a NaN: not written by the call)
+  *x = kUnset;
+  Original(ctx, base);
+  if (*x == kUnset) {
+    *x = before;
+    return;
+  }
+  const float cx = std::bit_cast<float>(std::byteswap(*reinterpret_cast<uint32_t*>(base + 0x83970CAC)));
+  float value = std::bit_cast<float>(std::byteswap(*x));
+  value = cx + (value - cx) * (aspect * (9.0f / 16.0f));
+  *x = std::byteswap(std::bit_cast<uint32_t>(value));
+}
+}  // namespace
+
+REX_HOOK_RAW(sub_82606F30) { ProjectWider<__imp__sub_82606F30>(ctx, base); }
+REX_HOOK_RAW(sub_82606D00) { ProjectWider<__imp__sub_82606D00>(ctx, base); }
