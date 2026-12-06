@@ -149,7 +149,7 @@ class GbmpSettings : public rex::SettingOwner {
               "Network copies of ghosts (client): distance from the movement target past which the game puts "
               "the ghost there at once instead of steering (5 = the original; 0 = always: the copy follows the host's "
               "samples exactly, for use with ghost_send_hz on the host)", rex::Range{0.0, 100.0});
-  REX_SETTING(double, ghost_smooth_ms, 40.0,
+  REX_SETTING(double, ghost_smooth_ms, 33.34,
               "Network copies of ghosts (client): the copy's placement is moved on by the sample's velocity "
               "each frame and pulled to the host's target with this time constant in ms (0 = off); the game "
               "object itself is placed there (use with ghost_snap_distance 0 and ghost_send_hz on the host)",

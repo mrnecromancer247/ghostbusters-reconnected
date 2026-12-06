@@ -355,8 +355,8 @@ The fix:
 - **Host** (`gbmp.ghost_send_hz`, default 60): the movement of ghosts the host owns is sent every frame,
   not by the dead-reckoning rule. Clients receive 45-50 updates a second per ghost. Ghostbusters (players)
   keep the original rule.
-- **Client** (`gbmp.ghost_snap_distance` 0 + `gbmp.ghost_smooth_ms` 40): each frame a ghost copy is placed
-  at a smoothed point that runs on with the received velocity and is pulled toward the real position (40 ms
+- **Client** (`gbmp.ghost_snap_distance` 0 + `gbmp.ghost_smooth_ms` 33.34): each frame a ghost copy is placed
+  at a smoothed point that runs on with the received velocity and is pulled toward the real position (33.34 ms
   time constant), instead of steering behind it and snapping. A jump of more than 20 units (spawn,
   teleport) is taken at once. Applied to ghosts and other enemy copies only: Ghostbuster copies keep the
   original code (with it they showed white smoke around the other player and the trap lost its light).
@@ -486,7 +486,7 @@ elease_notes_<version>.md`). It compares the shader compiler with the
 | `gbmp.dir_port` | 3100 (+10·N) | session directory port |
 | `gbmp.ghost_send_hz` | 60 | host: movement updates a second for the ghosts it owns (0 = the original dead-reckoning rule, 3-8 a second) |
 | `gbmp.ghost_snap_distance` | 0 | client: distance at which a ghost copy is put on its target (0 = every frame; 5 = original) |
-| `gbmp.ghost_smooth_ms` | 40 | client: time constant of the smoothed ghost position (0 = off) |
+| `gbmp.ghost_smooth_ms` | 33.34 | client: time constant of the smoothed ghost position (0 = off) |
 | `gbmp.focus_input` | true | gamepad input only for the focused window |
 | `gbmp.late_frame_start` | false | start each frame (pad read, simulation, render) as late as its recent cost allows before the next Flip: about 14 ms less input latency, same 30 Hz simulation; less headroom for GPU-thread stalls |
 | `gbmp.late_frame_margin_ms` | 6 | time kept free before the next Flip is due, on top of the slowest of the last 60 frames |
