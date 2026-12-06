@@ -564,7 +564,7 @@ void StoreWriteStats(u8* base, u32 buf, u32 len) {
       }
     }
   }
-  for (const gbmp::stats::Value& v : values) gbmp::stats::Set(xuid, v.view, v.column, v.data);
+  gbmp::stats::SetAll(xuid, values);
   // Another player's statistics live on that player's machine (it sent them, and its game writes them
   // there too): kept in memory here only.
   const bool remote = xuid != gbmp::UserXuid() && gbmp::stats::IsRemote(xuid);

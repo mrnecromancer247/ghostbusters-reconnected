@@ -3,6 +3,7 @@
 #include "gbmp_stats.h"
 
 #include <rex/logging/log_category.h>
+#include <rex/platform/file.h>
 #include <rex/settings_registry.h>
 #include <rex/setting.h>
 
@@ -69,9 +70,13 @@ void LoadLocked(u64 xuid) {
   if (!m.empty()) REXLOG_INFO("gbmp-stats: loaded {} values for {:016X} from {}", m.size(), xuid, FileOf(xuid).string());
 }
 
+// Written to <file>.tmp and moved over the old file (WriteHostFile), so a game closed, killed or
+// crashed while saving keeps the previous complete career instead of an empty or cut file.
 void SaveLocked(u64 xuid) {
-  std::ofstream f(FileOf(xuid), std::ios::trunc);
-  for (const auto& [k, d] : g_data[xuid]) f << std::format("{:08X} {:04X} {}\n", k.view, k.column, Hex(d));
+  std::string text;
+  for (const auto& [k, d] : g_data[xuid]) text += std::format("{:08X} {:04X} {}\n", k.view, k.column, Hex(d));
+  if (auto written = rex::platform::WriteHostFile(FileOf(xuid), std::string_view(text)); !written)
+    REXLOG_WARN("gbmp-stats: save for {:016X} failed: {}", xuid, written.error().message);
 }
 
 // ---- XVC2 stats schema (layouts as tools/spa_stats.py / xenia-netplay spa_info.h) ----
@@ -169,6 +174,14 @@ void Set(u64 xuid, u32 view, u16 column, const UserData& value) {
   std::lock_guard lock(g_mutex);
   LoadLocked(xuid);
   g_data[xuid][Key{view, column}] = value;
+  if (!g_remote[xuid]) SaveLocked(xuid);
+}
+
+void SetAll(u64 xuid, const std::vector<Value>& values) {
+  std::lock_guard lock(g_mutex);
+  LoadLocked(xuid);
+  auto& m = g_data[xuid];
+  for (const Value& v : values) m[Key{v.view, v.column}] = v.data;
   if (!g_remote[xuid]) SaveLocked(xuid);
 }
 

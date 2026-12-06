@@ -43,6 +43,8 @@ bool Get(u64 xuid, u32 view, u16 column, UserData& out);
  * values live on that player's machine.
  */
 void Set(u64 xuid, u32 view, u16 column, const UserData& value);
+/** Set for a whole write (XSessionWriteStats): the file is written once, not once a value. */
+void SetAll(u64 xuid, const std::vector<Value>& values);
 /** All stored values of an XUID (own: from disk at first use). */
 std::vector<Value> All(u64 xuid);
 /**
