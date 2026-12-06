@@ -5919,6 +5919,9 @@ struct DrawRecord {
   uint64_t pushConstants[3] = {};
   bool blendConstants = false;  // the pipeline takes them per draw
   float blendColor[4] = {};     // RB_BLEND_RED, GREEN, BLUE, ALPHA
+  // gbmp: a full-screen 2D frame kept at 16:9 at a wider aspect (the PKE goggles'): the target's sides
+  // outside the squeezed picture made black after it, host pixels [0, pillarLeft) and [pillarRight, width)
+  int32_t pillarLeft = 0, pillarRight = 0;
   bool indexed = false;
   std::optional<RenderIndexBufferView> indexView;
   uint32_t drawCount = 0;
@@ -6060,6 +6063,12 @@ void SubmitDraw(DrawRecord& record) {
     commandList->drawIndexedInstanced(record.drawCount, 1, 0, int32_t(record.startVertex), 0);
   } else {
     commandList->drawInstanced(record.drawCount, 1, record.startVertex, 0);
+  }
+  if (record.pillarRight > record.pillarLeft) {
+    const int32_t width = int32_t(record.targets[0]->width), height = int32_t(record.targets[0]->height);
+    const RenderRect sides[2] = {RenderRect(0, 0, record.pillarLeft, height),
+                                 RenderRect(record.pillarRight, 0, width, height)};
+    commandList->clearColor(0, RenderColor(0.0f, 0.0f, 0.0f, 1.0f), sides, 2);
   }
   g_drawMemExport = false;
   if (g_profile.perDraw) {
@@ -6624,6 +6633,8 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
 // composite, so the HUD's text is left as drawn. The final target is copied, then FXAA or SMAA (copy ->
 // temp, or the target alone) and CAS (-> target). FXAA, SMAA and MSAA are one at a time. The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
 constexpr uint64_t kFinalCompositePixelShader = 0x2F82069F5DBC7C5C;
+// gbmp: the PKE goggles' frame (a full-screen rect of a 1024x512 picture, after the composite).
+constexpr uint64_t kGogglesFramePixelShader = 0x6B766CC757A35A2D;
 std::atomic<bool> g_casOn{true};
 std::atomic<float> g_casSharpness{0.5f};  // 0-1
 std::atomic<bool> g_fxaaOn{false};
@@ -7020,6 +7031,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
   uint32_t textureSlots = vs->entry->textureSlotMask | (ps ? ps->entry->textureSlotMask : 0);
   uint32_t indexBase = 0, indexWidth = 0, indexHeight = 0;  // slot 0's, an 8-bit picture
   // (NG2_TEST_TOGGLE_LOG: each sampled texture's descriptor and memory, below)
+  uint32_t hudTexture = 0, hudTextureSize = 0;  // gbmp: the first sampled texture (GBMP_HUD_LOG)
   std::vector<uint32_t> textureRecords;
   for (uint32_t slot = 0; slot < 32; slot++) {
     if (!(textureSlots & (1u << slot))) {
@@ -7038,6 +7050,10 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     if (slot == 0 && fetch.format == xenos::TextureFormat::k_8) {
       indexBase = uint32_t(fetch.base_address) << 12;
       indexWidth = fetch.size_2d.width + 1, indexHeight = fetch.size_2d.height + 1;
+    }
+    if (!hudTexture) {
+      hudTexture = uint32_t(fetch.base_address) << 12;
+      hudTextureSize = (fetch.size_2d.width + 1) << 16 | (fetch.size_2d.height + 1);
     }
     movieQuad |= inlineData && movie::IsFrameTexture(uint32_t(fetch.base_address) << 12);
     widenHeader |= (uint32_t(fetch.base_address) << 12) == g_menuHeader.base &&
@@ -7681,9 +7697,24 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                                 std::max(top, edge(12, targetHeight)));
   }
   if (g_hudTarget && target == g_hudTarget) {
+    static const bool hudLog = std::getenv("GBMP_HUD_LOG") != nullptr;
+    if (hudLog) {
+      static std::unordered_set<uint64_t> seen;
+      const uint64_t key = XXH3_64bits_withSeed(&hudTexture, 4, (vs->entry->hash * 31) ^ (ps ? ps->entry->hash : 0));
+      if (seen.insert(key).second) {
+        REXLOG_INFO("gbmp-hud: vs {:016X} ps {:016X} tex {:08X} {}x{} prim {} count {} inline {} vp {} {} {} {}",
+                    vs->entry->hash, ps ? ps->entry->hash : 0, hudTexture, hudTextureSize >> 16,
+                    hudTextureSize & 0xFFFF, primitive, count, inlineData != nullptr, record.viewport.x,
+                    record.viewport.y, record.viewport.width, record.viewport.height);
+      }
+    }
     const float sx = aspect::SqueezeX();
     if (sx != 1.0f) {
       const float cx = targetWidth * 0.5f;
+      if (ps && ps->entry->hash == kGogglesFramePixelShader) {
+        record.pillarLeft = int32_t(std::floor(cx - cx * sx));
+        record.pillarRight = int32_t(std::ceil(cx + cx * sx));
+      }
       record.viewport.x = cx + (record.viewport.x - cx) * sx;
       record.viewport.width *= sx;
       record.scissor.left = int32_t(std::floor(cx + (float(record.scissor.left) - cx) * sx));
