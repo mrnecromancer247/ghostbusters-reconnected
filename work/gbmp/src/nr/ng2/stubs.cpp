@@ -12,13 +12,18 @@
 
 #include <algorithm>
 
+namespace gbmp::aspect {
+float Current();  // gbmp_aspect.cpp
+void SetWindowShape(uint32_t width, uint32_t height);
+}  // namespace gbmp::aspect
+
 namespace ng2 {
 
 bool Base720p() { return false; }
 
 namespace aspect {
 uint32_t AspectIndex() { return 0; }
-float Aspect() { return 16.0f / 9.0f; }
+float Aspect() { return gbmp::aspect::Current(); }
 bool HudShown() { return false; }
 bool MenuShown() { return false; }
 bool ManualShown() { return false; }
@@ -26,7 +31,7 @@ bool In2DPass() { return false; }
 float SqueezeX() { return 1.0f; }
 float SqueezeY() { return 1.0f; }
 void SetConstantWritable(bool) {}
-void SetWindowShape(uint32_t, uint32_t) {}
+void SetWindowShape(uint32_t width, uint32_t height) { gbmp::aspect::SetWindowShape(width, height); }
 }  // namespace aspect
 
 namespace gameplay {

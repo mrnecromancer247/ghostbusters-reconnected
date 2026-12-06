@@ -252,6 +252,11 @@ class GbmpSettings : public rex::SettingOwner {
               "from its own draws, constants part of the way. 0 off, 1 a picture each display refresh, 2 each "
               "second refresh, 3 one picture between the game's frames. Experimental",
               rex::Range{0, 3});
+  REX_SETTING(std::string, aspect, "16:9",
+              "Native renderer: aspect ratio of the picture. 16:9 (the original), 21:9 (64:27, 2560x1080 / "
+              "3440x1440 class screens), 32:9, or window (the window's own shape, 16:9 to 32:9). Wider shows more "
+              "at the sides (gbmp_aspect.cpp)",
+              rex::Allowed("16:9", "21:9", "32:9", "window"), rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_show_every, 1,
               "Native renderer: show only every n-th frame (the others are drawn, not presented). With "
               "nr_window and native_hz=60, 2 shows the same game at the console's 30 fps beside the emulated "
