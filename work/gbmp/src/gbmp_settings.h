@@ -289,7 +289,7 @@ class GbmpSettings : public rex::SettingOwner {
               rex::Range{0, 3}, rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_msaa, 0,
               "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "
-              "menu then offers 4x), 2 (the game's own), 4, 8. All of these change in the game in the F8 menu",
+              "menu then offers 4x), 2 (the game's own), 4, 8 (8 only here: the F8 menu and the launcher offer 2x and 4x)",
               rex::Range{0, 8}, rex::kStartupOnly);
   REX_SETTING(bool, nr_fps, true,
               "Native renderer: an FPS counter in the window's top-right corner (the F8 menu turns it off)",

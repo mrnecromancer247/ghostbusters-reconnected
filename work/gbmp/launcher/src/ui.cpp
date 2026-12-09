@@ -125,6 +125,36 @@ bool HasPostJobAward(const Profile& p, int i) {
 int64_t LevelJobs(const Profile& p, int location, int job) {
   return p.Value({kStatLevelsFirst.view, uint16_t(kStatLevelsFirst.attr + location * 6 + job)});
 }
+// The maps of the four locations and their job types (level_data.txt in MP_COMMON.PODLZX). Gozer's Most Wanted
+// (139, sub_824516C0): for every location, level_complete_<A..D> holds every bit of its maps' jobs, bit
+// (map number - 1) * 6 + job type (sub_823F7D38; job types as kJobTypes).
+struct MapJobs {
+  const char* name;
+  int jobs[4];
+};
+const MapJobs kMaps[4][3] = {
+    {{"Reading Room", {0, 2, 1, 5}}, {"Basement Stacks", {0, 1, 5, 3}}, {"Twisted Stacks", {0, 1, 5, 3}}},
+    {{"Streets", {0, 1, 5, 4}}, {"Office", {0, 2, 1, 4}}, {"Rooftops", {0, 1, 3, 4}}},
+    {{"Rotunda", {0, 2, 1, 4}}, {"Mayan", {0, 2, 1, 5}}, {"Egypt", {0, 1, 3, 4}}},
+    {{"Cemetery", {0, 2, 1, 4}}, {"Altar", {0, 1, 5, 3}}, {"Lost Island", {0, 2, 1, 3}}}};
+
+bool MapJobDone(const Profile& p, int location, int map, int job) {
+  const int64_t mask = p.Value({kStatLevelCompleteFirst.view, uint16_t(kStatLevelCompleteFirst.attr + location)});
+  return (mask >> (map * 6 + job)) & 1;
+}
+bool MapHasJob(int location, int map, int job) {
+  for (int j : kMaps[location][map].jobs)
+    if (j == job) return true;
+  return false;
+}
+int MapJobsDone(const Profile& p) {
+  int n = 0;
+  for (int l = 0; l < 4; ++l)
+    for (int m = 0; m < 3; ++m)
+      for (int j : kMaps[l][m].jobs) n += MapJobDone(p, l, m, j);
+  return n;
+}
+
 int64_t LocationJobs(const Profile& p, int location) {
   int64_t n = 0;
   for (int j = 0; j < 6; ++j) n += LevelJobs(p, location, j);
@@ -231,24 +261,19 @@ AchievementState StateOf(const Profile& p, const Achievement& a) {
       break;
     }
     case 139: {
-      const bool done_all = done;
-      int jobs_done = 0;
+      count(MapJobsDone(p), 48);
       for (int l = 0; l < 4; ++l) {
-        std::string have, missing;
-        for (int j = 0; j < 6; ++j) {
-          const bool met = done_all || LevelJobs(p, l, j) > 0;
-          std::string& to = met ? have : missing;
-          to += std::string(to.empty() ? "" : ", ") + T(kJobTypes[j]);
-          jobs_done += met;
-        }
+        std::string missing;
+        for (int m = 0; m < 3; ++m)
+          for (int j : kMaps[l][m].jobs)
+            if (!done && !MapJobDone(p, l, m, j))
+              missing += std::format("{}{} {}", missing.empty() ? "" : ", ", T(kMaps[l][m].name), T(kJobTypes[j]));
         s.lines.push_back({missing.empty() ? Mark::kMet : Mark::kMissing,
                            std::format("{}: {}", T(kLocations[l]),
-                                       missing.empty() ? std::string(T("every job type"))
+                                       missing.empty() ? std::string(T("every job on every map"))
                                                        : std::format("{} {}", T("missing"), missing))});
       }
-      count(jobs_done, 24);
-      s.lines.push_back({Mark::kInfo, T("The game checks its own list of maps per location; the launcher shows job "
-                                        "types per location, so the last one may still be missing.")});
+      s.lines.push_back({Mark::kInfo, T("Each map's jobs, completed in a Ranked Match (the table under Post-job awards).")});
       break;
     }
     case 140: {
@@ -1498,6 +1523,38 @@ void App::TabProfile() {
         ImGui::TableNextColumn();
         const bool got = HasPostJobAward(profile_, i);
         ImGui::TextColored(got ? kGood : kDim, "%s %s", got ? "[x]" : "[ ]", kPostJobAwards[i]);
+      }
+      ImGui::EndTable();
+    }
+  }
+
+  // Gozer's Most Wanted (139): every job of every map.
+  Section(T("Maps and jobs"));
+  {
+    ImGui::Text("%d / 48", MapJobsDone(profile_));
+    ImGui::SameLine();
+    ImGui::TextColored(kDim, "%s", T("(Gozer's Most Wanted needs every job on every map, completed in Ranked Matches)"));
+    if (ImGui::BeginTable("##mapjobs", 7, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+      ImGui::TableSetupColumn(T("Map"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
+      for (int j = 0; j < 6; ++j) ImGui::TableSetupColumn(T(kJobTypes[j]), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+      ImGui::TableHeadersRow();
+      for (int l = 0; l < 4; ++l) {
+        for (int m = 0; m < 3; ++m) {
+          ImGui::TableNextRow();
+          ImGui::TableNextColumn();
+          ImGui::Text("%s", T(kMaps[l][m].name));
+          ImGui::SameLine();
+          ImGui::TextColored(kDim, "(%s)", T(kLocations[l]));
+          for (int j = 0; j < 6; ++j) {
+            ImGui::TableNextColumn();
+            if (!MapHasJob(l, m, j)) {
+              ImGui::TextColored(kDim, "%s", " -");
+            } else {
+              const bool got = MapJobDone(profile_, l, m, j);
+              ImGui::TextColored(got ? kGood : kDim, "%s", got ? "[x]" : "[ ]");
+            }
+          }
+        }
       }
       ImGui::EndTable();
     }

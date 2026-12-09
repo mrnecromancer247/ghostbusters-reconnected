@@ -38,6 +38,7 @@ constexpr StatKey kStatJobsFirst{1, 0x11};         // job_containment_completed 
 constexpr StatKey kStatTopEarnerCampaign{1, 0x3B}; // top_earner_campaign
 constexpr StatKey kStatAwardsFirst{1, 0x02};       // player_awards1 .. player_awards3 (0x04), one bit per award
 constexpr StatKey kStatLevelsFirst{1, 0x1B};       // level_<location>_<job>_completed: 4 locations x 6 jobs (.. 0x32)
+constexpr StatKey kStatLevelCompleteFirst{1, 0x33}; // level_complete_A .. _D (0x36): a bit per map and job type
 constexpr StatKey kStatTopEarnerJob{1, 0x3C};      // top_earner_job (bit per job type)
 constexpr StatKey kStatPowerupsUsed{2, 0x03};      // which_powerups_used (bit per pickup)
 

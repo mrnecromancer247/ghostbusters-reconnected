@@ -278,7 +278,7 @@ opens; unlocked achievements and saved statistics are not touched.
 | Wanted! | Defeat three Most Wanted Ghosts. | **Ranked only** | Most Wanted ghosts do not appear in Player Matches. |
 | Employee of the Month | Be top earner in each job type. | **Ranked only** | Needs top earner in all 6 job types, kept only in the saved career. |
 | No Job Too Big | Defeat all Most Wanted Ghosts. | **Ranked only** | As Wanted!, all 20 ghosts. |
-| Gozer's Most Wanted | Successfully complete each job in every location. | **Ranked only** | Needs every job type in every location, kept only in the saved career. |
+| Gozer's Most Wanted | Successfully complete each job in every location. | **Ranked only** | Needs every job of every map (12 maps, 48 jobs), kept only in the saved career; the launcher's Maps and jobs table shows which are done. |
 | Overachiever | Get over $2,500,000, over 30 post-job awards and 50 completed jobs. | **Ranked only** | The game skips this check in Player Matches, like Loans Paid Off. |
 | Who You Gonna Call? | Become an absolute Ghostbuster: earn all the others. | Anywhere | Added by this package: unlocks once the other 10 are unlocked. |
 
