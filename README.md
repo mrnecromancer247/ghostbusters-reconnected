@@ -224,14 +224,15 @@ The launcher's **Graphics** tab:
 - **Screen:** windowed or fullscreen, and the monitor.
 - **Video adapter:** the video card (useful on laptops with two GPUs).
 - **Resolution:** aspect ratio 16:9 or 21:9, and render scale x1 (720p), x1.5 (1080p), x2 (1440p) or x3 (2160p);
-  at 21:9 the scales are named by the screens they suit: 1680x720, 2560x1080, 3440x1440, 5120x2160.
+  at 21:9 the scales are named by the screens they suit: 1680x720, 2560x1080, 3440x1440, 5120x2160, and the HUD
+  is at the screen's edges or in the 16:9 area at the centre (closer to the eye on a large screen).
 - **Image:** ambient occlusion (quality and strength), sharpening (strength), anti-aliasing (off, FXAA,
   SMAA or MSAA), FPS counter.
 - **Shader cache:** its state and a button to build it again. It is built once from your game files
   (several minutes) and rebuilt only when the shader compiler changes in an update.
 
 The **F8** menu in the game has the same image options plus their quality levels, MSAA samples (2x / 4x), the
-aspect ratio (a window takes its shape), the resolution and the ping of the other players; changes apply at once and are saved for the
+aspect ratio (a window takes its shape) with the HUD's place, the resolution and the ping of the other players; changes apply at once and are saved for the
 next start (also shown in the launcher). Lowering the resolution there shows at once whether a slow scene is
 limited by the video card.
 
