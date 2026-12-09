@@ -5970,8 +5970,7 @@ constexpr uint64_t kGhostHealthPixelShader = 0xF723F9AE95256B96;
 // text, menus), squeezed about the centre at a wider aspect (Draw) for the presenter to stretch back.
 HostTexture* g_hudTarget = nullptr;
 // gbmp: frames with the final composite (a match) are shown at the chosen aspect; menus, the lobby and
-// loading screens (no composite: their 2D is not squeezed) at 16:9 with black bars. Switched after a few
-// frames either way, so a single odd frame does not flash the bars.
+// loading screens (no composite: their 2D is not squeezed) at 16:9 with black bars. Decided per frame (RunSwap).
 std::atomic<bool> g_presentWide{false};
 // gbmp: at a wider aspect the HUD at the screen's edges (else it stays in the 16:9 area at the centre; the F8
 // menu's HUD row, hud in GBReconnected_graphics.toml).
@@ -12329,20 +12328,18 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
   }
   FlushPendingDraw();
   {
-    static uint32_t wideFrames = 0, narrowFrames = 0;
-    if (g_hudTarget) {
-      wideFrames++, narrowFrames = 0;
-    } else {
-      narrowFrames++, wideFrames = 0;
+    // gbmp: each frame is shown at the shape its 2D was drawn for (squeezed only after the composite). A
+    // switch a few frames late stretched the end-of-round screens and the menu to 21:9 for those frames
+    // before they snapped to 16:9 (tester, 2026-12-10). Short runs logged, to see odd frames if any.
+    static uint32_t run = 0;
+    const bool wide = g_hudTarget != nullptr;
+    if (wide != g_presentWide.load(std::memory_order_relaxed)) {
+      if (run < 3) REXLOG_INFO("gbmp-aspect: {} after {} frame(s)", wide ? "wide" : "16:9", run);
+      run = 0;
+      g_presentWide.store(wide, std::memory_order_relaxed);
+      gbmp::aspect::SetPictureWide(wide);
     }
-    const bool wide = g_presentWide.load(std::memory_order_relaxed);
-    if (!wide && wideFrames >= 2) {
-      g_presentWide.store(true, std::memory_order_relaxed);
-      gbmp::aspect::SetPictureWide(true);
-    } else if (wide && narrowFrames >= 10) {
-      g_presentWide.store(false, std::memory_order_relaxed);
-      gbmp::aspect::SetPictureWide(false);
-    }
+    run++;
   }
   g_hudTarget = nullptr;
   HudLayoutFrame();
