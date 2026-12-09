@@ -23,7 +23,8 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
   earning all of them: **Who You Gonna Call?** (platinum trophy / mythic achievement).
 - A launcher for all options, your profile and career, with backups.
 - The **Ghoul/Mayor Heads** pre-order DLC from your own copy: the Mayor and the Ghoul as multiplayer characters.
-- **Peck and the Zombie** as multiplayer characters: they are on the disc, no package needed (a launcher box, off by default).
+- **Peck and the Zombie** as multiplayer characters: left in the game files but never released in the original build
+  (a launcher box, off by default).
 
 ## Getting started
 
@@ -96,8 +97,10 @@ The game supports its three DLC packages, and one set of characters that is on t
   characters (LB in the game lobby).
 - **Gold Pack** (`D085F7D74F972E385B7DAF303D0D653248E8EF5A49`): the Golden Proton Pack.
 - **Ghostbusters Jumpsuit** (`345CECE0FF92E8043D1DF6203B82F53CD3EFF20749`): the Ghostbusters II shoulder patch.
-- **Peck/Zombie Heads**: Walter Peck and the Zombie as multiplayer characters. The game has their key
-  (`zombie_peck_heads`) and their art on the disc; no package is needed.
+- **Peck/Zombie Heads**: Walter Peck and the Zombie as multiplayer characters. They stayed in the game files
+  (key `zombie_peck_heads`, art on the disc) but were never released in the original build; no package is
+  needed. The other characters left in the files (Grant, Jason, the ethereal Ghostbusters) cannot be put
+  together from the multiplayer assets: their heads have no textures.
 
 Bring your own Xbox 360 packages: launcher → **Game** tab → **Add DLC...** and pick the file, a folder with it
 or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. Each one has an on/off box
@@ -107,8 +110,8 @@ its single player menu. A box only changes what you can pick: a player who plays
 such by everyone.
 
 The Mayor, the Ghoul, Peck and the Zombie have no end-of-match gestures (air guitar, fist pump and 18 more):
-their skeletons in the original game lack those 20 animations, and they could not be copied over from the
-multiplayer assets, so it stays as it is. Their side dodge works (the Ghostbusters' jump is used).
+their skeletons in the original game lack those 20 animations, and unfortunately they cannot be added as
+simply as the side dodge was (the Ghostbusters' jump is used there), so it stays as it is.
 
 Other players see your Gold Pack and shoulder patch even without the DLC: the art is on the disc. The original
 Ghostbusters II patch shows black spots around the logo (its material borrows the Ghostbusters patch's colour
