@@ -5947,7 +5947,9 @@ struct PendingDraw {
   InlineData data;
   float widen = 1.0f;  // the Options header's: x by this much from its left edge
   bool movie = false;  // a movie the game draws itself (a scroll's): 2D at other aspects
-  bool hud = false;    // gbmp: 2D after the composite (GBMP_HUD_BOXES)
+  bool hud = false;    // gbmp: 2D after the composite (squeezed in Draw, placed per piece in FlushPendingDraw)
+  bool hudScissor = false;  // the game's scissor is on for it
+  uint32_t hudPrimitive = 0;
   uint64_t hudPs = 0;
   HostTexture* postTarget = nullptr;  // gbmp: the final composite's target: FXAA / CAS once it is drawn
 };
@@ -5957,6 +5959,13 @@ constexpr uint64_t kGogglesFramePixelShader = 0x6B766CC757A35A2D;
 // gbmp: the target the final composite was drawn into this frame: what follows into it is the 2D (HUD,
 // text, menus), squeezed about the centre at a wider aspect (Draw) for the presenter to stretch back.
 HostTexture* g_hudTarget = nullptr;
+// gbmp: frames with the final composite (a match) are shown at the chosen aspect; menus, the lobby and
+// loading screens (no composite: their 2D is not squeezed) at 16:9 with black bars. Switched after a few
+// frames either way, so a single odd frame does not flash the bars.
+std::atomic<bool> g_presentWide{false};
+float PresentAspect() {
+  return g_presentWide.load(std::memory_order_relaxed) ? ng2::aspect::Aspect() : 16.0f / 9.0f;
+}
 bool g_hudBoxFrame = false;  // GBMP_HUD_BOXES: this frame's 2D boxes are logged (one frame in 5 s)
 void RunPostEffects(HostTexture& target);
 
@@ -6188,41 +6197,93 @@ void FlushPendingDraw() {
       }
     }
   }
-  // gbmp: a 2D piece (squeezed about the centre in Draw) in the outer third of the game's 1280-pixel width
-  // stays at its edge of the wider picture: the weapon wheel and money at the left, button prompts at the
-  // right. Decided by the piece's own box (positions in pixels; a clip-space quad stays centred).
-  if (pending.hud && data.stride >= 8 && pending.record.targetCount) {
-    uint32_t n = data.vertexBytes / data.stride;
+  // gbmp: the 2D after the composite, at a wider aspect. Draw squeezed it about the centre of the game's
+  // 1280-pixel width for the presenter's stretch. Here, with its vertices (in pixels):
+  //  - a full-screen pass (a blur of the picture, a fade) is not squeezed: it covers the wider picture
+  //    (the goggles' frame is, with black beside it);
+  //  - otherwise each piece (a run of adjacent quads: a string, an icon) in the top or bottom band and
+  //    in the outer 35% keeps its distance from that edge (weapon wheel and money at the left, button
+  //    prompts at the right); the rest stays squeezed about the centre (the timer, labels over ghosts and
+  //    players, which the world-to-screen hooks placed). One draw can hold strings from both sides, so the
+  //    vertices are moved (the viewport is back to the game's) rather than the draw. With the game's
+  //    scissor on, the whole draw is moved instead, to stay inside it.
+  if (pending.hud && data.stride >= 8 && pending.record.targetCount && aspect::SqueezeX() != 1.0f) {
+    const float sx = aspect::SqueezeX();
+    const uint32_t n = data.vertexBytes / data.stride;
+    auto vx = [&](uint32_t i) { return guest::LoadFloat(data.vertexAddress + i * data.stride); };
+    auto vy = [&](uint32_t i) { return guest::LoadFloat(data.vertexAddress + i * data.stride + 4); };
     float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
     for (uint32_t i = 0; i < n; i++) {
-      float x = guest::LoadFloat(data.vertexAddress + i * data.stride);
-      float y = guest::LoadFloat(data.vertexAddress + i * data.stride + 4);
-      x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+      x0 = std::min(x0, vx(i)), x1 = std::max(x1, vx(i)), y0 = std::min(y0, vy(i)), y1 = std::max(y1, vy(i));
     }
     static const bool boxes = std::getenv("GBMP_HUD_BOXES") != nullptr;
     if (boxes && g_hudBoxFrame) {
-      REXLOG_INFO("gbmp-hudbox: ps {:016X} n {} x {:.0f}..{:.0f} y {:.0f}..{:.0f}", pending.hudPs, n, x0, x1, y0, y1);
+      REXLOG_INFO("gbmp-hudbox: ps {:016X} prim {} n {} scissor {} x {:.0f}..{:.0f} y {:.0f}..{:.0f}", pending.hudPs,
+                  pending.hudPrimitive, n, pending.hudScissor, x0, x1, y0, y1);
     }
-    const float sx = aspect::SqueezeX();
-    const float centre = (x0 + x1) * 0.5f;
-    // A full-screen pass (a blur or flash of the picture, a fade) covers the whole wider picture: not
-    // squeezed (the goggles' frame is, with black beside it).
-    const bool pixelsFull = x0 <= 1.0f && x1 >= 1279.0f && y0 <= 1.0f && y1 >= 719.0f;
-    const bool clipFull = x0 <= -0.99f && x1 >= 0.99f && x1 <= 1.01f && y0 <= -0.99f && y1 >= 0.99f && y1 <= 1.01f;
-    if (sx != 1.0f && n && (pixelsFull || clipFull) && pending.hudPs != kGogglesFramePixelShader) {
-      const float cx = float(pending.record.targets[0]->width) * 0.5f;
+    const float hostScale = float(pending.record.targets[0]->width) / 1280.0f;
+    const float cx = float(pending.record.targets[0]->width) * 0.5f;
+    auto unsqueeze = [&] {
       pending.record.viewport.x = cx + (pending.record.viewport.x - cx) / sx;
       pending.record.viewport.width /= sx;
-      pending.record.scissor.left = int32_t(std::floor(cx + (float(pending.record.scissor.left) - cx) / sx));
-      pending.record.scissor.right = int32_t(std::ceil(cx + (float(pending.record.scissor.right) - cx) / sx));
-    } else if (sx != 1.0f && n && x1 > 2.0f && x1 - x0 < 1280.0f * 0.5f &&
-        (centre < 1280.0f * 0.35f || centre > 1280.0f * 0.65f)) {
-      const float pivot = centre < 640.0f ? 0.0f : 1280.0f;
-      const float hostScale = float(pending.record.targets[0]->width) / 1280.0f;
-      const float shift = (pivot - 640.0f) * (1.0f - sx) * hostScale;
+    };
+    // (a piece's pivot: the edge it keeps to, or the centre)
+    auto pivotOf = [](float px0, float px1, float py0, float py1) {
+      const float centre = (px0 + px1) * 0.5f;
+      const bool band = py0 > 720.0f * 0.7f || py1 < 720.0f * 0.2f;
+      if (!band || px1 - px0 > 1280.0f * 0.5f) return 640.0f;
+      return centre < 1280.0f * 0.35f ? 0.0f : centre > 1280.0f * 0.65f ? 1280.0f : 640.0f;
+    };
+    const bool pixelsFull = x0 <= 1.0f && x1 >= 1279.0f && y0 <= 1.0f && y1 >= 719.0f;
+    const bool clipFull = x0 <= -0.99f && x1 >= 0.99f && x1 <= 1.01f && y0 <= -0.99f && y1 >= 0.99f && y1 <= 1.01f;
+    if (!n) {
+    } else if (pixelsFull || clipFull) {
+      if (pending.hudPs != kGogglesFramePixelShader) {
+        unsqueeze();
+        if (pending.hudScissor) {
+          pending.record.scissor.left = int32_t(std::floor(cx + (float(pending.record.scissor.left) - cx) / sx));
+          pending.record.scissor.right = int32_t(std::ceil(cx + (float(pending.record.scissor.right) - cx) / sx));
+        }
+      }
+    } else if (x1 <= 2.0f) {
+      // (clip space: stays squeezed about the centre)
+    } else if (pending.hudScissor) {
+      const float shift = (pivotOf(x0, x1, y0, y1) - 640.0f) * (1.0f - sx) * hostScale;
       pending.record.viewport.x += shift;
       pending.record.scissor.left = int32_t(std::floor(float(pending.record.scissor.left) + shift));
       pending.record.scissor.right = int32_t(std::ceil(float(pending.record.scissor.right) + shift));
+    } else {
+      unsqueeze();
+      pending.record.scissor = RenderRect(0, 0, int32_t(pending.record.targets[0]->width),
+                                          int32_t(pending.record.targets[0]->height));
+      const uint32_t per = pending.hudPrimitive == 13 ? 4u : 3u;  // quads, else rects / triangles
+      const uint32_t group = n % per == 0 ? per : n;
+      auto store = [&](uint32_t i, float x) {
+        uint32_t bits;
+        std::memcpy(&bits, &x, sizeof(bits));
+        *reinterpret_cast<uint32_t*>(guest::Virtual(data.vertexAddress + i * data.stride)) = rex::byte_swap(bits);
+      };
+      // Runs of adjacent pieces (the glyphs of a string): next one on the same line and close by.
+      uint32_t runStart = 0;
+      float rx0 = 1e9f, rx1 = -1e9f, ry0 = 1e9f, ry1 = -1e9f;
+      auto finishRun = [&](uint32_t end) {
+        const float pivot = pivotOf(rx0, rx1, ry0, ry1);
+        for (uint32_t i = runStart; i < end; i++) store(i, pivot + (vx(i) - pivot) * sx);
+      };
+      for (uint32_t g = 0; g < n; g += group) {
+        float gx0 = 1e9f, gx1 = -1e9f, gy0 = 1e9f, gy1 = -1e9f;
+        for (uint32_t i = g; i < g + group; i++) {
+          gx0 = std::min(gx0, vx(i)), gx1 = std::max(gx1, vx(i)), gy0 = std::min(gy0, vy(i)), gy1 = std::max(gy1, vy(i));
+        }
+        const bool adjacent = g > runStart && gx0 <= rx1 + 48.0f && gx1 >= rx0 - 48.0f &&
+                              std::abs((gy0 + gy1) - (ry0 + ry1)) * 0.5f < std::max(gy1 - gy0, ry1 - ry0);
+        if (g > runStart && !adjacent) {
+          finishRun(g);
+          runStart = g, rx0 = 1e9f, rx1 = -1e9f, ry0 = 1e9f, ry1 = -1e9f;
+        }
+        rx0 = std::min(rx0, gx0), rx1 = std::max(rx1, gx1), ry0 = std::min(ry0, gy0), ry1 = std::max(ry1, gy1);
+      }
+      finishRun(n);
     }
   }
   SyncGuestMemory(PhysicalAddress(data.vertexAddress), data.vertexBytes, true);
@@ -7736,6 +7797,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     record.scissor = RenderRect(left, top, std::max(left, edge(8, targetWidth)),
                                 std::max(top, edge(12, targetHeight)));
   }
+  bool hudScissorOn = false;
   if (g_hudTarget && target == g_hudTarget) {
     static const bool hudLog = std::getenv("GBMP_HUD_LOG") != nullptr;
     if (hudLog) {
@@ -7749,6 +7811,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
       }
     }
     const float sx = aspect::SqueezeX();
+    // (a scissor over the whole screen clips nothing: as none)
+    hudScissorOn =
+        guest::Load32(device + kScissorEnable) != 0 &&
+        !(int32_t(guest::Load32(device + kScissorRect)) <= 0 && int32_t(guest::Load32(device + kScissorRect + 4)) <= 0 &&
+          int32_t(guest::Load32(device + kScissorRect + 8)) >= 1280 &&
+          int32_t(guest::Load32(device + kScissorRect + 12)) >= 720);
     if (sx != 1.0f) {
       const float cx = targetWidth * 0.5f;
       if (ps && ps->entry->hash == kGogglesFramePixelShader) {
@@ -7757,8 +7825,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
       }
       record.viewport.x = cx + (record.viewport.x - cx) * sx;
       record.viewport.width *= sx;
-      record.scissor.left = int32_t(std::floor(cx + (float(record.scissor.left) - cx) * sx));
-      record.scissor.right = int32_t(std::ceil(cx + (float(record.scissor.right) - cx) * sx));
+      // (the game's scissor with its pieces; none or the whole screen: the whole target, so labels the
+      // wider view puts past the game's 1280 pixels, and full-screen overlays, are not cut)
+      if (hudScissorOn) {
+        record.scissor.left = int32_t(std::floor(cx + (float(record.scissor.left) - cx) * sx));
+        record.scissor.right = int32_t(std::ceil(cx + (float(record.scissor.right) - cx) * sx));
+      }
     }
   }
   record.pushConstants[0] = vsConstants.address;
@@ -7772,6 +7844,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     g_pendingDraw = PendingDraw{std::move(record), *inlineData,
                                 widenHeader ? g_menuHeader.widthScale : 1.0f, movieQuad};
     g_pendingDraw->hud = g_hudTarget && target == g_hudTarget;
+    g_pendingDraw->hudScissor = hudScissorOn;
+    g_pendingDraw->hudPrimitive = primitive;
     g_pendingDraw->hudPs = ps ? ps->entry->hash : 0;
   } else {
     SubmitDraw(record);
@@ -9209,7 +9283,7 @@ void Present(HostTexture* frontBuffer) {
   HostTexture* source = movie && movie->descriptor ? movie : frontBuffer;
   uint32_t sourceDescriptor = source ? source->descriptor : 0;
   float aspect = source && source == movie ? float(movie->width) / float(movie->height)
-                                           : ng2::aspect::Aspect();
+                                           : PresentAspect();
   uint32_t gamma = g_gammaTable ? g_gammaTable->descriptor : 0u;
   uint32_t frame = g_frame;
   // gbmp: SetShowEvery(n) - only every n-th frame is shown (the others are drawn and submitted, not
@@ -9431,7 +9505,7 @@ void Present(HostTexture* frontBuffer) {
         // (the scale the final picture needs: the game's picture, at its aspect
         // ratio, fitted in the window; not a movie's, whose own shape would
         // flip it)
-        float gameAspect = ng2::aspect::Aspect();
+        float gameAspect = PresentAspect();
         float fitWidth = std::min(windowWidth, windowHeight * gameAspect);
         float fitHeight = std::min(windowHeight, windowWidth / gameAspect);
         // (in halves: a 1080p window takes 1.5x, 1920x1080)
@@ -11936,6 +12010,20 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
     return;
   }
   FlushPendingDraw();
+  {
+    static uint32_t wideFrames = 0, narrowFrames = 0;
+    if (g_hudTarget) {
+      wideFrames++, narrowFrames = 0;
+    } else {
+      narrowFrames++, wideFrames = 0;
+    }
+    const bool wide = g_presentWide.load(std::memory_order_relaxed);
+    if (!wide && wideFrames >= 2) {
+      g_presentWide.store(true, std::memory_order_relaxed);
+    } else if (wide && narrowFrames >= 10) {
+      g_presentWide.store(false, std::memory_order_relaxed);
+    }
+  }
   g_hudTarget = nullptr;
   {
     static auto last = std::chrono::steady_clock::now();
