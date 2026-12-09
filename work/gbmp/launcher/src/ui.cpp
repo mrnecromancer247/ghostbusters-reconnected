@@ -21,6 +21,7 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <tuple>
 #include <format>
 #include <fstream>
 
@@ -1049,12 +1050,25 @@ bool Slider01(const char* label, double& value, float width) {
 void App::GraphicsNative() {
   const float em = ImGui::GetFontSize();
   Section(T("Resolution"));
-  ImGui::TextUnformatted(T("Render scale"));
-  const std::pair<double, const char*> scales[] = {
-      {1.0, "x1 (720p)"}, {1.5, "x1.5 (1080p)"}, {2.0, "x2 (1440p)"}, {3.0, "x3 (2160p)"}};
-  for (const auto& [v, label] : scales) {
+  // (in GBReconnected_graphics.toml, which the game's F8 menu owns while it runs)
+  ImGui::BeginDisabled(GameRunning());
+  ImGui::TextUnformatted(T("Aspect ratio"));
+  for (const char* aspect : {"16:9", "21:9"}) {
     ImGui::SameLine();
-    if (ImGui::RadioButton(label, std::abs(s_.native_scale - v) < 0.01)) s_.native_scale = v;
+    if (ImGui::RadioButton(aspect, ng_.aspect == aspect)) ng_.aspect = aspect;
+  }
+  ImGui::EndDisabled();
+  Help(T("21:9 shows more at the sides in matches (2560x1080, 3440x1440 screens); menus stay 16:9 with black "
+         "bars. A window is made this shape."));
+  ImGui::TextUnformatted(T("Render scale"));
+  const bool wide = ng_.aspect == "21:9";
+  const std::tuple<double, const char*, const char*> scales[] = {{1.0, "x1 (720p)", "x1 (1680x720)"},
+                                                                 {1.5, "x1.5 (1080p)", "x1.5 (2560x1080)"},
+                                                                 {2.0, "x2 (1440p)", "x2 (3440x1440)"},
+                                                                 {3.0, "x3 (2160p)", "x3 (5120x2160)"}};
+  for (const auto& [v, label, wideLabel] : scales) {
+    ImGui::SameLine();
+    if (ImGui::RadioButton(wide ? wideLabel : label, std::abs(s_.native_scale - v) < 0.01)) s_.native_scale = v;
   }
   Help(T("Internal resolution: the game's render targets at this many times the console's 1280x720 "
          "(gbmp.nr_render_scale). x2 suits most dedicated GPUs; x3 needs a fast one."));
@@ -1108,7 +1122,7 @@ void App::GraphicsNative() {
     ng_.fxaa = ng_.smaa = false;
   }
   ImGui::SameLine();
-  if (ng_.msaa) ValueCombo("##msaa", ng_.msaa_samples, {{2, "2x"}, {4, "4x"}, {8, "8x"}}, em * 5);
+  if (ng_.msaa) ValueCombo("##msaa", ng_.msaa_samples, {{2, "2x"}, {4, "4x"}}, em * 5);
   if (ng_.fxaa) ValueCombo("##fxaaq", ng_.fxaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
   if (ng_.smaa) ValueCombo("##smaaq", ng_.smaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
   Help(T("FXAA: the cheapest filter on the final picture, for old or integrated GPUs; slightly soft. SMAA: finds "
@@ -2143,7 +2157,10 @@ std::wstring App::CommandLine(std::string& summary) {
       // the native renderer at the frame limit of GBReconnected_graphics.toml through gbmp.native_hz).
       {"gbmp.decouple", "false"},
       {"ui.fullscreen", s_.fullscreen ? "true" : "false"},
-      {"ui.window_width", std::to_string(s_.window_width)},
+      // (21:9: a window of that shape at the set height, as the game's F8 menu makes it)
+      {"ui.window_width", std::to_string(s_.renderer == "native" && ng_.aspect == "21:9"
+                                             ? static_cast<int>(std::lround(s_.window_height * 64.0 / 27.0))
+                                             : s_.window_width)},
       {"ui.window_height", std::to_string(s_.window_height)},
       {"ui.monitor", std::to_string(monitor)},
       {"hid.left_stick_deadzone", std::format("{:.2f}", s_.left_deadzone)},

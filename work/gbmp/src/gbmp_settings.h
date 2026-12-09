@@ -255,7 +255,7 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(std::string, aspect, "16:9",
               "Native renderer: aspect ratio of the picture. 16:9 (the original), 21:9 (64:27, 2560x1080 / "
               "3440x1440 class screens), 32:9, or window (the window's own shape, 16:9 to 32:9). Wider shows more "
-              "at the sides (gbmp_aspect.cpp)",
+              "at the sides (gbmp_aspect.cpp). The F8 menu changes 16:9 / 21:9 and keeps it in GBReconnected_graphics.toml",
               rex::Allowed("16:9", "21:9", "32:9", "window"), rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_show_every, 1,
               "Native renderer: show only every n-th frame (the others are drawn, not presented). With "

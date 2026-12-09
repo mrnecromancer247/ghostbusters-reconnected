@@ -36,8 +36,25 @@ constexpr float kNative = 16.0f / 9.0f;
 constexpr float kMax = 32.0f / 9.0f;
 
 std::atomic<uint32_t> g_windowWidth{0}, g_windowHeight{0};
+// The mode: 0 16:9, 1 21:9, 2 32:9, 3 window (-1: gbmp.aspect not read yet). The F8 menu and
+// GBReconnected_graphics.toml change it while the game runs.
+std::atomic<int> g_mode{-1};
 
 }  // namespace
+
+int Mode() {
+  int mode = g_mode.load(std::memory_order_relaxed);
+  if (mode < 0) {
+    const std::string setting = gbmp::Settings().aspect.Get();
+    mode = setting == "21:9" ? 1 : setting == "32:9" ? 2 : setting == "window" ? 3 : 0;
+    int unset = -1;
+    g_mode.compare_exchange_strong(unset, mode, std::memory_order_relaxed);
+    mode = g_mode.load(std::memory_order_relaxed);
+  }
+  return mode;
+}
+
+void SetMode(int mode) { g_mode.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
 
 float Current() {
   if (!gbmp::nr::Enabled()) return kNative;
@@ -47,10 +64,10 @@ float Current() {
     return v ? std::atoi(v) : 0;
   }();
   if (toggle > 0 && (GetTickCount64() / (1000ull * toggle)) % 2) return kNative;
-  static const std::string mode = gbmp::Settings().aspect.Get();
-  if (mode == "21:9") return 64.0f / 27.0f;
-  if (mode == "32:9") return kMax;
-  if (mode == "window") {
+  const int mode = Mode();
+  if (mode == 1) return 64.0f / 27.0f;
+  if (mode == 2) return kMax;
+  if (mode == 3) {
     const uint32_t w = g_windowWidth.load(std::memory_order_relaxed);
     const uint32_t h = g_windowHeight.load(std::memory_order_relaxed);
     if (w && h) return std::clamp(float(w) / float(h), kNative, kMax);

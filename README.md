@@ -211,6 +211,8 @@ the original picture:
 
 - **60 FPS**: the game's engine runs at 60 Hz, as in the PC version of the game;
 - **higher resolution**: render scale up to x3 (2160p);
+- **21:9 widescreen**: more of the arena at the sides in matches, the HUD at the screen's edges, menus 16:9 with
+  black bars;
 - **ambient occlusion** (GTAO), **sharpening** (AMD FidelityFX CAS) and **anti-aliasing**: FXAA, SMAA or MSAA;
 - about half the GPU power of the Xbox 360 GPU emulation for the same picture.
 
@@ -221,16 +223,24 @@ The launcher's **Graphics** tab:
 
 - **Screen:** windowed or fullscreen, and the monitor.
 - **Video adapter:** the video card (useful on laptops with two GPUs).
-- **Resolution:** render scale x1 (720p), x1.5 (1080p), x2 (1440p) or x3 (2160p).
+- **Resolution:** aspect ratio 16:9 or 21:9, and render scale x1 (720p), x1.5 (1080p), x2 (1440p) or x3 (2160p);
+  at 21:9 the scales are named by the screens they suit: 1680x720, 2560x1080, 3440x1440, 5120x2160.
 - **Image:** ambient occlusion (quality and strength), sharpening (strength), anti-aliasing (off, FXAA,
   SMAA or MSAA), FPS counter.
 - **Shader cache:** its state and a button to build it again. It is built once from your game files
   (several minutes) and rebuilt only when the shader compiler changes in an update.
 
-The **F8** menu in the game has the same image options plus their quality levels, MSAA samples, the resolution
-(720p / 1080p / 1440p / 2160p) and the ping of the other players; changes apply at once and are saved for the
+The **F8** menu in the game has the same image options plus their quality levels, MSAA samples (2x / 4x), the
+aspect ratio (a window takes its shape), the resolution and the ping of the other players; changes apply at once and are saved for the
 next start (also shown in the launcher). Lowering the resolution there shows at once whether a slow scene is
 limited by the video card.
+
+**How 21:9 works.** The game builds its picture for the wider view itself (Hor+: the same height, more at the
+sides), but still draws it into its own 16:9 frames, which are stretched to 21:9 when shown. So the pixels the
+game draws are not square: each is 1.33 screen pixels wide. Proportions are right (characters are not stretched;
+the HUD is squeezed before and comes out as drawn), only the horizontal detail is a quarter lower than the label
+says - at 2560x1080 the game draws 1920x1080. For full horizontal detail take one scale higher (x2 at 2560x1080
+draws 2560 wide).
 
 ### Profile, achievements and trophies
 

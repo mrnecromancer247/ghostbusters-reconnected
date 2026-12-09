@@ -94,7 +94,8 @@ struct NativeGraphics {
   bool smaa = false;
   int smaa_quality = 2;        // 1..3 (SMAA presets MEDIUM, HIGH, ULTRA)
   bool msaa = false;
-  int msaa_samples = 4;        // 2, 4, 8
+  int msaa_samples = 4;        // 2, 4 (8 is no longer offered)
+  std::string aspect = "16:9"; // 16:9 | 21:9 (the F8 menu's Aspect ratio; 32:9 / window only by gbmp.aspect)
   double render_scale = 0;     // 1, 1.5, 2, 3 (the F8 menu's Resolution; 0: not in the file); kept equal to
                                // Settings::native_scale, which the launcher passes as gbmp.nr_render_scale
   int frame_limit = 60;        // 30 | 60
