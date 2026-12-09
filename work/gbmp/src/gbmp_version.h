@@ -1,11 +1,11 @@
-﻿// Ghostbusters Reconnected - the version, one place for the game, the launcher and their version
+// Ghostbusters Reconnected - the version, one place for the game, the launcher and their version
 // resources (plain #defines: the resource compiler reads this file too).
 #pragma once
 
 #define GBR_VERSION_MAJOR 1
 #define GBR_VERSION_MINOR 0
-#define GBR_VERSION_PATCH 12
-#define GBR_VERSION_STRING "1.0.12"
+#define GBR_VERSION_PATCH 13
+#define GBR_VERSION_STRING "1.0.13"
 
 // Shader cache revision: raise it when a release needs every player to rebuild the shader cache while
 // the shader compiler (shadercompiler\XenosRecomp.exe, shader_common.h) stays the same, e.g. a new way
