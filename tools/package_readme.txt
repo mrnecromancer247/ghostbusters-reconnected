@@ -24,8 +24,8 @@ DLC: the game supports Ghoul/Mayor Heads (the Mayor and the Ghoul as multiplayer
 Pack (Golden Proton Pack) and the Ghostbusters Jumpsuit (Ghostbusters II shoulder patch). Launcher ->
 Game tab -> Add DLC... and pick your Xbox 360 packages (the file, a folder with it or a .zip); they are
 copied to dlc\ and used from the next start. Peck and the Zombie are on the disc and need no package.
-Each has an on/off box in the launcher's DLC list, remembered between starts; all players of a match
-should have the same characters on. Other players see the Gold Pack and the patch even without the DLC.
+Each has an on/off box in the launcher's DLC list, remembered between starts (Peck/Zombie is off by
+default); a box only changes what you can pick, everyone sees the characters the others play. Other players see the Gold Pack and the patch even without the DLC.
 The Mayor, the Ghoul, Peck and the Zombie have no end-of-match gestures (missing from their original
 skeletons; they could not be copied over from the multiplayer assets). The black spots around the
 Ghostbusters II patch logo (an original game bug) are fixed in the native renderer.

@@ -23,7 +23,7 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
   earning all of them: **Who You Gonna Call?** (platinum trophy / mythic achievement).
 - A launcher for all options, your profile and career, with backups.
 - The **Ghoul/Mayor Heads** pre-order DLC from your own copy: the Mayor and the Ghoul as multiplayer characters.
-- **Peck and the Zombie** as multiplayer characters: they are on the disc, no package needed.
+- **Peck and the Zombie** as multiplayer characters: they are on the disc, no package needed (a launcher box, off by default).
 
 ## Getting started
 
@@ -101,9 +101,10 @@ The game supports its three DLC packages, and one set of characters that is on t
 
 Bring your own Xbox 360 packages: launcher → **Game** tab → **Add DLC...** and pick the file, a folder with it
 or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. Each one has an on/off box
-in the launcher's DLC list, remembered between starts (`gbmp.gold_pack`, `gbmp.jumpsuit`, `gbmp.ghoul_mayor`,
-`gbmp.peck_zombie`, on by default); the game itself turns the Gold Pack and the Jumpsuit on only in its single
-player menu. All players of a match should have the same characters on.
+in the launcher's DLC list, remembered between starts (`gbmp.gold_pack`, `gbmp.jumpsuit`, `gbmp.ghoul_mayor`, on
+by default; `gbmp.peck_zombie`, off by default); the game itself turns the Gold Pack and the Jumpsuit on only in
+its single player menu. A box only changes what you can pick: a player who plays Peck or the Zombie is seen as
+such by everyone.
 
 The Mayor, the Ghoul, Peck and the Zombie have no end-of-match gestures (air guitar, fist pump and 18 more):
 their skeletons in the original game lack those 20 animations, and they could not be copied over from the

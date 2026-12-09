@@ -39,8 +39,8 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, ghoul_mayor, true,
               "The Mayor and the Ghoul among the multiplayer characters when the Ghoul/Mayor Heads DLC is in the "
               "dlc folder");
-  REX_SETTING(bool, peck_zombie, true,
-              "Peck and the Zombie among the multiplayer characters (their art is on the disc; no package)");
+  REX_SETTING(bool, peck_zombie, false,
+              "Peck and the Zombie among the multiplayer characters (their art is on the disc; no package). Off by default");
   REX_SETTING(bool, input_log, false,
               "Diagnostics: log user 0's gamepad state as the title reads it (gbmp-input lines) whenever it changes "
               "noticeably, with the window focus and the call's result");

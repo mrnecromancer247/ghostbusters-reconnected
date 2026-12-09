@@ -1637,8 +1637,8 @@ void App::TabGame() {
                "The Gold Pack gives your Ghostbuster the Golden Proton Pack, the Jumpsuit a Ghostbusters II "
                "shoulder patch. Bring your own Xbox 360 package: the file itself, a folder with it or a .zip. It is "
                "copied to the dlc folder next to the game and used from the next start. Peck and the Zombie are on the "
-               "disc and need no package. A box turns each one on or off; every player of a match should have the "
-               "same characters on."));
+               "disc and need no package (off by default). A box turns each one on or off for you; the characters "
+               "the others play are seen either way."));
   // Peck and the Zombie: the zombie_peck_heads key, art on the disc; no package exists.
   ImGui::PushID("peck_zombie");
   ImGui::TextColored(kGood, "%s", T("Peck/Zombie Heads"));
