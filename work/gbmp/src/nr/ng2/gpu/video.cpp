@@ -12330,11 +12330,13 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
   {
     // gbmp: each frame is shown at the shape its 2D was drawn for (squeezed only after the composite). A
     // switch a few frames late stretched the end-of-round screens and the menu to 21:9 for those frames
-    // before they snapped to 16:9 (tester, 2026-12-10). Short runs logged, to see odd frames if any.
+    // before they snapped to 16:9 (tester, 2026-12-10). Each switch logged.
     static uint32_t run = 0;
     const bool wide = g_hudTarget != nullptr;
     if (wide != g_presentWide.load(std::memory_order_relaxed)) {
-      if (run < 3) REXLOG_INFO("gbmp-aspect: {} after {} frame(s)", wide ? "wide" : "16:9", run);
+      REXLOG_INFO("gbmp-aspect: {} after {} frame(s){}", wide ? "wide" : "16:9", run,
+                  wide && g_hudTarget ? fmt::format(" (composite into {}x{})", g_hudTarget->width, g_hudTarget->height)
+                                      : std::string());
       run = 0;
       g_presentWide.store(wide, std::memory_order_relaxed);
       gbmp::aspect::SetPictureWide(wide);
