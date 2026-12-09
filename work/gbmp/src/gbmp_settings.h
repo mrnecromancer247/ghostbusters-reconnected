@@ -184,6 +184,11 @@ class GbmpSettings : public rex::SettingOwner {
               "Survival, museum Egypt, wave 9 (host): statues no possessor ever entered cannot be destroyed, so the "
               "wave never ended once its possessors were all trapped (a bug of the original); then they are "
               "removed and the wave ends (gbmp_waves.cpp)", rex::kStartupOnly);
+  REX_SETTING(bool, golem_target_fix, true,
+              "Golems such as KeyHead (Lost Island Survival): on a client they could not be targeted (no red "
+              "reticle, no health ring with the proton stream) because only the host's AI marks them "
+              "targetable (a bug of the original); the client marks them as the host does (gbmp_golemfix.cpp)",
+              rex::kStartupOnly);
   REX_SETTING(double, hunter_aim_hz, 30.0,
               "Hunters: how many times a second the own hunter's aim (upper body yaw / pitch) may be sent when it "
               "changes; the original is at most 15 a second and only past 1 degree (0 = original), 60 = every "
