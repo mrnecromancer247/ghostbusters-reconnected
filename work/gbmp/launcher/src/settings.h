@@ -57,6 +57,8 @@ struct Settings {
   std::string after_play = "minimize";  // minimize | close | keep
   bool gold_pack = true;            // gbmp.gold_pack: Golden Proton Pack (Gold Pack DLC)
   bool jumpsuit = true;             // gbmp.jumpsuit: Ghostbusters II shoulder patch (Jumpsuit DLC)
+  bool ghoul_mayor = true;          // gbmp.ghoul_mayor: the Mayor and the Ghoul (Ghoul/Mayor Heads DLC)
+  bool peck_zombie = true;          // gbmp.peck_zombie: Peck and the Zombie (on the disc, no package)
 
   // Input
   bool focus_input = true;          // gbmp.focus_input

@@ -15,6 +15,10 @@
 // +28784, a saved option the single player menu toggles and the MP menus never show (or byte +28788,
 // never set): owned && (enabled || +28788), sub_823B7750 / sub_823C1408 (the player's spawn data, so
 // the others see it). ApplyOptions puts gbmp.gold_pack / gbmp.jumpsuit into that dword.
+//
+// Owned bits (ApplyOptions, every flip): 4 Peck/Zombie follows gbmp.peck_zombie alone (no package of it is
+// known; its art is on the disc), 8 Ghoul/Mayor is cleared when gbmp.ghoul_mayor is off. The extra characters'
+// skeletons lack the 20 end-of-match gestures of the Ghostbusters' (air guitar, fist pump, ...); left as is.
 
 #include "gbmp_dlc.h"
 
@@ -85,6 +89,7 @@ constexpr uint32_t kGamePtr = 0x82ABB77C;
 constexpr uint32_t kDlcOwned = 28780;    // u8: owned keys
 constexpr uint32_t kDlcEnabled = 28784;  // u32: saved option, bit 0 Gold Pack, bit 1 Jumpsuit
 constexpr uint32_t kGoldPack = 1, kJumpsuit = 2;
+constexpr uint32_t kPeckZombie = 4, kGhoulMayor = 8;  // owned bits only
 
 }  // namespace
 
@@ -95,10 +100,16 @@ void ApplyOptions(uint8_t* base) {
   std::memcpy(&game, base + kGamePtr, 4);
   game = _byteswap_ulong(game);
   if (!game) return;  // not created yet
+  // The extra characters (owned bits; the game sets 8 when the Ghoul/Mayor package is found): Peck and the
+  // Zombie (4) by gbmp.peck_zombie alone - their art is on the disc and no package exists; the Mayor and the
+  // Ghoul taken away when gbmp.ghoul_mayor is off.
+  static const bool peckZombie = Settings().peck_zombie.Get(), ghoulMayor = Settings().ghoul_mayor.Get();
+  uint8_t& ownedByte = base[game + kDlcOwned];
+  ownedByte = uint8_t((ownedByte & ~(kPeckZombie | (ghoulMayor ? 0u : kGhoulMayor))) | (peckZombie ? kPeckZombie : 0u));
   static uint8_t last_owned = 0;
-  if (const uint8_t owned = base[game + kDlcOwned]; owned != last_owned) {
+  if (const uint8_t owned = ownedByte; owned != last_owned) {
     last_owned = owned;
-    REXLOG_INFO("gbmp-dlc: owned {:X} (1 Gold Pack, 2 Jumpsuit, 8 Ghoul/Mayor)", owned);
+    REXLOG_INFO("gbmp-dlc: owned {:X} (1 Gold Pack, 2 Jumpsuit, 4 Peck/Zombie, 8 Ghoul/Mayor)", owned);
   }
   uint32_t v;
   std::memcpy(&v, base + game + kDlcEnabled, 4);

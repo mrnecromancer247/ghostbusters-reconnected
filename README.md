@@ -23,6 +23,7 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
   earning all of them: **Who You Gonna Call?** (platinum trophy / mythic achievement).
 - A launcher for all options, your profile and career, with backups.
 - The **Ghoul/Mayor Heads** pre-order DLC from your own copy: the Mayor and the Ghoul as multiplayer characters.
+- **Peck and the Zombie** as multiplayer characters: they are on the disc, no package needed.
 
 ## Getting started
 
@@ -89,17 +90,24 @@ Adrenalin Edition → *Gaming* → add the game → a performance-oriented profi
 
 ### DLC
 
-The game supports its three DLC packages:
+The game supports its three DLC packages, and one set of characters that is on the disc:
 
 - **Ghoul/Mayor Heads** (`E77CD22A5F0C80C68E19597EC4A4D90771A3A0AD49`): the Mayor and the Ghoul as multiplayer
   characters (LB in the game lobby).
 - **Gold Pack** (`D085F7D74F972E385B7DAF303D0D653248E8EF5A49`): the Golden Proton Pack.
 - **Ghostbusters Jumpsuit** (`345CECE0FF92E8043D1DF6203B82F53CD3EFF20749`): the Ghostbusters II shoulder patch.
+- **Peck/Zombie Heads**: Walter Peck and the Zombie as multiplayer characters. The game has their key
+  (`zombie_peck_heads`) and their art on the disc; no package is needed.
 
 Bring your own Xbox 360 packages: launcher → **Game** tab → **Add DLC...** and pick the file, a folder with it
-or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. The game turns the Gold
-Pack and the Jumpsuit on only in its single player menu; here each has a box in the launcher's DLC list
-(`gbmp.gold_pack`, `gbmp.jumpsuit`, on by default).
+or a `.zip`. It is copied to `dlc\` next to the game and used from the next start. Each one has an on/off box
+in the launcher's DLC list, remembered between starts (`gbmp.gold_pack`, `gbmp.jumpsuit`, `gbmp.ghoul_mayor`,
+`gbmp.peck_zombie`, on by default); the game itself turns the Gold Pack and the Jumpsuit on only in its single
+player menu. All players of a match should have the same characters on.
+
+The Mayor, the Ghoul, Peck and the Zombie have no end-of-match gestures (air guitar, fist pump and 18 more):
+their skeletons in the original game lack those 20 animations, and they could not be copied over from the
+multiplayer assets, so it stays as it is. Their side dodge works (the Ghostbusters' jump is used).
 
 Other players see your Gold Pack and shoulder patch even without the DLC: the art is on the disc. The original
 Ghostbusters II patch shows black spots around the logo (its material borrows the Ghostbusters patch's colour

@@ -1635,23 +1635,35 @@ void App::TabGame() {
   Section(T("DLC"));
   DimWrapped(T("Ghoul/Mayor Heads adds the Mayor and the Ghoul to the multiplayer characters (LB in the game lobby). "
                "The Gold Pack gives your Ghostbuster the Golden Proton Pack, the Jumpsuit a Ghostbusters II "
-               "shoulder patch; the game turns these two on only in its single player menu, so here a box does it. Bring "
-               "your own Xbox 360 package: the file itself, a folder with it or a .zip. It is copied to the dlc "
-               "folder next to the game and used from the next start."));
+               "shoulder patch. Bring your own Xbox 360 package: the file itself, a folder with it or a .zip. It is "
+               "copied to the dlc folder next to the game and used from the next start. Peck and the Zombie are on the "
+               "disc and need no package. A box turns each one on or off; every player of a match should have the "
+               "same characters on."));
+  // Peck and the Zombie: the zombie_peck_heads key, art on the disc; no package exists.
+  ImGui::PushID("peck_zombie");
+  ImGui::TextColored(kGood, "%s", T("Peck/Zombie Heads"));
+  ImGui::SameLine();
+  ImGui::Checkbox("##on", &s_.peck_zombie);
+  Help(T("gbmp.peck_zombie: Peck and the Zombie among the multiplayer characters (LB in the game lobby)."));
+  ImGui::PopID();
   if (dlc_.empty()) {
-    ImGui::TextColored(kDim, "%s", T("No DLC installed."));
+    ImGui::TextColored(kDim, "%s", T("No DLC package installed."));
   } else {
     int remove = -1;
     for (int i = 0; i < int(dlc_.size()); ++i) {
       const DlcPackage& p = dlc_[i];
       ImGui::PushID(i);
       ImGui::TextColored(kGood, "%s", p.name.c_str());
-      if (p.kind == DlcKind::kGoldPack || p.kind == DlcKind::kJumpsuit) {
-        bool& on = p.kind == DlcKind::kGoldPack ? s_.gold_pack : s_.jumpsuit;
+      if (p.kind != DlcKind::kOther) {
+        bool& on = p.kind == DlcKind::kGoldPack ? s_.gold_pack
+                   : p.kind == DlcKind::kJumpsuit ? s_.jumpsuit
+                                                  : s_.ghoul_mayor;
         ImGui::SameLine();
         ImGui::Checkbox("##on", &on);
         Help(p.kind == DlcKind::kGoldPack ? T("gbmp.gold_pack: your Ghostbuster wears the Golden Proton Pack.")
-                                          : T("gbmp.jumpsuit: your Ghostbuster wears the Ghostbusters II shoulder patch."));
+             : p.kind == DlcKind::kJumpsuit
+                 ? T("gbmp.jumpsuit: your Ghostbuster wears the Ghostbusters II shoulder patch.")
+                 : T("gbmp.ghoul_mayor: the Mayor and the Ghoul among the multiplayer characters (LB in the game lobby)."));
       }
       ImGui::SameLine();
       if (ImGui::SmallButton(T("Remove"))) remove = i;
@@ -2219,6 +2231,8 @@ std::wstring App::CommandLine(std::string& summary) {
       {"gbmp.buttons", s_.buttons},
       {"gbmp.gold_pack", s_.gold_pack ? "true" : "false"},
       {"gbmp.jumpsuit", s_.jumpsuit ? "true" : "false"},
+      {"gbmp.ghoul_mayor", s_.ghoul_mayor ? "true" : "false"},
+      {"gbmp.peck_zombie", s_.peck_zombie ? "true" : "false"},
       // Both renderers without decouple: the engine's own pacing (the emulation at the console's 30 FPS,
       // the native renderer at the frame limit of GBReconnected_graphics.toml through gbmp.native_hz).
       {"gbmp.decouple", "false"},

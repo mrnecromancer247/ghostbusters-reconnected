@@ -98,6 +98,8 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "game", "after_play", s.after_play);
   Get(t, "game", "gold_pack", s.gold_pack);
   Get(t, "game", "jumpsuit", s.jumpsuit);
+  Get(t, "game", "ghoul_mayor", s.ghoul_mayor);
+  Get(t, "game", "peck_zombie", s.peck_zombie);
 
   Get(t, "input", "focus_input", s.focus_input);
   Get(t, "input", "vibration", s.vibration);
@@ -153,7 +155,13 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
       {"network", toml::table{{"port", s.port}, {"dir_port", s.dir_port}, {"instance", s.instance}, {"hosts", hosts},
                                           {"adapter", s.net_adapter}}},
       {"profile", toml::table{{"gamertag", s.gamertag}, {"xuid", s.xuid}}},
-      {"game", toml::table{{"game_root", s.game_root}, {"user_root", s.user_root}, {"after_play", s.after_play}}},
+      {"game", toml::table{{"game_root", s.game_root},
+                           {"user_root", s.user_root},
+                           {"after_play", s.after_play},
+                           {"gold_pack", s.gold_pack},
+                           {"jumpsuit", s.jumpsuit},
+                           {"ghoul_mayor", s.ghoul_mayor},
+                           {"peck_zombie", s.peck_zombie}}},
       {"input", toml::table{{"focus_input", s.focus_input},
                             {"vibration", s.vibration},
                             {"buttons", s.buttons},
