@@ -180,6 +180,10 @@ class GbmpSettings : public rex::SettingOwner {
               "Ghoul and Mayor (Ghoul/Mayor Heads DLC): their skeleton files "
               "lack the multiplayer side jump with the proton pack, so they could not dodge left / right; use the "
               "single-player side jump animation for them (gbmp_animfix.cpp)", rex::kStartupOnly);
+  REX_SETTING(bool, statue_wave_fix, true,
+              "Survival, museum Egypt, wave 9 (host): statues no possessor ever entered cannot be destroyed, so the "
+              "wave never ended once its possessors were all trapped (a bug of the original); then they are "
+              "removed and the wave ends (gbmp_waves.cpp)", rex::kStartupOnly);
   REX_SETTING(double, hunter_aim_hz, 30.0,
               "Hunters: how many times a second the own hunter's aim (upper body yaw / pitch) may be sent when it "
               "changes; the original is at most 15 a second and only past 1 degree (0 = original), 60 = every "
