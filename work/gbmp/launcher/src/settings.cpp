@@ -216,6 +216,7 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   flag("msaa", g.msaa);
   integer("msaa_samples", g.msaa_samples);
   if (auto v = t["aspect"].value<std::string>()) g.aspect = *v;
+  if (auto v = t["hud"].value<std::string>()) g.hud = *v == "16:9" ? "16:9" : "edges";
   number("render_scale", g.render_scale);
   integer("frame_limit", g.frame_limit);
   flag("fps", g.fps);
@@ -240,9 +241,9 @@ bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "aspect = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
+      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g.ao, g.ao_quality, g.ao_strength, g.cas, g.cas_sharpness, g.fxaa, g.fxaa_quality, g.smaa, g.smaa_quality,
-      g.msaa, g.msaa_samples, g.aspect, g.render_scale > 0 ? g.render_scale : 2.0, g.frame_limit, g.fps, g.ping);
+      g.msaa, g.msaa_samples, g.aspect, g.hud, g.render_scale > 0 ? g.render_scale : 2.0, g.frame_limit, g.fps, g.ping);
   const fs::path file = NativeGraphicsFile(paths);
   const fs::path tmp = file.string() + ".tmp";
   {

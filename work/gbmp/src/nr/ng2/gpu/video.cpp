@@ -21,6 +21,7 @@ bool NearPoint(float x0, float x1, float y0, float y1);
 void NextFrame();
 void LogPoints();
 int Mode();  // 0 16:9, 1 21:9, 2 32:9, 3 window
+void SetPictureWide(bool wide);  // (the camera follows the picture)
 void SetMode(int mode);
 }  // namespace gbmp::aspect
 #include "../movie/movie.h"
@@ -5972,6 +5973,9 @@ HostTexture* g_hudTarget = nullptr;
 // loading screens (no composite: their 2D is not squeezed) at 16:9 with black bars. Switched after a few
 // frames either way, so a single odd frame does not flash the bars.
 std::atomic<bool> g_presentWide{false};
+// gbmp: at a wider aspect the HUD at the screen's edges (else it stays in the 16:9 area at the centre; the F8
+// menu's HUD row, hud in GBReconnected_graphics.toml).
+std::atomic<bool> g_hudEdges{true};
 float PresentAspect() {
   return g_presentWide.load(std::memory_order_relaxed) ? ng2::aspect::Aspect() : 16.0f / 9.0f;
 }
@@ -6460,7 +6464,12 @@ void FlushPendingDraw() {
       pending.record.viewport.width /= sx;
     };
     // (a piece's pivot: the edge its group keeps to, or the centre - HudPivot)
-    auto pivotOf = [](float px0, float px1, float py0, float py1) { return HudPivot(px0, px1, py0, py1); };
+    // (HUD in the 16:9 area, the F8 menu's choice: every piece about the centre; the layout still kept, so a
+    // switch back finds it)
+    auto pivotOf = [](float px0, float px1, float py0, float py1) {
+      const float pivot = HudPivot(px0, px1, py0, py1);
+      return g_hudEdges.load(std::memory_order_relaxed) ? pivot : 640.0f;
+    };
     const bool pixelsFull = x0 <= 1.0f && x1 >= 1279.0f && y0 <= 1.0f && y1 >= 719.0f;
     const bool clipFull = x0 <= -0.99f && x1 >= 0.99f && x1 <= 1.01f && y0 <= -0.99f && y1 >= 0.99f && y1 <= 1.01f;
     if (!n) {
@@ -8759,12 +8768,12 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "aspect = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
+      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
       REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), kAspectNames[gbmp::aspect::Mode()],
-      ScaleOf(RenderScaleHalves()), g_frameLimit.load(),
+      g_hudEdges.load() ? "edges" : "16:9", ScaleOf(RenderScaleHalves()), g_frameLimit.load(),
       g_fpsShown.load(), g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
@@ -8850,6 +8859,9 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
       if (values["aspect"] == kAspectNames[mode]) gbmp::aspect::SetMode(mode);
     }
   }
+  if (values.count("hud")) {
+    g_hudEdges = values["hud"] != "16:9";
+  }
   if (!(keep & kKeepScale) && values.count("render_scale")) {
     REXCVAR_SET(render_scale, std::clamp(number("render_scale", 1.0), 1.0, 8.0));
   }
@@ -8892,7 +8904,7 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
 // a row, Left / Right change it, Enter / Space toggle. Only while this process's window is in front.
 // The panel is drawn with GDI into a bitmap when something on it changes, uploaded as a texture and
 // blended over the picture at present. Changes are kept in GBReconnected_graphics.toml.
-enum class MenuRowKind { kCheck, kSlider, kChoice };
+enum class MenuRowKind { kCheck, kSlider, kChoice, kHeader };  // (a header: a group's title, no value)
 struct MenuRow {
   const wchar_t* label;
   MenuRowKind kind;
@@ -8902,10 +8914,10 @@ struct MenuRow {
   const wchar_t* note;  // a check box's note after On / Off, in small type
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
-// Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 FXAA, 6 quality, 7 SMAA, 8 quality, 9 MSAA,
-// 10 samples, 11 aspect ratio, 12 resolution (render scale), 13 frame limit, 14 FPS counter, 15 ping (under the
-// counter).
-constexpr uint32_t kRowFxaa = 5, kRowSmaa = 7, kRowMsaa = 9;
+// Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
+// 9 quality, 10 MSAA, 11 samples, 12 aspect ratio, 13 HUD (at a wider aspect: edges / 16:9 area), 14 resolution
+// (render scale), 15 frame limit, 16 FPS counter, 17 ping (under the counter).
+constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, 0},
@@ -8913,19 +8925,22 @@ constexpr MenuRow kMenuRows[] = {
     {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, 0},
     // FXAA, SMAA and MSAA: one at a time (the one on turns the others off and locks them)
-    {L"FXAA", MenuRowKind::kCheck, -1, {}, 0, L"for old / integrated GPUs", 1u << kRowSmaa | 1u << kRowMsaa},
-    {L"Quality", MenuRowKind::kChoice, 5, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
-    {L"SMAA", MenuRowKind::kCheck, -1, {}, 0, L"sharper edges than FXAA", 1u << kRowFxaa | 1u << kRowMsaa},
-    {L"Quality", MenuRowKind::kChoice, 7, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
-    {L"MSAA", MenuRowKind::kCheck, -1, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa},
-    {L"Samples", MenuRowKind::kChoice, 9, {L"2x", L"4x"}, 0, nullptr, 0},
+    {L"Anti-aliasing", MenuRowKind::kHeader, -1, {}, 0, L"one type at a time", 0},
+    {L"FXAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"for old / integrated GPUs", 1u << kRowSmaa | 1u << kRowMsaa},
+    {L"Quality", MenuRowKind::kChoice, kRowFxaa, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
+    {L"SMAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"sharper edges than FXAA", 1u << kRowFxaa | 1u << kRowMsaa},
+    {L"Quality", MenuRowKind::kChoice, kRowSmaa, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
+    {L"MSAA", MenuRowKind::kCheck, kRowAa, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa},
+    {L"Samples", MenuRowKind::kChoice, kRowMsaa, {L"2x", L"4x"}, 0, nullptr, 0},
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
+    {L"HUD", MenuRowKind::kChoice, 12, {L"Edges", L"16:9"}, 0, nullptr, 0},
     {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Ping", MenuRowKind::kCheck, 14, {}, 0, L"other players", 0},
+    {L"Ping", MenuRowKind::kCheck, 16, {}, 0, L"other players", 0},
 };
-constexpr int32_t kRowAspect = 11, kRowScale = 12, kRowFrameLimit = 13, kRowFps = 14, kRowPing = 15;
+constexpr int32_t kRowAspect = 12, kRowHud = 13, kRowScale = 14, kRowFrameLimit = 15, kRowFps = 16,
+                  kRowPing = 17;
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
 int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[3] ? 4 : row.choices[2] ? 3 : 2; }
 // The resolution row's scales (render_scale) and the nearest one's index for the current scale.
@@ -8949,6 +8964,18 @@ struct MenuValues {
 };
 
 // A row locked by its exclusive partner being on (or its parent locked): drawn grey, takes no input.
+// How far a row is indented: one step for each row it hangs from.
+int32_t MenuRowDepth(int32_t row) {
+  int32_t depth = 0;
+  for (int32_t p = kMenuRows[row].parent; p >= 0; p = kMenuRows[p].parent) depth++;
+  return depth;
+}
+// A row's parent turns it on (a header's rows are always on).
+bool MenuParentOn(const MenuValues& values, int32_t row) {
+  const int32_t p = kMenuRows[row].parent;
+  return p < 0 || kMenuRows[p].kind == MenuRowKind::kHeader || values.v[p] != 0;
+}
+
 bool MenuRowLocked(const MenuValues& values, int32_t row) {
   const MenuRow& r = kMenuRows[row];
   for (int32_t other = 0; other < kMenuRowCount; other++) {
@@ -8971,14 +8998,15 @@ MenuValues ReadMenuValues() {
   m.v[2] = std::clamp(g_aoQuality.load(), 1, 3) - 1;
   m.v[3] = g_casOn.load();
   m.v[4] = int32_t(std::lround(g_casSharpness.load() * 100.0f));
-  m.v[5] = g_fxaaOn.load();
-  m.v[6] = std::clamp(g_fxaaQuality.load(), 1, 3) - 1;
-  m.v[7] = g_smaaOn.load();
-  m.v[8] = std::clamp(g_smaaQuality.load(), 1, 3) - 1;
-  m.v[9] = REXCVAR_GET(antialiasing) >= 2;
+  m.v[6] = g_fxaaOn.load();
+  m.v[7] = std::clamp(g_fxaaQuality.load(), 1, 3) - 1;
+  m.v[8] = g_smaaOn.load();
+  m.v[9] = std::clamp(g_smaaQuality.load(), 1, 3) - 1;
+  m.v[10] = REXCVAR_GET(antialiasing) >= 2;
   int32_t samples = g_msaaSamples.load();
-  m.v[10] = samples >= 4 ? 1 : 0;
+  m.v[11] = samples >= 4 ? 1 : 0;
   m.v[kRowAspect] = gbmp::aspect::Mode() == 1;
+  m.v[kRowHud] = !g_hudEdges.load();
   m.v[kRowScale] = MenuScaleIndex();
   m.v[kRowFrameLimit] = g_frameLimit.load() <= 30 ? 0 : 1;
   m.v[kRowFps] = g_fpsShown.load();
@@ -8992,12 +9020,13 @@ void WriteMenuValues(const MenuValues& m) {
   g_aoQuality = m.v[2] + 1;
   g_casOn = m.v[3] != 0;
   g_casSharpness = float(m.v[4]) / 100.0f;
-  g_fxaaOn = m.v[5] != 0;
-  g_fxaaQuality = m.v[6] + 1;
-  g_smaaOn = m.v[7] != 0;
-  g_smaaQuality = m.v[8] + 1;
+  g_fxaaOn = m.v[6] != 0;
+  g_fxaaQuality = m.v[7] + 1;
+  g_smaaOn = m.v[8] != 0;
+  g_smaaQuality = m.v[9] + 1;
   g_fpsShown = m.v[kRowFps] != 0;
   g_pingShown = m.v[kRowPing] != 0;
+  g_hudEdges = m.v[kRowHud] == 0;
   if (m.v[kRowAspect] != int32_t(gbmp::aspect::Mode() == 1)) {
     gbmp::aspect::SetMode(m.v[kRowAspect] ? 1 : 0);
     FitWindowToAspect(m.v[kRowAspect] ? 64.0f / 27.0f : 16.0f / 9.0f);
@@ -9009,9 +9038,9 @@ void WriteMenuValues(const MenuValues& m) {
   if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
     g_frameLimitHandler(limit);
   }
-  int32_t samples = m.v[10] == 1 ? 4 : 2;
+  int32_t samples = m.v[11] == 1 ? 4 : 2;
   g_msaaSamples = samples;
-  int32_t antialiasing = m.v[9] ? samples : 0;
+  int32_t antialiasing = m.v[10] ? samples : 0;
   if (REXCVAR_GET(antialiasing) != antialiasing) {
     REXCVAR_SET(antialiasing, antialiasing);  // (RunSwap: ApplyRenderScale, targets made again)
   }
@@ -9105,13 +9134,18 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
     const int32_t y = MenuRowY(row);
     const int32_t value = view.values.v[row];
     const bool locked = MenuRowLocked(view.values, row);
-    const bool active = !locked && (r.parent < 0 || view.values.v[r.parent] != 0);
+    const bool active = !locked && MenuParentOn(view.values, row);
     const COLORREF labelColor = active ? white : grey;
-    if (r.kind == MenuRowKind::kCheck && row > 0 && r.parent < 0) {
+    if (((r.kind == MenuRowKind::kCheck || r.kind == MenuRowKind::kHeader) && row > 0 && r.parent < 0) ||
+        row == kRowAspect) {  // (the aspect ratio: after the anti-aliasing group)
       fill(12, y, kMenuWidth - 24, 1, line);  // a line between the groups
     }
-    text(r.parent < 0 ? 16 : 30, y + 7, r.label, r.parent < 0 ? boldFont : normalFont, labelColor);
-    if (r.kind == MenuRowKind::kCheck) {
+    const int32_t depth = MenuRowDepth(row);
+    text(16 + depth * 14, y + 7, r.label, depth == 0 || r.kind == MenuRowKind::kCheck ? boldFont : normalFont,
+         labelColor);
+    if (r.kind == MenuRowKind::kHeader) {
+      text(kMenuControlX, y + 10, r.note, smallFont, grey);
+    } else if (r.kind == MenuRowKind::kCheck) {
       const COLORREF box = locked ? dark : value ? accent : dark;
       fill(kMenuControlX, y + 8, 18, 18, box);
       fill(kMenuControlX + 2, y + 10, 14, 14, locked ? background : value ? accent : background);
@@ -9203,7 +9237,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
   float ux = (px - float(menu.x)) / float(scale), uy = (py - float(menu.y)) / float(scale);
   int32_t hoverRow = ux >= 0 && ux < kMenuWidth && uy >= kMenuTop
                          ? int32_t((uy - float(kMenuTop)) / float(kMenuRowHeight)) : -1;
-  if (hoverRow >= kMenuRowCount) hoverRow = -1;
+  if (hoverRow >= kMenuRowCount || (hoverRow >= 0 && kMenuRows[hoverRow].kind == MenuRowKind::kHeader)) hoverRow = -1;
   bool button = down(VK_LBUTTON);
   if (button && !menu.buttonWas && hoverRow >= 0 && MenuRowLocked(values, hoverRow)) {
     menu.selected = hoverRow;  // (locked: selected, not changed)
@@ -9234,8 +9268,10 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
   for (int i = 0; i < 6; i++) {
     bool now = down(kKeys[i]);
     if (now && !menu.keysWere[i]) {
-      if (i == 0) menu.selected = (menu.selected + kMenuRowCount - 1) % kMenuRowCount;
-      if (i == 1) menu.selected = (menu.selected + 1) % kMenuRowCount;
+      for (int32_t move = i == 0 ? kMenuRowCount - 1 : i == 1 ? 1 : 0; move;) {  // (headers skipped)
+        menu.selected = (menu.selected + move) % kMenuRowCount;
+        if (kMenuRows[menu.selected].kind != MenuRowKind::kHeader) break;
+      }
       int32_t step = i == 2 ? -1 : i == 3 ? 1 : 0;
       int32_t& v = values.v[menu.selected];
       if (MenuRowLocked(values, menu.selected)) {
@@ -9251,6 +9287,8 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
           break;
         case MenuRowKind::kChoice:
           v = std::clamp(v + step, 0, MenuChoiceCount(kMenuRows[menu.selected]) - 1);
+          break;
+        case MenuRowKind::kHeader:
           break;
       }
     }
@@ -9273,7 +9311,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
       REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, aspect {}, "
                   "scale {}, limit {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
-                  values.v[5], values.v[6] + 1, values.v[7], values.v[8] + 1, values.v[9], 2 << values.v[10],
+                  values.v[6], values.v[7] + 1, values.v[8], values.v[9] + 1, values.v[10], 2 << values.v[11],
                   values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)], values.v[kRowFrameLimit] ? 60 : 30,
                   values.v[kRowFps]);
     }
@@ -12300,8 +12338,10 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
     const bool wide = g_presentWide.load(std::memory_order_relaxed);
     if (!wide && wideFrames >= 2) {
       g_presentWide.store(true, std::memory_order_relaxed);
+      gbmp::aspect::SetPictureWide(true);
     } else if (wide && narrowFrames >= 10) {
       g_presentWide.store(false, std::memory_order_relaxed);
+      gbmp::aspect::SetPictureWide(false);
     }
   }
   g_hudTarget = nullptr;

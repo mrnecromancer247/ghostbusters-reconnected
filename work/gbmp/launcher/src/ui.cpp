@@ -1057,9 +1057,18 @@ void App::GraphicsNative() {
     ImGui::SameLine();
     if (ImGui::RadioButton(aspect, ng_.aspect == aspect)) ng_.aspect = aspect;
   }
-  ImGui::EndDisabled();
   Help(T("21:9 shows more at the sides in matches (2560x1080, 3440x1440 screens); menus stay 16:9 with black "
          "bars. A window is made this shape."));
+  ImGui::BeginDisabled(ng_.aspect != "21:9");
+  ImGui::TextUnformatted(T("HUD"));
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("Screen edges"), ng_.hud != "16:9")) ng_.hud = "edges";
+  ImGui::SameLine();
+  if (ImGui::RadioButton(T("16:9 area"), ng_.hud == "16:9")) ng_.hud = "16:9";
+  ImGui::EndDisabled();
+  ImGui::EndDisabled();
+  Help(T("At 21:9: the HUD at the screen's edges, or where it is at 16:9 (closer to the centre, less to look "
+         "across on a large screen)."));
   ImGui::TextUnformatted(T("Render scale"));
   const bool wide = ng_.aspect == "21:9";
   const std::tuple<double, const char*, const char*> scales[] = {{1.0, "x1 (720p)", "x1 (1680x720)"},

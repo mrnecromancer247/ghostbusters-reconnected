@@ -39,6 +39,10 @@ std::atomic<uint32_t> g_windowWidth{0}, g_windowHeight{0};
 // The mode: 0 16:9, 1 21:9, 2 32:9, 3 window (-1: gbmp.aspect not read yet). The F8 menu and
 // GBReconnected_graphics.toml change it while the game runs.
 std::atomic<int> g_mode{-1};
+// The picture is shown at the chosen aspect (a match: the renderer's final composite drawn); else (menus, lobby,
+// loading) it is shown 16:9 with bars, and the game's camera must stay 16:9 too - the main menu's 3D captions
+// were squeezed.
+std::atomic<bool> g_pictureWide{false};
 
 }  // namespace
 
@@ -53,6 +57,8 @@ int Mode() {
   }
   return mode;
 }
+
+void SetPictureWide(bool wide) { g_pictureWide.store(wide, std::memory_order_relaxed); }
 
 void SetMode(int mode) { g_mode.store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
 
@@ -74,6 +80,9 @@ float Current() {
   }
   return kNative;
 }
+
+// The aspect the game's camera and labels are made for now (16:9 while the picture is shown 16:9).
+float Drawn() { return g_pictureWide.load(std::memory_order_relaxed) ? Current() : kNative; }
 
 void SetWindowShape(uint32_t width, uint32_t height) {
   g_windowWidth.store(width, std::memory_order_relaxed);
@@ -134,7 +143,7 @@ void LogPoints() {
 // wider aspect is Hor+ by the game's own rule.
 REX_HOOK_RAW(sub_8260AA88) {
   __imp__sub_8260AA88(ctx, base);
-  const float aspect = gbmp::aspect::Current();
+  const float aspect = gbmp::aspect::Drawn();
   if (aspect == 16.0f / 9.0f) return;
   ctx.f1.f64 = double(float(ctx.f1.f64) * (aspect * (9.0f / 16.0f)));
   static float logged = 0.0f;
@@ -152,7 +161,7 @@ REX_HOOK_RAW(sub_8260AA88) {
 namespace {
 template <auto Original>
 void ProjectWider(auto& ctx, uint8_t* base) {
-  const float aspect = gbmp::aspect::Current();
+  const float aspect = gbmp::aspect::Drawn();
   if (aspect == 16.0f / 9.0f) {
     Original(ctx, base);
     return;
