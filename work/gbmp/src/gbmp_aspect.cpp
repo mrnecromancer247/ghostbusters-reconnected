@@ -5,8 +5,8 @@
 // 0x820FC8D4 read by the CBaseView virtual sub_82749058 is not used.)
 //
 // The picture is still drawn into the game's 16:9 targets; the presenter (nr/ng2/gpu/video.cpp, through
-// ng2::aspect::Aspect in nr/ng2/stubs.cpp) stretches it to the chosen aspect. 2D (HUD, menus, text) is
-// not squeezed yet: it shows stretched (stage 1).
+// ng2::aspect::Aspect in nr/ng2/stubs.cpp) stretches it to the chosen aspect. The 2D after the final
+// composite is squeezed and placed there (edge HUD pieces at the edges, labels at their points).
 //
 // Only with the native renderer (the emulated path presents 16:9 itself).
 
@@ -21,7 +21,11 @@
 #include <atomic>
 #include <cstdint>
 #include <bit>
+#include <cmath>
 #include <cstdlib>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include <windows.h>
 
@@ -57,6 +61,51 @@ float Current() {
 void SetWindowShape(uint32_t width, uint32_t height) {
   g_windowWidth.store(width, std::memory_order_relaxed);
   g_windowHeight.store(height, std::memory_order_relaxed);
+}
+
+// The points the world-to-screen hooks placed (labels over players and ghosts), this frame's and the last
+// one's: the renderer keeps 2D near them about the centre, not at a screen edge (a name tag over a player
+// near the side is a label, not a HUD piece).
+namespace {
+struct Point {
+  float x, y;
+};
+std::mutex g_pointsLock;
+std::vector<Point> g_points[2];
+uint32_t g_pointsFrame = 0;
+}  // namespace
+
+void NotePoint(float x, float y) {
+  std::lock_guard lock(g_pointsLock);
+  auto& points = g_points[g_pointsFrame & 1];
+  if (points.size() < 256) points.push_back({x, y});
+}
+
+void NextFrame() {
+  std::lock_guard lock(g_pointsLock);
+  g_pointsFrame++;
+  g_points[g_pointsFrame & 1].clear();
+}
+
+bool NearPoint(float x0, float x1, float y0, float y1) {
+  // (a tag's text is drawn just above its point - a box from y 204 for a point at 224 - and centred on
+  // it, a ghost's ring around it; tight, so a HUD piece with a player's tag beside it is not taken for
+  // the tag)
+  std::lock_guard lock(g_pointsLock);
+  for (const auto& points : g_points) {
+    for (const Point& p : points) {
+      if (p.x >= x0 - 8.0f && p.x <= x1 + 8.0f && p.y >= y0 && p.y <= y1 + 24.0f &&
+          std::abs(p.x - (x0 + x1) * 0.5f) < (x1 - x0) * 0.25f + 8.0f) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void LogPoints() {
+  std::lock_guard lock(g_pointsLock);
+  for (const Point& p : g_points[g_pointsFrame & 1]) REXLOG_INFO("gbmp-hudbox: point x {:.0f} y {:.0f}", p.x, p.y);
 }
 
 }  // namespace gbmp::aspect
@@ -104,6 +153,9 @@ void ProjectWider(auto& ctx, uint8_t* base) {
   float value = std::bit_cast<float>(std::byteswap(*x));
   value = cx + (value - cx) * (aspect * (9.0f / 16.0f));
   *x = std::byteswap(std::bit_cast<uint32_t>(value));
+  // (+24: screen y)
+  const float y = std::bit_cast<float>(std::byteswap(*reinterpret_cast<uint32_t*>(base + ctx.r4.u32 + 24)));
+  gbmp::aspect::NotePoint(value, y);
 }
 }  // namespace
 

@@ -16,6 +16,11 @@
 namespace ng2 {
 bool Base720p();  // base_resolution.cpp
 }  // namespace ng2
+namespace gbmp::aspect {  // gbmp_aspect.cpp: where the world-to-screen hooks placed labels
+bool NearPoint(float x0, float x1, float y0, float y1);
+void NextFrame();
+void LogPoints();
+}  // namespace gbmp::aspect
 #include "../movie/movie.h"
 #include "prompts.h"
 #include "win_display.h"
@@ -5956,6 +5961,8 @@ struct PendingDraw {
 std::optional<PendingDraw> g_pendingDraw;
 // gbmp: the PKE goggles' frame (a full-screen rect of a 1024x512 picture, after the composite).
 constexpr uint64_t kGogglesFramePixelShader = 0x6B766CC757A35A2D;
+// gbmp: the ring of a ghost's health over the ghost (48x48): a label, always about the centre.
+constexpr uint64_t kGhostHealthPixelShader = 0xF723F9AE95256B96;
 // gbmp: the target the final composite was drawn into this frame: what follows into it is the 2D (HUD,
 // text, menus), squeezed about the centre at a wider aspect (Draw) for the presenter to stretch back.
 HostTexture* g_hudTarget = nullptr;
@@ -5967,6 +5974,229 @@ float PresentAspect() {
   return g_presentWide.load(std::memory_order_relaxed) ? ng2::aspect::Aspect() : 16.0f / 9.0f;
 }
 bool g_hudBoxFrame = false;  // GBMP_HUD_BOXES: this frame's 2D boxes are logged (one frame in 5 s)
+
+// gbmp: where a 2D piece after the composite goes at a wider aspect: kept to a screen edge, or about the
+// centre. Decided for groups, not single pieces: a row of icons (the hunters' heads, the thief artifacts),
+// the weapon wheel with its money, an icon with its text move together. The pieces (boxes in the game's
+// 1280x720 pixels, as the game placed them) of a frame are grouped when they touch or are a few pixels
+// apart; a group in the top or bottom band, narrower than half the screen and centred in an outer 35%
+// keeps to that edge. The next frame's pieces take their group's pivot (the layout barely changes from a
+// frame to the next); a piece with no group yet, by the same rule alone. Labels over players and ghosts
+// (the world-to-screen hooks' points) stay about the centre and are not grouped.
+struct HudBox {
+  float x0, x1, y0, y1;
+  float pivot = 640.0f;
+  float candidate = 640.0f;  // a different group pivot, taken once it held kHudSettle frames
+  uint32_t held = 0;
+};
+constexpr uint32_t kHudSettle = 8;
+std::vector<HudBox> g_hudBoxes;   // this frame's pieces
+std::vector<HudBox> g_hudLayout;  // the last frame's, with their group's pivot
+
+float HudGroupPivot(float x0, float x1, float y0, float y1) {
+  const float middle = (y0 + y1) * 0.5f, centre = (x0 + x1) * 0.5f;
+  // (the bottom band from 72%: the weapon wheel's middle is at 84%, the trap's "Recover Trap" prompt
+  // settles at 78% and grows in from below; screens without the wheel - the results - keep all centred)
+  const bool band = middle > 720.0f * 0.72f || middle < 720.0f * 0.25f;
+  if (!band || x1 - x0 > 640.0f) return 640.0f;
+  return centre < 1280.0f * 0.35f ? 0.0f : centre > 1280.0f * 0.65f ? 1280.0f : 640.0f;
+}
+
+// The same piece as last frame's box: its middle inside it and about its size (not any piece inside a big
+// one: a prompt's button growing in over a message's bar in the middle).
+bool SameHudPiece(const HudBox& box, float x0, float x1, float y0, float y1) {
+  const float mx = (x0 + x1) * 0.5f, my = (y0 + y1) * 0.5f, w = x1 - x0, h = y1 - y0;
+  const float bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+  return mx >= box.x0 - 4.0f && mx <= box.x1 + 4.0f && my >= box.y0 - 4.0f && my <= box.y1 + 4.0f &&
+         w >= bw * 0.5f - 2.0f && w <= bw * 2.0f + 2.0f && h >= bh * 0.5f - 2.0f && h <= bh * 2.0f + 2.0f;
+}
+
+// The places of pieces that were kept to an edge (an icon, a string, a slot of a row): a piece drawn
+// there again keeps that edge, though its row lost a neighbour (a stolen artifact's slot), it pulses or a
+// player's tag passes over it. Forgotten after kHudSlotFrames frames without a piece there.
+struct HudSlot {
+  float cx, cy, w, h, pivot;
+  uint32_t seen;
+};
+std::vector<HudSlot> g_hudSlots;
+uint32_t g_hudFrame = 0;
+constexpr uint32_t kHudSlotFrames = 300;
+
+HudSlot* FindHudSlot(float x0, float x1, float y0, float y1) {
+  const float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f, w = x1 - x0, h = y1 - y0;
+  for (HudSlot& slot : g_hudSlots) {
+    if (std::abs(cx - slot.cx) <= 4.0f && std::abs(cy - slot.cy) <= 4.0f && w >= slot.w * 0.6f &&
+        w <= slot.w * 1.6f + 2.0f && h >= slot.h * 0.6f && h <= slot.h * 1.6f + 2.0f) {
+      return &slot;
+    }
+  }
+  return nullptr;
+}
+
+// The match's HUD is up: a slot of the weapon wheel was drawn in the last half
+// second. Only then are pieces kept to an edge (the results, menus over the picture stay centred).
+// The results (drawn over the match's HUD, the wheel too) have a long thin rule (225..1055, 4 high) and
+// a dark panel over nearly the whole screen (20..1260, 20..720): with one in the last half second, all
+// stays centred.
+uint32_t g_hudWheelFrame = 0, g_hudOverlayFrame = 0;
+bool g_hudWheelSeen = false, g_hudOverlaySeen = false;
+bool HudInMatch() {
+  return g_hudWheelSeen && g_hudFrame - g_hudWheelFrame < 30 &&
+         !(g_hudOverlaySeen && g_hudFrame - g_hudOverlayFrame < 30);
+}
+
+float HudPivot(float x0, float x1, float y0, float y1) {
+  // (any of the wheel's 4 slots, centred at (85,605), (128,565), (170,605), (128,645); 38 pixels, 48 for
+  // the selected one)
+  {
+    static constexpr float kSlots[4][2] = {{85.0f, 605.0f}, {128.0f, 565.0f}, {170.0f, 605.0f}, {128.0f, 645.0f}};
+    const float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f, w = x1 - x0, h = y1 - y0;
+    for (const auto& slot : kSlots) {
+      if (std::abs(cx - slot[0]) <= 4.0f && std::abs(cy - slot[1]) <= 4.0f && w >= 30.0f && w <= 56.0f &&
+          h >= 30.0f && h <= 56.0f) {
+        g_hudWheelFrame = g_hudFrame, g_hudWheelSeen = true;
+      }
+    }
+  }
+  const bool rule = x1 - x0 > 700.0f && y1 - y0 <= 8.0f;
+  const bool panel = x0 > 5.0f && x0 < 40.0f && x1 > 1240.0f && x1 < 1275.0f && y0 > 5.0f && y0 < 40.0f;
+  if (rule || panel) {
+    g_hudOverlayFrame = g_hudFrame, g_hudOverlaySeen = true;
+  }
+  if (!HudInMatch()) {
+    if (g_hudBoxes.size() < 2048) g_hudBoxes.push_back({x0, x1, y0, y1});
+    return 640.0f;
+  }
+  if (HudSlot* slot = FindHudSlot(x0, x1, y0, y1)) {
+    slot->seen = g_hudFrame;
+    if (g_hudBoxes.size() < 2048) g_hudBoxes.push_back({x0, x1, y0, y1});
+    return slot->pivot;
+  }
+  if (gbmp::aspect::NearPoint(x0, x1, y0, y1)) {
+    if (g_hudBoxFrame && std::getenv("GBMP_HUD_BOXES")) {
+      REXLOG_INFO("gbmp-hudbox: label x {:.0f}..{:.0f} y {:.0f}..{:.0f}", x0, x1, y0, y1);
+    }
+    return 640.0f;
+  }
+  if (g_hudBoxes.size() < 2048) g_hudBoxes.push_back({x0, x1, y0, y1});
+  for (const HudBox& box : g_hudLayout) {
+    if (SameHudPiece(box, x0, x1, y0, y1)) return box.pivot;
+  }
+  // (a piece not seen last frame: by its own box until its group is known next frame)
+  return HudGroupPivot(x0, x1, y0, y1);
+}
+
+struct HudGroupTrack {
+  float x0, x1, y0, y1;
+  uint32_t stillLeft, stillRight;  // frames its left / right side has not moved
+};
+std::vector<HudGroupTrack> g_hudGroupTracks;
+constexpr uint32_t kHudStill = 4;
+
+// At the frame's end: this frame's pieces grouped into the next frame's layout.
+void HudLayoutFrame() {
+  // (a piece in the middle fifth - a subtitle's bar, the timer - joins no group: the weapon wheel is not
+  // pulled to the centre by a message beside it)
+  constexpr float kGap = 24.0f;
+  auto middle = [](const HudBox& b) { return (b.x0 + b.x1) * 0.5f > 512.0f && (b.x0 + b.x1) * 0.5f < 768.0f; };
+  const size_t n = g_hudBoxes.size();
+  std::vector<uint32_t> parent(n);
+  for (size_t i = 0; i < n; i++) parent[i] = uint32_t(i);
+  auto root = [&](uint32_t i) {
+    while (parent[i] != i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  for (size_t i = 0; i < n; i++) {
+    const HudBox& a = g_hudBoxes[i];
+    if (middle(a)) continue;
+    for (size_t j = i + 1; j < n; j++) {
+      const HudBox& b = g_hudBoxes[j];
+      if (middle(b)) continue;
+      if (a.x0 <= b.x1 + kGap && b.x0 <= a.x1 + kGap && a.y0 <= b.y1 + kGap && b.y0 <= a.y1 + kGap) {
+        parent[root(uint32_t(i))] = root(uint32_t(j));
+      }
+    }
+  }
+  std::vector<HudBox> groups(n, HudBox{1e9f, -1e9f, 1e9f, -1e9f});
+  for (size_t i = 0; i < n; i++) {
+    HudBox& g = groups[root(uint32_t(i))];
+    const HudBox& b = g_hudBoxes[i];
+    g.x0 = std::min(g.x0, b.x0), g.x1 = std::max(g.x1, b.x1), g.y0 = std::min(g.y0, b.y0), g.y1 = std::max(g.y1, b.y1);
+  }
+  // A group keeps to an edge only once its side at that edge has stood still for kHudStill frames: a
+  // prompt growing in from a fixed right end, the wheel, a row of icons do; a ghost's health over the
+  // ghost and other labels that move with something in the world do not.
+  std::vector<HudGroupTrack> tracks;
+  std::vector<float> groupPivot(n, 640.0f);
+  for (size_t i = 0; i < n; i++) {
+    if (root(uint32_t(i)) != i) continue;
+    const HudBox& g = groups[i];
+    // (a group new this frame counts as still: a prompt appearing, the Slam bar, a wave's icon go to their
+    // edge at once; one that then moves - a label - is centred from the next frame)
+    HudGroupTrack track{g.x0, g.x1, g.y0, g.y1, kHudStill, kHudStill};
+    for (const HudGroupTrack& last : g_hudGroupTracks) {
+      const float ox = std::min(g.x1, last.x1) - std::max(g.x0, last.x0);
+      const float oy = std::min(g.y1, last.y1) - std::max(g.y0, last.y0);
+      if (ox > 0.0f && oy > 0.0f) {
+        track.stillLeft = std::abs(g.x0 - last.x0) <= 0.5f ? last.stillLeft + 1 : 0;
+        track.stillRight = std::abs(g.x1 - last.x1) <= 0.5f ? last.stillRight + 1 : 0;
+        break;
+      }
+    }
+    float pivot = HudGroupPivot(g.x0, g.x1, g.y0, g.y1);
+    if ((pivot == 0.0f && track.stillLeft < kHudStill) || (pivot == 1280.0f && track.stillRight < kHudStill)) {
+      pivot = 640.0f;
+    }
+    groupPivot[i] = pivot;
+    tracks.push_back(track);
+  }
+  g_hudGroupTracks = std::move(tracks);
+  // A piece seen last frame at an edge keeps it until its group's pivot has differed for kHudSettle
+  // frames (a group splitting for a moment - a row being built, an icon pulsing - does not move it); a
+  // centred one goes to its group's edge at once.
+  std::vector<HudBox> layout;
+  layout.reserve(n);
+  for (size_t i = 0; i < n; i++) {
+    const HudBox& g = groups[root(uint32_t(i))];
+    HudBox b = g_hudBoxes[i];
+    const float pivot = groupPivot[root(uint32_t(i))];
+    b.pivot = pivot;
+    for (const HudBox& last : g_hudLayout) {
+      if (SameHudPiece(last, b.x0, b.x1, b.y0, b.y1)) {
+        // (to an edge at once: a prompt growing in at the right must not stay centred while it moves)
+        if (pivot != last.pivot && last.pivot != 640.0f) {
+          b.candidate = pivot;
+          b.held = last.candidate == pivot ? last.held + 1 : 1;
+          b.pivot = b.held >= kHudSettle ? pivot : last.pivot;
+        }
+        break;
+      }
+    }
+    layout.push_back(b);
+    if (g_hudBoxFrame && std::getenv("GBMP_HUD_BOXES")) {
+      REXLOG_INFO("gbmp-hudbox: piece x {:.0f}..{:.0f} y {:.0f}..{:.0f} group x {:.0f}..{:.0f} y {:.0f}..{:.0f} pivot {:.0f}",
+                  b.x0, b.x1, b.y0, b.y1, g.x0, g.x1, g.y0, g.y1, b.pivot);
+    }
+  }
+  if (g_hudBoxFrame && std::getenv("GBMP_HUD_BOXES")) gbmp::aspect::LogPoints();
+  // (the edge places of this frame remembered; a slot keeps the edge it got first)
+  if (!HudInMatch()) {
+    g_hudSlots.clear();
+    for (HudBox& b : layout) b.pivot = 640.0f, b.held = 0;
+  }
+  for (const HudBox& b : layout) {
+    if (b.pivot == 640.0f) continue;
+    if (HudSlot* slot = FindHudSlot(b.x0, b.x1, b.y0, b.y1)) {
+      slot->seen = g_hudFrame;
+    } else if (g_hudSlots.size() < 256) {
+      g_hudSlots.push_back({(b.x0 + b.x1) * 0.5f, (b.y0 + b.y1) * 0.5f, b.x1 - b.x0, b.y1 - b.y0, b.pivot, g_hudFrame});
+    }
+  }
+  std::erase_if(g_hudSlots, [](const HudSlot& slot) { return g_hudFrame - slot.seen > kHudSlotFrames; });
+  g_hudFrame++;
+  g_hudLayout = std::move(layout);
+  g_hudBoxes.clear();
+}
 void RunPostEffects(HostTexture& target);
 
 
@@ -6201,9 +6431,9 @@ void FlushPendingDraw() {
   // 1280-pixel width for the presenter's stretch. Here, with its vertices (in pixels):
   //  - a full-screen pass (a blur of the picture, a fade) is not squeezed: it covers the wider picture
   //    (the goggles' frame is, with black beside it);
-  //  - otherwise each piece (a run of adjacent quads: a string, an icon) in the top or bottom band and
-  //    in the outer 35% keeps its distance from that edge (weapon wheel and money at the left, button
-  //    prompts at the right); the rest stays squeezed about the centre (the timer, labels over ghosts and
+  //  - otherwise each piece (a run of adjacent quads: a string, an icon) takes its group's pivot
+  //    (HudPivot): the weapon wheel and money, the hunters' heads, an icon row at an edge keep to it; the
+  //    rest stays squeezed about the centre (the timer, the results' table, labels over ghosts and
   //    players, which the world-to-screen hooks placed). One draw can hold strings from both sides, so the
   //    vertices are moved (the viewport is back to the game's) rather than the draw. With the game's
   //    scissor on, the whole draw is moved instead, to stay inside it.
@@ -6227,13 +6457,8 @@ void FlushPendingDraw() {
       pending.record.viewport.x = cx + (pending.record.viewport.x - cx) / sx;
       pending.record.viewport.width /= sx;
     };
-    // (a piece's pivot: the edge it keeps to, or the centre)
-    auto pivotOf = [](float px0, float px1, float py0, float py1) {
-      const float centre = (px0 + px1) * 0.5f;
-      const bool band = py0 > 720.0f * 0.7f || py1 < 720.0f * 0.2f;
-      if (!band || px1 - px0 > 1280.0f * 0.5f) return 640.0f;
-      return centre < 1280.0f * 0.35f ? 0.0f : centre > 1280.0f * 0.65f ? 1280.0f : 640.0f;
-    };
+    // (a piece's pivot: the edge its group keeps to, or the centre - HudPivot)
+    auto pivotOf = [](float px0, float px1, float py0, float py1) { return HudPivot(px0, px1, py0, py1); };
     const bool pixelsFull = x0 <= 1.0f && x1 >= 1279.0f && y0 <= 1.0f && y1 >= 719.0f;
     const bool clipFull = x0 <= -0.99f && x1 >= 0.99f && x1 <= 1.01f && y0 <= -0.99f && y1 >= 0.99f && y1 <= 1.01f;
     if (!n) {
@@ -6245,8 +6470,8 @@ void FlushPendingDraw() {
           pending.record.scissor.right = int32_t(std::ceil(cx + (float(pending.record.scissor.right) - cx) / sx));
         }
       }
-    } else if (x1 <= 2.0f) {
-      // (clip space: stays squeezed about the centre)
+    } else if (x1 <= 2.0f || pending.hudPs == kGhostHealthPixelShader) {
+      // (clip space, a ghost's health ring: stays squeezed about the centre)
     } else if (pending.hudScissor) {
       const float shift = (pivotOf(x0, x1, y0, y1) - 640.0f) * (1.0f - sx) * hostScale;
       pending.record.viewport.x += shift;
@@ -6265,7 +6490,7 @@ void FlushPendingDraw() {
       };
       // Runs of adjacent pieces (the glyphs of a string): next one on the same line and close by.
       uint32_t runStart = 0;
-      float rx0 = 1e9f, rx1 = -1e9f, ry0 = 1e9f, ry1 = -1e9f;
+      float rx0 = 1e9f, rx1 = -1e9f, ry0 = 1e9f, ry1 = -1e9f, lastX0 = -1e9f;
       auto finishRun = [&](uint32_t end) {
         const float pivot = pivotOf(rx0, rx1, ry0, ry1);
         for (uint32_t i = runStart; i < end; i++) store(i, pivot + (vx(i) - pivot) * sx);
@@ -6275,12 +6500,15 @@ void FlushPendingDraw() {
         for (uint32_t i = g; i < g + group; i++) {
           gx0 = std::min(gx0, vx(i)), gx1 = std::max(gx1, vx(i)), gy0 = std::min(gy0, vy(i)), gy1 = std::max(gy1, vy(i));
         }
-        const bool adjacent = g > runStart && gx0 <= rx1 + 48.0f && gx1 >= rx0 - 48.0f &&
+        // (and on to the right: a string's glyphs go left to right, so a tag drawn after "Score" over it
+        // starts a run of its own)
+        const bool adjacent = g > runStart && gx0 <= rx1 + 48.0f && gx1 >= rx0 - 48.0f && gx0 >= lastX0 - 2.0f &&
                               std::abs((gy0 + gy1) - (ry0 + ry1)) * 0.5f < std::max(gy1 - gy0, ry1 - ry0);
         if (g > runStart && !adjacent) {
           finishRun(g);
           runStart = g, rx0 = 1e9f, rx1 = -1e9f, ry0 = 1e9f, ry1 = -1e9f;
         }
+        lastX0 = gx0;
         rx0 = std::min(rx0, gx0), rx1 = std::max(rx1, gx1), ry0 = std::min(ry0, gy0), ry1 = std::max(ry1, gy1);
       }
       finishRun(n);
@@ -12025,10 +12253,17 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
     }
   }
   g_hudTarget = nullptr;
+  HudLayoutFrame();
+  gbmp::aspect::NextFrame();
   {
     static auto last = std::chrono::steady_clock::now();
     auto now = std::chrono::steady_clock::now();
-    g_hudBoxFrame = now - last > std::chrono::seconds(5);
+    // (GBMP_HUD_BOXES=all: every frame)
+    static const bool every = [] {
+      const char* v = std::getenv("GBMP_HUD_BOXES");
+      return v && std::string_view(v) == "all";
+    }();
+    g_hudBoxFrame = every || now - last > std::chrono::seconds(5);
     if (g_hudBoxFrame) last = now;
   }
   BeginFrame();
