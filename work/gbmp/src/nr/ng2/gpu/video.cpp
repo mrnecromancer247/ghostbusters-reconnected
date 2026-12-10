@@ -7317,7 +7317,13 @@ std::vector<FsrObjectDraw> g_fsrObjects;
 uint64_t g_fsrObjectsFrame = ~0ull;
 std::unordered_multimap<uint64_t, std::array<float, 16>> g_fsrLastObjects;
 uint64_t g_fsrLastObjectsFrame = ~0ull;
-std::unordered_map<uint64_t, std::unique_ptr<RenderPipeline>> g_fsrObjectPipelines;
+// Made on a thread of their own the first time a vertex shader needs one (a draw meanwhile keeps the camera's
+// motion): made in the frame they stopped the game for half a second (2026-12-10).
+struct FsrObjectPipelineSlot {
+  std::future<std::unique_ptr<RenderPipeline>> making;
+  std::unique_ptr<RenderPipeline> pipeline;
+};
+std::unordered_map<uint64_t, FsrObjectPipelineSlot> g_fsrObjectPipelines;
 constexpr uint64_t kFsrObjectPixelShader = 0x4653524F424A4D56;  // (a pipeline key's: not a guest shader's)
 bool FsrObjectMotionOn() {
   static const bool on = [] {
@@ -7528,14 +7534,26 @@ RenderPipeline* FsrObjectPipeline(PipelineKey key, RenderShader* vertexShader) {
   key.depthBias = 0;
   key.slopeDepthBias = 0;
   const uint64_t hash = XXH3_64bits(&key, sizeof(key));
-  auto& pipeline = g_fsrObjectPipelines[hash];
-  if (!pipeline && vertexShader && g_fsrObjectShader) {
-    pipeline = MakePipeline(key, vertexShader, g_fsrObjectShader.get());
-    if (!pipeline) {
-      REXLOG_WARN("video: FSR: no object motion pipeline for vs {:016X}", key.vertexShader);
+  auto [it, added] = g_fsrObjectPipelines.try_emplace(hash);
+  FsrObjectPipelineSlot& entry = it->second;
+  if (added) {
+    if (!vertexShader || !g_fsrObjectShader) {
+      return nullptr;
     }
+    RenderShader* pixelShader = g_fsrObjectShader.get();
+    entry.making = std::async(std::launch::async, [key, vertexShader, pixelShader] {
+      auto made = MakePipeline(key, vertexShader, pixelShader);
+      if (!made) {
+        REXLOG_WARN("video: FSR: no object motion pipeline for vs {:016X}", key.vertexShader);
+      }
+      return made;
+    });
+    return nullptr;
   }
-  return pipeline.get();
+  if (entry.making.valid() && entry.making.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+    entry.pipeline = entry.making.get();
+  }
+  return entry.pipeline.get();
 }
 
 // The objects that moved on their own since the last frame drawn again into motion (after the camera's).
@@ -12277,6 +12295,9 @@ void DestroyHostDevice() {
   g_fsrOutput.reset();
   g_fsrMotionShader.reset();
   g_fsrObjectShader.reset();
+  for (auto& [hash, entry] : g_fsrObjectPipelines) {
+    if (entry.making.valid()) entry.making.wait();
+  }
   g_fsrObjectPipelines.clear();
   g_fsrObjects.clear();
   g_fsrPending = nullptr;
