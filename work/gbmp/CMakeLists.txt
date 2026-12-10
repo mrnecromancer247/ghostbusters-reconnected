@@ -44,7 +44,7 @@ rexglue_project(gbmp OUTPUT_DIR generated/default)
 set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp
     src/gbmp_frame.cpp src/gbmp_camera.cpp src/gbmp_objects.cpp src/gbmp_netupdates.cpp src/gbmp_ghostmove.cpp src/gbmp_animfix.cpp src/gbmp_aspect.cpp src/gbmp_hunteraim.cpp src/gbmp_physsend.cpp src/gbmp_soundguard.cpp src/gbmp_starttrace.cpp src/gbmp_effects.cpp src/gbmp_buttons.cpp src/gbmp_text.cpp src/gbmp_keyboard.cpp src/gbmp_menu_exit.cpp src/gbmp_waves.cpp src/gbmp_golemfix.cpp
     src/gbmp_hotkeys.cpp src/gbmp_dlc.cpp src/gbmp_achievements.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/nr/toast_bitmap.cpp src/nr/screenshot.cpp src/nr/peck_badge.cpp src/gbmp_pgo.cpp
-    src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/fsr.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
+    src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/fsr.cpp src/nr/ng2/gpu/dlss.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
 add_library(gbmp_common OBJECT ${GBMP_HOST_SOURCES})
@@ -57,6 +57,14 @@ set(GBMP_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/../../deps")
 set(PLUME_VULKAN_HEADERS "${GBMP_DEPS}/Vulkan-Headers/include")
 add_subdirectory("${GBMP_DEPS}/plume" plume EXCLUDE_FROM_ALL)
 target_link_libraries(gbmp_common PUBLIC plume)
+# NVIDIA DLSS (deps/DLSS, the DLSS SDK 310.9.16 from github.com/NVIDIA/DLSS, NVIDIA RTX SDKs license): plume's own
+# DLSS_ENABLED hooks enable the Vulkan extensions NGX asks for (plume_dlss/render/plume_dlss.h, dlss.cpp);
+# nvsdk_ngx_d.lib linked, nvngx_dlss.dll copied next to gbmp.exe (NGX loads it from there).
+set(GBMP_DLSS "${GBMP_DEPS}/DLSS")
+target_compile_definitions(plume PRIVATE DLSS_ENABLED=1)
+target_include_directories(plume PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2/gpu/plume_dlss")
+target_include_directories(gbmp_common PRIVATE "${GBMP_DLSS}/include")
+target_link_libraries(gbmp_common PUBLIC "${GBMP_DLSS}/lib/Windows_x86_64/x64/nvsdk_ngx_d.lib")
 target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/XenosRecomp/thirdparty/xxHash")
 
 # ng2recomp's renderer (src/nr/ng2, GPL-3.0-or-later) also needs zstd and smol-v (from deps/XenosRecomp's
@@ -145,5 +153,7 @@ endif ()
 target_link_libraries(gbmp PRIVATE gbmp_common)
 add_custom_command(TARGET gbmp POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GBMP_FFX}/signedbin/amd_fidelityfx_loader_vk.dll"
-          "${GBMP_FFX}/signedbin/amd_fidelityfx_upscaler_vk.dll" "$<TARGET_FILE_DIR:gbmp>"
+          "${GBMP_FFX}/signedbin/amd_fidelityfx_upscaler_vk.dll"
+          "${GBMP_DLSS}/lib/Windows_x86_64/rel/nvngx_dlss.dll"
+          "$<TARGET_FILE_DIR:gbmp>"
   VERBATIM)

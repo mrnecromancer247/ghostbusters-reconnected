@@ -30,6 +30,9 @@ ffxFunctions g_ffx = {};
 ffxContext g_context = nullptr;
 uint32_t g_contextRender[2] = {}, g_contextOutput[2] = {};
 bool g_failed = false;  // context creation failed: not tried again
+bool g_contextFsr4 = true;
+bool g_reactiveWanted = true;  // FSR 4 needs no reactive mask (it takes one, but its own is better)
+char g_providerName[32] = {};
 
 void Message(uint32_t type, const wchar_t* message) {
   std::string text;
@@ -91,10 +94,14 @@ void FullBarrier(VkCommandBuffer cb) {
 }
 
 bool EnsureContext(plume::RenderDevice* device, const Inputs& in) {
+  static bool contextInverted = true;
   if (g_context && g_contextRender[0] == in.renderWidth && g_contextRender[1] == in.renderHeight &&
-      g_contextOutput[0] == in.outputWidth && g_contextOutput[1] == in.outputHeight) {
+      g_contextOutput[0] == in.outputWidth && g_contextOutput[1] == in.outputHeight &&
+      contextInverted == in.depthInverted && g_contextFsr4 == in.fsr4) {
     return true;
   }
+  contextInverted = in.depthInverted;
+  g_contextFsr4 = in.fsr4;
   auto* vkDevice = static_cast<plume::VulkanDevice*>(device);
   if (g_context) {
     vkDeviceWaitIdle(vkDevice->vk);  // (its resources may be in frames still in flight)
@@ -134,11 +141,39 @@ bool EnsureContext(plume::RenderDevice* device, const Inputs& in) {
   ffxCreateContextDescUpscale desc = {};
   desc.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
   desc.header.pNext = &version.header;
-  desc.flags = FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE | FFX_UPSCALE_ENABLE_DEPTH_INVERTED |
+  desc.flags = FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE | (in.depthInverted ? FFX_UPSCALE_ENABLE_DEPTH_INVERTED : 0) |
                FFX_UPSCALE_ENABLE_AUTO_EXPOSURE;
+  if (std::getenv("GBMP_FSR_JITTER_FILE")) {
+    desc.flags |= FFX_UPSCALE_ENABLE_DEBUG_CHECKING | FFX_UPSCALE_ENABLE_DEBUG_VISUALIZATION;
+  }
   desc.maxRenderSize = {in.renderWidth, in.renderHeight};
   desc.maxUpscaleSize = {in.outputWidth, in.outputHeight};
   desc.fpMessage = Message;
+  // FSR 3.1 asked for: its version id from the library's list (with none named, the library takes the
+  // newest the GPU runs: FSR 4 on Radeon RX 6000 and later, 3.1 elsewhere).
+  ffxOverrideVersion override = {};
+  if (!in.fsr4) {
+    uint64_t count = 8;
+    uint64_t ids[8] = {};
+    const char* names[8] = {};
+    ffxQueryDescGetVersions versions = {};
+    versions.header.type = FFX_API_QUERY_DESC_TYPE_GET_VERSIONS;
+    versions.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
+    versions.device = &backend.deviceContext;
+    versions.outputCount = &count;
+    versions.versionIds = ids;
+    versions.versionNames = names;
+    g_ffx.Query(nullptr, &versions.header);
+    for (uint64_t i = 0; i < std::min<uint64_t>(count, 8); i++) {
+      if (names[i] && names[i][0] == '3') {
+        override.header.type = FFX_API_DESC_TYPE_OVERRIDE_VERSION;
+        override.versionId = ids[i];
+        override.header.pNext = desc.header.pNext;
+        desc.header.pNext = &override.header;
+        break;
+      }
+    }
+  }
   ffxReturnCode_t rc = g_ffx.CreateContext(&g_context, &desc.header, nullptr);
   if (rc != FFX_API_RETURN_OK || !g_context) {
     REXLOG_ERROR("video: FSR context {}x{} -> {}x{} not made (ffx-api error {}): FSR off", in.renderWidth,
@@ -152,6 +187,8 @@ bool EnsureContext(plume::RenderDevice* device, const Inputs& in) {
   ffxQueryGetProviderVersion provider = {};
   provider.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
   g_ffx.Query(&g_context, &provider.header);
+  std::snprintf(g_providerName, sizeof(g_providerName), "%s", provider.versionName ? provider.versionName : "");
+  g_reactiveWanted = g_providerName[0] != '4';  // (3.1 lists the mask optional too, but is better with it)
   REXLOG_INFO("video: FSR context {}x{} -> {}x{}, provider {}", in.renderWidth, in.renderHeight, in.outputWidth,
               in.outputHeight, provider.versionName ? provider.versionName : "?");
   return true;
@@ -167,6 +204,8 @@ float Halton(uint32_t index, uint32_t base) {
 }
 
 }  // namespace
+
+const char* ProviderName() { return g_providerName; }
 
 bool Available() {
   std::call_once(g_loadOnce, Load);
@@ -192,7 +231,7 @@ bool Dispatch(plume::RenderDevice* device, plume::RenderCommandList* list, const
 
   const uint32_t read = FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ;
   const uint32_t uav = FFX_API_RESOURCE_STATE_UNORDERED_ACCESS;
-  bool reactive = in.opaque && in.reactive && in.reactiveMode > 0;
+  bool reactive = in.opaque && in.reactive && in.reactiveMode > 0 && g_reactiveWanted;
   if (reactive) {
     ffxDispatchDescUpscaleGenerateReactiveMask mask = {};
     mask.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE_GENERATEREACTIVEMASK;
@@ -237,9 +276,32 @@ bool Dispatch(plume::RenderDevice* device, plume::RenderCommandList* list, const
   d.cameraFar = in.cameraFar;
   d.cameraFovAngleVertical = in.fovY;
   d.viewSpaceToMetersFactor = 1.0f;
-  d.flags = 0;
+  d.flags = in.debugView ? FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW : 0;
   ffxReturnCode_t rc = g_ffx.Dispatch(&g_context, &d.header);
   FullBarrier(cb);
+  if (in.debugRed) {
+    VkClearColorValue red = {{1.0f, 0.0f, 0.0f, 1.0f}};
+    VkImageSubresourceRange range = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    vkCmdClearColorImage(cb, static_cast<const plume::VulkanTexture*>(in.output)->vk, VK_IMAGE_LAYOUT_GENERAL, &red,
+                         1, &range);
+    FullBarrier(cb);
+  }
+  {  // test: what FSR is given, now and then
+    static uint32_t n = 0;
+    static bool lastDebug = false;
+    if (n++ % 600 == 0 || in.debugView != lastDebug) {
+      lastDebug = in.debugView;
+      REXLOG_INFO("video: FSR test dispatch: rc {} flags {} reset {} jitter {:.3f} {:.3f} render {}x{} output {}x{}, "
+                  "color {}x{} f{} depth {}x{} f{} motion {}x{} f{} output {}x{} f{} reactive {} ms {:.2f}",
+                  int(rc), d.flags, d.reset, d.jitterOffset.x, d.jitterOffset.y, d.renderSize.width,
+                  d.renderSize.height, d.upscaleSize.width, d.upscaleSize.height, d.color.description.width,
+                  d.color.description.height, d.color.description.format, d.depth.description.width,
+                  d.depth.description.height, d.depth.description.format, d.motionVectors.description.width,
+                  d.motionVectors.description.height, d.motionVectors.description.format,
+                  d.output.description.width, d.output.description.height, d.output.description.format, reactive,
+                  d.frameTimeDelta);
+    }
+  }
   if (rc != FFX_API_RETURN_OK) {
     static int logged = 0;
     if (logged++ < 5) {

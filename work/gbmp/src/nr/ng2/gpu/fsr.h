@@ -32,12 +32,19 @@ struct Inputs {
   bool reset = false;
   float sharpness = 0;  // 0: no RCAS pass
   float cameraNear = 0.25f, cameraFar = 2500.0f, fovY = 1.0f;
+  bool depthInverted = true;  // (test: FFX_UPSCALE_ENABLE_DEPTH_INVERTED; a change makes the context again)
+  bool fsr4 = true;  // the newest FSR the GPU runs (4 on Radeon RX 6000 and later, else 3.1); false: FSR 3.1
+  bool debugView = false;  // (test: FSR's own debug view in the output; the context has checking on then)
+  bool debugRed = false;   // (test: the output cleared to red after FSR, to see whether it is what is shown)
 };
 
 // The DLLs, loaded once (false and logged when missing).
 bool Available();
 // Records the upscale into list (a plume Vulkan command list, render pass ended here). False on failure.
 bool Dispatch(plume::RenderDevice* device, plume::RenderCommandList* list, const Inputs& in);
+
+// The FSR version the context runs ("4.1.2", "3.1.6"; empty before the first dispatch), for the F8 menu.
+const char* ProviderName();
 // The context, after the GPU is idle (device teardown).
 void Shutdown(plume::RenderDevice* device);
 

@@ -1,0 +1,92 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index 6b12847..2bd338c 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -105,6 +105,12 @@ namespace plume {
+         VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME,
+         VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME,
+         VK_KHR_16BIT_STORAGE_EXTENSION_NAME,
++        // AMD FSR 4 (machine learning upscaler): matrix cores, FP8 (RDNA 4) or INT8 (RDNA 2/3) models.
++        VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME,
++        VK_EXT_SHADER_FLOAT8_EXTENSION_NAME,
++        VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME,
++        VK_KHR_8BIT_STORAGE_EXTENSION_NAME,
++        VK_KHR_VULKAN_MEMORY_MODEL_EXTENSION_NAME,
+ #   if defined(_WIN64)
+         VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME,
+ #   endif
+@@ -4600,6 +4606,41 @@ namespace plume {
+             featuresChain = &derivativesFeatures;
+         }
+ 
++        VkPhysicalDeviceCooperativeMatrixFeaturesKHR coopMatrixFeatures = {};
++        coopMatrixFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR;
++        if (supportedOptionalExtensions.count(VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME)) {
++            coopMatrixFeatures.pNext = featuresChain;
++            featuresChain = &coopMatrixFeatures;
++        }
++
++        VkPhysicalDeviceShaderFloat8FeaturesEXT float8Features = {};
++        float8Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT;
++        if (supportedOptionalExtensions.count(VK_EXT_SHADER_FLOAT8_EXTENSION_NAME)) {
++            float8Features.pNext = featuresChain;
++            featuresChain = &float8Features;
++        }
++
++        VkPhysicalDeviceShaderIntegerDotProductFeatures dotProductFeatures = {};
++        dotProductFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_FEATURES;
++        if (supportedOptionalExtensions.count(VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME)) {
++            dotProductFeatures.pNext = featuresChain;
++            featuresChain = &dotProductFeatures;
++        }
++
++        VkPhysicalDevice8BitStorageFeatures storage8Features = {};
++        storage8Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_8BIT_STORAGE_FEATURES;
++        if (supportedOptionalExtensions.count(VK_KHR_8BIT_STORAGE_EXTENSION_NAME)) {
++            storage8Features.pNext = featuresChain;
++            featuresChain = &storage8Features;
++        }
++
++        VkPhysicalDeviceVulkanMemoryModelFeatures memoryModelFeatures = {};
++        memoryModelFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_MEMORY_MODEL_FEATURES;
++        if (supportedOptionalExtensions.count(VK_KHR_VULKAN_MEMORY_MODEL_EXTENSION_NAME)) {
++            memoryModelFeatures.pNext = featuresChain;
++            featuresChain = &memoryModelFeatures;
++        }
++
+         VkPhysicalDeviceFeatures2 deviceFeatures = {};
+         deviceFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+         deviceFeatures.pNext = featuresChain;
+@@ -4718,6 +4759,32 @@ namespace plume {
+             createDeviceChain = &storage16Features;
+         }
+ 
++        if (coopMatrixFeatures.cooperativeMatrix) {
++            coopMatrixFeatures.cooperativeMatrixRobustBufferAccess = VK_FALSE;
++            coopMatrixFeatures.pNext = createDeviceChain;
++            createDeviceChain = &coopMatrixFeatures;
++        }
++
++        if (float8Features.shaderFloat8) {
++            float8Features.pNext = createDeviceChain;
++            createDeviceChain = &float8Features;
++        }
++
++        if (dotProductFeatures.shaderIntegerDotProduct) {
++            dotProductFeatures.pNext = createDeviceChain;
++            createDeviceChain = &dotProductFeatures;
++        }
++
++        if (storage8Features.storageBuffer8BitAccess || storage8Features.uniformAndStorageBuffer8BitAccess) {
++            storage8Features.pNext = createDeviceChain;
++            createDeviceChain = &storage8Features;
++        }
++
++        if (memoryModelFeatures.vulkanMemoryModel) {
++            memoryModelFeatures.pNext = createDeviceChain;
++            createDeviceChain = &memoryModelFeatures;
++        }
++
+         const bool portabilitySubset = supportedOptionalExtensions.find(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME) != supportedOptionalExtensions.end();
+         if (portabilitySubset) {
+             portabilityFeatures.pNext = createDeviceChain;

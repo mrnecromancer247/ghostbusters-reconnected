@@ -95,6 +95,7 @@ void SetMode(int mode);
 #include "menu_label.h"
 #include "shader_cache.h"
 #include "fsr.h"  // gbmp: AMD FSR 3.1
+#include "dlss.h"  // gbmp: NVIDIA DLSS
 // gbmp: SMAA's precomputed textures (deps/smaa/Textures, MIT)
 #include <AreaTex.h>
 #include <SearchTex.h>
@@ -7013,9 +7014,11 @@ bool g_smaaLookupFailed = false;
 std::unique_ptr<HostTexture> g_postTemps[2];
 std::unordered_map<uint32_t, std::unique_ptr<RenderPipeline>> g_postPipelines;  // kind << 24 | format
 
+bool NeuralSharpenOn();
+float NeuralSharpness();
 bool PostActive() {
   return g_casOn.load(std::memory_order_relaxed) || g_fxaaOn.load(std::memory_order_relaxed) ||
-         g_smaaOn.load(std::memory_order_relaxed);
+         g_smaaOn.load(std::memory_order_relaxed) || NeuralSharpenOn();
 }
 
 HostTexture* PostTemp(int index, const HostTexture& like) {
@@ -7220,35 +7223,48 @@ bool RunSmaa(HostTexture& source, HostTexture& dest, bool split) {
   return true;
 }
 
-// After the composite drew into target: FXAA or SMAA, and / or CAS on it, in place.
+// After the composite drew into target: FXAA or SMAA, DLSS's sharpening (CAS at the Neural AA slider's
+// strength) and / or CAS on it, in place (between passes: two temporaries in turn).
 void RunPostEffects(HostTexture& target) {
-  const bool fxaa = g_fxaaOn.load(), cas = g_casOn.load();
+  const bool fxaa = g_fxaaOn.load(), cas = g_casOn.load(), neural = NeuralSharpenOn();
   const bool smaa = !fxaa && g_smaaOn.load();
-  if ((!fxaa && !smaa && !cas) || !g_casShader || !g_fxaaShader || target.samples != RenderSampleCount::COUNT_1) {
+  const int32_t passes = int32_t(fxaa || smaa) + int32_t(neural) + int32_t(cas);
+  if (!passes || !g_casShader || !g_fxaaShader || target.samples != RenderSampleCount::COUNT_1) {
     return;
   }
   HostTexture* copy = PostTemp(0, target);
-  HostTexture* between = (fxaa || smaa) && cas ? PostTemp(1, target) : &target;
-  if (!copy || !between) {
+  HostTexture* spare = passes > 1 ? PostTemp(1, target) : &target;
+  if (!copy || !spare) {
     return;
   }
+  int32_t left = passes;
+  HostTexture* from = copy;
+  auto next = [&]() -> HostTexture* {  // the next pass's output: the target for the last one
+    return --left == 0 ? &target : from == copy ? spare : copy;
+  };
   Transition(target, RenderTextureLayout::COPY_SOURCE);
   Transition(*copy, RenderTextureLayout::COPY_DEST);
   RenderBox box(0, 0, int32_t(target.width), int32_t(target.height));
   CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(copy->texture.get()),
                                    RenderTextureCopyLocation::Subresource(target.texture.get()), 0, 0, 0, &box);
-  HostTexture* source = copy;
-  if (fxaa) {
-    DrawPostPass(1, g_fxaaShader.get(), *source, *between, float(std::clamp(g_fxaaQuality.load(), 1, 3)),
-                 between == &target && PostSplit());
-    source = between;
-  } else if (smaa) {
-    if (RunSmaa(*source, *between, between == &target && PostSplit())) {
-      source = between;
+  if (fxaa || smaa) {
+    HostTexture* to = next();
+    if (fxaa) {
+      DrawPostPass(1, g_fxaaShader.get(), *from, *to, float(std::clamp(g_fxaaQuality.load(), 1, 3)),
+                   to == &target && PostSplit());
+      from = to;
+    } else if (RunSmaa(*from, *to, to == &target && PostSplit())) {  // (if not: the target is as it was)
+      from = to;
     }
   }
+  if (neural) {
+    HostTexture* to = next();
+    DrawPostPass(2, g_casShader.get(), *from, *to, NeuralSharpness(),
+                 to == &target && PostSplit());
+    from = to;
+  }
   if (cas) {
-    DrawPostPass(2, g_casShader.get(), *source, target, std::clamp(g_casSharpness.load(), 0.0f, 1.0f), PostSplit());
+    DrawPostPass(2, g_casShader.get(), *from, target, std::clamp(g_casSharpness.load(), 0.0f, 1.0f), PostSplit());
   }
 }
 
@@ -7300,6 +7316,9 @@ HostTexture* g_fsrResolvedDepth = nullptr;  // this frame's (g_fsrDepthFrame)
 uint64_t g_fsrDepthFrame = ~0ull;
 HostTexture* g_fsrPending = nullptr;  // the resolved scene colour, FSR not yet run on it
 uint64_t g_fsrPendingFrame = ~0ull;
+// The texture the guest's post passes read when the resolve went through a scratch one (the destination
+// kept at a larger scale, RunResolve): FSR's output goes there, not the raw scene stretched.
+HostTexture* g_fsrPendingStretch = nullptr;
 std::unique_ptr<HostTexture> g_fsrOpaque, g_fsrMotion, g_fsrReactive, g_fsrOutput;
 std::chrono::steady_clock::time_point g_fsrLastRun;
 
@@ -7352,6 +7371,51 @@ uint32_t FsrSceneScaleFor(uint32_t scale) {
   }
   const float ratio = kFsrRatios[std::clamp(g_fsrMode.load(std::memory_order_relaxed), 0, kFsrModes - 1)];
   return std::clamp(uint32_t(std::lround(float(scale) / ratio)), 2u, scale);
+}
+
+// Test (GBMP_FSR_JITTER_FILE, a file "draw sx sy" read each second): the jitter the draws get x draw, the one
+// FSR is told x (sx, sy). To find what shakes a still picture.
+float g_fsrJitterDraw = 1.0f, g_fsrJitterSign[2] = {1.0f, 1.0f};
+int g_fsrTestReactive = -1, g_fsrTestZeroMotion = 0, g_fsrTestInverted = 1, g_fsrTestSkip = 0, g_fsrTestDebug = 0;  // (4th-6th: reactive mode, motion 0, depth)
+void ReadFsrJitterFile() {
+  static const char* path = std::getenv("GBMP_FSR_JITTER_FILE");
+  static uint64_t lastFrame = 0;
+  if (!path || g_frameCount - lastFrame < 60) return;
+  lastFrame = g_frameCount;
+  if (FILE* f = std::fopen(path, "rb")) {
+    float d = 1, x = 1, y = 1;
+    int r = -1, z = 0, inv = 1, skip = 0, dbg = 0;
+    if (std::fscanf(f, "%f %f %f %d %d %d %d %d", &d, &x, &y, &r, &z, &inv, &skip, &dbg) >= 3 &&
+        (d != g_fsrJitterDraw || x != g_fsrJitterSign[0] || y != g_fsrJitterSign[1] || r != g_fsrTestReactive ||
+         z != g_fsrTestZeroMotion || inv != g_fsrTestInverted || skip != g_fsrTestSkip || dbg != g_fsrTestDebug)) {
+      g_fsrTestDebug = dbg;
+      g_fsrTestSkip = skip;
+      g_fsrJitterDraw = d, g_fsrJitterSign[0] = x, g_fsrJitterSign[1] = y;
+      g_fsrTestReactive = r, g_fsrTestZeroMotion = z, g_fsrTestInverted = inv;
+      REXLOG_INFO("video: FSR jitter test: draws x{} FSR told x{} y{}, reactive {}, motion 0 {}, depth inverted {}", d,
+                  x, y, r, z, inv);
+    }
+    std::fclose(f);
+  }
+}
+
+// The jitter the scene's draws were given, and the frame they had: FSR is told this one.
+float g_fsrDrawnJitter[2] = {};
+uint64_t g_fsrDrawnFrame = ~0ull;
+uint32_t g_fsrDrawnMismatch = 0;  // (test: runs whose frame number moved on since the draws)
+
+// Neural AA's type (graphics option upscaler, the F8 menu's Type row), all at native resolution: 0 NVIDIA
+// DLAA (FSR 3.1 where DLSS can't run), 1 FSR 3.1, 2 FSR 4 (the newest FSR the GPU runs: 3.1 without FSR 4).
+std::atomic<int32_t> g_upscaler{2};
+constexpr const char* kUpscalerNames[3] = {"dlss", "fsr3", "fsr4"};
+bool UpscalerDlss() { return g_upscaler.load(std::memory_order_relaxed) == 0; }
+// What ran last, for the menu's note: -1 nothing yet, 0 FSR (fsr::ProviderName), 1 DLSS.
+std::atomic<int32_t> g_upscalerRan{-1};
+// DLSS has no sharpening of its own (NGX's was dropped): the Neural AA slider runs CAS after the composite.
+float NeuralSharpness() { return std::clamp(g_fsrSharpness.load(std::memory_order_relaxed), 0.0f, 1.0f); }
+bool NeuralSharpenOn() {
+  return FsrActive() && g_upscalerRan.load(std::memory_order_relaxed) == 1 &&
+         g_fsrSharpness.load(std::memory_order_relaxed) > 0.0f;
 }
 
 // This frame's jitter in the scene's host pixels (8 phases x the upscale ratio squared).
@@ -7651,6 +7715,20 @@ uint32_t FsrDrawObjects(HostTexture& motion, const double (&current)[16], const 
 void RunFsr() {
   FsrSwapBack();  // (one left from a frame without a Swap)
   HostTexture* dest = std::exchange(g_fsrPending, nullptr);
+  HostTexture* stretchTo = std::exchange(g_fsrPendingStretch, nullptr);
+  // (no FSR after all: the scene stretched there as the resolve would have done)
+  struct StretchAnyway {
+    HostTexture* from;
+    HostTexture* to;
+    ~StretchAnyway() {
+      if (from && to) {
+        Transition(*from, RenderTextureLayout::SHADER_READ);
+        StretchCopy(*from, *to, RenderRect(0, 0, int32_t(from->width), int32_t(from->height)),
+                    RenderRect(0, 0, int32_t(to->width), int32_t(to->height)));
+        Transition(*to, RenderTextureLayout::SHADER_READ);
+      }
+    }
+  } stretchAnyway{dest, stretchTo};
   if (!dest || g_fsrPendingFrame != g_frameCount || !FsrActive() || g_fsrDepthFrame != g_frameCount ||
       !g_fsrResolvedDepth || !g_fsrMotionShader || g_fsrMatrixFrame != g_frameCount || !g_fsrMatrixCount) {
     return;
@@ -7685,6 +7763,19 @@ void RunFsr() {
     for (int i = 0; i < 16; i++) reprojection[i] = float(product[i]);
   }
   std::memcpy(g_fsrPrevious, current, sizeof(current));
+  {  // test: how often the history is thrown away, and why
+    static uint32_t calls = 0, resets = 0, gaps = 0, sizes = 0, same = 0;
+    calls++, resets += reset, gaps += g_fsrPreviousFrame + 1 != g_frameCount,
+        same += g_fsrPreviousFrame == g_frameCount,
+        sizes += g_fsrPreviousSize[0] != width || g_fsrPreviousSize[1] != height;
+    if (calls == 120) {
+      REXLOG_INFO("video: FSR test: of 120 runs {} reset ({} frame gaps, {} twice in a frame, {} size changes), "
+                  "{} with the draws a frame number behind",
+                  resets, gaps, same, sizes, g_fsrDrawnMismatch);
+      g_fsrDrawnMismatch = 0;
+      calls = resets = gaps = sizes = same = 0;
+    }
+  }
   g_fsrPreviousFrame = g_frameCount;
   g_fsrPreviousSize[0] = width, g_fsrPreviousSize[1] = height;
 
@@ -7718,12 +7809,12 @@ void RunFsr() {
   params[20] = p.zScale, params[21] = p.zOffset, params[22] = guestPerHost;
   params[23] = std::bit_cast<float>(depth.descriptor);
   params[24] = float(depth.width), params[25] = float(depth.height);
-  params[26] = FsrMotionView() ? 1.0f : 0.0f;
+  params[26] = FsrMotionView() || g_fsrTestZeroMotion ? 1.0f : 0.0f;
   Upload upload = Allocate(sizeof(params), 16);
   std::memcpy(upload.data, params, sizeof(params));
   Transition(depth, RenderTextureLayout::SHADER_READ);
   DrawAoPass(pipeline, *motion, width, height, upload.address, depth.descriptor, 0);
-  const uint32_t objects = FsrDrawObjects(*motion, current, previous, params, reset);
+  const uint32_t objects = g_fsrTestZeroMotion ? 0 : FsrDrawObjects(*motion, current, previous, params, reset);
 
   Transition(*motion, RenderTextureLayout::SHADER_READ);
   Transition(*dest, RenderTextureLayout::SHADER_READ);
@@ -7741,13 +7832,20 @@ void RunFsr() {
   in.depth = depth.texture.get();
   in.motion = motion->texture.get();
   in.reactive = reactive->texture.get();
-  in.reactiveMode = kFsrReactiveMode;
+  in.reactiveMode = g_fsrTestReactive >= 0 ? g_fsrTestReactive : kFsrReactiveMode;
+  in.depthInverted = g_fsrTestInverted != 0;
+  in.debugView = g_fsrTestDebug == 1;
+  in.debugRed = g_fsrTestDebug == 2;
   in.output = output->texture.get();
   in.renderWidth = width;
   in.renderHeight = height;
   in.outputWidth = outputWidth;
   in.outputHeight = outputHeight;
-  FsrJitter(in.jitterX, in.jitterY);  // (as the draws had it: the phase count from the scales)
+  // (as the draws had it: the frame number may have moved on since the scene was drawn)
+  g_fsrDrawnMismatch += g_fsrDrawnFrame != g_frameCount;
+  in.jitterX = g_fsrDrawnJitter[0] * g_fsrJitterSign[0];
+  in.jitterY = g_fsrDrawnJitter[1] * g_fsrJitterSign[1];
+  ReadFsrJitterFile();
   const auto now = std::chrono::steady_clock::now();
   in.frameMs = std::clamp(std::chrono::duration<float, std::milli>(now - g_fsrLastRun).count(), 1.0f, 100.0f);
   g_fsrLastRun = now;
@@ -7760,7 +7858,7 @@ void RunFsr() {
   CommandList();  // (the frame's list begun)
   g_boundFramebuffer = nullptr;  // (FSR ends the render pass)
   static uint64_t logged = 0;
-  if (logged++ % 3600 == 0) {
+  if (logged++ % 600 == 0) {
     REXLOG_INFO("video: FSR {}x{} -> {}x{} (mode {}) jitter {:.3f} {:.3f}, near {:.3f} far {:.1f} fov {:.3f}, "
                 "view-projection from {} of {} kinds, {} of {} object draws moved{}{}",
                 width, height, outputWidth, outputHeight, g_fsrMode.load(), in.jitterX, in.jitterY, in.cameraNear,
@@ -7778,9 +7876,30 @@ void RunFsr() {
     }
     return;
   }
-  OnRenderThread([in](RenderCommandList* list) { gbmp::fsr::Dispatch(g_device.get(), list, in); });
-  FsrSwap(*dest, *output);
-  g_fsrSwapped = dest;
+  if (!g_fsrTestSkip) {
+    in.fsr4 = g_upscaler.load(std::memory_order_relaxed) == 2;
+    OnRenderThread([in](RenderCommandList* list) {
+      const bool dlss = UpscalerDlss() && gbmp::dlss::Dispatch(g_device.get(), list, in);
+      g_upscalerRan.store(dlss ? 1 : 0, std::memory_order_relaxed);
+      if (gbmp::dlss::TakeTestShot()) g_screenshotRequest = true;
+      if (!dlss) {
+        gbmp::fsr::Dispatch(g_device.get(), list, in);
+      }
+    });
+  }
+  stretchAnyway.to = nullptr;
+  if (stretchTo && stretchTo->width == output->width && stretchTo->height == output->height) {
+    FsrSwap(*stretchTo, *output);
+    g_fsrSwapped = stretchTo;
+  } else if (stretchTo) {
+    Transition(*output, RenderTextureLayout::SHADER_READ);
+    StretchCopy(*output, *stretchTo, RenderRect(0, 0, int32_t(output->width), int32_t(output->height)),
+                RenderRect(0, 0, int32_t(stretchTo->width), int32_t(stretchTo->height)));
+    Transition(*stretchTo, RenderTextureLayout::SHADER_READ);
+  } else {
+    FsrSwap(*dest, *output);
+    g_fsrSwapped = dest;
+  }
 }
 
 // Before a draw, clear or resolve that works on other targets than the scene's: FSR, if waiting.
@@ -8189,6 +8308,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
       if (fsrScene && FsrActive()) {
         float jx, jy;
         FsrJitter(jx, jy);
+        jx *= g_fsrJitterDraw, jy *= g_fsrJitterDraw;
+        g_fsrDrawnJitter[0] = jx, g_fsrDrawnJitter[1] = jy, g_fsrDrawnFrame = g_frameCount;
         shared.ndcTransform[2] += jx / std::fabs(xScale);
         shared.ndcTransform[3] -= jy / std::fabs(yScale);
       }
@@ -9346,12 +9467,13 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "fsr = {}\nfsr_mode = {}\nfsr_sharpness = {:.2f}\n"
+      "fsr = {}\nupscaler = \"{}\"\nfsr_sharpness = {:.2f}\n"
       "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(), g_fsrMode.load(), g_fsrSharpness.load(),
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(),
+      kUpscalerNames[std::clamp(g_upscaler.load(), 0, 2)], g_fsrSharpness.load(),
       kAspectNames[gbmp::aspect::Mode()],
       g_hudEdges.load() ? "edges" : "16:9", ScaleOf(RenderScaleHalves()), g_frameLimit.load(),
       g_fpsShown.load(), g_pingShown.load());
@@ -9435,7 +9557,9 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   }
   if (!(keep & kKeepFsr)) {  // gbmp
     g_fsrOn = flag("fsr", g_fsrOn.load());
-    g_fsrMode = std::clamp(int32_t(number("fsr_mode", g_fsrMode.load())), 0, kFsrModes - 1);
+    for (int32_t type = 0; type < 3; type++) {
+      if (values.count("upscaler") && values["upscaler"] == kUpscalerNames[type]) g_upscaler = type;
+    }
     g_fsrSharpness = float(std::clamp(number("fsr_sharpness", g_fsrSharpness.load()), 0.0, 1.0));
   }
   g_pingShown = flag("ping", g_pingShown.load());
@@ -9506,9 +9630,9 @@ struct MenuRow {
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
-// 9 quality, 10 MSAA, 11 samples, 12 FSR, 13 its mode, 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider
-// aspect: edges / 16:9 area), 17 resolution (render scale), 18 frame limit, 19 FPS counter, 20 ping (under the
-// counter).
+// 9 quality, 10 MSAA, 11 samples, 12 neural AA (at native resolution), 13 its type (DLAA / FSR 3.1 / FSR 4),
+// 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider aspect: edges / 16:9 area), 17 resolution (render
+// scale), 18 frame limit, 19 FPS counter, 20 ping (under the counter).
 constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10, kRowFsr = 12;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
@@ -9526,9 +9650,9 @@ constexpr MenuRow kMenuRows[] = {
     {L"Quality", MenuRowKind::kChoice, kRowSmaa, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
     {L"MSAA", MenuRowKind::kCheck, kRowAa, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowFsr},
     {L"Samples", MenuRowKind::kChoice, kRowMsaa, {L"2x", L"4x"}, 0, nullptr, 0},
-    {L"FSR 3.1", MenuRowKind::kCheck, kRowAa, {}, 0, L"temporal AA, upscaling (test)",
+    {L"Neural AA", MenuRowKind::kCheck, kRowAa, {}, 0, L"DLAA, FSR 3.1, FSR 4",
      1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowMsaa},
-    {L"Mode", MenuRowKind::kChoice, kRowFsr, {L"Native", L"Quality", L"Perform.", L"Ultra P."}, 0, nullptr, 0},
+    {L"Type", MenuRowKind::kChoice, kRowFsr, {L"DLAA", L"FSR 3.1", L"FSR 4"}, 0, nullptr, 0},
     {L"Sharpness", MenuRowKind::kSlider, kRowFsr, {}, 50, nullptr, 0},
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
     {L"HUD", MenuRowKind::kChoice, 15, {L"Edges", L"16:9"}, 0, nullptr, 0},
@@ -9604,7 +9728,7 @@ MenuValues ReadMenuValues() {
   int32_t samples = g_msaaSamples.load();
   m.v[11] = samples >= 4 ? 1 : 0;
   m.v[kRowFsr] = g_fsrOn.load();
-  m.v[kRowFsr + 1] = std::clamp(g_fsrMode.load(), 0, kFsrModes - 1);
+  m.v[kRowFsr + 1] = std::clamp(g_upscaler.load(), 0, 2);
   m.v[kRowFsr + 2] = int32_t(std::lround(g_fsrSharpness.load() * 100.0f));
   m.v[kRowAspect] = gbmp::aspect::Mode() == 1;
   m.v[kRowHud] = !g_hudEdges.load();
@@ -9626,7 +9750,7 @@ void WriteMenuValues(const MenuValues& m) {
   g_smaaOn = m.v[8] != 0;
   g_smaaQuality = m.v[9] + 1;
   g_fsrOn = m.v[kRowFsr] != 0;  // (the scene's scale follows at the next Swap: ApplyRenderScale)
-  g_fsrMode = m.v[kRowFsr + 1];
+  g_upscaler = m.v[kRowFsr + 1];
   g_fsrSharpness = float(m.v[kRowFsr + 2]) / 100.0f;
   g_fpsShown = m.v[kRowFps] != 0;
   g_pingShown = m.v[kRowPing] != 0;
@@ -9654,6 +9778,8 @@ struct MenuView {
   MenuValues values;
   int32_t selected = 0;
   uint32_t scale = 0;
+  int32_t upscalerRan = -1;  // (the neural AA note: drawn again when what runs changes)
+  char fsrVersion = 0;
   bool operator==(const MenuView&) const = default;
 };
 struct AoMenu {
@@ -9745,6 +9871,19 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
       fill(12, y, kMenuWidth - 24, 1, line);  // a line between the groups
     }
     const int32_t depth = MenuRowDepth(row);
+    // The upscaler's note: what runs (the type asked for may not run on this GPU).
+    wchar_t ranNote[64] = {};
+    const int32_t ran = view.upscalerRan;
+    if (row == kRowFsr && value && ran >= 0) {
+      if (ran == 1) {
+        swprintf(ranNote, 64, L"running: NVIDIA DLSS");
+      } else {
+        const char* version = gbmp::fsr::ProviderName();
+        const int32_t type = view.values.v[kRowFsr + 1];
+        swprintf(ranNote, 64, L"running: AMD FSR %hs%hs", version,
+                 type == 0 ? " (no DLSS here)" : type == 2 && version[0] != '4' ? " (no FSR 4 here)" : "");
+      }
+    }
     text(16 + depth * 14, y + 7, r.label, depth == 0 || r.kind == MenuRowKind::kCheck ? boldFont : normalFont,
          labelColor);
     if (r.kind == MenuRowKind::kHeader) {
@@ -9759,7 +9898,7 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
       }
       text(kMenuControlX + 28, y + 7, value ? L"On" : L"Off", normalFont, value && !locked ? white : grey);
       if (r.note) {
-        text(kMenuControlX + 62, y + 10, r.note, smallFont, grey);
+        text(kMenuControlX + 62, y + 10, ranNote[0] ? ranNote : r.note, smallFont, grey);
       }
     } else if (r.kind == MenuRowKind::kSlider) {
       int32_t knob = kMenuControlX + value * kMenuSliderWidth / 100;
@@ -9912,11 +10051,11 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     WriteMenuValues(values);
     if (menu.dragging < 0) {
       SaveGraphicsFile();
-      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, FSR {} "
-                  "mode {} {:.2f}, aspect {}, scale {}, limit {}, FPS {}",
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, neural AA {} {} "
+                  "{:.2f}, aspect {}, scale {}, limit {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[6], values.v[7] + 1, values.v[8], values.v[9] + 1, values.v[10], 2 << values.v[11],
-                  values.v[kRowFsr], values.v[kRowFsr + 1], values.v[kRowFsr + 2] / 100.0,
+                  values.v[kRowFsr], kUpscalerNames[values.v[kRowFsr + 1]], values.v[kRowFsr + 2] / 100.0,
                   values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)], values.v[kRowFrameLimit] ? 60 : 30,
                   values.v[kRowFps]);
     }
@@ -9939,6 +10078,8 @@ HostTexture* AoMenuTexture(uint32_t swapWidth, uint32_t swapHeight) {
   view.values = ReadMenuValues();
   view.selected = menu.selected;
   view.scale = scale;
+  view.upscalerRan = g_upscalerRan.load(std::memory_order_relaxed);
+  view.fsrVersion = gbmp::fsr::ProviderName()[0];
   if (!(view == menu.drawn) || menu.rgba.empty()) {
     menu.drawn = view;
     RenderMenuBitmap(view, menu);
@@ -11801,7 +11942,7 @@ namespace ng2::video {
 
 void SetFsr(bool on, int32_t mode, double sharpness) {
   g_fsrOn = on;
-  g_fsrMode = std::clamp(mode, 0, kFsrModes - 1);
+  (void)mode;  // (neural AA runs at native resolution only)
   g_fsrSharpness = float(std::clamp(sharpness, 0.0, 1.0));
 }
 
@@ -12289,6 +12430,7 @@ void DestroyHostDevice() {
   g_aoPipelines.clear();
   g_aoTexture.reset();
   gbmp::fsr::Shutdown(g_device.get());  // gbmp
+  gbmp::dlss::Shutdown(g_device.get());
   g_fsrOpaque.reset();
   g_fsrMotion.reset();
   g_fsrReactive.reset();
@@ -12595,6 +12737,7 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
             dest->halfScale == target->halfScale) {
           g_fsrPending = dest;
           g_fsrPendingFrame = g_frameCount;
+          g_fsrPendingStretch = stretchTo;
         }
       } else if (x2 > x1 && y2 > y1) {
         if (target->samples != RenderSampleCount::COUNT_1) {
@@ -12613,7 +12756,9 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
         }
       }
       const bool whole = dx == 0 && dy == 0 && x2 - x1 == int32_t(dest->width) && y2 - y1 == int32_t(dest->height);
-      if (stretchTo && x2 > x1 && y2 > y1) {
+      if (stretchTo && x2 > x1 && y2 > y1 && g_fsrPending == dest && g_fsrPendingStretch == stretchTo) {
+        dest = stretchTo;  // gbmp: FSR's output goes there (RunFsr), not this scene stretched
+      } else if (stretchTo && x2 > x1 && y2 > y1) {
         NoteCarriedWrite(stretchTo);
         const uint32_t from = dest->halfScale, to = stretchTo->halfScale;
         auto rescale = [&](int32_t v) { return int32_t((int64_t(v) * to + from / 2) / from); };
