@@ -32,8 +32,11 @@ bool ToastAnimating(const ToastText& toast, float age);
 // Where the picture is at an age in a swap chain of that size; false: not on screen.
 bool PlaceToast(const ToastText& toast, float age, uint32_t swapWidth, uint32_t swapHeight, uint32_t width,
                 uint32_t height, int32_t& x, int32_t& y);
-// The unlock sound of the toast's look (ui.achievement_sound*), asynchronous.
+// The unlock sound of the toast's look (ui.achievement_sound*), played on a sound thread of its own.
 void PlayToastSound(const ToastText& toast);
+// At the start, off the presenting thread: the audio device opened and GDI+ with its fonts set up, so the
+// first toast does not stall the game.
+void PrewarmToasts();
 // video.cpp: shown one after another, 1 s (Xbox 360 look) or 3 s (PS3) after the unlock.
 void PushAchievementToast(ToastText toast);
 

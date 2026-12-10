@@ -26,6 +26,9 @@ cr_as_local = true
 non_argument_as_local = true
 non_volatile_as_local = true
 forward_stack_stores = true
+# Guest memory accesses without volatile, except on cycles with no call/fence (wait loops) (sdk_changes/0019):
+# main thread CPU in play about -6.6% (2026-12-10 A/B, 2 solo matches each).
+relaxed_memory_access = true
 
 # Step 3: sub_82914D98 byte jump table (lbzx 0x82137618, base 0x82914EC8, index = word & 0x3F in r10).
 # Only entries 0..11 hit block starts inside the function (.pdata end 0x82915038);

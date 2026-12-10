@@ -17,11 +17,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <condition_variable>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <windows.h>
@@ -556,18 +559,91 @@ bool PlaceToast(const ToastText& toast, float age, uint32_t swapWidth, uint32_t 
   return y < int32_t(swapHeight);
 }
 
-void PlayToastSound(const ToastText& toast) {
-  static std::vector<uint8_t> chime, trophy;
-  static double chime_volume = -1.0, trophy_volume = -1.0;
-  static std::vector<uint8_t> platinum;
-  static double platinum_volume = -1.0;
-  if (toast.playstation && toast.platinum) {
-    PlayWav(SynthesizePlatinum, platinum, platinum_volume);
-  } else if (toast.playstation) {
-    PlayWav(SynthesizeTrophy, trophy, trophy_volume);
-  } else {
-    PlayWav(SynthesizeChime, chime, chime_volume);
+namespace {
+
+// The sounds play on a thread of their own: the first PlaySound of a process loads the audio stack and
+// opens the output device, which took up to ~2 s on some laptops (a sleeping device, Bluetooth). Called
+// from the presenting thread, that stalled the game (its thread waits for the presenter each frame).
+enum class SoundJob { kChime, kTrophy, kPlatinum, kWarm };
+struct SoundThread {
+  std::mutex mutex;
+  std::condition_variable wake;
+  std::deque<SoundJob> jobs;
+};
+
+void RunSoundJob(SoundJob job) {
+  static std::vector<uint8_t> chime, trophy, platinum;
+  static double chime_volume = -1.0, trophy_volume = -1.0, platinum_volume = -1.0;
+  switch (job) {
+    case SoundJob::kPlatinum: PlayWav(SynthesizePlatinum, platinum, platinum_volume); break;
+    case SoundJob::kTrophy: PlayWav(SynthesizeTrophy, trophy, trophy_volume); break;
+    case SoundJob::kChime: PlayWav(SynthesizeChime, chime, chime_volume); break;
+    case SoundJob::kWarm: {
+      // 50 ms of silence, played to the end: the audio stack and the device are open afterwards.
+      if (SettingText("ui.achievement_sound") == "false") break;
+      std::vector<uint8_t> silence = Wav(std::vector<double>(2205, 0.0), 0.0);
+      PlaySoundW(reinterpret_cast<LPCWSTR>(silence.data()), nullptr, SND_MEMORY | SND_SYNC | SND_NODEFAULT);
+      break;
+    }
   }
+}
+
+// Never destroyed (the thread runs until the process ends, like the renderer's other workers).
+SoundThread& Sounds() {
+  static SoundThread* sounds = [] {
+    auto* t = new SoundThread;
+    std::thread([t] {
+      for (;;) {
+        SoundJob job;
+        {
+          std::unique_lock lock(t->mutex);
+          t->wake.wait(lock, [t] { return !t->jobs.empty(); });
+          job = t->jobs.front();
+          t->jobs.pop_front();
+        }
+        RunSoundJob(job);
+      }
+    }).detach();
+    return t;
+  }();
+  return *sounds;
+}
+
+void QueueSound(SoundJob job) {
+  SoundThread& t = Sounds();
+  {
+    std::lock_guard lock(t.mutex);
+    if (t.jobs.size() >= 8) return;
+    t.jobs.push_back(job);
+  }
+  t.wake.notify_one();
+}
+
+}  // namespace
+
+void PlayToastSound(const ToastText& toast) {
+  QueueSound(toast.playstation && toast.platinum ? SoundJob::kPlatinum
+             : toast.playstation                ? SoundJob::kTrophy
+                                                : SoundJob::kChime);
+}
+
+void PrewarmToasts() {
+  QueueSound(SoundJob::kWarm);
+  // GDI+ and its fonts set up once off the presenting thread: one picture of each look at rest (no icon,
+  // so the presenter's icon cache is not touched from here).
+  std::thread([] {
+    if (!StartGdiplus()) return;
+    for (const bool playstation : {false, true}) {
+      ToastText toast;
+      toast.label = "Achievement";
+      toast.description = "Achievement";
+      toast.gamerscore = 10;
+      toast.playstation = playstation;
+      std::vector<uint8_t> rgba;
+      uint32_t width = 0, height = 0;
+      RenderToastBitmap(toast, 1.5f, kToastRestAge, rgba, width, height);
+    }
+  }).detach();
 }
 
 }  // namespace gbmp::nr

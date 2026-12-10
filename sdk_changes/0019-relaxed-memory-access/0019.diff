@@ -1,0 +1,359 @@
+diff --git a/resources/templates/codegen/_stack_access.inja b/resources/templates/codegen/_stack_access.inja
+index 8e01b24d..9a16b3ec 100644
+--- a/resources/templates/codegen/_stack_access.inja
++++ b/resources/templates/codegen/_stack_access.inja
+@@ -1,14 +1,27 @@
+ // Accesses through r1 skip the physical alias offset. Every guest stack lies
+ // below 0xE0000000, which Debug builds assert.
+ 
++#ifndef REX_GUEST_CV
++#define REX_GUEST_CV volatile
++#endif
++
+ #define REX_STACK_ADDR(x) (assert(static_cast<u32>(x) < 0xE0000000u), base + static_cast<u32>(x))
+ 
+-#define REX_STACK_LOAD_U8(x) (*reinterpret_cast<volatile u8*>(REX_STACK_ADDR(x)))
+-#define REX_STACK_LOAD_U16(x) __builtin_bswap16(*reinterpret_cast<volatile u16*>(REX_STACK_ADDR(x)))
+-#define REX_STACK_LOAD_U32(x) __builtin_bswap32(*reinterpret_cast<volatile u32*>(REX_STACK_ADDR(x)))
+-#define REX_STACK_LOAD_U64(x) __builtin_bswap64(*reinterpret_cast<volatile u64*>(REX_STACK_ADDR(x)))
++#define REX_STACK_LOAD_U8(x) (*reinterpret_cast<REX_GUEST_CV u8*>(REX_STACK_ADDR(x)))
++#define REX_STACK_LOAD_U16(x) __builtin_bswap16(*reinterpret_cast<REX_GUEST_CV u16*>(REX_STACK_ADDR(x)))
++#define REX_STACK_LOAD_U32(x) __builtin_bswap32(*reinterpret_cast<REX_GUEST_CV u32*>(REX_STACK_ADDR(x)))
++#define REX_STACK_LOAD_U64(x) __builtin_bswap64(*reinterpret_cast<REX_GUEST_CV u64*>(REX_STACK_ADDR(x)))
++
++#define REX_STACK_STORE_U8(x, y) (*reinterpret_cast<REX_GUEST_CV u8*>(REX_STACK_ADDR(x)) = (y))
++#define REX_STACK_STORE_U16(x, y) (*reinterpret_cast<REX_GUEST_CV u16*>(REX_STACK_ADDR(x)) = __builtin_bswap16(y))
++#define REX_STACK_STORE_U32(x, y) (*reinterpret_cast<REX_GUEST_CV u32*>(REX_STACK_ADDR(x)) = __builtin_bswap32(y))
++#define REX_STACK_STORE_U64(x, y) (*reinterpret_cast<REX_GUEST_CV u64*>(REX_STACK_ADDR(x)) = __builtin_bswap64(y))
+ 
+-#define REX_STACK_STORE_U8(x, y) (*reinterpret_cast<volatile u8*>(REX_STACK_ADDR(x)) = (y))
+-#define REX_STACK_STORE_U16(x, y) (*reinterpret_cast<volatile u16*>(REX_STACK_ADDR(x)) = __builtin_bswap16(y))
+-#define REX_STACK_STORE_U32(x, y) (*reinterpret_cast<volatile u32*>(REX_STACK_ADDR(x)) = __builtin_bswap32(y))
+-#define REX_STACK_STORE_U64(x, y) (*reinterpret_cast<volatile u64*>(REX_STACK_ADDR(x)) = __builtin_bswap64(y))
++#define REX_STACK_VLOAD_U8(x) (*reinterpret_cast<volatile u8*>(REX_STACK_ADDR(x)))
++#define REX_STACK_VLOAD_U16(x) __builtin_bswap16(*reinterpret_cast<volatile u16*>(REX_STACK_ADDR(x)))
++#define REX_STACK_VLOAD_U32(x) __builtin_bswap32(*reinterpret_cast<volatile u32*>(REX_STACK_ADDR(x)))
++#define REX_STACK_VLOAD_U64(x) __builtin_bswap64(*reinterpret_cast<volatile u64*>(REX_STACK_ADDR(x)))
++#define REX_STACK_VSTORE_U8(x, y) (*reinterpret_cast<volatile u8*>(REX_STACK_ADDR(x)) = (y))
++#define REX_STACK_VSTORE_U16(x, y) (*reinterpret_cast<volatile u16*>(REX_STACK_ADDR(x)) = __builtin_bswap16(y))
++#define REX_STACK_VSTORE_U32(x, y) (*reinterpret_cast<volatile u32*>(REX_STACK_ADDR(x)) = __builtin_bswap32(y))
++#define REX_STACK_VSTORE_U64(x, y) (*reinterpret_cast<volatile u64*>(REX_STACK_ADDR(x)) = __builtin_bswap64(y))
+diff --git a/resources/templates/codegen/pch_h.inja b/resources/templates/codegen/pch_h.inja
+index d19ca23c..9de93f27 100644
+--- a/resources/templates/codegen/pch_h.inja
++++ b/resources/templates/codegen/pch_h.inja
+@@ -106,24 +106,46 @@ extern const rex::ppc::PPCCallUsage kPPCCallUsage[];
+ 
+ #define REX_RAW_ADDR(x) (base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x))
+ 
++// relaxed_memory_access: plain guest accesses may be merged or dropped by the compiler; the
++// REX_V* forms stay volatile for accesses on a cycle with no call and no fence (a wait loop).
++{% if config_flags.relaxed_memory_access %}#define REX_GUEST_CV
++{% else %}#define REX_GUEST_CV volatile
++{% endif %}
+ #define REX_LOAD_U8(x) \
+-  (*reinterpret_cast<volatile u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++  (*reinterpret_cast<REX_GUEST_CV u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
+ #define REX_LOAD_U16(x) \
+-  __builtin_bswap16(*reinterpret_cast<volatile u16*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++  __builtin_bswap16(*reinterpret_cast<REX_GUEST_CV u16*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
+ #define REX_LOAD_U32(x) \
+-  __builtin_bswap32(*reinterpret_cast<volatile u32*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++  __builtin_bswap32(*reinterpret_cast<REX_GUEST_CV u32*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
+ #define REX_LOAD_U64(x) \
+-  __builtin_bswap64(*reinterpret_cast<volatile u64*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++  __builtin_bswap64(*reinterpret_cast<REX_GUEST_CV u64*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
+ #define REX_LOAD_STRING(x, len) \
+   std::string_view(reinterpret_cast<const char*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)), (len))
+ 
+ #define REX_STORE_U8(x, y) \
+-  (*reinterpret_cast<volatile u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = (y))
++  (*reinterpret_cast<REX_GUEST_CV u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = (y))
+ #define REX_STORE_U16(x, y) \
+-  (*reinterpret_cast<volatile u16*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap16(y))
++  (*reinterpret_cast<REX_GUEST_CV u16*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap16(y))
+ #define REX_STORE_U32(x, y) \
+-  (*reinterpret_cast<volatile u32*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap32(y))
++  (*reinterpret_cast<REX_GUEST_CV u32*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap32(y))
+ #define REX_STORE_U64(x, y) \
++  (*reinterpret_cast<REX_GUEST_CV u64*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap64(y))
++
++#define REX_VLOAD_U8(x) \
++  (*reinterpret_cast<volatile u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++#define REX_VLOAD_U16(x) \
++  __builtin_bswap16(*reinterpret_cast<volatile u16*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++#define REX_VLOAD_U32(x) \
++  __builtin_bswap32(*reinterpret_cast<volatile u32*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++#define REX_VLOAD_U64(x) \
++  __builtin_bswap64(*reinterpret_cast<volatile u64*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)))
++#define REX_VSTORE_U8(x, y) \
++  (*reinterpret_cast<volatile u8*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = (y))
++#define REX_VSTORE_U16(x, y) \
++  (*reinterpret_cast<volatile u16*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap16(y))
++#define REX_VSTORE_U32(x, y) \
++  (*reinterpret_cast<volatile u32*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap32(y))
++#define REX_VSTORE_U64(x, y) \
+   (*reinterpret_cast<volatile u64*>(base + static_cast<u32>(x) + REX_PHYS_HOST_OFFSET(x)) = __builtin_bswap64(y))
+ 
+ {% include "codegen/_stack_access.inja" %}
+diff --git a/src/codegen/codegen_writer.cpp b/src/codegen/codegen_writer.cpp
+index 24407256..eaae99c6 100644
+--- a/src/codegen/codegen_writer.cpp
++++ b/src/codegen/codegen_writer.cpp
+@@ -103,6 +103,7 @@ nlohmann::json BuildTemplateData(const rex::codegen::CodegenContext& ctx,
+       {"cr_as_local", cfg.cr_registers_as_local_variables},
+       {"non_argument_as_local", cfg.non_argument_registers_as_local_variables},
+       {"non_volatile_as_local", cfg.non_volatile_registers_as_local_variables},
++      {"relaxed_memory_access", cfg.relaxed_memory_access},
+   };
+ 
+   return {
+diff --git a/src/codegen/config.cpp b/src/codegen/config.cpp
+index b1aeddf7..58d33f37 100644
+--- a/src/codegen/config.cpp
++++ b/src/codegen/config.cpp
+@@ -143,6 +143,8 @@ bool ApplyTOML(const toml::table& root, RecompilerConfig& cfg, const std::string
+             "non_volatile_as_local");
+   MergeBool(cfg.forward_stack_stores, root["forward_stack_stores"].value_or(false),
+             has_bool("forward_stack_stores"), "forward_stack_stores");
++  MergeBool(cfg.relaxed_memory_access, root["relaxed_memory_access"].value_or(false),
++            has_bool("relaxed_memory_access"), "relaxed_memory_access");
+   MergeBool(cfg.generate_exception_handlers, root["generate_exception_handlers"].value_or(false),
+             has_bool("generate_exception_handlers"), "generate_exception_handlers");
+   if (has_bool("is_dll")) {
+diff --git a/src/codegen/config.h b/src/codegen/config.h
+index b388a9a2..bbaae42a 100644
+--- a/src/codegen/config.h
++++ b/src/codegen/config.h
+@@ -191,6 +191,13 @@ struct RecompilerConfig {
+    * of reading guest memory.
+    */
+   bool forward_stack_stores = false;
++  /**
++   * TOML key `relaxed_memory_access`, default false. When true, guest memory loads and stores are
++   * plain (not volatile) C++ accesses, so the compiler may merge or drop repeated ones; an access on
++   * a cycle with no call and no fence stays volatile (REX_VLOAD / REX_VSTORE), because such a cycle
++   * may wait for another thread.
++   */
++  bool relaxed_memory_access = false;
+   bool generate_exception_handlers = false;
+ 
+   VectorMathConfig vector_math; /**< TOML table `[vector_math]`. */
+diff --git a/src/codegen/config_keys.cpp b/src/codegen/config_keys.cpp
+index 38466ab4..d2319dc9 100644
+--- a/src/codegen/config_keys.cpp
++++ b/src/codegen/config_keys.cpp
+@@ -43,6 +43,7 @@ constexpr std::array kBinaryKeys = {
+     KeySpec{"non_argument_as_local", Type::kBoolean},
+     KeySpec{"non_volatile_as_local", Type::kBoolean},
+     KeySpec{"forward_stack_stores", Type::kBoolean},
++    KeySpec{"relaxed_memory_access", Type::kBoolean},
+     KeySpec{"generate_exception_handlers", Type::kBoolean},
+     KeySpec{"is_dll", Type::kBoolean},
+     KeySpec{"analysis", Type::kTable},
+diff --git a/src/codegen/function_graph.cpp b/src/codegen/function_graph.cpp
+index b7bb7d51..9aba5e89 100644
+--- a/src/codegen/function_graph.cpp
++++ b/src/codegen/function_graph.cpp
+@@ -379,6 +379,190 @@ MMIOClassification ClassifyFunctionMMIO(const FunctionNode& node, const EmitCont
+ 
+ namespace {
+ 
++/**
++ * relaxed_memory_access: guest memory accesses compile without volatile, except those on a cycle of
++ * the function body that passes no call and no fence. Such a cycle can be a wait on memory that
++ * another thread writes (a spin on a flag), and only a volatile access makes every turn read it
++ * again. A call (always to an opaque, weak and noinline function) or a fence is a compiler barrier,
++ * so a cycle through one reads memory again anyway.
++ *
++ * Works on the emitted C++ lines: each line is a node, a line falls through to the next unless it
++ * is an unconditional goto, a return or a tail call, a goto adds an edge to its label, and a line
++ * that opens a brace also reaches the line that closes it (an if block or a switch can be skipped).
++ * Extra edges only find more cycles, so the approximation errs to the volatile side. Lines with a
++ * call or a fence are removed; an access on a line of a strongly connected component with more
++ * than one line, or a line that reaches itself, gets the REX_V* (volatile) macro.
++ *
++ * @return How many accesses kept volatile.
++ */
++size_t MarkWaitLoopAccesses(std::string& body) {
++  std::vector<std::string_view> lines;
++  for (size_t at = 0; at < body.size();) {
++    size_t end = body.find('\n', at);
++    if (end == std::string::npos) {
++      end = body.size();
++    }
++    lines.emplace_back(body.data() + at, end - at);
++    at = end + 1;
++  }
++  const size_t n = lines.size();
++  const auto trimmed = [](std::string_view s) {
++    while (!s.empty() && (s.front() == '\t' || s.front() == ' ')) {
++      s.remove_prefix(1);
++    }
++    while (!s.empty() && (s.back() == '\t' || s.back() == ' ' || s.back() == '\r')) {
++      s.remove_suffix(1);
++    }
++    return s;
++  };
++  const auto has_access = [](std::string_view s) {
++    return s.find("REX_LOAD_U") != std::string_view::npos ||
++           s.find("REX_STORE_U") != std::string_view::npos ||
++           s.find("REX_STACK_LOAD_U") != std::string_view::npos ||
++           s.find("REX_STACK_STORE_U") != std::string_view::npos;
++  };
++
++  bool any_access = false;
++  std::unordered_map<std::string_view, size_t> label_line;
++  std::vector<bool> barrier(n, false);
++  for (size_t i = 0; i < n; ++i) {
++    const std::string_view t = trimmed(lines[i]);
++    if (t.starts_with("//")) {
++      continue;
++    }
++    if (t.starts_with("loc_") && t.ends_with(":")) {
++      label_line.emplace(t.substr(0, t.size() - 1), i);
++    }
++    barrier[i] = t.find("(ctx, base") != std::string_view::npos ||
++                 t.find("REX_CALL_") != std::string_view::npos ||
++                 t.find("REX_TAIL_") != std::string_view::npos ||
++                 t.find("atomic") != std::string_view::npos ||
++                 t.find("GLOBAL_LOCK") != std::string_view::npos;
++    any_access = any_access || has_access(t);
++  }
++  if (!any_access) {
++    return 0;
++  }
++
++  std::vector<std::vector<u32>> succ(n);
++  std::vector<size_t> open;
++  for (size_t i = 0; i < n; ++i) {
++    const std::string_view t = trimmed(lines[i]);
++    if (t.starts_with("//")) {
++      if (i + 1 < n) {
++        succ[i].push_back(static_cast<u32>(i + 1));
++      }
++      continue;
++    }
++    if (t.starts_with("}") && !open.empty()) {
++      succ[open.back()].push_back(static_cast<u32>(i));
++      open.pop_back();
++    }
++    if (t.ends_with("{")) {
++      open.push_back(i);
++    }
++    for (size_t at = t.find("goto loc_"); at != std::string_view::npos;
++         at = t.find("goto loc_", at + 1)) {
++      const size_t name_end = t.find(';', at);
++      const std::string_view label = t.substr(at + 5, name_end == std::string_view::npos
++                                                          ? std::string_view::npos
++                                                          : name_end - at - 5);
++      if (const auto it = label_line.find(label); it != label_line.end()) {
++        succ[i].push_back(static_cast<u32>(it->second));
++      }
++    }
++    const bool stops = t.starts_with("goto ") || t.starts_with("return") ||
++                       t.starts_with("REX_TAIL_") || t.starts_with("REX_SEH_RETURN");
++    if (!stops && i + 1 < n) {
++      succ[i].push_back(static_cast<u32>(i + 1));
++    }
++  }
++
++  // Tarjan's strongly connected components over the lines that are not barriers, iterative.
++  constexpr u32 kNone = ~0u;
++  std::vector<u32> index(n, kNone), low(n, 0);
++  std::vector<bool> on_stack(n, false), in_cycle(n, false);
++  std::vector<u32> stack;
++  std::vector<std::pair<u32, u32>> work;  // node, next successor position
++  u32 counter = 0;
++  for (size_t root = 0; root < n; ++root) {
++    if (barrier[root] || index[root] != kNone) {
++      continue;
++    }
++    work.emplace_back(static_cast<u32>(root), 0);
++    while (!work.empty()) {
++      auto& [v, pos] = work.back();
++      if (pos == 0 && index[v] == kNone) {
++        index[v] = low[v] = counter++;
++        stack.push_back(v);
++        on_stack[v] = true;
++      }
++      if (pos < succ[v].size()) {
++        const u32 w = succ[v][pos++];
++        if (barrier[w]) {
++          continue;
++        }
++        if (w == v) {
++          in_cycle[v] = true;
++        }
++        if (index[w] == kNone) {
++          work.emplace_back(w, 0);
++        } else if (on_stack[w]) {
++          low[v] = std::min(low[v], index[w]);
++        }
++        continue;
++      }
++      if (low[v] == index[v]) {
++        std::vector<u32> component;
++        u32 w;
++        do {
++          w = stack.back();
++          stack.pop_back();
++          on_stack[w] = false;
++          component.push_back(w);
++        } while (w != v);
++        if (component.size() > 1) {
++          for (const u32 c : component) {
++            in_cycle[c] = true;
++          }
++        }
++      }
++      const u32 done = v;
++      work.pop_back();
++      if (!work.empty()) {
++        const u32 parent = work.back().first;
++        low[parent] = std::min(low[parent], low[done]);
++      }
++    }
++  }
++
++  std::string out;
++  out.reserve(body.size() + 1024);
++  size_t kept = 0;
++  for (size_t i = 0; i < n; ++i) {
++    std::string line(lines[i]);
++    if (in_cycle[i] && has_access(line)) {
++      for (const auto& [from, to] :
++           {std::pair<std::string_view, std::string_view>{"REX_LOAD_U", "REX_VLOAD_U"},
++            {"REX_STORE_U", "REX_VSTORE_U"},
++            {"REX_STACK_LOAD_U", "REX_STACK_VLOAD_U"},
++            {"REX_STACK_STORE_U", "REX_STACK_VSTORE_U"}}) {
++        for (size_t at = line.find(from); at != std::string::npos;
++             at = line.find(from, at + to.size())) {
++          line.replace(at, from.size(), to);
++          ++kept;
++        }
++      }
++    }
++    out += line;
++    if (i + 1 < n || (!body.empty() && body.back() == '\n')) {
++      out += '\n';
++    }
++  }
++  body = std::move(out);
++  return kept;
++}
++
+ /** Reports whether control can continue past an instruction to the next address. */
+ bool FallsThrough(const FunctionGraph& graph, const rex::codegen::detail::Instruction& insn) {
+   using rex::codegen::detail::Opcode;
+@@ -829,6 +1013,10 @@ std::string FunctionNode::EmitCpp(const EmitContext& ctx) const {
+     EmitPrintln(out, "\tPPCRegister fwd{}{{}};", i);
+   }
+ 
++  if (ctx.config.relaxed_memory_access) {
++    MarkWaitLoopAccesses(body);
++  }
++
+   if (generate_seh) {
+     EmitPrintln(out, "\tREX_SEH_TRY {{");
+     constexpr std::string_view kReturn = "return;";
