@@ -156,6 +156,7 @@ class App {
   std::optional<ResetKind> confirm_reset_;
   std::string pending_xuid_;      // XUID change waiting for the "move statistics" answer
   bool confirm_firewall_ = false;
+  bool confirm_rebuild_ = false;  // "Rebuild shader cache" pressed on a usable cache
   std::optional<NetAdapter> confirm_private_;
   char host_input_[64] = {};
   char gamertag_input_[32] = {};

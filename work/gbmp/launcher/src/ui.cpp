@@ -1192,7 +1192,12 @@ void App::ShaderCacheStatus() {
   Help(T("The native renderer's shaders are translated from your own game files (default.xex and four archives) "
          "on this PC with XenosRecomp, into cache\\gbmp_shaders.bin. Nothing translated comes with the package."));
   ImGui::BeginDisabled(GameRunning() || builder_.Running() || !cache_.compiler || !game_check_.xex);
-  if (ImGui::Button(cache_.valid ? T("Rebuild shader cache") : T("Build shader cache"))) StartShaderBuild(false);
+  if (ImGui::Button(cache_.valid ? T("Rebuild shader cache") : T("Build shader cache"))) {
+    if (cache_.valid)
+      confirm_rebuild_ = true;  // asked first (Popups): a click by mistake costs several minutes
+    else
+      StartShaderBuild(false);
+  }
   ImGui::EndDisabled();
 }
 
@@ -2629,6 +2634,26 @@ void App::Popups() {
     if (ImGui::Button(T("Cancel"))) {
       pending_xuid_.clear();
       Copy(xuid_input_, sizeof(xuid_input_), s_.xuid);
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
+
+  if (confirm_rebuild_) ImGui::OpenPopup("##rebuild");
+  center();
+  if (ImGui::BeginPopupModal("##rebuild", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextUnformatted(T("Rebuild the shader cache?"));
+    ImGui::TextColored(kDim, "%s", T("It takes several minutes. The current cache stays in use until the new one is ready."));
+    ImGui::PopTextWrapPos();
+    if (ImGui::Button(T("Rebuild"))) {
+      confirm_rebuild_ = false;
+      ImGui::CloseCurrentPopup();
+      StartShaderBuild(false);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Cancel"))) {
+      confirm_rebuild_ = false;
       ImGui::CloseCurrentPopup();
     }
     ImGui::EndPopup();
