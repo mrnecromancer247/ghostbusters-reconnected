@@ -43,7 +43,7 @@ rexglue_project(gbmp OUTPUT_DIR generated/default)
 # Host sources. src/main.cpp stays on the executable.
 set(GBMP_HOST_SOURCES src/gbmp_hooks.cpp src/gbmp_trace.cpp src/gbmp_settings.cpp src/gbmp_transport.cpp src/gbmp_stats.cpp
     src/gbmp_frame.cpp src/gbmp_camera.cpp src/gbmp_objects.cpp src/gbmp_netupdates.cpp src/gbmp_ghostmove.cpp src/gbmp_animfix.cpp src/gbmp_aspect.cpp src/gbmp_hunteraim.cpp src/gbmp_physsend.cpp src/gbmp_soundguard.cpp src/gbmp_starttrace.cpp src/gbmp_effects.cpp src/gbmp_buttons.cpp src/gbmp_text.cpp src/gbmp_keyboard.cpp src/gbmp_menu_exit.cpp src/gbmp_waves.cpp src/gbmp_golemfix.cpp
-    src/gbmp_hotkeys.cpp src/gbmp_dlc.cpp src/gbmp_achievements.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/nr/toast_bitmap.cpp src/nr/screenshot.cpp src/gbmp_pgo.cpp
+    src/gbmp_hotkeys.cpp src/gbmp_dlc.cpp src/gbmp_achievements.cpp src/gbmp_framelog.cpp src/gbmp_d3dtrace.cpp src/nr/nr_window.cpp src/nr/shader_cache_file.cpp src/nr/guest_alloc.cpp src/nr/toast_bitmap.cpp src/nr/screenshot.cpp src/nr/peck_badge.cpp src/gbmp_pgo.cpp
     src/nr/ng2/gpu/video.cpp src/nr/ng2/gpu/interp.cpp src/nr/ng2/gpu/win_display.cpp src/nr/ng2/stubs.cpp)
 
 # OBJECT and never STATIC, an archive drops the REX_EXPORT symbols.
@@ -72,6 +72,14 @@ target_sources(gbmp_common PRIVATE "${GBMP_SMOLV}/smolv.cpp")
 target_include_directories(gbmp_common PRIVATE "${GBMP_SMOLV}" "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2")
 # SMAA's precomputed area and search textures (deps/smaa, MIT)
 target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/smaa/Textures")
+# Reading the player's .PODLZX archives (src/nr/peck_badge.cpp): the launcher's LZX decoder
+# (launcher/src/lzx_mem.cpp, tools/nr/podx/lzxd_xmem.c) and libmspack's system.c from the SDK tree.
+enable_language(C)
+set(GBMP_MSPACK "${CMAKE_CURRENT_SOURCE_DIR}/../../rexglue-sdk/thirdparty/libmspack/cabextract/mspack")
+add_library(gbmp_lzx STATIC launcher/src/lzx_mem.cpp "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/nr/podx/lzxd_xmem.c"
+    "${GBMP_MSPACK}/system.c")
+target_include_directories(gbmp_lzx PRIVATE "${GBMP_MSPACK}")
+target_link_libraries(gbmp_common PUBLIC gbmp_lzx)
 find_package(SDL3 REQUIRED CONFIG)
 target_link_libraries(gbmp_common PUBLIC SDL3::SDL3 dxgi)
 target_compile_definitions(gbmp_common PRIVATE NOMINMAX)

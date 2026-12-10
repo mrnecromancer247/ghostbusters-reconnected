@@ -99,7 +99,9 @@ The game supports its three DLC packages, and one set of characters that is on t
 - **Ghostbusters Jumpsuit** (`345CECE0FF92E8043D1DF6203B82F53CD3EFF20749`): the Ghostbusters II shoulder patch.
 - **Peck/Zombie Heads**: Walter Peck and the Zombie as multiplayer characters. They stayed in the game files
   (key `zombie_peck_heads`, art on the disc) but were never released in the original build; no package is
-  needed. The other characters left in the files (Grant, Jason, the ethereal Ghostbusters) cannot be put
+  needed. Peck's head texture (the single player one) has no name badge: the game puts "PECK" together when it
+  loads, from the Rookie's "ROOKIE" letters on the Zombie's badge, read from your own game files (native renderer).
+  The other characters left in the files (Grant, Jason, the ethereal Ghostbusters) cannot be put
   together from the multiplayer assets: their heads have no textures.
 
 Bring your own Xbox 360 packages: launcher → **Game** tab → **Add DLC...** and pick the file, a folder with it

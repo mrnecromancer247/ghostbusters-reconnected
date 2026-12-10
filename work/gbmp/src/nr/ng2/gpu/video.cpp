@@ -29,6 +29,7 @@ void SetMode(int mode);
 #include "win_display.h"
 #include "../../nr.h"  // gbmp: the draw worker's guest memory (guest_alloc.cpp)
 #include "../../screenshot.h"  // gbmp: F12 screenshots
+#include "../../peck_badge.h"  // gbmp: Peck's name badge
 #include "../../../gbmp_transport.h"  // gbmp: peer round trips under the FPS counter
 
 #include <atomic>
@@ -4649,6 +4650,15 @@ std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& 
         }
         gb2patch::CutMask(levels, sizes);
       }
+    } else if (info.format == RenderFormat::BC3_UNORM && h == gbmp::peck_badge::kHash) {
+      // gbmp: Walter Peck's head (unreleased character): the name badge it lacks (peck_badge.cpp).
+      std::vector<uint8_t*> levels;
+      std::vector<std::pair<uint32_t, uint32_t>> sizes;
+      for (size_t i = 0; i < uploads.size(); i++) {
+        levels.push_back(uploads[i].data);
+        sizes.push_back({used->levels[i].width, used->levels[i].height});
+      }
+      gbmp::peck_badge::Apply(levels, sizes);
     }
   }
   // The base level, for the dumps below.
