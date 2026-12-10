@@ -159,11 +159,11 @@ class GbmpSettings : public rex::SettingOwner {
               "each frame and pulled to the host's target with this time constant in ms (0 = off); the game "
               "object itself is placed there (use with ghost_snap_distance 0 and ghost_send_hz on the host)",
               rex::Range{0.0, 500.0});
-  REX_SETTING(double, ghost_send_hz, 30.0,
+  REX_SETTING(double, ghost_send_hz, 60.0,
               "Ghosts on the host: send the ghost's movement (real position + velocity) at least this many "
               "times a second of game time instead of only when the clients' extrapolation drifts (0 = the "
               "original dead-reckoning rule, 3-8 a second; 60 = every frame)", rex::Range{0.0, 60.0});
-  REX_SETTING(double, physics_send_hz, 15.0,
+  REX_SETTING(double, physics_send_hz, 30.0,
               "Moving physics objects on the host (thrown bottles, physics projectiles, debris): send their "
               "movement at least this many times a second of game time while they move instead of only when "
               "the clients' straight-line extrapolation drifts (0 = the original rule, a few times a second for "

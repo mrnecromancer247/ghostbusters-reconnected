@@ -11,7 +11,7 @@
 // (sub_822D19E8: drives the copy's body to the target with velocity = error * 30, puts it there at once past
 // 5 units) showed it moving in steps - like the ghosts before gbmp.ghost_send_hz.
 //
-// gbmp.physics_send_hz (host, default 15; 60 = every frame; 0 = the original): for a master physics object that
+// gbmp.physics_send_hz (host, default 30; 60 = every frame; 0 = the original): for a master physics object that
 // is moving faster than gbmp.physics_send_speed (and for 0.5 s after), the answer is forced to "send" once
 // 1 / hz of game time has passed since the last send. Only when the policy really ran (the time grew), so a
 // held or flagged object keeps the original answer. A resting object never moves, so it is never forced.

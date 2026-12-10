@@ -385,7 +385,8 @@ The fix:
   time constant), instead of steering behind it and snapping. A jump of more than 20 units (spawn,
   teleport) is taken at once. Applied to ghosts and other enemy copies only: Ghostbuster copies keep the
   original code (with it they showed white smoke around the other player and the trap lost its light).
-- Cost: about 11 KB/s in and 6 KB/s out per client with four players (peak 25 KB/s).
+- Cost (measured 2026-12-11 with these defaults and `physics_send_hz` 30): about 6-7 KB/s out per client on
+  the host (peaks 12-25 KB/s at the start of a job); the packet rate is unchanged, Net-Z puts more in each.
 
 All three settings set to the original values (`ghost_send_hz=0`, `ghost_snap_distance=5`,
 `ghost_smooth_ms=0`) give back the original behaviour.
@@ -512,6 +513,8 @@ elease_notes_<version>.md`). It compares the shader compiler with the
 | `gbmp.ghost_send_hz` | 60 | host: movement updates a second for the ghosts it owns (0 = the original dead-reckoning rule, 3-8 a second) |
 | `gbmp.ghost_snap_distance` | 0 | client: distance at which a ghost copy is put on its target (0 = every frame; 5 = original) |
 | `gbmp.ghost_smooth_ms` | 33.34 | client: time constant of the smoothed ghost position (0 = off) |
+| `gbmp.physics_send_hz` | 30 | host: movement updates a second for moving physics objects (thrown objects, ghosts' energy balls; 0 = the original rule, 3-4 a second) |
+| `gbmp.hunter_aim_hz` | 30 | each player: aim (upper body) updates a second for the own Ghostbuster (0 = the original 15 a second, 1° steps) |
 | `gbmp.focus_input` | true | gamepad input only for the focused window |
 | `gbmp.late_frame_start` | false | start each frame (pad read, simulation, render) as late as its recent cost allows before the next Flip: about 14 ms less input latency, same 30 Hz simulation; less headroom for GPU-thread stalls |
 | `gbmp.late_frame_margin_ms` | 6 | time kept free before the next Flip is due, on top of the slowest of the last 60 frames |
