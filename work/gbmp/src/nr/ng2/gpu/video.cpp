@@ -94,6 +94,7 @@ void SetMode(int mode);
 #include "interp.h"
 #include "menu_label.h"
 #include "shader_cache.h"
+#include "fsr.h"  // gbmp: AMD FSR 3.1
 // gbmp: SMAA's precomputed textures (deps/smaa/Textures, MIT)
 #include <AreaTex.h>
 #include <SearchTex.h>
@@ -125,6 +126,10 @@ extern const uint8_t g_ao_debug_ps[];  // gbmp: ambient occlusion
 extern const size_t g_ao_debug_ps_size;
 extern const uint8_t g_ao_ps[];
 extern const size_t g_ao_ps_size;
+extern const uint8_t g_fsr_motion_ps[];  // gbmp: FSR
+extern const size_t g_fsr_motion_ps_size;
+extern const uint8_t g_fsr_object_ps[];
+extern const size_t g_fsr_object_ps_size;
 extern const uint8_t g_ao_apply_ps[];
 extern const size_t g_ao_apply_ps_size;
 extern const uint8_t g_cas_ps[];
@@ -1177,6 +1182,12 @@ uint32_t g_resolutionScale = 2;  // in halves (render_scale x 2)
 // NG2_FINAL_FULL_SCALE=1: at the render scale, as before.
 uint32_t g_finalScale = 2;  // in halves
 std::atomic<uint32_t> g_windowScale{0};  // in halves; 0: no window size yet
+// gbmp: the 3D scene's colour + depth targets (1280x736, the tiled area of a 1280x720 frame) at this
+// scale: the render scale, or below it with FSR upscaling (FsrSceneScaleFor, ApplyRenderScale).
+uint32_t g_sceneScale = 2;  // in halves
+bool SceneTarget(uint32_t width, uint32_t height) {
+  return width == 1280 && height == 736;
+}
 bool FinalTarget(uint32_t width, uint32_t height) {
   return width == 1280 && height == 720;
 }
@@ -3019,6 +3030,7 @@ HostTexture* GetSurface(uint32_t surface, bool depth) {
                                      !(scaleReflection && key.width == 256 && key.height == 128))
                       ? 2
                   : FinalTarget(key.width, key.height) ? g_finalScale
+                  : SceneTarget(key.width, key.height) ? g_sceneScale
                                                        : g_resolutionScale;
     host->width = HostCoord(key.width, host->halfScale);
     host->height = HostCoord(key.height, host->halfScale);
@@ -7240,6 +7252,526 @@ void RunPostEffects(HostTexture& target) {
   }
 }
 
+// gbmp: AMD FSR 3.1 as the scene's temporal anti-aliasing and upscaler (fsr.cpp, ffx-api) --------------
+// The scene (see the AO section) is drawn with a sub-pixel jitter (Halton 2,3, added to the NDC offset of
+// every draw into last frame's scene colour / depth pair, so the shadow map and the 2D passes keep still),
+// and once its colour is resolved for the post processing (resolve of that colour target, ~0x300) FSR runs
+// on the resolved texture before the first pass that draws elsewhere (bloom, composite, HUD come after,
+// unjittered). Its inputs: the resolved colour (HDR), the depth the game resolved for its effects (where AO
+// runs; reversed Z), motion vectors and a reactive mask from the scene's colour before its effects (copied
+// at the depth resolve) against after them. FSR's output is swapped in for the resolved colour.
+// Motion vectors: the camera's for every pixel (fsr_motion_ps: this frame's view-projection = the c0..c3 most
+// of the scene's draws carry, the static world's; each pixel reprojected with the last frame's), then the
+// objects that moved on their own (players, ghosts, debris: a draw whose own c0..c3 = view-projection x its
+// world, and whose world changed since the last frame) drawn again into the motion target with
+// fsr_object_ps: the same vertex shader and constants, each pixel where the object is what the scene shows
+// (its depth the scene's) reprojected through previous(c0..c3) x inverse(current). Bones are not followed:
+// a character's root moves, its limbs' own swing is the camera's. GBMP_FSR_OBJECT_MV=0: the camera's only.
+// gbmp.nr_fsr / nr_fsr_mode / nr_fsr_sharpness (SetFsr), the F8 menu's rows; FXAA, SMAA and MSAA are off
+// with it.
+std::atomic<bool> g_fsrOn{false};
+std::atomic<float> g_fsrSharpness{0.5f};
+// 0 native (anti-aliasing only), 1 Quality (1.5x), 2 Performance (2x), 3 Ultra Performance (3x): the scene
+// drawn that much smaller than the render scale, FSR making it up. Scales go in halves and never below 1x
+// (the guest's own resolution): the nearest one that fits (FsrSceneScaleFor).
+std::atomic<int32_t> g_fsrMode{0};
+constexpr int32_t kFsrModes = 4;
+constexpr float kFsrRatios[kFsrModes] = {1.0f, 1.5f, 2.0f, 3.0f};
+// Reactive mask: soft (fsr::Inputs::reactiveMode 1; the full one made window glass shimmer).
+constexpr int32_t kFsrReactiveMode = 1;
+HostTexture* g_fsrSwapped = nullptr;  // a resolved scene colour showing FSR's output (FsrSwap)
+std::unique_ptr<RenderShader> g_fsrMotionShader, g_fsrObjectShader;
+struct FsrScene {
+  const HostTexture* color = nullptr;
+  const HostTexture* depth = nullptr;
+};
+FsrScene g_fsrScene;  // the last scene's colour + depth targets: draws into them are jittered
+struct FsrMatrix {
+  uint32_t words[16];  // c0..c3 as the guest has them (big-endian)
+  uint32_t count;
+};
+std::array<FsrMatrix, 16> g_fsrMatrices;
+uint32_t g_fsrMatrixCount = 0;
+uint64_t g_fsrMatrixFrame = ~0ull;
+double g_fsrPrevious[16] = {};  // last frame's view-projection
+uint64_t g_fsrPreviousFrame = ~0ull;
+uint32_t g_fsrPreviousSize[2] = {};
+HostTexture* g_fsrResolvedDepth = nullptr;  // this frame's (g_fsrDepthFrame)
+uint64_t g_fsrDepthFrame = ~0ull;
+HostTexture* g_fsrPending = nullptr;  // the resolved scene colour, FSR not yet run on it
+uint64_t g_fsrPendingFrame = ~0ull;
+std::unique_ptr<HostTexture> g_fsrOpaque, g_fsrMotion, g_fsrReactive, g_fsrOutput;
+std::chrono::steady_clock::time_point g_fsrLastRun;
+
+// The scene's draws that wrote depth with a c0..c3 of their own, this frame (FsrNoteObject), to be drawn
+// again into the motion target; and the last frame's, by what they draw (shaders, vertex buffer, count:
+// several of one kind, the players, told apart by the nearest matrix).
+struct FsrObjectDraw {
+  DrawRecord record;
+  PipelineKey key;
+  RenderShader* vertexShader = nullptr;
+  uint64_t id = 0;
+  float m[16];  // c0..c3, rows
+};
+std::vector<FsrObjectDraw> g_fsrObjects;
+uint64_t g_fsrObjectsFrame = ~0ull;
+std::unordered_multimap<uint64_t, std::array<float, 16>> g_fsrLastObjects;
+uint64_t g_fsrLastObjectsFrame = ~0ull;
+std::unordered_map<uint64_t, std::unique_ptr<RenderPipeline>> g_fsrObjectPipelines;
+constexpr uint64_t kFsrObjectPixelShader = 0x4653524F424A4D56;  // (a pipeline key's: not a guest shader's)
+bool FsrObjectMotionOn() {
+  static const bool on = [] {
+    const char* v = std::getenv("GBMP_FSR_OBJECT_MV");
+    return !(v && v[0] == '0');
+  }();
+  return on;
+}
+// GBMP_FSR_MV_VIEW=1: the motion vectors shown instead of the scene (red / green = x / y, x 0.05 a pixel;
+// blue: a pixel an object's own motion wrote), to see what FSR is given.
+bool FsrMotionView() {
+  static const bool on = std::getenv("GBMP_FSR_MV_VIEW") != nullptr;
+  return on;
+}
+
+bool FsrActive() {
+  return g_fsrOn.load(std::memory_order_relaxed) && !InterpEnabled() && REXCVAR_GET(antialiasing) < 2 &&
+         gbmp::fsr::Available();
+}
+
+// The scene's scale (halves) for this render scale: lower by the FSR mode's ratio, the nearest half, at
+// least 1x.
+uint32_t FsrSceneScaleFor(uint32_t scale) {
+  if (!FsrActive()) {
+    return scale;
+  }
+  const float ratio = kFsrRatios[std::clamp(g_fsrMode.load(std::memory_order_relaxed), 0, kFsrModes - 1)];
+  return std::clamp(uint32_t(std::lround(float(scale) / ratio)), 2u, scale);
+}
+
+// This frame's jitter in the scene's host pixels (8 phases x the upscale ratio squared).
+void FsrJitter(float& x, float& y) {
+  gbmp::fsr::Jitter(g_frameCount, g_sceneScale, g_resolutionScale, x, y);
+}
+
+// The resolved scene colour and FSR's output trade their textures (dest then shows the output, at the
+// render scale, to the passes after it); traded back at the end of the frame (RunSwap), before the
+// next resolve into it.
+void FsrSwap(HostTexture& a, HostTexture& b) {
+  std::swap(a.texture, b.texture);
+  std::swap(a.view, b.view);
+  std::swap(a.descriptor, b.descriptor);
+  std::swap(a.width, b.width);
+  std::swap(a.height, b.height);
+  std::swap(a.halfScale, b.halfScale);
+  std::swap(a.layout, b.layout);
+}
+
+void FsrSwapBack() {
+  if (HostTexture* dest = std::exchange(g_fsrSwapped, nullptr); dest && g_fsrOutput) {
+    FsrSwap(*dest, *g_fsrOutput);
+  }
+}
+
+// A draw into the scene's depth: its c0..c3, counted (the most drawn one is the view-projection).
+void CaptureFsrMatrix(const uint64_t (&vsMask)[4], const uint32_t* vsSource) {
+  if ((vsMask[0] & 0xF) != 0xF) {
+    return;
+  }
+  if (g_fsrMatrixFrame != g_frameCount) {
+    g_fsrMatrixFrame = g_frameCount;
+    g_fsrMatrixCount = 0;
+  }
+  for (uint32_t i = 0; i < g_fsrMatrixCount; i++) {
+    if (std::memcmp(g_fsrMatrices[i].words, vsSource, 64) == 0) {
+      g_fsrMatrices[i].count++;
+      return;
+    }
+  }
+  if (g_fsrMatrixCount < g_fsrMatrices.size()) {
+    auto& m = g_fsrMatrices[g_fsrMatrixCount++];
+    std::memcpy(m.words, vsSource, 64);
+    m.count = 1;
+  } else {
+    // full: the least drawn one gives way (the static world comes in long runs)
+    auto least = std::min_element(g_fsrMatrices.begin(), g_fsrMatrices.end(),
+                                  [](const FsrMatrix& a, const FsrMatrix& b) { return a.count < b.count; });
+    if (least->count <= 1) {
+      std::memcpy(least->words, vsSource, 64);
+      least->count = 1;
+    } else {
+      least->count--;
+    }
+  }
+}
+
+// A draw into the scene that writes depth, with its own c0..c3: kept to be drawn again for its motion.
+void FsrNoteObject(const DrawRecord& record, const PipelineKey& key, RenderShader* vertexShader,
+                   const uint32_t* vsSource, uint64_t vertexBuffer, uint32_t count) {
+  if (g_fsrObjectsFrame != g_frameCount) {
+    g_fsrObjectsFrame = g_frameCount;
+    g_fsrObjects.clear();
+  }
+  if (g_fsrObjects.size() >= 16384) {
+    return;
+  }
+  FsrObjectDraw& o = g_fsrObjects.emplace_back();
+  o.record = record;
+  o.key = key;
+  o.vertexShader = vertexShader;
+  const uint64_t id[4] = {key.vertexShader, key.pixelShader, vertexBuffer, uint64_t(count) << 32 | record.startVertex};
+  o.id = XXH3_64bits(id, sizeof(id));
+  for (int i = 0; i < 16; i++) {
+    o.m[i] = std::bit_cast<float>(rex::byte_swap(vsSource[i]));
+  }
+}
+
+bool Invert4(const double (&m)[16], double (&out)[16]) {
+  double a[4][8];
+  for (int r = 0; r < 4; r++) {
+    for (int c = 0; c < 4; c++) {
+      a[r][c] = m[r * 4 + c];
+      a[r][c + 4] = r == c ? 1.0 : 0.0;
+    }
+  }
+  for (int c = 0; c < 4; c++) {
+    int pivot = c;
+    for (int r = c + 1; r < 4; r++) {
+      if (std::fabs(a[r][c]) > std::fabs(a[pivot][c])) pivot = r;
+    }
+    if (std::fabs(a[pivot][c]) < 1e-12) {
+      return false;
+    }
+    if (pivot != c) {
+      for (int k = 0; k < 8; k++) std::swap(a[c][k], a[pivot][k]);
+    }
+    const double inv = 1.0 / a[c][c];
+    for (int k = 0; k < 8; k++) a[c][k] *= inv;
+    for (int r = 0; r < 4; r++) {
+      if (r == c) continue;
+      const double f = a[r][c];
+      for (int k = 0; k < 8; k++) a[r][k] -= f * a[c][k];
+    }
+  }
+  for (int r = 0; r < 4; r++) {
+    for (int c = 0; c < 4; c++) out[r * 4 + c] = a[r][c + 4];
+  }
+  return true;
+}
+
+void Multiply4(const double (&a)[16], const double (&b)[16], double (&out)[16]) {
+  for (int r = 0; r < 4; r++) {
+    for (int c = 0; c < 4; c++) {
+      double sum = 0;
+      for (int k = 0; k < 4; k++) sum += a[r * 4 + k] * b[k * 4 + c];
+      out[r * 4 + c] = sum;
+    }
+  }
+}
+
+// One of FSR's textures, (re)made at this size and format; nullptr if it can't be.
+HostTexture* FsrTexture(std::unique_ptr<HostTexture>& t, uint32_t width, uint32_t height, RenderFormat format,
+                        RenderTextureFlags flags) {
+  if (t && (t->width != width || t->height != height || t->format != format)) {
+    g_garbage[g_frame].push_back(std::move(t));
+  }
+  if (!t) {
+    t = std::make_unique<HostTexture>();
+    t->width = width;
+    t->height = height;
+    t->format = format;
+    t->texture = g_device->createTexture(RenderTextureDesc::Texture2D(width, height, 1, format, flags));
+    if (!t->texture) {
+      t.reset();
+      return nullptr;
+    }
+  }
+  return t.get();
+}
+
+// After the game resolved the scene's depth (where AO runs): the scene's targets, and its colour
+// before the effects for the reactive mask.
+void FsrNoteDepth(uint32_t device, HostTexture& depthTarget, HostTexture& resolved) {
+  if (!FsrActive() || resolved.format != RenderFormat::R32_FLOAT ||
+      resolved.width < HostCoord(1024u, depthTarget.halfScale)) {
+    return;
+  }
+  HostTexture* color = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
+  if (!color || color->samples != RenderSampleCount::COUNT_1 || color->halfScale != depthTarget.halfScale) {
+    return;
+  }
+  g_fsrScene = {color, &depthTarget};
+  g_fsrResolvedDepth = &resolved;
+  g_fsrDepthFrame = g_frameCount;
+  if (HostTexture* opaque = FsrTexture(g_fsrOpaque, color->width, color->height, color->format,
+                                       RenderTextureFlag::RENDER_TARGET)) {
+    Transition(*color, RenderTextureLayout::COPY_SOURCE);
+    Transition(*opaque, RenderTextureLayout::COPY_DEST);
+    RenderBox box(0, 0, int32_t(color->width), int32_t(color->height));
+    CommandList()->copyTextureRegion(RenderTextureCopyLocation::Subresource(opaque->texture.get()),
+                                     RenderTextureCopyLocation::Subresource(color->texture.get()), 0, 0, 0, &box);
+  }
+}
+
+// The pipeline that draws an object's motion: its vertex shader, fsr_object_ps into R16G16_FLOAT, no depth
+// target (the scene's depth is compared in the shader), no blending.
+RenderPipeline* FsrObjectPipeline(PipelineKey key, RenderShader* vertexShader) {
+  key.pixelShader = kFsrObjectPixelShader;
+  key.colorFormats[0] = uint32_t(RenderFormat::R16G16_FLOAT);
+  key.colorFormats[1] = key.colorFormats[2] = key.colorFormats[3] = uint32_t(RenderFormat::UNKNOWN);
+  key.depthFormat = uint32_t(RenderFormat::UNKNOWN);
+  key.samples = uint32_t(RenderSampleCount::COUNT_1);
+  key.blendControls[0] = 0x00010001;  // (ONE, ZERO)
+  key.blendControls[1] = key.blendControls[2] = key.blendControls[3] = 0;
+  key.colorMask = 0x3;
+  key.alphaTest = 0;
+  key.alphaToCoverage = 0;
+  key.depthBias = 0;
+  key.slopeDepthBias = 0;
+  const uint64_t hash = XXH3_64bits(&key, sizeof(key));
+  auto& pipeline = g_fsrObjectPipelines[hash];
+  if (!pipeline && vertexShader && g_fsrObjectShader) {
+    pipeline = MakePipeline(key, vertexShader, g_fsrObjectShader.get());
+    if (!pipeline) {
+      REXLOG_WARN("video: FSR: no object motion pipeline for vs {:016X}", key.vertexShader);
+    }
+  }
+  return pipeline.get();
+}
+
+// The objects that moved on their own since the last frame drawn again into motion (after the camera's).
+// current / previous: the view-projections (rows); params: the camera pass's (viewport, depth, sizes).
+uint32_t FsrDrawObjects(HostTexture& motion, const double (&current)[16], const double (&previous)[16],
+                        const float (&params)[28], bool reset) {
+  std::unordered_multimap<uint64_t, std::array<float, 16>> last;
+  const bool objects = g_fsrObjectsFrame == g_frameCount;
+  if (objects) {
+    for (const FsrObjectDraw& o : g_fsrObjects) {
+      std::array<float, 16> m;
+      std::memcpy(m.data(), o.m, sizeof(o.m));
+      last.emplace(o.id, m);
+    }
+  }
+  const bool usable = objects && !reset && FsrObjectMotionOn() && g_fsrLastObjectsFrame + 1 == g_frameCount;
+  std::swap(last, g_fsrLastObjects);  // (last: the previous frame's now)
+  g_fsrLastObjectsFrame = g_frameCount;
+  if (!usable) {
+    return 0;
+  }
+  double inverseCurrent[16], inversePrevious[16];
+  if (!Invert4(current, inverseCurrent) || !Invert4(previous, inversePrevious)) {
+    return 0;
+  }
+  float topWords[16];
+  for (int i = 0; i < 16; i++) topWords[i] = float(current[i]);
+  uint32_t drawn = 0;
+  for (FsrObjectDraw& o : g_fsrObjects) {
+    if (std::memcmp(o.m, topWords, sizeof(topWords)) == 0) {
+      continue;  // the static world's: the camera's motion is right
+    }
+    auto [from, to] = last.equal_range(o.id);
+    if (from == to) {
+      continue;  // new this frame: nothing to go by
+    }
+    // The nearest of last frame's draws of this kind.
+    const std::array<float, 16>* best = nullptr;
+    double bestDistance = 0;
+    for (auto it = from; it != to; ++it) {
+      double d = 0;
+      for (int i = 0; i < 16; i++) d += std::fabs(double(it->second[i]) - double(o.m[i]));
+      if (!best || d < bestDistance) best = &it->second, bestDistance = d;
+    }
+    double mc[16], mp[16];
+    for (int i = 0; i < 16; i++) mc[i] = o.m[i], mp[i] = (*best)[i];
+    // Its world now and then (inverse(view-projection) x c0..c3): moved only if that changed.
+    double worldNow[16], worldThen[16];
+    Multiply4(inverseCurrent, mc, worldNow);
+    Multiply4(inversePrevious, mp, worldThen);
+    double change = 0, size = 0;
+    for (int i = 0; i < 16; i++) {
+      change = std::max(change, std::fabs(worldNow[i] - worldThen[i]));
+      size = std::max(size, std::fabs(worldNow[i]));
+    }
+    if (change <= 1e-4 * std::max(size, 1.0)) {
+      continue;
+    }
+    double inverseObject[16], reprojection[16];
+    if (!Invert4(mc, inverseObject)) {
+      continue;
+    }
+    Multiply4(mp, inverseObject, reprojection);
+    RenderPipeline* pipeline = FsrObjectPipeline(o.key, o.vertexShader);
+    if (!pipeline) {
+      continue;
+    }
+    float objectParams[28];
+    std::memcpy(objectParams, params, sizeof(objectParams));
+    for (int i = 0; i < 16; i++) objectParams[i] = float(reprojection[i]);
+    Upload upload = Allocate(sizeof(objectParams), 16);
+    std::memcpy(upload.data, objectParams, sizeof(objectParams));
+    DrawRecord r = o.record;
+    r.pipeline = pipeline;
+    r.targets[0] = &motion;
+    r.targets[1] = r.targets[2] = r.targets[3] = nullptr;
+    r.targetCount = 1;
+    r.depth = nullptr;
+    r.blendConstants = false;
+    r.pillarLeft = r.pillarRight = 0;
+    r.memExport = false;
+    r.interpIndex = -1;
+    r.scissor = RenderRect(std::clamp(r.scissor.left, 0, int32_t(motion.width)),
+                           std::clamp(r.scissor.top, 0, int32_t(motion.height)),
+                           std::clamp(r.scissor.right, 0, int32_t(motion.width)),
+                           std::clamp(r.scissor.bottom, 0, int32_t(motion.height)));
+    r.pushConstants[1] = upload.address;
+    SubmitDraw(r);
+    drawn++;
+  }
+  return drawn;
+}
+
+// FSR on the resolved scene colour (g_fsrPending), in place.
+void RunFsr() {
+  FsrSwapBack();  // (one left from a frame without a Swap)
+  HostTexture* dest = std::exchange(g_fsrPending, nullptr);
+  if (!dest || g_fsrPendingFrame != g_frameCount || !FsrActive() || g_fsrDepthFrame != g_frameCount ||
+      !g_fsrResolvedDepth || !g_fsrMotionShader || g_fsrMatrixFrame != g_frameCount || !g_fsrMatrixCount) {
+    return;
+  }
+  const AoProjection& p = g_aoProjection;
+  if (p.depth != g_fsrScene.depth || p.frame != g_frameCount) {
+    return;
+  }
+  HostTexture& depth = *g_fsrResolvedDepth;
+  const uint32_t width = dest->width, height = dest->height;
+  if (depth.width < width || depth.height < height) {
+    return;
+  }
+  // This frame's view-projection: the c0..c3 drawn most.
+  const FsrMatrix* top = &g_fsrMatrices[0];
+  for (uint32_t i = 1; i < g_fsrMatrixCount; i++) {
+    if (g_fsrMatrices[i].count > top->count) top = &g_fsrMatrices[i];
+  }
+  double current[16];
+  for (int i = 0; i < 16; i++) {
+    current[i] = std::bit_cast<float>(rex::byte_swap(top->words[i]));
+  }
+  double inverse[16];
+  bool reset = g_fsrPreviousFrame + 1 != g_frameCount || g_fsrPreviousSize[0] != width ||
+               g_fsrPreviousSize[1] != height || !Invert4(current, inverse);
+  float reprojection[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  double previous[16];
+  std::memcpy(previous, g_fsrPrevious, sizeof(previous));
+  if (!reset) {
+    double product[16];
+    Multiply4(previous, inverse, product);
+    for (int i = 0; i < 16; i++) reprojection[i] = float(product[i]);
+  }
+  std::memcpy(g_fsrPrevious, current, sizeof(current));
+  g_fsrPreviousFrame = g_frameCount;
+  g_fsrPreviousSize[0] = width, g_fsrPreviousSize[1] = height;
+
+  HostTexture* motion = FsrTexture(g_fsrMotion, width, height, RenderFormat::R16G16_FLOAT,
+                                   RenderTextureFlag::RENDER_TARGET);
+  HostTexture* reactive = FsrTexture(g_fsrReactive, width, height, RenderFormat::R8_UNORM,
+                                     RenderTextureFlag::STORAGE);
+  // Output at the render scale (the guest size back from the scene's host one, then up).
+  const uint32_t guestWidth = (width * 2 + dest->halfScale - 1) / dest->halfScale;
+  const uint32_t guestHeight = (height * 2 + dest->halfScale - 1) / dest->halfScale;
+  const uint32_t outputScale = std::max(dest->halfScale, g_resolutionScale);
+  const uint32_t outputWidth = HostCoord(guestWidth, outputScale);
+  const uint32_t outputHeight = HostCoord(guestHeight, outputScale);
+  HostTexture* output =
+      FsrTexture(g_fsrOutput, outputWidth, outputHeight, dest->format,
+                 RenderTextureFlag::STORAGE | RenderTextureFlag::RENDER_TARGET);
+  if (output) {
+    output->halfScale = outputScale;
+    SetDescriptor(*output);
+  }
+  RenderPipeline* pipeline = AoPipeline(4, g_fsrMotionShader.get(), RenderFormat::R16G16_FLOAT,
+                                        RenderSampleCount::COUNT_1);
+  SetDescriptor(depth);
+  if (!motion || !reactive || !output || !output->descriptor || !pipeline || !depth.descriptor) {
+    return;
+  }
+  const float guestPerHost = 2.0f / float(g_fsrScene.depth->halfScale);
+  float params[28] = {};
+  std::memcpy(params, reprojection, sizeof(reprojection));
+  params[16] = p.vpXScale, params[17] = p.vpXOffset, params[18] = p.vpYScale, params[19] = p.vpYOffset;
+  params[20] = p.zScale, params[21] = p.zOffset, params[22] = guestPerHost;
+  params[23] = std::bit_cast<float>(depth.descriptor);
+  params[24] = float(depth.width), params[25] = float(depth.height);
+  params[26] = FsrMotionView() ? 1.0f : 0.0f;
+  Upload upload = Allocate(sizeof(params), 16);
+  std::memcpy(upload.data, params, sizeof(params));
+  Transition(depth, RenderTextureLayout::SHADER_READ);
+  DrawAoPass(pipeline, *motion, width, height, upload.address, depth.descriptor, 0);
+  const uint32_t objects = FsrDrawObjects(*motion, current, previous, params, reset);
+
+  Transition(*motion, RenderTextureLayout::SHADER_READ);
+  Transition(*dest, RenderTextureLayout::SHADER_READ);
+  const bool opaque = g_fsrOpaque && g_fsrOpaque->format == dest->format && g_fsrOpaque->width >= width &&
+                      g_fsrOpaque->height >= height;
+  if (opaque) {
+    Transition(*g_fsrOpaque, RenderTextureLayout::SHADER_READ);
+  }
+  Transition(*reactive, RenderTextureLayout::GENERAL);
+  Transition(*output, RenderTextureLayout::GENERAL);
+
+  gbmp::fsr::Inputs in;
+  in.color = dest->texture.get();
+  in.opaque = opaque ? g_fsrOpaque->texture.get() : nullptr;
+  in.depth = depth.texture.get();
+  in.motion = motion->texture.get();
+  in.reactive = reactive->texture.get();
+  in.reactiveMode = kFsrReactiveMode;
+  in.output = output->texture.get();
+  in.renderWidth = width;
+  in.renderHeight = height;
+  in.outputWidth = outputWidth;
+  in.outputHeight = outputHeight;
+  FsrJitter(in.jitterX, in.jitterY);  // (as the draws had it: the phase count from the scales)
+  const auto now = std::chrono::steady_clock::now();
+  in.frameMs = std::clamp(std::chrono::duration<float, std::milli>(now - g_fsrLastRun).count(), 1.0f, 100.0f);
+  g_fsrLastRun = now;
+  in.reset = reset;
+  in.sharpness = std::clamp(g_fsrSharpness.load(std::memory_order_relaxed), 0.0f, 1.0f);
+  // z_clip = k * w + m: near where it is 0, far where z / w reaches 1
+  in.cameraNear = p.k != 0.0f ? std::max(-p.m / p.k, 0.01f) : 0.25f;
+  in.cameraFar = p.k > 1.0f ? std::max(p.m / (1.0f - p.k), in.cameraNear * 2.0f) : 1.0e6f;
+  in.fovY = 2.0f * std::atan(1.0f / std::max(p.ys, 0.01f));
+  CommandList();  // (the frame's list begun)
+  g_boundFramebuffer = nullptr;  // (FSR ends the render pass)
+  static uint64_t logged = 0;
+  if (logged++ % 3600 == 0) {
+    REXLOG_INFO("video: FSR {}x{} -> {}x{} (mode {}) jitter {:.3f} {:.3f}, near {:.3f} far {:.1f} fov {:.3f}, "
+                "view-projection from {} of {} kinds, {} of {} object draws moved{}{}",
+                width, height, outputWidth, outputHeight, g_fsrMode.load(), in.jitterX, in.jitterY, in.cameraNear,
+                in.cameraFar, in.fovY, top->count, g_fsrMatrixCount, objects,
+                g_fsrObjectsFrame == g_frameCount ? g_fsrObjects.size() : 0, reset ? ", reset" : "",
+                opaque ? ", reactive" : "");
+  }
+  if (FsrMotionView()) {
+    // (the motion target over the resolved colour, no FSR: StretchCopy as for a resolve)
+    Transition(*motion, RenderTextureLayout::SHADER_READ);
+    SetDescriptor(*motion);
+    if (motion->descriptor) {
+      StretchCopy(*motion, *dest, RenderRect(0, 0, int32_t(width), int32_t(height)),
+                  RenderRect(0, 0, int32_t(width), int32_t(height)));
+    }
+    return;
+  }
+  OnRenderThread([in](RenderCommandList* list) { gbmp::fsr::Dispatch(g_device.get(), list, in); });
+  FsrSwap(*dest, *output);
+  g_fsrSwapped = dest;
+}
+
+// Before a draw, clear or resolve that works on other targets than the scene's: FSR, if waiting.
+void FsrBefore(const HostTexture* target, const HostTexture* depth) {
+  if (g_fsrPending && target != g_fsrScene.color && !(!target && depth == g_fsrScene.depth)) {
+    RunFsr();
+  }
+}
+
 // gbmp: the draw worker's recording compares only the constant registers the current shaders read
 // (BeginRecord). Draw publishes, per guest shader object, the 4-register groups its float constant
 // mask touches, with the address of its microcode (an object reused for another shader has other
@@ -7338,6 +7870,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                           target->samples != depth->samples || target->halfScale != depth->halfScale)) {
     depth = nullptr;
   }
+  FsrBefore(target, depth);  // gbmp: FSR on the resolved scene before the first pass elsewhere
+  const bool fsrScene = (target && target == g_fsrScene.color) || (depth && depth == g_fsrScene.depth);
 
   // Shaders that write memory (bit 5 of the entry's mask, set by
   // XenosRecomp) must run even when nothing is rasterized.
@@ -7633,6 +8167,13 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     if (xScale != 0.0f && yScale != 0.0f) {
       shared.ndcTransform[2] = halfPixel * scale / std::fabs(xScale);
       shared.ndcTransform[3] = -halfPixel * scale / std::fabs(yScale);
+      // gbmp: FSR's sub-pixel jitter (host pixels; +y down, as ffx-api's projection offset)
+      if (fsrScene && FsrActive()) {
+        float jx, jy;
+        FsrJitter(jx, jy);
+        shared.ndcTransform[2] += jx / std::fabs(xScale);
+        shared.ndcTransform[3] -= jy / std::fabs(yScale);
+      }
     }
   } else {
     // Window coordinates (guest pixels): map them to NDC over the target.
@@ -7677,8 +8218,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     copyConstants(psConstants.data, psSource, allConstants ? kAll : ps->entry->floatConstantMask, 224);
   }
   ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
-  if (target && AoActive()) {  // gbmp: the scene's projection, for ambient occlusion
+  if (target && (AoActive() || FsrActive())) {  // gbmp: the scene's projection, for AO and FSR
     CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsSource);
+  }
+  const bool fsrDepth = depth && depth == g_fsrScene.depth && FsrActive();
+  if (fsrDepth) {  // gbmp: FSR's view-projection
+    CaptureFsrMatrix(vs->entry->floatConstantMask, vsSource);
   }
   int32_t interpIndex = -1;
   if (InterpEnabled()) {
@@ -8097,6 +8642,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     g_pendingDraw->hudPs = ps ? ps->entry->hash : 0;
   } else {
     SubmitDraw(record);
+    // gbmp: FSR: a draw into the scene's depth that writes it, with c0..c3: drawn again for its own motion
+    // (FsrDrawObjects) if it moved
+    if (fsrDepth && !memExport && (key.depthControl & 0x6) == 0x6 && (vs->entry->floatConstantMask[0] & 0xF) == 0xF &&
+        FsrObjectMotionOn()) {
+      FsrNoteObject(record, key, vertexShader, vsSource, shared.vertexFetch[95][0], count);
+    }
   }
   // gbmp: the final composite: FXAA / CAS on its target before the HUD, once it is drawn. It is an
   // inline draw (BeginVertices: the game writes its vertices after the call), so it is drawn at the
@@ -8777,11 +9328,13 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
+      "fsr = {}\nfsr_mode = {}\nfsr_sharpness = {:.2f}\n"
       "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
-      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), kAspectNames[gbmp::aspect::Mode()],
+      REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(), g_fsrMode.load(), g_fsrSharpness.load(),
+      kAspectNames[gbmp::aspect::Mode()],
       g_hudEdges.load() ? "edges" : "16:9", ScaleOf(RenderScaleHalves()), g_frameLimit.load(),
       g_fpsShown.load(), g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
@@ -8862,6 +9415,11 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepFps)) {
     g_fpsShown = flag("fps", g_fpsShown.load());
   }
+  if (!(keep & kKeepFsr)) {  // gbmp
+    g_fsrOn = flag("fsr", g_fsrOn.load());
+    g_fsrMode = std::clamp(int32_t(number("fsr_mode", g_fsrMode.load())), 0, kFsrModes - 1);
+    g_fsrSharpness = float(std::clamp(number("fsr_sharpness", g_fsrSharpness.load()), 0.0, 1.0));
+  }
   g_pingShown = flag("ping", g_pingShown.load());
   if (!(keep & kKeepAspect) && values.count("aspect")) {
     for (int mode = 0; mode < 4; mode++) {
@@ -8896,6 +9454,12 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     g_fxaaOn = false;
     REXLOG_INFO("video: FXAA and SMAA both on: SMAA kept");
   }
+  if (g_fsrOn.load() && (g_fxaaOn.load() || g_smaaOn.load() || REXCVAR_GET(antialiasing) >= 2)) {
+    g_fxaaOn = false;
+    g_smaaOn = false;
+    REXCVAR_SET(antialiasing, 0);
+    REXLOG_INFO("video: FSR on: FXAA, SMAA and MSAA off");
+  }
   REXLOG_INFO("video: frame limit {}, render scale {}, aspect {}", g_frameLimit.load(), ScaleOf(RenderScaleHalves()),
               kAspectNames[gbmp::aspect::Mode()]);
 }
@@ -8924,32 +9488,39 @@ struct MenuRow {
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
-// 9 quality, 10 MSAA, 11 samples, 12 aspect ratio, 13 HUD (at a wider aspect: edges / 16:9 area), 14 resolution
-// (render scale), 15 frame limit, 16 FPS counter, 17 ping (under the counter).
-constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10;
+// 9 quality, 10 MSAA, 11 samples, 12 FSR, 13 its mode, 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider
+// aspect: edges / 16:9 area), 17 resolution (render scale), 18 frame limit, 19 FPS counter, 20 ping (under the
+// counter).
+constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10, kRowFsr = 12;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, 0},
     {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
     {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, 0},
-    // FXAA, SMAA and MSAA: one at a time (the one on turns the others off and locks them)
+    // FXAA, SMAA, MSAA and FSR: one at a time (the one on turns the others off and locks them)
     {L"Anti-aliasing", MenuRowKind::kHeader, -1, {}, 0, L"one type at a time", 0},
-    {L"FXAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"for old / integrated GPUs", 1u << kRowSmaa | 1u << kRowMsaa},
+    {L"FXAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"for old / integrated GPUs",
+     1u << kRowSmaa | 1u << kRowMsaa | 1u << kRowFsr},
     {L"Quality", MenuRowKind::kChoice, kRowFxaa, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
-    {L"SMAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"sharper edges than FXAA", 1u << kRowFxaa | 1u << kRowMsaa},
+    {L"SMAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"sharper edges than FXAA",
+     1u << kRowFxaa | 1u << kRowMsaa | 1u << kRowFsr},
     {L"Quality", MenuRowKind::kChoice, kRowSmaa, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
-    {L"MSAA", MenuRowKind::kCheck, kRowAa, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa},
+    {L"MSAA", MenuRowKind::kCheck, kRowAa, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowFsr},
     {L"Samples", MenuRowKind::kChoice, kRowMsaa, {L"2x", L"4x"}, 0, nullptr, 0},
+    {L"FSR 3.1", MenuRowKind::kCheck, kRowAa, {}, 0, L"temporal AA, upscaling (test)",
+     1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowMsaa},
+    {L"Mode", MenuRowKind::kChoice, kRowFsr, {L"Native", L"Quality", L"Perform.", L"Ultra P."}, 0, nullptr, 0},
+    {L"Sharpness", MenuRowKind::kSlider, kRowFsr, {}, 50, nullptr, 0},
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
-    {L"HUD", MenuRowKind::kChoice, 12, {L"Edges", L"16:9"}, 0, nullptr, 0},
+    {L"HUD", MenuRowKind::kChoice, 15, {L"Edges", L"16:9"}, 0, nullptr, 0},
     {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
     {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Ping", MenuRowKind::kCheck, 16, {}, 0, L"other players", 0},
+    {L"Ping", MenuRowKind::kCheck, 19, {}, 0, L"other players", 0},
 };
-constexpr int32_t kRowAspect = 12, kRowHud = 13, kRowScale = 14, kRowFrameLimit = 15, kRowFps = 16,
-                  kRowPing = 17;
+constexpr int32_t kRowAspect = 15, kRowHud = 16, kRowScale = 17, kRowFrameLimit = 18, kRowFps = 19,
+                  kRowPing = 20;
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
 int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[3] ? 4 : row.choices[2] ? 3 : 2; }
 // The resolution row's scales (render_scale) and the nearest one's index for the current scale.
@@ -9014,6 +9585,9 @@ MenuValues ReadMenuValues() {
   m.v[10] = REXCVAR_GET(antialiasing) >= 2;
   int32_t samples = g_msaaSamples.load();
   m.v[11] = samples >= 4 ? 1 : 0;
+  m.v[kRowFsr] = g_fsrOn.load();
+  m.v[kRowFsr + 1] = std::clamp(g_fsrMode.load(), 0, kFsrModes - 1);
+  m.v[kRowFsr + 2] = int32_t(std::lround(g_fsrSharpness.load() * 100.0f));
   m.v[kRowAspect] = gbmp::aspect::Mode() == 1;
   m.v[kRowHud] = !g_hudEdges.load();
   m.v[kRowScale] = MenuScaleIndex();
@@ -9033,6 +9607,9 @@ void WriteMenuValues(const MenuValues& m) {
   g_fxaaQuality = m.v[7] + 1;
   g_smaaOn = m.v[8] != 0;
   g_smaaQuality = m.v[9] + 1;
+  g_fsrOn = m.v[kRowFsr] != 0;  // (the scene's scale follows at the next Swap: ApplyRenderScale)
+  g_fsrMode = m.v[kRowFsr + 1];
+  g_fsrSharpness = float(m.v[kRowFsr + 2]) / 100.0f;
   g_fpsShown = m.v[kRowFps] != 0;
   g_pingShown = m.v[kRowPing] != 0;
   g_hudEdges = m.v[kRowHud] == 0;
@@ -9317,10 +9894,11 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     WriteMenuValues(values);
     if (menu.dragging < 0) {
       SaveGraphicsFile();
-      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, aspect {}, "
-                  "scale {}, limit {}, FPS {}",
+      REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, FSR {} "
+                  "mode {} {:.2f}, aspect {}, scale {}, limit {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[6], values.v[7] + 1, values.v[8], values.v[9] + 1, values.v[10], 2 << values.v[11],
+                  values.v[kRowFsr], values.v[kRowFsr + 1], values.v[kRowFsr + 2] / 100.0,
                   values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)], values.v[kRowFrameLimit] ? 60 : 30,
                   values.v[kRowFps]);
     }
@@ -10502,6 +11080,8 @@ void CreatePipelines() {
   g_debugShader = CreateShader(g_debug_ps, g_debug_ps_size);
   g_aoDebugShader = CreateShader(g_ao_debug_ps, g_ao_debug_ps_size);
   g_aoShader = CreateShader(g_ao_ps, g_ao_ps_size);
+  g_fsrMotionShader = CreateShader(g_fsr_motion_ps, g_fsr_motion_ps_size);  // gbmp
+  g_fsrObjectShader = CreateShader(g_fsr_object_ps, g_fsr_object_ps_size);
   g_aoApplyShader = CreateShader(g_ao_apply_ps, g_ao_apply_ps_size);
   g_casShader = CreateShader(g_cas_ps, g_cas_ps_size);
   g_fxaaShader = CreateShader(g_fxaa_ps, g_fxaa_ps_size);
@@ -10966,6 +11546,7 @@ bool CreateHostDevice() {
   std::lock_guard lock(g_mutex);
   g_resolutionScale = RenderScaleHalves();
   g_finalScale = g_resolutionScale;  // (until the window's size is known: ApplyRenderScale)
+  g_sceneScale = g_resolutionScale;  // gbmp (FSR's lower one from the first ApplyRenderScale)
   g_antialiasing = AntialiasingSetting();
   RenderWindow renderWindow{};
   if (!GetRenderWindow(renderWindow)) {
@@ -11199,6 +11780,12 @@ void PushAchievementToast(ToastText toast) {
 }
 }  // namespace gbmp::nr
 namespace ng2::video {
+
+void SetFsr(bool on, int32_t mode, double sharpness) {
+  g_fsrOn = on;
+  g_fsrMode = std::clamp(mode, 0, kFsrModes - 1);
+  g_fsrSharpness = float(std::clamp(sharpness, 0.0, 1.0));
+}
 
 void SetFpsCounter(bool shown) {
   g_fpsShown = shown;
@@ -11683,6 +12270,18 @@ void DestroyHostDevice() {
   g_copyPipelines.clear();
   g_aoPipelines.clear();
   g_aoTexture.reset();
+  gbmp::fsr::Shutdown(g_device.get());  // gbmp
+  g_fsrOpaque.reset();
+  g_fsrMotion.reset();
+  g_fsrReactive.reset();
+  g_fsrOutput.reset();
+  g_fsrMotionShader.reset();
+  g_fsrObjectShader.reset();
+  g_fsrObjectPipelines.clear();
+  g_fsrObjects.clear();
+  g_fsrPending = nullptr;
+  g_fsrSwapped = nullptr;
+  g_fsrResolvedDepth = nullptr;
   g_aoMenuPipeline.reset();
   g_aoMenu.texture.reset();
   g_fps.texture.reset();
@@ -11762,6 +12361,7 @@ void RunClear(uint32_t device, uint32_t rectCount, const int32_t (*rects)[4], ui
   BeginFrame();
   HostTexture* target = GetSurface(guest::Load32(device + guest::device::kRenderTargets), false);
   HostTexture* depth = GetSurface(guest::Load32(device + guest::device::kDepthStencil), true);
+  FsrBefore(target, depth);  // gbmp
   // 360 flags: 0x1-0x8 render targets 0-3, 0x10 Z, 0x20 stencil.
   bool clearColor = (flags & 0x1) && target;
   bool clearDepth = (flags & 0x10) && depth;
@@ -11888,6 +12488,7 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
   uint32_t surface = depth ? guest::Load32(device + guest::device::kDepthStencil)
                            : guest::Load32(device + guest::device::kRenderTargets + source * 4);
   HostTexture* target = GetSurface(surface, depth);
+  FsrBefore(depth ? nullptr : target, depth ? target : nullptr);  // gbmp
   if (Tracing()) {
     TraceLog("resolve flags {:#x} from {} to {:#x}", flags,
                 target ? fmt::format("{}x{} fmt {}", target->width, target->height,
@@ -11965,6 +12566,14 @@ void RunResolve(uint32_t device, uint32_t flags, uint32_t sourceRect, uint32_t d
         // gbmp: the scene's depth resolved whole, in place: ambient occlusion
         if (depth && x1 == 0 && y1 == 0 && dx == 0 && dy == 0) {
           RunAmbientOcclusion(device, *target, *dest);
+          FsrNoteDepth(device, *target, *dest);  // gbmp: FSR's depth, the scene's targets
+        }
+        // gbmp: the scene's colour resolved for the post processing: FSR before the next pass elsewhere
+        // (at the scene's own scale only: a destination kept at a larger one is stretched into)
+        if (!depth && target == g_fsrScene.color && g_fsrDepthFrame == g_frameCount && FsrActive() &&
+            dest->halfScale == target->halfScale) {
+          g_fsrPending = dest;
+          g_fsrPendingFrame = g_frameCount;
         }
       } else if (x2 > x1 && y2 > y1) {
         if (target->samples != RenderSampleCount::COUNT_1) {
@@ -12276,10 +12885,12 @@ void ApplyRenderScale() {
   uint32_t scale = RenderScaleHalves();
   uint32_t samples = AntialiasingSetting();
   uint32_t finalScale = FinalScaleFor(scale);
-  if (scale == g_resolutionScale && samples == g_antialiasing && finalScale == g_finalScale) {
+  uint32_t sceneScale = FsrSceneScaleFor(scale);  // gbmp
+  if (scale == g_resolutionScale && samples == g_antialiasing && finalScale == g_finalScale &&
+      sceneScale == g_sceneScale) {
     return;
   }
-  if (scale == g_resolutionScale && samples == g_antialiasing) {
+  if (scale == g_resolutionScale && samples == g_antialiasing && sceneScale == g_sceneScale) {
     // Only the final picture's (the window crossed a size): its targets alone.
     WaitForGPU();
     for (auto it = g_surfaces.begin(); it != g_surfaces.end();) {
@@ -12318,11 +12929,13 @@ void ApplyRenderScale() {
   // Resolved textures stay (guest memory never got their pixels); each is
   // made again at the new scale by its next resolve (GetResolveDestination).
   const bool newSamples = samples != g_antialiasing;
+  FsrSwapBack();  // gbmp
   g_resolutionScale = scale;
+  g_sceneScale = sceneScale;
   g_antialiasing = samples;
   g_finalScale = finalScale;
-  REXLOG_INFO("video: render scale {}, antialiasing {}, final picture at {}", ScaleOf(scale), samples,
-              ScaleOf(finalScale));
+  REXLOG_INFO("video: render scale {}, antialiasing {}, final picture at {}, scene at {}", ScaleOf(scale), samples,
+              ScaleOf(finalScale), ScaleOf(sceneScale));
   if (newSamples) {
     // gbmp: the listed pipelines made again in the background for the new sample count, before the
     // draws ask for them one by one (on a slow GPU, Iris Xe, most of the scene was missing for a while
@@ -12368,6 +12981,10 @@ void RunSwap(uint32_t device, uint32_t frontBuffer) {
     if (g_hudBoxFrame) last = now;
   }
   BeginFrame();
+  if (g_fsrPending) {
+    RunFsr();  // gbmp: (no pass after the scene's resolve)
+  }
+  FsrSwapBack();  // gbmp: the resolved scene colour its own texture again
   UpdateGammaTable(device);
   HostTexture* front = nullptr;
   if (frontBuffer) {

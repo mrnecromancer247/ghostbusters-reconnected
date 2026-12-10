@@ -441,6 +441,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git clone --branch ng2 https://github.com/gamboozino/plume.git deps\plume
    git -C deps\plume checkout e1fdf55
    git -C deps\plume submodule update --init --depth 1
+   git -C deps\plume apply ..\..\deps_changes\plume\0001-ffx-device-features\0001.diff
    git clone --branch ng2 https://github.com/gamboozino/XenosRecomp.git deps\XenosRecomp
    git -C deps\XenosRecomp checkout a940b38
    git -C deps\XenosRecomp submodule update --init --depth 1
@@ -448,10 +449,14 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0002-float16-vertex-halves\0002.diff
    git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0003-relative-constant-mask\0003.diff
    git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0004-cube-operand-swizzle\0004.diff
+   git -C deps\XenosRecomp apply ..\..\deps_changes\xenosrecomp\0005-parallel-zstd\0005.diff
    git clone https://github.com/KhronosGroup/Vulkan-Headers.git deps\Vulkan-Headers
    git -C deps\Vulkan-Headers checkout e3b1eec08173d6b825cd3ac88c885a63b621504a
    git clone https://github.com/iryoku/smaa.git deps\smaa
    git -C deps\smaa checkout 71c806a838bdd7d517df19192a20f0c61b3ca29d
+   rem AMD FSR SDK 2.4.0 (FSR 3.1 upscaler: ffx-api headers + amd_fidelityfx_loader_vk.dll / amd_fidelityfx_upscaler_vk.dll, MIT)
+   curl -L -o fsr.zip https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/archive/refs/tags/v2.4.0.zip
+   tar -xf fsr.zip -C deps && ren deps\FidelityFX-SDK-2.4.0 FidelityFX-SDK && del fsr.zip
    tools\nr\build_xenosrecomp.bat
    ```
    The shader cache is built from your own game files (after step 4):

@@ -301,6 +301,18 @@ class GbmpSettings : public rex::SettingOwner {
               "cheaper than MSAA). 0 off, 1 low, 2 medium, 3 high (SMAA presets MEDIUM, HIGH, ULTRA). FXAA, SMAA "
               "and MSAA are one at a time",
               rex::Range{0, 3}, rex::kStartupOnly);
+  REX_SETTING(bool, nr_fsr, false,
+              "Native renderer: AMD FSR 3.1 upscaling / temporal anti-aliasing of the scene at the start (motion vectors "
+              "from the camera and from objects that move on their own; needs amd_fidelityfx_loader_vk.dll and amd_fidelityfx_upscaler_vk.dll next to the "
+              "executable). Replaces FXAA, SMAA and MSAA",
+              rex::kStartupOnly);
+  REX_SETTING(rex::i32, nr_fsr_mode, 0,
+              "Native renderer: FSR mode at the start: 0 native (anti-aliasing only), 1 Quality (scene at 1/1.5 of the "
+              "render scale), 2 Performance (1/2), 3 Ultra Performance (1/3); the scene's scale goes in halves and "
+              "never below 1x (720p), so the nearest one that fits",
+              rex::Range{0, 3}, rex::kStartupOnly);
+  REX_SETTING(double, nr_fsr_sharpness, 0.5, "Native renderer: FSR's own sharpening (RCAS), 0 off - 1",
+              rex::Range{0.0, 1.0}, rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_msaa, 0,
               "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "
               "menu then offers 4x), 2 (the game's own), 4, 8 (8 only here: the F8 menu and the launcher offer 2x and 4x)",
