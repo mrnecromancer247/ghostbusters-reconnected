@@ -219,6 +219,7 @@ static void WatchAchievements() {
         PushAchievementToast(std::move(toast));
       }));
   (void)guard;
+  PrewarmToasts();  // audio device + GDI+ now, off the presenting thread
   g_toasts_ready.store(true, std::memory_order_relaxed);
   // Diagnostics: GBMP_TEST_TOAST=N shows the first N achievements' toasts now (nothing is unlocked).
   if (const char* test = std::getenv("GBMP_TEST_TOAST"); test && *test) {
