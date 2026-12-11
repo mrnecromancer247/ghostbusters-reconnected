@@ -9582,6 +9582,15 @@ void SaveGraphicsFile() {
 
 void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   g_graphicsFile = path;
+  // The frame limit: always 60 (the engine's 60 Hz lock) unless the command line set one, with or without this
+  // file (the game started without the launcher, which writes it first). The menu's 30 is gone (2026-12-11), an
+  // old file's frame_limit = 30 is not taken.
+  if (!(keep & kKeepFrameLimit)) {
+    g_frameLimit = 60;
+    if (g_frameLimitHandler) {
+      g_frameLimitHandler(60);
+    }
+  }
   FILE* file = std::fopen(path.string().c_str(), "rb");
   if (!file) {
     return;  // (none yet: the defaults)
@@ -9667,14 +9676,6 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   }
   if (!(keep & kKeepScale) && values.count("render_scale")) {
     REXCVAR_SET(render_scale, std::clamp(number("render_scale", 1.0), 1.0, 8.0));
-  }
-  // The frame limit: always 60 (the engine's 60 Hz lock) unless the command line set one; the menu's 30 is gone
-  // (2026-12-11), an old file's frame_limit = 30 is not taken.
-  if (!(keep & kKeepFrameLimit)) {
-    g_frameLimit = 60;
-    if (g_frameLimitHandler) {
-      g_frameLimitHandler(60);
-    }
   }
   REXLOG_INFO("video: graphics options from {}: AO {} q{} {:.2f}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {}, "
               "FPS {}",
