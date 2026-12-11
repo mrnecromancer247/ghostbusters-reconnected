@@ -195,7 +195,10 @@ REXCVAR_DEFINE_INT32(input_latency, 0, "Video", "0: standard, 1: low (needs VK_K
 REXCVAR_DEFINE_INT32(frame_interpolation, 0, "Video",
                      "0: off, 1: a picture each refresh, 2: each second refresh (each one at 120 Hz and "
                      "below), 3: 2x (one picture between the game's frames); for displays above 60 Hz");
-REXCVAR_DEFINE_INT32(anisotropic_filtering, -1, "Video",
+// gbmp: 8x by default (the emulated renderer's gpu.anisotropic_override gives 4x). The game asks
+// for none; without it a chain-link fence seen at a slant (the rooftops' fence over the stairs) took
+// small mips whose averaged alpha fell under its 0.97 alpha test, and vanished a few metres away.
+REXCVAR_DEFINE_INT32(anisotropic_filtering, 4, "Video",
                      "Anisotropic filtering for mipmapped textures: -1 as the game asks, "
                      "0 off, 1-5 for 1x, 2x, 4x, 8x, 16x")
     .range(-1, 5);
@@ -4695,6 +4698,35 @@ std::unique_ptr<HostTexture> CreateTexture(const xenos::xe_gpu_texture_fetch_t& 
 
   // NG2_DUMP_TEXTURES=<dir>: write decoded 8-bit and 8888 textures (PGM/PAM).
   static const char* dumpDir = std::getenv("NG2_DUMP_TEXTURES");
+  // gbmp: NG2_DUMP_MIPS=<dir>: every level of the block-compressed textures, one DDS each
+  // (<base>_<w>x<h>_l<level>.dds), to compare a texture's mips (test aid).
+  static const char* mipsDir = std::getenv("NG2_DUMP_MIPS");
+  if (mipsDir && (info.format == RenderFormat::BC1_UNORM || info.format == RenderFormat::BC2_UNORM ||
+                  info.format == RenderFormat::BC3_UNORM)) {
+    for (size_t i = 0; i < uploads.size(); i++) {
+      const LevelLayout& level = used->levels[i];
+      uint32_t bx = (level.width + 3) / 4, by = (level.height + 3) / 4;
+      std::string path = fmt::format("{}/{:08x}_{}x{}_l{}.dds", mipsDir, uint32_t(fetch.base_address) << 12, width,
+                                     height, i);
+      if (FILE* f = std::fopen(path.c_str(), "wb")) {
+        uint32_t header[32] = {};
+        header[0] = 0x20534444;
+        header[1] = 124;
+        header[2] = 0x1007;
+        header[3] = std::max(level.height, 4u);
+        header[4] = std::max(level.width, 4u);
+        header[19] = 32;
+        header[20] = 4;
+        header[21] = info.format == RenderFormat::BC1_UNORM   ? 0x31545844
+                     : info.format == RenderFormat::BC2_UNORM ? 0x33545844
+                                                              : 0x35545844;
+        header[27] = 0x1000;
+        std::fwrite(header, 4, 32, f);
+        std::fwrite(uploads[i].data, 1, uint64_t(bx) * by * info.bytesPerBlock, f);
+        std::fclose(f);
+      }
+    }
+  }
   // Block-compressed textures as DDS (DXT1/DXT3/DXT5).
   if (dumpDir && (info.format == RenderFormat::BC1_UNORM ||
                   info.format == RenderFormat::BC2_UNORM ||
@@ -8317,6 +8349,26 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                               {0x4000u | slot, descriptor, uint32_t(h), uint32_t(h >> 32), texBase});
       }
     }
+    // gbmp test aid: NG2_DEBUG_FIND_TEX=<format>:<w>x<h>: the draws sampling such a texture, logged once each.
+    if (static const char* find = std::getenv("NG2_DEBUG_FIND_TEX"); find) {
+      static uint32_t ff = 0, fw = 0, fh = 0;
+      static const bool parsed = std::sscanf(find, "%u:%ux%u", &ff, &fw, &fh) == 3;
+      if (parsed && uint32_t(fetch.format) == ff && fetch.size_2d.width + 1 == fw &&
+          fetch.size_2d.height + 1 == fh) {
+        static std::unordered_set<uint64_t> seenFind;
+        uint64_t key = (vs ? vs->entry->hash : 0) ^ (ps ? ps->entry->hash * 3 : 0) ^ (uint64_t(slot) << 59) ^
+                       (uint64_t(fetch.base_address) << 20);
+        if (seenFind.insert(key).second && seenFind.size() < 200) {
+          REXLOG_INFO("video: find tex: vs {:016X} ps {:016X} slot {} base {:#x} mips {}-{} filter {}{}{} "
+                      "lodbias {} aniso {} colorcontrol {:#x} alpharef {}",
+                      vs ? vs->entry->hash : 0, ps ? ps->entry->hash : 0, slot,
+                      uint32_t(fetch.base_address) << 12, uint32_t(fetch.mip_min_level),
+                      uint32_t(fetch.mip_max_level), uint32_t(fetch.min_filter), uint32_t(fetch.mag_filter),
+                      uint32_t(fetch.mip_filter), int32_t(fetch.lod_bias), uint32_t(fetch.aniso_filter),
+                      Register(device, 0x2202), RegisterFloat(device, 0x210E));
+        }
+      }
+    }
     if (fetch.size_2d.width + 1 == 16 && fetch.size_2d.height + 1 == 16) {  // gbmp: light probes are 16x16
       static std::unordered_set<uint32_t> seen16;
       uint32_t kind = uint32_t(fetch.format) | uint32_t(fetch.tiled) << 8 | uint32_t(fetch.endianness) << 9 |
@@ -8343,7 +8395,7 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     }
     if (Tracing()) {
       TraceLog("  tex {} fmt {} {}x{} base {:#x} tiled {} endian {} dim {} sign {}{}{}{} "
-                  "swizzle {:#o} exp {} clamp {}{}{} mips {:#x} {}-{} filter {}{}{} -> {}",
+                  "swizzle {:#o} exp {} clamp {}{}{} mips {:#x} {}-{} filter {}{}{} lodbias {} aniso {} grad {}{} -> {}",
                   slot, uint32_t(fetch.format), fetch.size_2d.width + 1,
                   fetch.size_2d.height + 1, uint32_t(fetch.base_address) << 12,
                   uint32_t(fetch.tiled), uint32_t(fetch.endianness), uint32_t(fetch.dimension),
@@ -8352,7 +8404,9 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
                   uint32_t(fetch.clamp_x), uint32_t(fetch.clamp_y), uint32_t(fetch.clamp_z),
                   uint32_t(fetch.mip_address) << 12, uint32_t(fetch.mip_min_level),
                   uint32_t(fetch.mip_max_level), uint32_t(fetch.min_filter),
-                  uint32_t(fetch.mag_filter), uint32_t(fetch.mip_filter), descriptor);
+                  uint32_t(fetch.mag_filter), uint32_t(fetch.mip_filter), int32_t(fetch.lod_bias),
+                  uint32_t(fetch.aniso_filter), int32_t(fetch.grad_exp_adjust_h),
+                  int32_t(fetch.grad_exp_adjust_v), descriptor);
     }
     if (descriptor && fetch.dimension == xenos::DataDimension::kCube) {  // gbmp: a cube view
       shared.textureIndices[2][slot] = descriptor;
