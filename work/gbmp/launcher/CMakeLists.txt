@@ -133,11 +133,14 @@ add_custom_command(TARGET gbmp_launcher POST_BUILD
 # The shader compiler for the native renderer's cache (XenosRecomp + DXC, MIT / NCSA licences).
 set(XR_BIN "${XENOSRECOMP_DIR}/build/XenosRecomp")
 if(EXISTS "${XR_BIN}/XenosRecomp.exe")
-  add_custom_command(TARGET gbmp_launcher POST_BUILD
+  # (a target of its own, run on every build: as a POST_BUILD step of the launcher it ran only when the
+  # launcher was linked again, and a rebuilt XenosRecomp stayed behind)
+  add_custom_target(gbmp_shadercompiler ALL
     COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:gbmp_launcher>/shadercompiler
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${XR_BIN}/XenosRecomp.exe" "${XR_BIN}/dxcompiler.dll"
             "${XR_BIN}/fmt.dll" "${XENOSRECOMP_DIR}/XenosRecomp/shader_common.h" "${XENOSRECOMP_DIR}/LICENSE.md"
             $<TARGET_FILE_DIR:gbmp_launcher>/shadercompiler)
+  add_dependencies(gbmp_shadercompiler gbmp_launcher)
 else()
   message(WARNING "XenosRecomp not built (tools/nr/build_xenosrecomp.bat): no shadercompiler folder")
 endif()
