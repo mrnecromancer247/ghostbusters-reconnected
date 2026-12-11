@@ -471,6 +471,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git -C deps\plume checkout e1fdf55
    git -C deps\plume submodule update --init --depth 1
    git -C deps\plume apply ..\..\deps_changes\plume\0001-ffx-device-features\0001.diff
+   git -C deps\plume apply ..\..\deps_changes\plume\0002-fsr4-device-features\0002.diff
    git clone --branch ng2 https://github.com/gamboozino/XenosRecomp.git deps\XenosRecomp
    git -C deps\XenosRecomp checkout a940b38
    git -C deps\XenosRecomp submodule update --init --depth 1
@@ -486,6 +487,8 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    rem AMD FSR SDK 2.4.0 (FSR 3.1 upscaler: ffx-api headers + amd_fidelityfx_loader_vk.dll / amd_fidelityfx_upscaler_vk.dll, MIT)
    curl -L -o fsr.zip https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/archive/refs/tags/v2.4.0.zip
    tar -xf fsr.zip -C deps && ren deps\FidelityFX-SDK-2.4.0 FidelityFX-SDK && del fsr.zip
+   rem NVIDIA DLSS SDK 310.9.16 (NVIDIA RTX SDKs license): only for the separate DLSS plugin gbmp_dlss.dll
+   git clone --depth 1 --branch v310.9.16 https://github.com/NVIDIA/DLSS.git deps\DLSS
    tools\nr\build_xenosrecomp.bat
    ```
    The shader cache is built from your own game files (after step 4):

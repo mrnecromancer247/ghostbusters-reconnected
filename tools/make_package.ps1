@@ -18,8 +18,9 @@ $runtime = "$root\dist\gbmp"
 if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force $Out | Out-Null
 Copy-Item "$release\GBReconnected.exe" $Out
-# (not the DLSS plugin nor NVIDIA's DLL: no NVIDIA code in the GPL package; the launcher downloads them)
-Get-ChildItem "$release\*.dll" -Exclude gbmp_dlss.dll, nvngx_dlss.dll | Copy-Item -Destination $Out
+# (not the DLSS plugin nor NVIDIA's DLL: no NVIDIA code in the GPL package, the launcher downloads them; not
+# amd_fidelityfx_framegeneration_vk.dll, left in the build folder by the frame generation trial: unused)
+Get-ChildItem "$release\*.dll" -Exclude gbmp_dlss.dll, nvngx_dlss.dll, amd_fidelityfx_framegeneration_vk.dll | Copy-Item -Destination $Out
 Copy-Item "$launcher\GBReconnected_Launcher.exe", "$launcher\GBReconnected_Setup.exe", "$launcher\SDL3.dll" $Out
 Copy-Item -Recurse "$launcher\shadercompiler" "$Out\shadercompiler"
 Copy-Item "$sdkbin\rexglue.exe" $Out
