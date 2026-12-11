@@ -146,6 +146,8 @@ rexglue_setup_target(gbmp)
 set_target_properties(gbmp PROPERTIES OUTPUT_NAME GBReconnected)
 if (WIN32)
   target_sources(gbmp PRIVATE src/gbmp.rc)  # version resource (src/gbmp_version.h)
+  # (the resource compiler's includes aren't tracked: without this a new version left the old one in it)
+  set_source_files_properties(src/gbmp.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/gbmp_version.h")
   # The program icon, when work/picture/app_icon.ico is there (not in git: someone else's artwork).
   set(GBR_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../picture/app_icon.ico")
   if (EXISTS "${GBR_ICON}")

@@ -130,6 +130,9 @@ endforeach()
 add_custom_command(TARGET gbmp_launcher POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:gbmp_launcher>)
 
+# (the resource compiler's includes aren't tracked: without this a new version left the old one in the exes)
+set_source_files_properties(src/launcher.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../src/gbmp_version.h")
+
 # The shader compiler for the native renderer's cache (XenosRecomp + DXC, MIT / NCSA licences).
 set(XR_BIN "${XENOSRECOMP_DIR}/build/XenosRecomp")
 if(EXISTS "${XR_BIN}/XenosRecomp.exe")
