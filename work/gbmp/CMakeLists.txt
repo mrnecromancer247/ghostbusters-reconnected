@@ -110,7 +110,7 @@ foreach(_entry fullscreen_vs:vs_6_0 present_ps:ps_6_0 rect_list_gs:gs_6_0 copy_p
                copy_7e3_ms_ps:ps_6_0 scale_ps:ps_6_0 stretch_ps:ps_6_0 depth_copy_ps:ps_6_0 depth_copy_ms_ps:ps_6_0 debug_ps:ps_6_0 ao_debug_ps:ps_6_0
                ao_ps:ps_6_0 ao_apply_ps:ps_6_0 cas_ps:ps_6_0 fxaa_ps:ps_6_0
                smaa_edge_ps:ps_6_0 smaa_weight_low_ps:ps_6_0 smaa_weight_medium_ps:ps_6_0 smaa_weight_high_ps:ps_6_0
-               smaa_blend_ps:ps_6_0 fsr_motion_ps:ps_6_0 fsr_object_ps:ps_6_0)
+               smaa_blend_ps:ps_6_0 fsr_motion_ps:ps_6_0 fsr_object_ps:ps_6_0 fsr_effects_ps:ps_6_0)
   string(REPLACE ":" ";" _parts "${_entry}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _profile)

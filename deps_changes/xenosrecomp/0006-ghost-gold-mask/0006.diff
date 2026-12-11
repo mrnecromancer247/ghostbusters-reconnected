@@ -1,0 +1,70 @@
+--- a/XenosRecomp/main.cpp
++++ b/XenosRecomp/main.cpp
+@@ -1,3 +1,4 @@
++#include <fstream>
+ #include "shader.h"
+ #include "shader_recompiler.h"
+ #include "dxc_compiler.h"
+@@ -155,7 +156,12 @@
+ 
+                 thread_local ShaderRecompiler recompiler;
+                 recompiler = {};
++                recompiler.hash = hashShaderPair.first;
+                 recompiler.recompile(shader.data, include);
++                if (const char* dumpDir = std::getenv("XENOS_DUMP_HLSL"))  // XENOS_DUMP_HLSL=<dir>: each shader's HLSL there, <hash>.hlsl
++                {
++                    std::ofstream(fmt::format("{}/{:016X}.hlsl", dumpDir, hashShaderPair.first)) << recompiler.out;
++                }
+ 
+                 shader.specConstantsMask = recompiler.specConstantsMask;
+                 std::copy(std::begin(recompiler.vertexFetchMask), std::end(recompiler.vertexFetchMask),
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -2185,6 +2185,36 @@
+ 
+             if (shouldReturn)
+             {
++                // gbmp: the gold overlay of charged ghosts (Disruptor and others). Its pixel shader
++                // takes its colour from screen space and its alpha from a constant, for the whole mesh,
++                // so the cards of a ghost's torn clothes and tail (cut out by the mesh's own texture
++                // in the ghost's other passes) are filled edge to edge: flat orange sheets, on the
++                // console and on the PS3 too. Its vertex shaders also pass the mesh's texture
++                // coordinates (declared element 15, which the renderer sets up from an earlier pass
++                // of the same mesh) in TEXCOORD15, and the pixel shader multiplies its alpha by the
++                // alpha of that pass's texture (fetch slot 31). Element 15 unset (stride 0): as before.
++                if (isPixelShader && hash == 0x853945FF2B351630ull)
++                {
++                    indent();
++                    out += "#ifdef __spirv__\n";
++                    indent();
++                    out += "[branch] if (g_VertexElement(15).z != 0) oC0.w *= tfetch2D("
++                           "vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 124), "
++                           "vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 636), "
++                           "iTexCoord15.xy, float2(0, 0)).w;\n";
++                    indent();
++                    out += "#endif\n";
++                }
++                else if (!isPixelShader && (hash == 0xF4AEA24712B8F403ull || hash == 0x487FB51CC3DB9C0Full))
++                {
++                    indent();
++                    out += "#ifdef __spirv__\n";
++                    indent();
++                    out += "[branch] if (g_VertexElement(15).z != 0) oTexCoord15 = vfetchElement(float(iVertexId), 15);\n";
++                    indent();
++                    out += "#endif\n";
++                }
++
+                 if (isPixelShader)
+                 {
+                     specConstantsMask |= SPEC_CONSTANT_ALPHA_TEST;
+--- a/XenosRecomp/shader_recompiler.h
++++ b/XenosRecomp/shader_recompiler.h
+@@ -25,6 +25,8 @@
+ {
+     uint32_t indentation = 0;
+     bool isPixelShader = false;
++    // gbmp: the container's hash (XXH3, as the cache keys it), for per-shader fixes (the ghosts' gold overlay).
++    uint64_t hash = 0;
+     // NG2: a pixel shader that hides a character's cut-off parts reads
+     // TEXCOORD6.y, the part's id (a whole number), and compares it with the
+     // ids in SupDel: to 0.0001, or (two shaders) by its whole-number part.

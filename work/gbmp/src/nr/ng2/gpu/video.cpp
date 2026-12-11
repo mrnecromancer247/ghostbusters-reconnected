@@ -131,6 +131,8 @@ extern const uint8_t g_fsr_motion_ps[];  // gbmp: FSR
 extern const size_t g_fsr_motion_ps_size;
 extern const uint8_t g_fsr_object_ps[];
 extern const size_t g_fsr_object_ps_size;
+extern const uint8_t g_fsr_effects_ps[];
+extern const size_t g_fsr_effects_ps_size;
 extern const uint8_t g_ao_apply_ps[];
 extern const size_t g_ao_apply_ps_size;
 extern const uint8_t g_cas_ps[];
@@ -5387,6 +5389,90 @@ static_assert(offsetof(SharedConstants, alphaFunc) == 1736);
 static_assert(offsetof(SharedConstants, resolutionScale) == 1740);
 static_assert(offsetof(SharedConstants, debugColor) == 1744);
 
+// gbmp: the gold overlay of charged ghosts (Disruptor, Containment and others), see XenosRecomp patch
+// 0006. A ghost mesh is drawn in passes, blended: e.g. alpha only (the Disruptor builder: pixel shader
+// BD775EBC8243F5FC, slot 0 = the mesh's cut-out texture at its TEXCOORD0), then the gold overlay
+// (853945FF2B351630), then its colour. The latest blended pass before the overlay of the same mesh (its
+// vertex data, fetch constant 95) with a TEXCOORD0 element and a 2D texture in slot 0 gives the overlay
+// that texture and element as slot 31 and element 15. (Kept for the last 64 blended draws: the passes are
+// a few draws apart. Not by frame number, which the game's thread moves on while the draw worker may
+// still be in the frame before.) GBMP_GHOST_GOLD=0: off (the overlay as the game draws it, gold sheets).
+bool GhostGoldMaskOn() {
+  static const bool on = [] {
+    const char* v = std::getenv("GBMP_GHOST_GOLD");
+    return !v || *v != '0';
+  }();
+  return on;
+}
+
+template <typename Shader>
+void GhostGoldMask(const Shader* vs, const Shader* ps, SharedConstants& shared, uint32_t blendControl) {
+  constexpr uint64_t kGold = 0x853945FF2B351630ull;
+  if (!ps || !GhostGoldMaskOn()) {
+    return;
+  }
+  struct Pass {
+    uint32_t vertexData = 0;
+    uint64_t pixelShader = 0;
+    uint32_t texture = 0, sampler = 0;
+    uint32_t element[4] = {};
+  };
+  static Pass passes[64];  // (the draw worker's thread only)
+  static uint32_t next = 0;
+  uint32_t vertexData = shared.vertexFetch[95][0];
+  if (ps->entry->hash != kGold) {
+    if (blendControl == 0x00010001 || !(ps->entry->textureSlotMask & 1)) {
+      return;  // (opaque, or no texture in slot 0)
+    }
+    for (size_t slot = 0; slot < vs->elements.size() && slot < 16; slot++) {
+      if (vs->elements[slot] == std::pair<uint8_t, uint8_t>(5, 0) && shared.vertexElements[slot][2]) {
+        Pass& pass = passes[next++ % 64];
+        pass.vertexData = vertexData;
+        pass.pixelShader = ps->entry->hash;
+        pass.texture = shared.textureIndices[0][0];
+        pass.sampler = shared.samplerIndices[0];
+        std::memcpy(pass.element, shared.vertexElements[slot], sizeof(pass.element));
+        return;
+      }
+    }
+    return;
+  }
+  // (only the overlay's vertex shaders that pass the texture coordinates: patch 0006's list)
+  if (vs->entry->hash != 0xF4AEA24712B8F403ull && vs->entry->hash != 0x487FB51CC3DB9C0Full) {
+    static std::unordered_set<uint64_t> logged;
+    if (logged.insert(vs->entry->hash).second) {
+      REXLOG_INFO("video: ghost gold overlay with vertex shader {:016X}: not masked", vs->entry->hash);
+    }
+    return;
+  }
+  for (uint32_t i = 0; i < 64; i++) {
+    const Pass& pass = passes[(next - 1 - i) % 64];
+    if (pass.vertexData == vertexData && pass.element[2]) {
+      shared.textureIndices[0][31] = pass.texture;
+      shared.samplerIndices[31] = pass.sampler;
+      std::memcpy(shared.vertexElements[15], pass.element, sizeof(pass.element));
+      static std::unordered_set<uint64_t> logged;
+      if (logged.insert(pass.pixelShader).second) {
+        REXLOG_INFO("video: ghost gold overlay masked by the pass of pixel shader {:016X}", pass.pixelShader);
+        // (GBMP_GHOST_GOLD_TRACE=1, a test aid: a trace, as F7, the first time each other pass masks it)
+        static const bool trace = [] {
+          const char* v = std::getenv("GBMP_GHOST_GOLD_TRACE");
+          return v && *v == '1';
+        }();
+        if (trace && pass.pixelShader != 0xBD775EBC8243F5FCull) {
+          g_traceRequest = true;
+        }
+      }
+      return;
+    }
+  }
+  static std::unordered_set<uint64_t> logged;
+  if (logged.insert(vs->entry->hash).second) {
+    REXLOG_INFO("video: ghost gold overlay (vertex shader {:016X}) without an earlier blended pass of its "
+                "mesh: not masked", vs->entry->hash);
+  }
+}
+
 // Pipeline state that varies per draw (hashed into the pipeline key).
 // The depth bias of a draw (PA_SU_POLY_OFFSET_*) in Vulkan's terms, picked
 // as Xenia does (draw_util::GetPreferredFacePolygonOffset): one bias for the
@@ -6893,6 +6979,16 @@ RenderPipeline* AoPipeline(uint32_t kind, RenderShader* shader, RenderFormat for
       blend.renderTargetWriteMask = uint8_t(RenderColorWriteEnable::RED) |
                                     uint8_t(RenderColorWriteEnable::GREEN) |
                                     uint8_t(RenderColorWriteEnable::BLUE);
+    } else if (kind == 5) {
+      // gbmp: the effects' mask, max with the characters' already there
+      auto& blend = desc.renderTargetBlend[0];
+      blend.blendEnabled = true;
+      blend.srcBlend = RenderBlend::ONE;
+      blend.dstBlend = RenderBlend::ONE;
+      blend.blendOp = RenderBlendOperation::MAX;
+      blend.srcBlendAlpha = RenderBlend::ONE;
+      blend.dstBlendAlpha = RenderBlend::ONE;
+      blend.blendOpAlpha = RenderBlendOperation::MAX;
     }
     desc.renderTargetCount = 1;
     desc.multisampling.sampleCount = samples;
@@ -7307,7 +7403,7 @@ constexpr float kFsrRatios[kFsrModes] = {1.0f, 1.5f, 2.0f, 3.0f};
 // Reactive mask: soft (fsr::Inputs::reactiveMode 1; the full one made window glass shimmer).
 constexpr int32_t kFsrReactiveMode = 1;
 HostTexture* g_fsrSwapped = nullptr;  // a resolved scene colour showing FSR's output (FsrSwap)
-std::unique_ptr<RenderShader> g_fsrMotionShader, g_fsrObjectShader;
+std::unique_ptr<RenderShader> g_fsrMotionShader, g_fsrObjectShader, g_fsrEffectsShader;
 struct FsrScene {
   const HostTexture* color = nullptr;
   const HostTexture* depth = nullptr;
@@ -7374,6 +7470,33 @@ float FsrCharacterMaskValue() {
     return v && v[0] ? std::clamp(float(std::atof(v)), 0.0f, 1.0f) : 1.0f;
   }();
   return value;
+}
+// The effects' mask (fsr_effects_ps): the translucent effects drawn after the depth resolve (dust in the light,
+// smoke, sparks) found by the scene's colour against its copy from before them, and added (max) to the
+// characters' mask, so that the upscaler keeps them rather than averaging small moving ones away (DLAA E and
+// FSR wiped the falling dust under the Reading Room's dome, 2026-12-11). Specks only (the change less the
+// largest one radius pixels around): window glass and light shafts whole made their frames' edges shimmer.
+// GBMP_FSR_FX="threshold gain max radius" (tonemapped change; default 0.01 16 0.8 4), GBMP_FSR_FX=0 off.
+struct FsrEffectsMask {
+  bool on = true;
+  float threshold = 0.01f, gain = 16.0f, max = 0.8f, radius = 4.0f;
+};
+const FsrEffectsMask& FsrEffects() {
+  static const FsrEffectsMask mask = [] {
+    FsrEffectsMask m;
+    const char* v = std::getenv("GBMP_FSR_FX");
+    if (v && v[0]) {
+      float t = 0, g = 0, x = 0, r = 4;
+      const int n = std::sscanf(v, "%f %f %f %f", &t, &g, &x, &r);
+      if (n == 1 && t == 0.0f) {
+        m.on = false;
+      } else if (n >= 3) {
+        m.threshold = t, m.gain = g, m.max = x, m.radius = std::clamp(r, 1.0f, 16.0f);
+      }
+    }
+    return m;
+  }();
+  return mask;
 }
 // Skinned: bones are vertex shader constants from c40 on (this game doesn't use fetch slot 94 for them);
 // a shader reading 32 or more of c40..c255 is taken for one.
@@ -7880,7 +8003,7 @@ void RunFsr() {
   DrawAoPass(pipeline, *motion, width, height, upload.address, depth.descriptor, 0);
   // The characters' mask, cleared, filled with the objects' motion (FsrDrawObjects).
   HostTexture* characters =
-      FsrCharacterMaskMode() && FsrObjectMotionOn()
+      (FsrCharacterMaskMode() && FsrObjectMotionOn()) || (FsrEffects().on && g_fsrEffectsShader)
           ? FsrTexture(g_fsrCharacters, width, height, RenderFormat::R8_UNORM, RenderTextureFlag::RENDER_TARGET)
           : nullptr;
   if (characters) {
@@ -7900,6 +8023,22 @@ void RunFsr() {
                       g_fsrOpaque->height >= height;
   if (opaque) {
     Transition(*g_fsrOpaque, RenderTextureLayout::SHADER_READ);
+  }
+  // The effects' mask into the characters' (FsrEffects).
+  if (characters && opaque && FsrEffects().on) {
+    SetDescriptor(*dest);
+    SetDescriptor(*g_fsrOpaque);
+    RenderPipeline* effects = AoPipeline(5, g_fsrEffectsShader.get(), RenderFormat::R8_UNORM,
+                                         RenderSampleCount::COUNT_1);
+    if (effects && dest->descriptor && g_fsrOpaque->descriptor) {
+      const FsrEffectsMask& fx = FsrEffects();
+      const float values[8] = {fx.threshold, fx.gain, fx.max, fx.radius, float(width), float(height), 0, 0};
+      Upload fxUpload = Allocate(sizeof(values), 16);
+      std::memcpy(fxUpload.data, values, sizeof(values));
+      DrawAoPass(effects, *characters, width, height, fxUpload.address, dest->descriptor,
+                 g_fsrOpaque->descriptor);
+      Transition(*characters, RenderTextureLayout::SHADER_READ);
+    }
   }
   Transition(*reactive, RenderTextureLayout::GENERAL);
   Transition(*output, RenderTextureLayout::GENERAL);
@@ -8305,6 +8444,12 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
       }
     }
   }
+
+  // gbmp: the gold overlay of charged ghosts (XenosRecomp patch 0006): its pixel shader multiplies its
+  // alpha by fetch slot 31's texture at declared element 15, the texture and texture coordinates of the
+  // ghost's first pass (an alpha-only pass, slot 0 = the mesh's cut-out texture) of the same mesh this
+  // frame: without them the cards of its torn clothes and tail are gold edge to edge.
+  GhostGoldMask(vs, ps, shared, Register(device, 0x2201));  // (RB_BLENDCONTROL0)
 
   // Vertex data the shader reads (inline data is synced when it has been
   // written).
@@ -11425,6 +11570,7 @@ void CreatePipelines() {
   g_aoShader = CreateShader(g_ao_ps, g_ao_ps_size);
   g_fsrMotionShader = CreateShader(g_fsr_motion_ps, g_fsr_motion_ps_size);  // gbmp
   g_fsrObjectShader = CreateShader(g_fsr_object_ps, g_fsr_object_ps_size);
+  g_fsrEffectsShader = CreateShader(g_fsr_effects_ps, g_fsr_effects_ps_size);
   g_aoApplyShader = CreateShader(g_ao_apply_ps, g_ao_apply_ps_size);
   g_casShader = CreateShader(g_cas_ps, g_cas_ps_size);
   g_fxaaShader = CreateShader(g_fxaa_ps, g_fxaa_ps_size);
@@ -12626,6 +12772,7 @@ void DestroyHostDevice() {
   g_fsrOutput.reset();
   g_fsrMotionShader.reset();
   g_fsrObjectShader.reset();
+  g_fsrEffectsShader.reset();
   for (auto& [hash, entry] : g_fsrObjectPipelines) {
     if (entry.making.valid()) entry.making.wait();
   }
