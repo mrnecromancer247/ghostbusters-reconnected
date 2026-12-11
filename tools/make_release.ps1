@@ -37,7 +37,7 @@ if ($LASTEXITCODE -ne 0) { throw "tar failed" }
 # The DLSS plugin, its own release file (MIT, holds NVIDIA's NGX library: not in the GPL zip). The launcher
 # downloads it from the latest release, and nvngx_dlss.dll from github.com/NVIDIA/DLSS.
 $dlssPlugin = "$root\work\gbmp\out\build\win-amd64-sdk\Release\gbmp_dlss.dll"
-if (-not (Test-Path $dlssPlugin)) { throw "no $dlssPlugin: build gbmp first" }
+if (-not (Test-Path $dlssPlugin)) { throw "no ${dlssPlugin}: build gbmp first" }
 
 # The previous release, for the shader cache check and the change list.
 $previous = ""
