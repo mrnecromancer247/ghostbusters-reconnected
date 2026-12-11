@@ -57,14 +57,20 @@ set(GBMP_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/../../deps")
 set(PLUME_VULKAN_HEADERS "${GBMP_DEPS}/Vulkan-Headers/include")
 add_subdirectory("${GBMP_DEPS}/plume" plume EXCLUDE_FROM_ALL)
 target_link_libraries(gbmp_common PUBLIC plume)
-# NVIDIA DLSS (deps/DLSS, the DLSS SDK 310.9.16 from github.com/NVIDIA/DLSS, NVIDIA RTX SDKs license): plume's own
-# DLSS_ENABLED hooks enable the Vulkan extensions NGX asks for (plume_dlss/render/plume_dlss.h, dlss.cpp);
-# nvsdk_ngx_d.lib linked, nvngx_dlss.dll copied next to gbmp.exe (NGX loads it from there).
+# NVIDIA DLSS: none of NVIDIA's code in the game. plume's own DLSS_ENABLED hooks enable the Vulkan extensions
+# NGX asks for (plume_dlss/render/plume_dlss.h); dlss.cpp asks the DLSS plugin for them and loads it at run
+# time when it is next to the executable. The plugin, gbmp_dlss.dll (src/nr/dlss_plugin, MIT), is built here
+# apart from the GPL-3 game and linked with nvsdk_ngx_d.lib from deps/DLSS (the DLSS SDK 310.9.16 from
+# github.com/NVIDIA/DLSS, NVIDIA RTX SDKs license); it is not in the player package (tools/make_package.ps1):
+# released as its own file, the launcher downloads it with NVIDIA's nvngx_dlss.dll.
 set(GBMP_DLSS "${GBMP_DEPS}/DLSS")
 target_compile_definitions(plume PRIVATE DLSS_ENABLED=1)
 target_include_directories(plume PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/nr/ng2/gpu/plume_dlss")
-target_include_directories(gbmp_common PRIVATE "${GBMP_DLSS}/include")
-target_link_libraries(gbmp_common PUBLIC "${GBMP_DLSS}/lib/Windows_x86_64/x64/nvsdk_ngx_d.lib")
+add_library(gbmp_dlss SHARED src/nr/dlss_plugin/gbmp_dlss_plugin.cpp)
+target_include_directories(gbmp_dlss PRIVATE "${GBMP_DLSS}/include" "${PLUME_VULKAN_HEADERS}")
+target_compile_definitions(gbmp_dlss PRIVATE VK_NO_PROTOTYPES NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(gbmp_dlss PRIVATE "${GBMP_DLSS}/lib/Windows_x86_64/x64/nvsdk_ngx_d.lib")
+set_target_properties(gbmp_dlss PROPERTIES OUTPUT_NAME gbmp_dlss)
 target_include_directories(gbmp_common PRIVATE "${GBMP_DEPS}/XenosRecomp/thirdparty/xxHash")
 
 # ng2recomp's renderer (src/nr/ng2, GPL-3.0-or-later) also needs zstd and smol-v (from deps/XenosRecomp's
@@ -151,9 +157,14 @@ if (WIN32)
   endif ()
 endif ()
 target_link_libraries(gbmp PRIVATE gbmp_common)
+# (the DLSS plugin and NVIDIA's DLL next to the build's executable, for testing; not packaged)
+add_dependencies(gbmp gbmp_dlss)
+add_custom_command(TARGET gbmp POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:gbmp_dlss>"
+          "${GBMP_DLSS}/lib/Windows_x86_64/rel/nvngx_dlss.dll" "$<TARGET_FILE_DIR:gbmp>"
+  VERBATIM)
 add_custom_command(TARGET gbmp POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GBMP_FFX}/signedbin/amd_fidelityfx_loader_vk.dll"
           "${GBMP_FFX}/signedbin/amd_fidelityfx_upscaler_vk.dll"
-          "${GBMP_DLSS}/lib/Windows_x86_64/rel/nvngx_dlss.dll"
           "$<TARGET_FILE_DIR:gbmp>"
   VERBATIM)

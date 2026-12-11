@@ -24,6 +24,10 @@ struct Inputs {
   // How the reactive mask is made: 0 none, 1 soft (tonemapped difference, history kept where little changed),
   // 2 full (any change over 0.2 marked 0.9: little history there).
   int reactiveMode = 1;
+  // The characters' mask (optional, R8_UNORM, SHADER_READ): FSR's transparency-and-composition mask, or its
+  // reactive mask in place of the one made from opaque (charactersReactive); DLSS's bias-current-colour mask.
+  const plume::RenderTexture* characters = nullptr;
+  bool charactersReactive = false;
   const plume::RenderTexture* output = nullptr;    // display resolution, same format as color
   uint32_t renderWidth = 0, renderHeight = 0;
   uint32_t outputWidth = 0, outputHeight = 0;
@@ -45,6 +49,8 @@ bool Dispatch(plume::RenderDevice* device, plume::RenderCommandList* list, const
 
 // The FSR version the context runs ("4.1.2", "3.1.6"; empty before the first dispatch), for the F8 menu.
 const char* ProviderName();
+// FSR 4 offered by the library for this GPU (its version list, asked once by the F8 menu), logged.
+bool Fsr4Supported(plume::RenderDevice* device);
 // The context, after the GPU is idle (device teardown).
 void Shutdown(plume::RenderDevice* device);
 

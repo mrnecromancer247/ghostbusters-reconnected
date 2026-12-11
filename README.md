@@ -16,7 +16,7 @@ you need your own copy of the Xbox 360 game and its Title Update 2. Version 1.0.
 - All multiplayer modes and maps of the Xbox 360 version, Player and Ranked matches, up to 4 players.
 - No server: create a match and others find it over LAN or a VPN (Radmin VPN, Hamachi, ZeroTier, Tailscale, ...).
 - Native renderer at 60 FPS and high resolutions, with ambient occlusion, sharpening (CAS) and FXAA / SMAA /
-  MSAA (F8 menu).
+  MSAA, or neural anti-aliasing: AMD FSR 3.1.6 / FSR 4 and NVIDIA DLSS DLAA (F8 menu).
 - Keyboard and mouse with the PC version's layout, or a gamepad; Xbox 360 or PlayStation 3 button prompts.
 - Local career: statistics, ranks, money, Most Wanted ghosts and post-job awards are kept on your PC.
 - The 10 multiplayer achievements, shown as Xbox 360 achievements or PS3 trophies, plus a new one for
@@ -227,7 +227,8 @@ the original picture:
 - **higher resolution**: render scale up to x3 (2160p);
 - **21:9 widescreen**: more of the arena at the sides in matches, the HUD at the screen's edges, menus 16:9 with
   black bars;
-- **ambient occlusion** (GTAO), **sharpening** (AMD FidelityFX CAS) and **anti-aliasing**: FXAA, SMAA or MSAA;
+- **ambient occlusion** (GTAO), **sharpening** (AMD FidelityFX CAS) and **anti-aliasing**: FXAA, SMAA or MSAA,
+  or **neural anti-aliasing** (see below);
 - about half the GPU power of the Xbox 360 GPU emulation for the same picture.
 
 The launcher always starts the game on the native renderer (since 1.0.9 the Xbox 360 GPU emulation is no longer
@@ -241,14 +242,41 @@ The launcher's **Graphics** tab:
   at 21:9 the scales are named by the screens they suit: 1680x720, 2560x1080, 3440x1440, 5120x2160, and the HUD
   is at the screen's edges or in the 16:9 area at the centre (closer to the eye on a large screen).
 - **Image:** ambient occlusion (quality and strength), sharpening (strength), anti-aliasing (off, FXAA,
-  SMAA or MSAA), FPS counter.
+  SMAA, MSAA, FSR 3.1.6, FSR 4 or NVIDIA DLSS DLAA with preset E / K), the NVIDIA DLSS download, FPS counter.
 - **Shader cache:** its state and a button to build it again. It is built once from your game files
   (several minutes) and rebuilt only when the shader compiler changes in an update.
 
 The **F8** menu in the game has the same image options plus their quality levels, MSAA samples (2x / 4x), the
-aspect ratio (a window takes its shape) with the HUD's place, the resolution and the ping of the other players; changes apply at once and are saved for the
+neural anti-aliasing's sharpness (each type its own), the aspect ratio (a window takes its shape) with the HUD's place, the resolution and the ping of the other players; changes apply at once and are saved for the
 next start (also shown in the launcher). Lowering the resolution there shows at once whether a slow scene is
-limited by the video card.
+limited by the video card. The frame rate is always 60 FPS (there is no frame limit option any more).
+
+#### Neural anti-aliasing (Neural AA)
+
+Temporal anti-aliasing by a neural network or AMD's upscaler at full resolution: the cleanest edges and the
+least shimmer, far smoother than FXAA / SMAA. One type at a time, instead of FXAA / SMAA / MSAA:
+
+| Type | For | Default sharpness |
+|---|---|---|
+| DLAA E (NVIDIA DLSS, the CNN model) | NVIDIA RTX 20 / 30 | 0.20 |
+| DLAA K (NVIDIA DLSS, the transformer model) | NVIDIA RTX 40 / 50 (runs on RTX 20 / 30 too, heavier there) | 0.20 |
+| FSR 3.1.6 (AMD) | any dedicated GPU | 0.85 |
+| FSR 4 (AMD, machine learning) | AMD Radeon RX 9000 | 0.85 |
+
+**They are heavy.** All of them cost much more GPU time than SMAA, and the cost grows with the resolution: at
+x3 (2160p) a mid-range card (an RTX 3060 / 3070, a Radeon RX 6600 / 6700) can drop well below 60 FPS. On a
+weaker card do not use them at 4K: use x1.5 / x2, or SMAA. **Especially as the host:** the host's frame rate
+is the match's pace for everyone (the ghosts, the physics and the other players' updates come from it), so a
+host that drops frames makes the match worse for all players. If the game lags, turn Neural AA off first.
+
+- Types a GPU does not run are grey in the F8 menu and hidden in the launcher (FSR 4 only on RX 9000; DLAA only
+  on an RTX GPU with DLSS downloaded). On integrated GPUs (Intel Iris Xe / UHD, AMD Vega) Neural AA is off:
+  FSR 3.1.6 took a quarter to a third of the frames on an Iris Xe (60 -> 42 FPS at 720p).
+- **NVIDIA DLSS is not in the package.** The game itself has no NVIDIA code: DLSS runs through a separate plugin,
+  `gbmp_dlss.dll` (MIT, holds NVIDIA's NGX library), published with each release as its own file. The launcher's
+  *Download DLSS library* button (shown when the PC has an RTX GPU) puts it next to the game together with
+  NVIDIA's `nvngx_dlss.dll` from [github.com/NVIDIA/DLSS](https://github.com/NVIDIA/DLSS) (NVIDIA's license);
+  *Remove DLSS* deletes both.
 
 **How 21:9 works.** The game builds its picture for the wider view itself (Hor+: the same height, more at the
 sides), but still draws it into its own 16:9 frames, which are stretched to 21:9 when shown. So the pixels the
@@ -543,7 +571,8 @@ The header shows the icon, the title, the version and, when GitHub has a newer r
 Update button: it downloads the release's .zip, unpacks it with Windows' tar.exe, replaces only the files whose
 bytes differ (a file in use is renamed to `.old` first and deleted at the next start; `user_data`, `user`, `game`,
 `metadata` and `cache` are never written) and restarts the launcher (`src/update_check.cpp`;
-`GBR_UPDATE_TEST=<version>|<zip>` tests it without a release). The Theme tab (Xbox 360 / PlayStation 3) sets the launcher's colours (green / blue), the game's button prompts and the achievement notifications (`gbmp.buttons`); with PlayStation 3 the Profile tab says Trophies. The frame limit is 60 FPS; 30 stays only in the game's F8 menu, marked experimental. Achievement 141 "Who You Gonna Call?" (every other one; added by this package, `src/gbmp_achievements.cpp`, its icon drawn by `launcher/art/make_platinum_icon.py`) is a platinum trophy / mythic achievement. The display
+`GBR_UPDATE_TEST=<version>|<zip>` tests it without a release). The Theme tab (Xbox 360 / PlayStation 3) sets the launcher's colours (green / blue), the game's button prompts and the achievement notifications (`gbmp.buttons`); with PlayStation 3 the Profile tab says Trophies. The frame rate is always 60 FPS (the F8 menu's frame limit 30 was removed on 2026-12-11; an old
+`frame_limit = 30` in GBReconnected_graphics.toml is ignored, `--gbmp.native_hz=30` still sets it for tests). Achievement 141 "Who You Gonna Call?" (every other one; added by this package, `src/gbmp_achievements.cpp`, its icon drawn by `launcher/art/make_platinum_icon.py`) is a platinum trophy / mythic achievement. The display
 options (windowed / fullscreen, monitor) are on the Graphics tab.
 
 ## Frame pacing of the Xbox 360 GPU emulation
@@ -598,6 +627,10 @@ vblank). Measured on one PC (60 Hz monitor, RTX 3070 Laptop), see `reports/smoot
 - [SMAA](https://github.com/iryoku/smaa) by Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro
   and Diego Gutierrez (MIT); FXAA 3.11 by Timothy Lottes and AMD FidelityFX CAS: the anti-aliasing and
   sharpening follow their descriptions
+- [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) (MIT): FSR 3.1.6 / FSR 4
+  through `amd_fidelityfx_loader_vk.dll` / `amd_fidelityfx_upscaler_vk.dll`
+- [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS) (NVIDIA RTX SDKs license): only in the separately downloaded
+  DLSS plugin `gbmp_dlss.dll` and NVIDIA's `nvngx_dlss.dll`, not in the game's package
 - [SDL3](https://github.com/libsdl-org/SDL) (zlib), [Dear ImGui](https://github.com/ocornut/imgui) by Omar
   Cornut (MIT), [toml++](https://github.com/marzer/tomlplusplus) by Mark Gillard (MIT),
   [stb_image](https://github.com/nothings/stb) by Sean Barrett (MIT / public domain),

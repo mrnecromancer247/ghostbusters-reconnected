@@ -69,6 +69,35 @@ class UpdateInstaller {
   std::string stage_, error_;
 };
 
+// DlssInstaller: NVIDIA DLSS for the game, which has no NVIDIA code of its own. Downloads the DLSS plugin
+// gbmp_dlss.dll (MIT, holds NVIDIA's NGX library: a file of the latest release, apart from the GPL zip) and
+// NVIDIA's nvngx_dlss.dll (github.com/NVIDIA/DLSS, the SDK version the plugin was built with) next to the
+// game. Testing without a release: GBR_DLSS_TEST=<folder> takes gbmp_dlss.dll from that folder.
+class DlssInstaller {
+ public:
+  ~DlssInstaller();
+  /** Both files next to the game. */
+  static bool Installed(const std::filesystem::path& exe_dir);
+  /** Deletes both (the game not running); false and why when one could not be. */
+  static bool Remove(const std::filesystem::path& exe_dir, std::string& error);
+  void Start(std::filesystem::path exe_dir);
+  bool Running() const { return running_; }
+  /** True once after a run ended. */
+  bool TakeFinished() { return finished_.exchange(false); }
+  bool Succeeded() const { return succeeded_; }
+  std::string Error() const;
+  std::string Stage(float& fraction) const;
+
+ private:
+  void Run(std::filesystem::path exe_dir);
+  void SetStage(std::string text, float fraction);
+  std::thread thread_;
+  std::atomic<bool> running_{false}, finished_{false}, succeeded_{false};
+  std::atomic<float> fraction_{0};
+  mutable std::mutex mutex_;
+  std::string stage_, error_;
+};
+
 /** Deletes the <name>.old files an update left next to the programs (retried for a while on a worker
  *  thread: the old launcher may still be closing). */
 void RemoveOldFiles(const std::filesystem::path& exe_dir);

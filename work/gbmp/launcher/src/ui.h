@@ -36,11 +36,16 @@ class App {
  private:
   void TabGraphics();
   void GraphicsNative();
+  void DlssSection();
   void GraphicsEmulated();
   void AdapterCombo();
   void IntegratedHint();
   /** Integrated GPU for the current renderer and adapter choice (automatic included). */
   bool OnIntegratedGpu() const;
+  /** The Vulkan GPU the game will use (the chosen one, else a dedicated one first); null when none. */
+  const GpuAdapter* GameGpu() const;
+  /** Any NVIDIA RTX GPU in this PC (DLSS: the download offered). */
+  bool AnyRtxGpu() const;
   void ApplyIntegratedPreset();
   void ShaderCacheStatus();
   void StartShaderBuild(bool play_after);
@@ -124,6 +129,8 @@ class App {
   bool icon_tried_ = false;
   UpdateCheck update_;
   UpdateInstaller installer_;
+  DlssInstaller dlss_;
+  std::string dlss_error_;
   bool confirm_update_ = false;
   std::string update_error_;
   int background_w_ = 0, background_h_ = 0;

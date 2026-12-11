@@ -471,4 +471,110 @@ void RemoveOldFiles(const std::filesystem::path& exe_dir) {
   }).detach();
 }
 
+namespace {
+// NVIDIA's DLL: the DLSS SDK version the plugin is built with (deps/DLSS, CMakeLists.txt).
+constexpr char kNvngxUrl[] =
+    "https://github.com/NVIDIA/DLSS/raw/v310.9.16/lib/Windows_x86_64/rel/nvngx_dlss.dll";
+constexpr uint64_t kNvngxSize = 58956912;
+}  // namespace
+
+DlssInstaller::~DlssInstaller() {
+  if (thread_.joinable()) thread_.join();
+}
+
+bool DlssInstaller::Installed(const std::filesystem::path& exe_dir) {
+  std::error_code ec;
+  return std::filesystem::exists(exe_dir / "gbmp_dlss.dll", ec) &&
+         std::filesystem::file_size(exe_dir / "nvngx_dlss.dll", ec) == kNvngxSize;
+}
+
+bool DlssInstaller::Remove(const std::filesystem::path& exe_dir, std::string& error) {
+  bool ok = true;
+  for (const char* name : {"gbmp_dlss.dll", "nvngx_dlss.dll"}) {
+    std::error_code ec;
+    std::filesystem::remove(exe_dir / name, ec);
+    if (ec) {
+      error = std::format("{}: {}", name, ec.message());
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+void DlssInstaller::Start(std::filesystem::path exe_dir) {
+  if (running_) return;
+  if (thread_.joinable()) thread_.join();
+  running_ = true;
+  succeeded_ = false;
+  {
+    std::lock_guard lock(mutex_);
+    error_.clear();
+  }
+  thread_ = std::thread([this, exe_dir] { Run(exe_dir); });
+}
+
+std::string DlssInstaller::Error() const {
+  std::lock_guard lock(mutex_);
+  return error_;
+}
+
+std::string DlssInstaller::Stage(float& fraction) const {
+  std::lock_guard lock(mutex_);
+  fraction = fraction_;
+  return stage_;
+}
+
+void DlssInstaller::SetStage(std::string text, float fraction) {
+  std::lock_guard lock(mutex_);
+  stage_ = std::move(text);
+  fraction_ = fraction;
+}
+
+void DlssInstaller::Run(std::filesystem::path exe_dir) {
+  std::string error;
+  auto fail = [&](std::string why) {
+    std::lock_guard lock(mutex_);
+    error_ = std::move(why);
+  };
+  // Each file to <name>.part, then in place: a broken download leaves nothing the game would load.
+  auto fetch = [&](const std::string& url, const char* name, float from, float to) {
+    const std::filesystem::path part = exe_dir / (std::string(name) + ".part");
+    const bool ok = DownloadFile(url, part, [&](uint64_t got, uint64_t total) {
+      SetStage(std::format("{} {:.1f} MB", name, got / 1048576.0), from + (to - from) * (total ? float(got) / total : 0));
+    }, error);
+    std::error_code ec;
+    if (!ok) {
+      std::filesystem::remove(part, ec);
+      fail(std::format("{}: {}", name, error));
+      return false;
+    }
+    std::filesystem::rename(part, exe_dir / name, ec);
+    if (ec) {
+      std::filesystem::remove(part, ec);
+      fail(std::format("{}: {}", name, ec.message()));
+      return false;
+    }
+    return true;
+  };
+  bool ok = true;
+  const char* test = std::getenv("GBR_DLSS_TEST");
+  if (test && *test) {
+    std::error_code ec;
+    std::filesystem::copy_file(std::filesystem::path(test) / "gbmp_dlss.dll", exe_dir / "gbmp_dlss.dll",
+                               std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) fail(std::format("gbmp_dlss.dll: {}", ec.message())), ok = false;
+  } else {
+    ok = fetch(std::format("https://github.com/{}/releases/latest/download/gbmp_dlss.dll", gbmp::names::kGitHubRepo),
+               "gbmp_dlss.dll", 0.0f, 0.02f);
+  }
+  std::error_code ec;
+  if (ok && std::filesystem::file_size(exe_dir / "nvngx_dlss.dll", ec) != kNvngxSize) {
+    ok = fetch(kNvngxUrl, "nvngx_dlss.dll", 0.02f, 1.0f);
+  }
+  SetStage("", 1.0f);
+  succeeded_ = ok;
+  running_ = false;
+  finished_ = true;
+}
+
 }  // namespace launcher

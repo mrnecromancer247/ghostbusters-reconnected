@@ -25,6 +25,8 @@ repository.
 | [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (`shadercompiler/dxcompiler.dll`) | XenosRecomp | University of Illinois/NCSA |
 | [{fmt}](https://github.com/fmtlib/fmt) (`shadercompiler/fmt.dll`) | XenosRecomp | MIT |
 | [SMAA](https://github.com/iryoku/smaa) (c) Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro, Diego Gutierrez (`SMAA.hlsl`, `Textures/AreaTex.h`, `SearchTex.h`, from `deps/smaa` at 71c806a, unchanged) | `GBReconnected.exe` (native renderer: SMAA 1x on the final picture) | MIT |
+| [AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) 2.4.0 (ffx-api headers, `amd_fidelityfx_loader_vk.dll`, `amd_fidelityfx_upscaler_vk.dll`, AMD's signed binaries, unchanged) | `GBReconnected.exe` (native renderer: Neural AA FSR 3.1.6 / FSR 4) | MIT |
+| [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS) 310.9.16 (NGX headers, `nvsdk_ngx_d.lib`; `nvngx_dlss.dll`) | only `gbmp_dlss.dll`, the DLSS plugin (`work/gbmp/src/nr/dlss_plugin`, MIT), released as its own file and downloaded by the launcher with NVIDIA's `nvngx_dlss.dll`; not in `GBReconnected.exe` nor in the package | NVIDIA RTX SDKs license |
 
 The full license texts are in the corresponding `LICENSE` files of those projects
 (`rexglue-sdk/LICENSE`, `rexglue-sdk/thirdparty/*/LICENSE*`).

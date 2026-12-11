@@ -941,6 +941,40 @@ void App::TabGraphics() {
   GraphicsNative();  // (the Xbox 360 GPU emulation is no longer offered: everyone plays on the native renderer)
 }
 
+// NVIDIA DLSS (a row under Anti-aliasing): not in the package (the game has no NVIDIA code); downloaded here
+// on request. The game's F8 menu offers DLAA E / DLAA K only with it.
+void App::DlssSection() {
+  if (!AnyRtxGpu()) return;  // (only for NVIDIA RTX GPUs)
+  ImGui::TextUnformatted(T("NVIDIA DLSS"));
+  ImGui::SameLine();
+  const bool installed = DlssInstaller::Installed(paths_.exe_dir);
+  if (dlss_.TakeFinished()) dlss_error_ = dlss_.Succeeded() ? "" : dlss_.Error();
+  if (dlss_.Running()) {
+    float fraction = 0;
+    const std::string stage = dlss_.Stage(fraction);
+    ImGui::ProgressBar(fraction, ImVec2(ImGui::GetFontSize() * 20, 0), stage.c_str());
+    return;
+  }
+  if (installed) {
+    ImGui::BeginDisabled(GameRunning());
+    if (ImGui::Button(T("Remove DLSS"))) {
+      std::string error;
+      dlss_error_ = DlssInstaller::Remove(paths_.exe_dir, error) ? "" : error;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::TextColored(kGood, "%s", T("Installed: DLAA E and DLAA K in the game's F8 menu (Neural AA)."));
+  } else {
+    ImGui::BeginDisabled(GameRunning());
+    if (ImGui::Button(T("Download DLSS library (57 MB)"))) dlss_.Start(paths_.exe_dir);
+    ImGui::EndDisabled();
+  }
+  Help(T("DLAA for NVIDIA RTX GPUs (preset E for RTX 20/30, preset K for RTX 40/50). Not part of the game's "
+         "package: downloads NVIDIA's nvngx_dlss.dll from github.com/NVIDIA/DLSS (NVIDIA's license) and the "
+         "DLSS plugin gbmp_dlss.dll from this project's latest release."));
+  if (!dlss_error_.empty()) ImGui::TextColored(kBad, "%s", dlss_error_.c_str());
+}
+
 void App::AdapterCombo() {
   const bool native = s_.renderer == "native";
   const auto& list = native || s_.api == "vulkan" ? vulkan_ : d3d12_;
@@ -1012,6 +1046,33 @@ bool App::OnIntegratedGpu() const {
   return false;
 }
 
+const GpuAdapter* App::GameGpu() const {
+  const int index = ResolveAdapter(vulkan_, s_.adapter_name, s_.adapter_luid);
+  for (const auto& v : vulkan_)
+    if (index >= 0 && v.index == index) return &v;
+  for (const auto& v : vulkan_)
+    if (!v.software && !v.integrated) return &v;
+  for (const auto& v : vulkan_)
+    if (!v.software) return &v;
+  return nullptr;
+}
+
+namespace {
+bool IsRtx(const GpuAdapter& a) {
+  return !a.software && a.name.find("NVIDIA") != std::string::npos && a.name.find("RTX") != std::string::npos;
+}
+// FSR 4: AMD Radeon RX 9000 (RDNA 4) only, as AMD's library offers it (the game asks the library itself).
+bool RunsFsr4(const GpuAdapter& a) {
+  return !a.integrated && a.name.find("AMD") != std::string::npos && a.name.find("RX 9") != std::string::npos;
+}
+}  // namespace
+
+bool App::AnyRtxGpu() const {
+  for (const auto& v : vulkan_)
+    if (IsRtx(v)) return true;
+  return false;
+}
+
 void App::IntegratedHint() {
   if (!OnIntegratedGpu()) return;
   ImGui::Spacing();
@@ -1031,7 +1092,6 @@ void App::ApplyIntegratedPreset() {
   s_.renderer = "native";
   s_.native_scale = 1.0;
   if (!GameRunning()) {
-    ng_.frame_limit = 60;  // (30 is only in the game's F8 menu, experimental)
     ng_.fxaa = true;
     ng_.fxaa_quality = 2;
     ng_.smaa = false;
@@ -1110,13 +1170,7 @@ void App::GraphicsNative() {
   // GBReconnected_graphics.toml belongs to the game while it runs (its F8 menu writes it).
   const bool running = GameRunning();
   ImGui::BeginDisabled(running);
-  // 60 FPS (the engine's own 60 Hz lock, as the PC version's "Lock to 60Hz"). 30 is left only in the game's F8
-  // menu, marked experimental: a host at 30 makes the ghosts move in steps for everyone at 60.
-  if (ng_.frame_limit == 30) {
-    Wrapped(kWarn, T("Frame limit 30 FPS (set in the game's F8 menu): experimental, not recommended. As the host "
-                     "it makes the ghosts move in steps for the other players."));
-    if (ImGui::Button(T("Back to 60 FPS"))) ng_.frame_limit = 60;
-  }
+  // (always 60 FPS: the engine's own 60 Hz lock, as the PC version's "Lock to 60Hz"; no frame limit option)
 
   Section(T("Image"));
   ImGui::Checkbox(T("Ambient occlusion"), &ng_.ao);
@@ -1138,30 +1192,74 @@ void App::GraphicsNative() {
 
   ImGui::TextUnformatted(T("Anti-aliasing"));
   ImGui::SameLine();
-  // FXAA, SMAA, MSAA: one at a time (as the F8 menu).
-  if (ImGui::RadioButton(T("Off##aa"), !ng_.msaa && !ng_.fxaa && !ng_.smaa)) ng_.msaa = ng_.fxaa = ng_.smaa = false;
+  // FXAA, SMAA, MSAA, neural AA: one at a time (as the F8 menu). DLAA offered once DLSS is downloaded; FSR (the
+  // F8 menu's other neural AA types) is kept as chosen there, none of these marked then.
+  // (DLAA chosen but DLSS removed: FSR 3.1.6, as the game does without it)
+  if (ng_.fsr && ng_.upscaler == "dlss" && !DlssInstaller::Installed(paths_.exe_dir) && !dlss_.Running()) {
+    ng_.upscaler = "fsr3";
+    ng_.fsr_sharpness = ng_.sharpness[2];
+  }
+  const bool dlaa = ng_.fsr && ng_.upscaler == "dlss";
+  if (ImGui::RadioButton(T("Off##aa"), !ng_.msaa && !ng_.fxaa && !ng_.smaa && !ng_.fsr))
+    ng_.msaa = ng_.fxaa = ng_.smaa = ng_.fsr = false;
   ImGui::SameLine();
   if (ImGui::RadioButton("FXAA", ng_.fxaa)) {
     ng_.fxaa = true;
-    ng_.smaa = ng_.msaa = false;
+    ng_.smaa = ng_.msaa = ng_.fsr = false;
   }
   ImGui::SameLine();
   if (ImGui::RadioButton("SMAA", ng_.smaa)) {
     ng_.smaa = true;
-    ng_.fxaa = ng_.msaa = false;
+    ng_.fxaa = ng_.msaa = ng_.fsr = false;
   }
   ImGui::SameLine();
   if (ImGui::RadioButton("MSAA", ng_.msaa)) {
     ng_.msaa = true;
-    ng_.fxaa = ng_.smaa = false;
+    ng_.fxaa = ng_.smaa = ng_.fsr = false;
   }
+  // The neural upscalers, for the GPU the game will use: none on an integrated one (too heavy there), DLAA on
+  // an RTX GPU once DLSS is downloaded, FSR 4 on a Radeon RX 9000.
+  const GpuAdapter* gpu = GameGpu();
+  const bool neural = gpu && !gpu->integrated;
+  auto neuralRadio = [&](const char* label, bool on, const char* upscaler, int type) {
+    ImGui::SameLine();
+    if (ImGui::RadioButton(label, on)) {
+      ng_.fsr = true;
+      ng_.upscaler = upscaler;
+      ng_.fxaa = ng_.smaa = ng_.msaa = false;
+      ng_.fsr_sharpness = ng_.sharpness[type];
+    }
+  };
+  // (DLAA last: its preset choice comes right after it)
+  if (neural) neuralRadio("FSR 3.1.6", ng_.fsr && ng_.upscaler == "fsr3", "fsr3", 2);
+  if (neural && RunsFsr4(*gpu)) neuralRadio("FSR 4", ng_.fsr && ng_.upscaler == "fsr4", "fsr4", 3);
+  if (neural && IsRtx(*gpu) && DlssInstaller::Installed(paths_.exe_dir))
+    neuralRadio("NVIDIA DLSS DLAA", dlaa, "dlss", ng_.dlss_preset == "E" ? 0 : 1);
   ImGui::SameLine();
   if (ng_.msaa) ValueCombo("##msaa", ng_.msaa_samples, {{2, "2x"}, {4, "4x"}}, em * 5);
+  if (dlaa && neural) {
+    int preset = ng_.dlss_preset == "E" ? 0 : 1;
+    ValueCombo("##dlsspreset", preset, {{0, T("Preset E (RTX 20/30)")}, {1, T("Preset K (RTX 40/50)")}}, em * 12);
+    ng_.dlss_preset = preset == 0 ? "E" : "K";
+    ng_.fsr_sharpness = ng_.sharpness[preset];
+  }
   if (ng_.fxaa) ValueCombo("##fxaaq", ng_.fxaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
   if (ng_.smaa) ValueCombo("##smaaq", ng_.smaa_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
   Help(T("FXAA: the cheapest filter on the final picture, for old or integrated GPUs; slightly soft. SMAA: finds "
          "the edges and blends only them, sharper than FXAA, a little more GPU time. MSAA: smooth geometry edges at "
          "the highest GPU cost (2x is the console's own). One at a time."));
+  if (ng_.fsr && ng_.upscaler != "dlss" && neural) {
+    Help(T("AMD FSR as anti-aliasing at full resolution: steadier edges than SMAA, costs more GPU time. FSR 3.1.6 "
+           "runs on any GPU; FSR 4 (machine learning, sharper) only on Radeon RX 9000. Extremely taxing in 4K: "
+           "better turn it off if the game lags."));
+  }
+  if (dlaa && neural) {
+    Help(T("NVIDIA DLSS DLAA: NVIDIA's neural anti-aliasing at full resolution, the cleanest edges and least "
+           "shimmer, for RTX GPUs. Preset E (the older CNN model) is lighter: for RTX 20/30. Preset K (the "
+           "transformer model) is sharper and more stable but heavier on RTX 20/30: for RTX 40/50. Extremely "
+           "taxing in 4K: better turn it off if the game lags."));
+  }
+  DlssSection();
 
   ImGui::Checkbox(T("FPS counter"), &ng_.fps);
   ImGui::EndDisabled();
@@ -2239,7 +2337,7 @@ std::wstring App::CommandLine(std::string& summary) {
       {"gbmp.ghoul_mayor", s_.ghoul_mayor ? "true" : "false"},
       {"gbmp.peck_zombie", s_.peck_zombie ? "true" : "false"},
       // Both renderers without decouple: the engine's own pacing (the emulation at the console's 30 FPS,
-      // the native renderer at the frame limit of GBReconnected_graphics.toml through gbmp.native_hz).
+      // the native renderer at 60 through gbmp.native_hz, which the game sets itself).
       {"gbmp.decouple", "false"},
       {"ui.fullscreen", s_.fullscreen ? "true" : "false"},
       // (21:9: a window of that shape at the set height, as the game's F8 menu makes it)

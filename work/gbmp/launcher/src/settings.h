@@ -97,11 +97,17 @@ struct NativeGraphics {
   int smaa_quality = 2;        // 1..3 (SMAA presets MEDIUM, HIGH, ULTRA)
   bool msaa = false;
   int msaa_samples = 4;        // 2, 4 (8 is no longer offered)
+  // Neural AA (the F8 menu's): on (one at a time with FXAA / SMAA / MSAA), its type (upscaler "dlss" with
+  // dlss_preset "E" / "K" = DLAA E / K, "fsr3", "fsr4") and each type's sharpness (fsr_sharpness: the one in use).
+  bool fsr = false;
+  std::string upscaler = "fsr4";
+  std::string dlss_preset = "K";
+  double fsr_sharpness = 0.85;
+  double sharpness[4] = {0.2, 0.2, 0.85, 0.85};  // dlaa_e, dlaa_k, fsr3, fsr4
   std::string aspect = "16:9"; // 16:9 | 21:9 (the F8 menu's Aspect ratio; 32:9 / window only by gbmp.aspect)
   std::string hud = "edges";   // at 21:9 the HUD at the screen's edges, or "16:9": in the 16:9 area
   double render_scale = 0;     // 1, 1.5, 2, 3 (the F8 menu's Resolution; 0: not in the file); kept equal to
                                // Settings::native_scale, which the launcher passes as gbmp.nr_render_scale
-  int frame_limit = 60;        // 30 | 60
   bool fps = true;             // FPS counter
   bool ping = true;            // other players' round trips under the counter (F8 menu)
 

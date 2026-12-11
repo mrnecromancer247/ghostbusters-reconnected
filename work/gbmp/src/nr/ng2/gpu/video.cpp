@@ -279,6 +279,9 @@ struct HostTexture {
   bool gbMask = false;
   uint32_t gbGeneration = 0;
   std::unique_ptr<HostTexture> gbFixed;
+  // gbmp: a resolve texture's last frame resolved at its own scale (GetResolveDestination keeps a larger
+  // scale only while that is recent).
+  uint64_t ownScaleFrame = 0;
 };
 
 struct DescriptorAllocator {
@@ -3131,6 +3134,10 @@ void StretchCopy(HostTexture& source, HostTexture& dest, const RenderRect& from,
 // twice a frame, each time holding only the last resolve's rect, and the scoreboard's captions
 // read whatever the new memory held (garbled letters, 2026-12-04).
 // Made again at another scale, it takes the old one's pixels stretched, not uninitialized memory.
+// Only while the larger scale is in use (a resolve at it in the last 2 frames): the front buffer, resolved
+// once from a scene-scale target while loading, stayed at the render scale for the whole match, and every
+// frame the final picture (at the window's scale) was stretched up into it and down again on the screen
+// (a softer, "lower resolution" picture until the render scale was changed, 2026-12-11).
 HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture_fetch_t& fetch,
                                    uint32_t scale) {  // (in halves)
   RenderFormat format = ResolveTextureFormat(fetch.format);
@@ -3144,7 +3151,8 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
   if (slot && slot->halfScale != scale) {
     const uint32_t kept = slot->halfScale;
     const bool current = kept == 2 || kept == g_finalScale || kept == g_resolutionScale;
-    if (!(current && kept > scale)) {
+    const bool recent = g_frameCount - slot->ownScaleFrame <= 2;
+    if (!(current && recent && kept > scale)) {
       previous = std::move(slot);  // resolved at another render scale: its pixels carried over below
     }
   }
@@ -3200,6 +3208,9 @@ HostTexture* GetResolveDestination(uint32_t address, const xenos::xe_gpu_texture
       g_garbage[g_frame].push_back(std::move(previous));
     }
     slot = std::move(host);
+  }
+  if (slot->halfScale == scale) {
+    slot->ownScaleFrame = g_frameCount;
   }
   g_lastResolve[address] = slot.get();
   auto& memory = g_resolvedMemory[address];
@@ -7319,7 +7330,7 @@ uint64_t g_fsrPendingFrame = ~0ull;
 // The texture the guest's post passes read when the resolve went through a scratch one (the destination
 // kept at a larger scale, RunResolve): FSR's output goes there, not the raw scene stretched.
 HostTexture* g_fsrPendingStretch = nullptr;
-std::unique_ptr<HostTexture> g_fsrOpaque, g_fsrMotion, g_fsrReactive, g_fsrOutput;
+std::unique_ptr<HostTexture> g_fsrOpaque, g_fsrMotion, g_fsrReactive, g_fsrOutput, g_fsrCharacters;
 std::chrono::steady_clock::time_point g_fsrLastRun;
 
 // The scene's draws that wrote depth with a c0..c3 of their own, this frame (FsrNoteObject), to be drawn
@@ -7331,6 +7342,7 @@ struct FsrObjectDraw {
   RenderShader* vertexShader = nullptr;
   uint64_t id = 0;
   float m[16];  // c0..c3, rows
+  bool skinned = false;  // bones in its constants (FsrSkinned): a character, in the characters' mask
 };
 std::vector<FsrObjectDraw> g_fsrObjects;
 uint64_t g_fsrObjectsFrame = ~0ull;
@@ -7344,6 +7356,32 @@ struct FsrObjectPipelineSlot {
 };
 std::unordered_map<uint64_t, FsrObjectPipelineSlot> g_fsrObjectPipelines;
 constexpr uint64_t kFsrObjectPixelShader = 0x4653524F424A4D56;  // (a pipeline key's: not a guest shader's)
+// The characters' mask (GBMP_FSR_CHAR_MASK): where a skinned draw (a player, a ghost with bones) is what
+// the scene shows, the value of GBMP_FSR_CHAR_VALUE (default 1), else 0. Their motion follows the root,
+// not the bones (a swinging arm gets the body's), so the upscaler is told to trust their history less:
+// 0 off, 1 FSR's transparency-and-composition mask (its own reactive mask kept), 2 FSR's reactive mask
+// instead of its own; DLSS takes it as its bias-current-colour mask with either. Default 1.
+int32_t FsrCharacterMaskMode() {
+  static const int32_t mode = [] {
+    const char* v = std::getenv("GBMP_FSR_CHAR_MASK");
+    return v && v[0] ? std::clamp(std::atoi(v), 0, 2) : 1;
+  }();
+  return mode;
+}
+float FsrCharacterMaskValue() {
+  static const float value = [] {
+    const char* v = std::getenv("GBMP_FSR_CHAR_VALUE");
+    return v && v[0] ? std::clamp(float(std::atof(v)), 0.0f, 1.0f) : 1.0f;
+  }();
+  return value;
+}
+// Skinned: bones are vertex shader constants from c40 on (this game doesn't use fetch slot 94 for them);
+// a shader reading 32 or more of c40..c255 is taken for one.
+bool FsrSkinned(const uint64_t (&vsMask)[4]) {
+  uint32_t bones = std::popcount(vsMask[0] >> 40);
+  for (int i = 1; i < 4; i++) bones += std::popcount(vsMask[i]);
+  return bones >= 32;
+}
 bool FsrObjectMotionOn() {
   static const bool on = [] {
     const char* v = std::getenv("GBMP_FSR_OBJECT_MV");
@@ -7407,6 +7445,17 @@ uint32_t g_fsrDrawnMismatch = 0;  // (test: runs whose frame number moved on sin
 // Neural AA's type (graphics option upscaler, the F8 menu's Type row), all at native resolution: 0 NVIDIA
 // DLAA (FSR 3.1 where DLSS can't run), 1 FSR 3.1, 2 FSR 4 (the newest FSR the GPU runs: 3.1 without FSR 4).
 std::atomic<int32_t> g_upscaler{2};
+// The F8 menu's four types: DLAA E, DLAA K (g_upscaler 0 with DLSS preset E / K), FSR 3.1.6, FSR 4.
+// The Sharpness slider's value is kept for each (graphics options sharpness_dlaa_e / _dlaa_k / _fsr3 /
+// _fsr4, defaults below, marked on the slider): the slider shows and changes the chosen type's;
+// g_fsrSharpness is the one in use.
+constexpr const char* kNeuralTypeNames[4] = {"dlaa_e", "dlaa_k", "fsr3", "fsr4"};
+constexpr float kNeuralSharpnessDefaults[4] = {0.2f, 0.2f, 0.85f, 0.85f};
+std::atomic<float> g_typeSharpness[4] = {0.2f, 0.2f, 0.85f, 0.85f};
+int32_t NeuralType() {
+  const int32_t upscaler = std::clamp(g_upscaler.load(), 0, 2);
+  return upscaler == 0 ? (gbmp::dlss::PresetLetter() == 'E' ? 0 : 1) : upscaler + 1;
+}
 constexpr const char* kUpscalerNames[3] = {"dlss", "fsr3", "fsr4"};
 bool UpscalerDlss() { return g_upscaler.load(std::memory_order_relaxed) == 0; }
 // What ran last, for the menu's note: -1 nothing yet, 0 FSR (fsr::ProviderName), 1 DLSS.
@@ -7476,7 +7525,7 @@ void CaptureFsrMatrix(const uint64_t (&vsMask)[4], const uint32_t* vsSource) {
 
 // A draw into the scene that writes depth, with its own c0..c3: kept to be drawn again for its motion.
 void FsrNoteObject(const DrawRecord& record, const PipelineKey& key, RenderShader* vertexShader,
-                   const uint32_t* vsSource, uint64_t vertexBuffer, uint32_t count) {
+                   const uint32_t* vsSource, uint64_t vertexBuffer, uint32_t count, bool skinned) {
   if (g_fsrObjectsFrame != g_frameCount) {
     g_fsrObjectsFrame = g_frameCount;
     g_fsrObjects.clear();
@@ -7488,6 +7537,7 @@ void FsrNoteObject(const DrawRecord& record, const PipelineKey& key, RenderShade
   o.record = record;
   o.key = key;
   o.vertexShader = vertexShader;
+  o.skinned = skinned;
   const uint64_t id[4] = {key.vertexShader, key.pixelShader, vertexBuffer, uint64_t(count) << 32 | record.startVertex};
   o.id = XXH3_64bits(id, sizeof(id));
   for (int i = 0; i < 16; i++) {
@@ -7582,17 +7632,21 @@ void FsrNoteDepth(uint32_t device, HostTexture& depthTarget, HostTexture& resolv
   }
 }
 
-// The pipeline that draws an object's motion: its vertex shader, fsr_object_ps into R16G16_FLOAT, no depth
-// target (the scene's depth is compared in the shader), no blending.
-RenderPipeline* FsrObjectPipeline(PipelineKey key, RenderShader* vertexShader) {
+// The pipeline that draws an object's motion: its vertex shader, fsr_object_ps into R16G16_FLOAT (if motion)
+// and the characters' mask R8_UNORM as the second target (if mask; with characters, written only by
+// skinned draws), no depth target (the scene's depth is compared in the shader), no blending.
+RenderPipeline* FsrObjectPipeline(PipelineKey key, RenderShader* vertexShader, bool characters, bool motion,
+                                  bool mask) {
   key.pixelShader = kFsrObjectPixelShader;
   key.colorFormats[0] = uint32_t(RenderFormat::R16G16_FLOAT);
-  key.colorFormats[1] = key.colorFormats[2] = key.colorFormats[3] = uint32_t(RenderFormat::UNKNOWN);
+  key.colorFormats[1] = uint32_t(characters ? RenderFormat::R8_UNORM : RenderFormat::UNKNOWN);
+  key.colorFormats[2] = key.colorFormats[3] = uint32_t(RenderFormat::UNKNOWN);
   key.depthFormat = uint32_t(RenderFormat::UNKNOWN);
   key.samples = uint32_t(RenderSampleCount::COUNT_1);
   key.blendControls[0] = 0x00010001;  // (ONE, ZERO)
-  key.blendControls[1] = key.blendControls[2] = key.blendControls[3] = 0;
-  key.colorMask = 0x3;
+  key.blendControls[1] = characters ? 0x00010001 : 0;
+  key.blendControls[2] = key.blendControls[3] = 0;
+  key.colorMask = (motion ? 0x3 : 0) | (characters && mask ? 0x10 : 0);
   key.alphaTest = 0;
   key.alphaToCoverage = 0;
   key.depthBias = 0;
@@ -7622,8 +7676,9 @@ RenderPipeline* FsrObjectPipeline(PipelineKey key, RenderShader* vertexShader) {
 
 // The objects that moved on their own since the last frame drawn again into motion (after the camera's).
 // current / previous: the view-projections (rows); params: the camera pass's (viewport, depth, sizes).
-uint32_t FsrDrawObjects(HostTexture& motion, const double (&current)[16], const double (&previous)[16],
-                        const float (&params)[28], bool reset) {
+uint32_t FsrDrawObjects(HostTexture& motion, HostTexture* characters, const double (&current)[16],
+                        const double (&previous)[16], const float (&params)[28], bool reset, uint32_t& masked) {
+  masked = 0;
   std::unordered_multimap<uint64_t, std::array<float, 16>> last;
   const bool objects = g_fsrObjectsFrame == g_frameCount;
   if (objects) {
@@ -7633,68 +7688,76 @@ uint32_t FsrDrawObjects(HostTexture& motion, const double (&current)[16], const 
       last.emplace(o.id, m);
     }
   }
-  const bool usable = objects && !reset && FsrObjectMotionOn() && g_fsrLastObjectsFrame + 1 == g_frameCount;
+  double inverseCurrent[16], inversePrevious[16];
+  const bool usable = objects && !reset && FsrObjectMotionOn() && g_fsrLastObjectsFrame + 1 == g_frameCount &&
+                      Invert4(current, inverseCurrent) && Invert4(previous, inversePrevious);
   std::swap(last, g_fsrLastObjects);  // (last: the previous frame's now)
   g_fsrLastObjectsFrame = g_frameCount;
-  if (!usable) {
-    return 0;
-  }
-  double inverseCurrent[16], inversePrevious[16];
-  if (!Invert4(current, inverseCurrent) || !Invert4(previous, inversePrevious)) {
+  if (!objects) {
     return 0;
   }
   float topWords[16];
   for (int i = 0; i < 16; i++) topWords[i] = float(current[i]);
   uint32_t drawn = 0;
+  const float identity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
   for (FsrObjectDraw& o : g_fsrObjects) {
-    if (std::memcmp(o.m, topWords, sizeof(topWords)) == 0) {
-      continue;  // the static world's: the camera's motion is right
-    }
-    auto [from, to] = last.equal_range(o.id);
-    if (from == to) {
-      continue;  // new this frame: nothing to go by
-    }
-    // The nearest of last frame's draws of this kind.
-    const std::array<float, 16>* best = nullptr;
-    double bestDistance = 0;
-    for (auto it = from; it != to; ++it) {
-      double d = 0;
-      for (int i = 0; i < 16; i++) d += std::fabs(double(it->second[i]) - double(o.m[i]));
-      if (!best || d < bestDistance) best = &it->second, bestDistance = d;
-    }
-    double mc[16], mp[16];
-    for (int i = 0; i < 16; i++) mc[i] = o.m[i], mp[i] = (*best)[i];
-    // Its world now and then (inverse(view-projection) x c0..c3): moved only if that changed.
-    double worldNow[16], worldThen[16];
-    Multiply4(inverseCurrent, mc, worldNow);
-    Multiply4(inversePrevious, mp, worldThen);
-    double change = 0, size = 0;
-    for (int i = 0; i < 16; i++) {
-      change = std::max(change, std::fabs(worldNow[i] - worldThen[i]));
-      size = std::max(size, std::fabs(worldNow[i]));
-    }
-    if (change <= 1e-4 * std::max(size, 1.0)) {
+    const bool mask = characters && o.skinned;
+    // Its motion: the static world's is the camera's; new this frame, nothing to go by.
+    float reprojectionWords[16];
+    const bool moved = usable && std::memcmp(o.m, topWords, sizeof(topWords)) != 0 && [&] {
+      auto [from, to] = last.equal_range(o.id);
+      if (from == to) {
+        return false;
+      }
+      // The nearest of last frame's draws of this kind.
+      const std::array<float, 16>* best = nullptr;
+      double bestDistance = 0;
+      for (auto it = from; it != to; ++it) {
+        double d = 0;
+        for (int i = 0; i < 16; i++) d += std::fabs(double(it->second[i]) - double(o.m[i]));
+        if (!best || d < bestDistance) best = &it->second, bestDistance = d;
+      }
+      double mc[16], mp[16];
+      for (int i = 0; i < 16; i++) mc[i] = o.m[i], mp[i] = (*best)[i];
+      // Its world now and then (inverse(view-projection) x c0..c3): moved only if that changed.
+      double worldNow[16], worldThen[16];
+      Multiply4(inverseCurrent, mc, worldNow);
+      Multiply4(inversePrevious, mp, worldThen);
+      double change = 0, size = 0;
+      for (int i = 0; i < 16; i++) {
+        change = std::max(change, std::fabs(worldNow[i] - worldThen[i]));
+        size = std::max(size, std::fabs(worldNow[i]));
+      }
+      if (change <= 1e-4 * std::max(size, 1.0)) {
+        return false;
+      }
+      double inverseObject[16], reprojection[16];
+      if (!Invert4(mc, inverseObject)) {
+        return false;
+      }
+      Multiply4(mp, inverseObject, reprojection);
+      for (int i = 0; i < 16; i++) reprojectionWords[i] = float(reprojection[i]);
+      return true;
+    }();
+    if (!moved && !mask) {
       continue;
     }
-    double inverseObject[16], reprojection[16];
-    if (!Invert4(mc, inverseObject)) {
-      continue;
-    }
-    Multiply4(mp, inverseObject, reprojection);
-    RenderPipeline* pipeline = FsrObjectPipeline(o.key, o.vertexShader);
+    RenderPipeline* pipeline = FsrObjectPipeline(o.key, o.vertexShader, characters != nullptr, moved, mask);
     if (!pipeline) {
       continue;
     }
     float objectParams[28];
     std::memcpy(objectParams, params, sizeof(objectParams));
-    for (int i = 0; i < 16; i++) objectParams[i] = float(reprojection[i]);
+    std::memcpy(objectParams, moved ? reprojectionWords : identity, sizeof(identity));
+    objectParams[27] = FsrCharacterMaskValue();
     Upload upload = Allocate(sizeof(objectParams), 16);
     std::memcpy(upload.data, objectParams, sizeof(objectParams));
     DrawRecord r = o.record;
     r.pipeline = pipeline;
     r.targets[0] = &motion;
-    r.targets[1] = r.targets[2] = r.targets[3] = nullptr;
-    r.targetCount = 1;
+    r.targets[1] = characters;
+    r.targets[2] = r.targets[3] = nullptr;
+    r.targetCount = characters ? 2 : 1;
     r.depth = nullptr;
     r.blendConstants = false;
     r.pillarLeft = r.pillarRight = 0;
@@ -7706,7 +7769,8 @@ uint32_t FsrDrawObjects(HostTexture& motion, const double (&current)[16], const 
                            std::clamp(r.scissor.bottom, 0, int32_t(motion.height)));
     r.pushConstants[1] = upload.address;
     SubmitDraw(r);
-    drawn++;
+    drawn += moved;
+    masked += mask;
   }
   return drawn;
 }
@@ -7814,7 +7878,21 @@ void RunFsr() {
   std::memcpy(upload.data, params, sizeof(params));
   Transition(depth, RenderTextureLayout::SHADER_READ);
   DrawAoPass(pipeline, *motion, width, height, upload.address, depth.descriptor, 0);
-  const uint32_t objects = g_fsrTestZeroMotion ? 0 : FsrDrawObjects(*motion, current, previous, params, reset);
+  // The characters' mask, cleared, filled with the objects' motion (FsrDrawObjects).
+  HostTexture* characters =
+      FsrCharacterMaskMode() && FsrObjectMotionOn()
+          ? FsrTexture(g_fsrCharacters, width, height, RenderFormat::R8_UNORM, RenderTextureFlag::RENDER_TARGET)
+          : nullptr;
+  if (characters) {
+    BindFramebuffer(characters, nullptr);
+    CommandList()->clearColor(0, RenderColor(0.0f, 0.0f, 0.0f, 0.0f));
+  }
+  uint32_t masked = 0;
+  const uint32_t objects =
+      g_fsrTestZeroMotion ? 0 : FsrDrawObjects(*motion, characters, current, previous, params, reset, masked);
+  if (characters) {
+    Transition(*characters, RenderTextureLayout::SHADER_READ);
+  }
 
   Transition(*motion, RenderTextureLayout::SHADER_READ);
   Transition(*dest, RenderTextureLayout::SHADER_READ);
@@ -7833,6 +7911,8 @@ void RunFsr() {
   in.motion = motion->texture.get();
   in.reactive = reactive->texture.get();
   in.reactiveMode = g_fsrTestReactive >= 0 ? g_fsrTestReactive : kFsrReactiveMode;
+  in.characters = characters ? characters->texture.get() : nullptr;
+  in.charactersReactive = FsrCharacterMaskMode() == 2;
   in.depthInverted = g_fsrTestInverted != 0;
   in.debugView = g_fsrTestDebug == 1;
   in.debugRed = g_fsrTestDebug == 2;
@@ -7860,18 +7940,21 @@ void RunFsr() {
   static uint64_t logged = 0;
   if (logged++ % 600 == 0) {
     REXLOG_INFO("video: FSR {}x{} -> {}x{} (mode {}) jitter {:.3f} {:.3f}, near {:.3f} far {:.1f} fov {:.3f}, "
-                "view-projection from {} of {} kinds, {} of {} object draws moved{}{}",
+                "view-projection from {} of {} kinds, {} of {} object draws moved, {} in the characters' mask{}{}",
                 width, height, outputWidth, outputHeight, g_fsrMode.load(), in.jitterX, in.jitterY, in.cameraNear,
                 in.cameraFar, in.fovY, top->count, g_fsrMatrixCount, objects,
-                g_fsrObjectsFrame == g_frameCount ? g_fsrObjects.size() : 0, reset ? ", reset" : "",
+                g_fsrObjectsFrame == g_frameCount ? g_fsrObjects.size() : 0, masked, reset ? ", reset" : "",
                 opaque ? ", reactive" : "");
   }
-  if (FsrMotionView()) {
-    // (the motion target over the resolved colour, no FSR: StretchCopy as for a resolve)
-    Transition(*motion, RenderTextureLayout::SHADER_READ);
-    SetDescriptor(*motion);
-    if (motion->descriptor) {
-      StretchCopy(*motion, *dest, RenderRect(0, 0, int32_t(width), int32_t(height)),
+  // GBMP_FSR_MASK_VIEW=1: the characters' mask shown instead of the scene (red), to see what it covers.
+  static const bool maskView = std::getenv("GBMP_FSR_MASK_VIEW") != nullptr;
+  if (FsrMotionView() || (maskView && characters)) {
+    // (the motion target / the mask over the resolved colour, no FSR: StretchCopy as for a resolve)
+    HostTexture& shown = maskView && characters ? *characters : *motion;
+    Transition(shown, RenderTextureLayout::SHADER_READ);
+    SetDescriptor(shown);
+    if (shown.descriptor) {
+      StretchCopy(shown, *dest, RenderRect(0, 0, int32_t(width), int32_t(height)),
                   RenderRect(0, 0, int32_t(width), int32_t(height)));
     }
     return;
@@ -8785,7 +8868,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     // (FsrDrawObjects) if it moved
     if (fsrDepth && !memExport && (key.depthControl & 0x6) == 0x6 && (vs->entry->floatConstantMask[0] & 0xF) == 0xF &&
         FsrObjectMotionOn()) {
-      FsrNoteObject(record, key, vertexShader, vsSource, shared.vertexFetch[95][0], count);
+      FsrNoteObject(record, key, vertexShader, vsSource, shared.vertexFetch[95][0], count,
+                    FsrSkinned(vs->entry->floatConstantMask));
     }
   }
   // gbmp: the final composite: FXAA / CAS on its target before the HUD, once it is drawn. It is an
@@ -9452,7 +9536,7 @@ HostTexture* ToastTexture(uint32_t swapWidth, uint32_t swapHeight) {
 // Read at the start over the gbmp.nr_* defaults (not over those given on the command line), written
 // whenever the menu changes something (a slider when it is let go).
 std::filesystem::path g_graphicsFile;
-// gbmp: the frame limit (30 or 60), applied by the handler nr_window.cpp gives (the engine's own lock,
+// gbmp: the frame limit (60; 30 only from the command line), applied by the handler nr_window.cpp gives (the engine's own lock,
 // gbmp.native_hz, or gbmp.render_fps with decouple).
 std::atomic<int32_t> g_frameLimit{60};
 std::function<void(int32_t)> g_frameLimitHandler;
@@ -9467,15 +9551,18 @@ void SaveGraphicsFile() {
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "fsr = {}\nupscaler = \"{}\"\nfsr_sharpness = {:.2f}\n"
-      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
+      "fsr = {}\nupscaler = \"{}\"\ndlss_preset = \"{}\"\nfsr_sharpness = {:.2f}\n"
+      "sharpness_dlaa_e = {:.2f}\nsharpness_dlaa_k = {:.2f}\nsharpness_fsr3 = {:.2f}\nsharpness_fsr4 = {:.2f}\n"
+      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
       REXCVAR_GET(antialiasing) >= 2, g_msaaSamples.load(), g_fsrOn.load(),
-      kUpscalerNames[std::clamp(g_upscaler.load(), 0, 2)], g_fsrSharpness.load(),
+      kUpscalerNames[std::clamp(g_upscaler.load(), 0, 2)], gbmp::dlss::PresetLetter() == 'E' ? "E" : "K",
+      g_fsrSharpness.load(), g_typeSharpness[0].load(), g_typeSharpness[1].load(), g_typeSharpness[2].load(),
+      g_typeSharpness[3].load(),
       kAspectNames[gbmp::aspect::Mode()],
-      g_hudEdges.load() ? "edges" : "16:9", ScaleOf(RenderScaleHalves()), g_frameLimit.load(),
+      g_hudEdges.load() ? "edges" : "16:9", ScaleOf(RenderScaleHalves()),
       g_fpsShown.load(), g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
@@ -9560,7 +9647,14 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     for (int32_t type = 0; type < 3; type++) {
       if (values.count("upscaler") && values["upscaler"] == kUpscalerNames[type]) g_upscaler = type;
     }
-    g_fsrSharpness = float(std::clamp(number("fsr_sharpness", g_fsrSharpness.load()), 0.0, 1.0));
+    if (values.count("dlss_preset")) {
+      gbmp::dlss::SetPreset(values["dlss_preset"] == "E" ? 'E' : 'K');
+    }
+    for (int32_t type = 0; type < 4; type++) {  // (each type's own, else its default)
+      const std::string key = std::string("sharpness_") + kNeuralTypeNames[type];
+      g_typeSharpness[type] = float(std::clamp(number(key.c_str(), kNeuralSharpnessDefaults[type]), 0.0, 1.0));
+    }
+    g_fsrSharpness = g_typeSharpness[NeuralType()].load();
   }
   g_pingShown = flag("ping", g_pingShown.load());
   if (!(keep & kKeepAspect) && values.count("aspect")) {
@@ -9574,10 +9668,12 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepScale) && values.count("render_scale")) {
     REXCVAR_SET(render_scale, std::clamp(number("render_scale", 1.0), 1.0, 8.0));
   }
-  if (!(keep & kKeepFrameLimit) && values.count("frame_limit")) {
-    g_frameLimit = number("frame_limit", 60) <= 30 ? 30 : 60;
+  // The frame limit: always 60 (the engine's 60 Hz lock) unless the command line set one; the menu's 30 is gone
+  // (2026-12-11), an old file's frame_limit = 30 is not taken.
+  if (!(keep & kKeepFrameLimit)) {
+    g_frameLimit = 60;
     if (g_frameLimitHandler) {
-      g_frameLimitHandler(g_frameLimit.load());
+      g_frameLimitHandler(60);
     }
   }
   REXLOG_INFO("video: graphics options from {}: AO {} q{} {:.2f}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {}, "
@@ -9611,8 +9707,7 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
 // sit; under the FPS counter when it is shown): ambient occlusion (on, strength 0-1, quality), CAS
 // sharpening (on, sharpness 0-1), FXAA for old / integrated GPUs (on, quality), SMAA (on, quality),
 // MSAA (on, 2x / 4x: the antialiasing cvar, applied at the next frame by RunSwap's
-// ApplyRenderScale; FXAA, SMAA and MSAA are one at a time: the one on locks the others, grey), the frame
-// limit (30 / 60: g_frameLimitHandler), the aspect ratio (16:9 / 21:9: gbmp_aspect.cpp, the window made that
+// ApplyRenderScale; FXAA, SMAA and MSAA are one at a time: the one on locks the others, grey), the aspect ratio (16:9 / 21:9: gbmp_aspect.cpp, the window made that
 // shape), the render scale (x1 720p .. x3 2160p, or 1680x720 .. 5120x2160 at 21:9: the render_scale cvar, applied
 // like MSAA at the next frame), the FPS counter (on). F8 (gbmp_hotkeys) opens and closes it. The mouse works on it (polled:
 // GetAsyncKeyState / GetCursorPos, no window procedure involved) and so do the keys: Up / Down choose
@@ -9630,9 +9725,9 @@ struct MenuRow {
   uint32_t excludedBy;  // check rows (bits) that, on, turn this one off and lock it (0: none)
 };
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
-// 9 quality, 10 MSAA, 11 samples, 12 neural AA (at native resolution), 13 its type (DLAA / FSR 3.1 / FSR 4),
-// 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider aspect: edges / 16:9 area), 17 resolution (render
-// scale), 18 frame limit, 19 FPS counter, 20 ping (under the counter).
+// 9 quality, 10 MSAA, 11 samples, 12 neural AA (at native resolution), 13 its type (DLAA E / DLAA K /
+// FSR 3.1.6 / FSR 4), 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider aspect: edges / 16:9 area),
+// 17 resolution (render scale), 18 FPS counter, 19 ping (under the counter). (No frame limit row: always 60.)
 constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10, kRowFsr = 12;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
@@ -9650,21 +9745,96 @@ constexpr MenuRow kMenuRows[] = {
     {L"Quality", MenuRowKind::kChoice, kRowSmaa, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
     {L"MSAA", MenuRowKind::kCheck, kRowAa, {}, 0, nullptr, 1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowFsr},
     {L"Samples", MenuRowKind::kChoice, kRowMsaa, {L"2x", L"4x"}, 0, nullptr, 0},
-    {L"Neural AA", MenuRowKind::kCheck, kRowAa, {}, 0, L"DLAA, FSR 3.1, FSR 4",
+    {L"Neural AA", MenuRowKind::kCheck, kRowAa, {}, 0, L"Extremely taxing in 4K. Better disable if it lags",
      1u << kRowFxaa | 1u << kRowSmaa | 1u << kRowMsaa},
-    {L"Type", MenuRowKind::kChoice, kRowFsr, {L"DLAA", L"FSR 3.1", L"FSR 4"}, 0, nullptr, 0},
-    {L"Sharpness", MenuRowKind::kSlider, kRowFsr, {}, 50, nullptr, 0},
+    {L"Type", MenuRowKind::kChoice, kRowFsr, {L"DLAA E", L"DLAA K", L"FSR 3.1.6", L"FSR 4"}, 0, nullptr, 0},
+    {L"Sharpness", MenuRowKind::kSlider, kRowFsr, {}, 20, nullptr, 0},
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
     {L"HUD", MenuRowKind::kChoice, 15, {L"Edges", L"16:9"}, 0, nullptr, 0},
     {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
-    {L"Frame limit", MenuRowKind::kChoice, -1, {L"30", L"60"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Ping", MenuRowKind::kCheck, 19, {}, 0, L"other players", 0},
+    {L"Ping", MenuRowKind::kCheck, 18, {}, 0, L"other players", 0},
 };
-constexpr int32_t kRowAspect = 15, kRowHud = 16, kRowScale = 17, kRowFrameLimit = 18, kRowFps = 19,
-                  kRowPing = 20;
+constexpr int32_t kRowAspect = 15, kRowHud = 16, kRowScale = 17, kRowFps = 18, kRowPing = 19;
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
+// The Type row's value: 0 DLAA E, 1 DLAA K (DLSS's CNN and transformer models), 2 FSR 3.1.6, 3 FSR 4.
+int32_t MenuTypeOf(int32_t value) { return std::max(value - 1, 0); }  // -> g_upscaler
 int32_t MenuChoiceCount(const MenuRow& row) { return row.choices[3] ? 4 : row.choices[2] ? 3 : 2; }
+// FSR 3.1.6 worth running on this GPU: not on weak integrated ones. Measured on Intel Iris Xe (2026-12-11):
+// 720p 60 -> 42 fps, 1080p 44 -> 26 fps. Off on every Intel integrated GPU and on AMD integrated ones with
+// fewer than 12 compute units (Vega 3..11, about Iris Xe's speed); Radeon 680M/780M/890M/8060S and any
+// discrete GPU keep it.
+bool Fsr3WorthIt(plume::RenderDevice* device) {
+  auto* vk = static_cast<plume::VulkanDevice*>(device);
+  VkPhysicalDeviceProperties props = {};
+  vkGetPhysicalDeviceProperties(vk->physicalDevice, &props);
+  if (props.deviceType != VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU) {
+    return true;
+  }
+  if (props.vendorID == 0x8086) {  // Intel
+    REXLOG_INFO("video: FSR 3.1.6 off in the menu: integrated Intel GPU ('{}')", props.deviceName);
+    return false;
+  }
+  if (props.vendorID != 0x1002) {  // (other integrated GPUs, NVIDIA's included: kept)
+    return true;
+  }
+  uint32_t count = 0;
+  vkEnumerateDeviceExtensionProperties(vk->physicalDevice, nullptr, &count, nullptr);
+  std::vector<VkExtensionProperties> extensions(count);
+  vkEnumerateDeviceExtensionProperties(vk->physicalDevice, nullptr, &count, extensions.data());
+  bool coreProperties = false;
+  for (const VkExtensionProperties& e : extensions) {
+    coreProperties |= std::strcmp(e.extensionName, VK_AMD_SHADER_CORE_PROPERTIES_EXTENSION_NAME) == 0;
+  }
+  if (!coreProperties) {
+    return true;  // (unknown size: kept)
+  }
+  VkPhysicalDeviceShaderCorePropertiesAMD core = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_AMD};
+  VkPhysicalDeviceProperties2 props2 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+  props2.pNext = &core;
+  vkGetPhysicalDeviceProperties2(vk->physicalDevice, &props2);
+  const uint32_t units = core.shaderEngineCount * core.shaderArraysPerEngineCount * core.computeUnitsPerShaderArray;
+  REXLOG_INFO("video: integrated AMD GPU '{}', {} compute units: FSR 3.1.6 {}", props.deviceName, units,
+              units >= 12 || units == 0 ? "kept" : "off in the menu");
+  return units >= 12 || units == 0;
+}
+// What this GPU runs of the neural AA types (asked once, when the menu first opens): bit 0 DLSS (an RTX GPU
+// with NGX), bit 1 FSR 4 (the AMD library offers it here), bit 2 FSR 3.1.6 (not a weak integrated GPU);
+// -1 not asked yet. A type it doesn't run is grey in the Type row and can't be chosen; with none, the whole
+// Neural AA row is grey. Chosen before (a copied options file): another one it runs, or neural AA off.
+std::atomic<int32_t> g_neuralSupport{-1};
+void EnsureNeuralSupport() {
+  if (g_neuralSupport.load() >= 0 || !g_device) {
+    return;
+  }
+  const bool dlss = gbmp::dlss::Available(g_device.get());
+  const bool fsr3 = Fsr3WorthIt(g_device.get());
+  const bool fsr4 = fsr3 && gbmp::fsr::Fsr4Supported(g_device.get());
+  g_neuralSupport = (dlss ? 1 : 0) | (fsr4 ? 2 : 0) | (fsr3 ? 4 : 0);
+  const int32_t type = NeuralType();
+  if ((type <= 1 && dlss) || (type == 2 && fsr3) || (type == 3 && fsr4)) {
+    return;
+  }
+  if (fsr3 || dlss) {
+    REXLOG_INFO("video: neural AA type {} not run by this GPU: {} instead", kNeuralTypeNames[type],
+                fsr3 ? "FSR 3.1.6" : "DLAA K");
+    g_upscaler = fsr3 ? 1 : 0;
+    if (!fsr3) gbmp::dlss::SetPreset('K');
+    g_fsrSharpness = g_typeSharpness[fsr3 ? 2 : 1].load();
+  } else if (g_fsrOn.load()) {
+    REXLOG_INFO("video: neural AA off: no type of it for this GPU");
+    g_fsrOn = false;
+  }
+}
+bool NeuralAaUnavailable() {
+  const int32_t support = g_neuralSupport.load();
+  return support >= 0 && (support & 5) == 0;
+}
+bool MenuChoiceEnabled(int32_t row, int32_t i) {
+  const int32_t support = g_neuralSupport.load();
+  if (row != kRowFsr + 1 || support < 0) return true;
+  return i <= 1 ? (support & 1) != 0 : i == 3 ? (support & 2) != 0 : (support & 4) != 0;
+}
 // The resolution row's scales (render_scale) and the nearest one's index for the current scale.
 constexpr double kMenuScales[] = {1.0, 1.5, 2.0, 3.0};
 // The resolution row's labels at 21:9 (the screens of that class at each scale).
@@ -9700,6 +9870,9 @@ bool MenuParentOn(const MenuValues& values, int32_t row) {
 
 bool MenuRowLocked(const MenuValues& values, int32_t row) {
   const MenuRow& r = kMenuRows[row];
+  if (row == kRowFsr && NeuralAaUnavailable()) {
+    return true;  // (no type of it for this GPU)
+  }
   for (int32_t other = 0; other < kMenuRowCount; other++) {
     if ((r.excludedBy >> other & 1) && values.v[other] != 0) {
       return true;
@@ -9728,12 +9901,11 @@ MenuValues ReadMenuValues() {
   int32_t samples = g_msaaSamples.load();
   m.v[11] = samples >= 4 ? 1 : 0;
   m.v[kRowFsr] = g_fsrOn.load();
-  m.v[kRowFsr + 1] = std::clamp(g_upscaler.load(), 0, 2);
+  m.v[kRowFsr + 1] = NeuralType();
   m.v[kRowFsr + 2] = int32_t(std::lround(g_fsrSharpness.load() * 100.0f));
   m.v[kRowAspect] = gbmp::aspect::Mode() == 1;
   m.v[kRowHud] = !g_hudEdges.load();
   m.v[kRowScale] = MenuScaleIndex();
-  m.v[kRowFrameLimit] = g_frameLimit.load() <= 30 ? 0 : 1;
   m.v[kRowFps] = g_fpsShown.load();
   m.v[kRowPing] = g_pingShown.load();
   return m;
@@ -9750,8 +9922,15 @@ void WriteMenuValues(const MenuValues& m) {
   g_smaaOn = m.v[8] != 0;
   g_smaaQuality = m.v[9] + 1;
   g_fsrOn = m.v[kRowFsr] != 0;  // (the scene's scale follows at the next Swap: ApplyRenderScale)
-  g_upscaler = m.v[kRowFsr + 1];
-  g_fsrSharpness = float(m.v[kRowFsr + 2]) / 100.0f;
+  // Another type chosen: the slider takes that type's value; else the slider's value is the type's.
+  const int32_t type = std::clamp(m.v[kRowFsr + 1], 0, 3);
+  if (type != NeuralType()) {
+    g_upscaler = MenuTypeOf(type);
+    if (type <= 1) gbmp::dlss::SetPreset(type == 0 ? 'E' : 'K');
+  } else {
+    g_typeSharpness[type] = float(m.v[kRowFsr + 2]) / 100.0f;
+  }
+  g_fsrSharpness = g_typeSharpness[type].load();
   g_fpsShown = m.v[kRowFps] != 0;
   g_pingShown = m.v[kRowPing] != 0;
   g_hudEdges = m.v[kRowHud] == 0;
@@ -9761,10 +9940,6 @@ void WriteMenuValues(const MenuValues& m) {
   }
   if (m.v[kRowScale] != MenuScaleIndex()) {
     SetRenderScale(kMenuScales[std::clamp(m.v[kRowScale], 0, 3)]);  // (RunSwap: ApplyRenderScale)
-  }
-  const int32_t limit = m.v[kRowFrameLimit] ? 60 : 30;
-  if (g_frameLimit.exchange(limit) != limit && g_frameLimitHandler) {
-    g_frameLimitHandler(limit);
   }
   int32_t samples = m.v[11] == 1 ? 4 : 2;
   g_msaaSamples = samples;
@@ -9798,7 +9973,7 @@ AoMenu g_aoMenu;
 std::unique_ptr<RenderPipeline> g_aoMenuPipeline;
 
 // Layout in units (x the menu's scale): rows from y 44, 34 tall; controls from x 160.
-constexpr int32_t kMenuWidth = 480, kMenuTop = 44, kMenuRowHeight = 34;
+constexpr int32_t kMenuWidth = 520, kMenuTop = 44, kMenuRowHeight = 34;
 constexpr int32_t kMenuHeight = kMenuTop + kMenuRowCount * kMenuRowHeight + 10;
 constexpr int32_t kMenuControlX = 160, kMenuSliderWidth = 150, kMenuButtonWidth = 64, kMenuButtonStep = 68;
 // A choice row's buttons: four are narrower to fit the panel.
@@ -9871,18 +10046,15 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
       fill(12, y, kMenuWidth - 24, 1, line);  // a line between the groups
     }
     const int32_t depth = MenuRowDepth(row);
-    // The upscaler's note: what runs (the type asked for may not run on this GPU).
-    wchar_t ranNote[64] = {};
-    const int32_t ran = view.upscalerRan;
-    if (row == kRowFsr && value && ran >= 0) {
-      if (ran == 1) {
-        swprintf(ranNote, 64, L"running: NVIDIA DLSS");
-      } else {
-        const char* version = gbmp::fsr::ProviderName();
-        const int32_t type = view.values.v[kRowFsr + 1];
-        swprintf(ranNote, 64, L"running: AMD FSR %hs%hs", version,
-                 type == 0 ? " (no DLSS here)" : type == 2 && version[0] != '4' ? " (no FSR 4 here)" : "");
-      }
+    // The upscaler's second note line: what the chosen type is (and for which GPUs).
+    wchar_t ranNote[96] = {};
+    if (row == kRowFsr) {
+      const int32_t type = std::clamp(view.values.v[kRowFsr + 1], 0, 3);
+      swprintf(ranNote, 96, L"%ls", NeuralAaUnavailable() ? L"Not for integrated GPUs"
+                                    : type == 0           ? L"DLSS preset E for RTX 20/30"
+                                    : type == 1 ? L"DLSS preset K for RTX 40/50"
+                                    : type == 2 ? L"FSR 3.1.6"
+                                                : L"FSR 4 for RX 7000/9000");
     }
     text(16 + depth * 14, y + 7, r.label, depth == 0 || r.kind == MenuRowKind::kCheck ? boldFont : normalFont,
          labelColor);
@@ -9897,14 +10069,20 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
         for (int32_t i = 0; i < 7; i++) fill(kMenuControlX + 7 + i, y + 19 - i, 2, 2, white);
       }
       text(kMenuControlX + 28, y + 7, value ? L"On" : L"Off", normalFont, value && !locked ? white : grey);
-      if (r.note) {
-        text(kMenuControlX + 62, y + 10, ranNote[0] ? ranNote : r.note, smallFont, grey);
+      if (r.note && ranNote[0]) {  // (two lines: the row's note, then the upscaler's)
+        text(kMenuControlX + 62, y + 2, r.note, smallFont, grey);
+        text(kMenuControlX + 62, y + 17, ranNote, smallFont, grey);
+      } else if (r.note) {
+        text(kMenuControlX + 62, y + 10, r.note, smallFont, grey);
       }
     } else if (r.kind == MenuRowKind::kSlider) {
       int32_t knob = kMenuControlX + value * kMenuSliderWidth / 100;
       fill(kMenuControlX, y + 16, kMenuSliderWidth, 3, dark);
       fill(kMenuControlX, y + 16, knob - kMenuControlX, 3, active ? accent : grey);
-      fill(kMenuControlX + r.mark * kMenuSliderWidth / 100, y + 12, 1, 11, grey);  // the default
+      const int32_t mark = row == kRowFsr + 2 ? int32_t(std::lround(
+                                                     kNeuralSharpnessDefaults[std::clamp(view.values.v[kRowFsr + 1], 0, 3)] * 100.0f))
+                                               : r.mark;
+      fill(kMenuControlX + mark * kMenuSliderWidth / 100, y + 12, 1, 11, grey);  // the default
       fill(knob - 5, y + 10, 10, 15, active ? white : grey);
       wchar_t number[16];
       swprintf(number, 16, L"%.2f", value / 100.0);
@@ -9913,15 +10091,12 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
       for (int32_t i = 0; i < MenuChoiceCount(r); i++) {
         int32_t bx = kMenuControlX + i * MenuButtonStep(r);
         bool chosen = value == i;
-        fill(bx, y + 4, MenuButtonWidth(r), 26, chosen ? (active ? accent : grey) : dark);
+        const bool enabled = MenuChoiceEnabled(row, i);  // (grey: not run by this GPU)
+        fill(bx, y + 4, MenuButtonWidth(r), 26, chosen ? (active ? accent : grey) : enabled ? dark : background);
         const wchar_t* label = MenuChoiceLabel(view.values, row, i);
         int32_t tw = textWidth(label, normalFont);
-        text(bx + (MenuButtonWidth(r) - tw) / 2, y + 7, label, normalFont, chosen ? RGB(255, 255, 255) : labelColor);
-      }
-      if (row == kRowFrameLimit && value == 0) {  // the frame limit 30
-        const int32_t nx = kMenuControlX + MenuChoiceCount(r) * MenuButtonStep(r) + 4;
-        text(nx, y + 3, L"experimental,", smallFont, RGB(240, 170, 60));
-        text(nx, y + 17, L"not recommended", smallFont, RGB(240, 170, 60));
+        text(bx + (MenuButtonWidth(r) - tw) / 2, y + 7, label, normalFont,
+             chosen ? RGB(255, 255, 255) : enabled ? labelColor : RGB(85, 85, 95));
       }
     }
   }
@@ -9994,7 +10169,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     } else {
       for (int32_t i = 0; i < MenuChoiceCount(r); i++) {
         float bx = float(kMenuControlX + i * MenuButtonStep(r));
-        if (ux >= bx && ux < bx + MenuButtonWidth(r)) values.v[hoverRow] = i;
+        if (ux >= bx && ux < bx + MenuButtonWidth(r) && MenuChoiceEnabled(hoverRow, i)) values.v[hoverRow] = i;
       }
     }
   }
@@ -10029,7 +10204,14 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
           v = std::clamp(v + step * 5, 0, 100);
           break;
         case MenuRowKind::kChoice:
-          v = std::clamp(v + step, 0, MenuChoiceCount(kMenuRows[menu.selected]) - 1);
+          // (the next one this GPU runs, past grey ones)
+          for (int32_t next = v + step; step && next >= 0 && next < MenuChoiceCount(kMenuRows[menu.selected]);
+               next += step) {
+            if (MenuChoiceEnabled(menu.selected, next)) {
+              v = next;
+              break;
+            }
+          }
           break;
         case MenuRowKind::kHeader:
           break;
@@ -10052,11 +10234,11 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
     if (menu.dragging < 0) {
       SaveGraphicsFile();
       REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, neural AA {} {} "
-                  "{:.2f}, aspect {}, scale {}, limit {}, FPS {}",
+                  "{:.2f}, aspect {}, scale {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[6], values.v[7] + 1, values.v[8], values.v[9] + 1, values.v[10], 2 << values.v[11],
-                  values.v[kRowFsr], kUpscalerNames[values.v[kRowFsr + 1]], values.v[kRowFsr + 2] / 100.0,
-                  values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)], values.v[kRowFrameLimit] ? 60 : 30,
+                  values.v[kRowFsr], kNeuralTypeNames[std::clamp(values.v[kRowFsr + 1], 0, 3)], g_fsrSharpness.load(),  // (the type's own: the slider shows it next frame)
+                  values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)],
                   values.v[kRowFps]);
     }
   }
@@ -10066,6 +10248,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
 // null. Before the frame's render pass (it records a copy).
 HostTexture* AoMenuTexture(uint32_t swapWidth, uint32_t swapHeight) {
   AoMenu& menu = g_aoMenu;
+  EnsureNeuralSupport();  // (once, at the first frame: which neural AA types this GPU runs)
   if (!g_aoMenuOpen.load() || !g_device || !swapWidth || !swapHeight) {
     menu.dragging = -1;
     return nullptr;
@@ -11943,7 +12126,12 @@ namespace ng2::video {
 void SetFsr(bool on, int32_t mode, double sharpness) {
   g_fsrOn = on;
   (void)mode;  // (neural AA runs at native resolution only)
-  g_fsrSharpness = float(std::clamp(sharpness, 0.0, 1.0));
+  if (sharpness >= 0.0) {  // (given on the command line: for every type; else each type's default)
+    g_fsrSharpness = float(std::clamp(sharpness, 0.0, 1.0));
+    for (auto& value : g_typeSharpness) value = g_fsrSharpness.load();
+  } else {
+    g_fsrSharpness = g_typeSharpness[NeuralType()].load();
+  }
 }
 
 void SetFpsCounter(bool shown) {

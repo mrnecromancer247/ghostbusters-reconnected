@@ -122,8 +122,11 @@ bool Ready() {
   ng2::video::SetPostEffects(gbmp::Settings().nr_cas.Get(), gbmp::Settings().nr_cas_sharpness.Get(),
                              gbmp::Settings().nr_fxaa.Get(), gbmp::Settings().nr_smaa.Get(),
                              gbmp::Settings().nr_msaa.Get());
+  // (the sharpness only when given: else each neural AA type keeps its own default, or the F8 menu's)
   ng2::video::SetFsr(gbmp::Settings().nr_fsr.Get(), gbmp::Settings().nr_fsr_mode.Get(),
-                     gbmp::Settings().nr_fsr_sharpness.Get());
+                     gbmp::Settings().nr_fsr_sharpness.GetLayer() >= rex::SettingLayer::kEnvironment
+                         ? gbmp::Settings().nr_fsr_sharpness.Get()
+                         : -1.0);
   ng2::video::SetFpsCounter(gbmp::Settings().nr_fps.Get());
   {
     // The frame limit: the engine's own lock (gbmp.native_hz, read each frame) without decouple, the

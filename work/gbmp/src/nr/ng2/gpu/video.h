@@ -44,7 +44,7 @@ void SetAmbientOcclusion(int32_t quality, double strength);
 void SetPostEffects(bool cas, double sharpness, int32_t fxaa, int32_t smaa, int32_t msaa);
 // gbmp: AMD FSR 3.1 upscaling / temporal anti-aliasing of the scene (gbmp.nr_fsr; the F8 menu changes it), its
 // mode (0 native, 1 Quality, 2 Balanced, 3 Performance, 4 Ultra Performance: gbmp.nr_fsr_mode) and its own
-// sharpening 0-1 (gbmp.nr_fsr_sharpness, 0 none).
+// sharpening 0-1 (gbmp.nr_fsr_sharpness, 0 none; below 0: not given, each type keeps its own default).
 void SetFsr(bool on, int32_t mode, double sharpness);
 // gbmp: the FPS counter in the top-right corner shown (gbmp.nr_fps; the F8 menu changes it).
 void SetFpsCounter(bool shown);

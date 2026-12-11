@@ -223,10 +223,20 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   integer("smaa_quality", g.smaa_quality);
   flag("msaa", g.msaa);
   integer("msaa_samples", g.msaa_samples);
+  flag("fsr", g.fsr);
+  if (auto v = t["upscaler"].value<std::string>()) g.upscaler = *v == "dlss" || *v == "fsr3" ? *v : "fsr4";
+  if (auto v = t["dlss_preset"].value<std::string>()) g.dlss_preset = *v == "E" ? "E" : "K";
+  number("fsr_sharpness", g.fsr_sharpness);
+  {
+    const char* keys[4] = {"sharpness_dlaa_e", "sharpness_dlaa_k", "sharpness_fsr3", "sharpness_fsr4"};
+    for (int i = 0; i < 4; ++i) {
+      number(keys[i], g.sharpness[i]);
+      g.sharpness[i] = std::clamp(g.sharpness[i], 0.0, 1.0);
+    }
+  }
   if (auto v = t["aspect"].value<std::string>()) g.aspect = *v;
   if (auto v = t["hud"].value<std::string>()) g.hud = *v == "16:9" ? "16:9" : "edges";
   number("render_scale", g.render_scale);
-  integer("frame_limit", g.frame_limit);
   flag("fps", g.fps);
   flag("ping", g.ping);
   // The game's own limits (video.cpp LoadGraphicsFile).
@@ -236,9 +246,9 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   g.fxaa_quality = std::clamp(g.fxaa_quality, 1, 3);
   g.smaa_quality = std::clamp(g.smaa_quality, 1, 3);
   g.msaa_samples = g.msaa_samples >= 4 ? 4 : 2;
-  g.frame_limit = g.frame_limit <= 30 ? 30 : 60;
   if (g.render_scale > 0) g.render_scale = std::clamp(g.render_scale, 1.0, 3.0);
-  if (g.msaa) g.fxaa = g.smaa = false;  // (the game's order: MSAA kept, then SMAA)
+  if (g.fsr) g.fxaa = g.smaa = g.msaa = false;  // (the game's order: neural AA kept, then MSAA, then SMAA)
+  if (g.msaa) g.fxaa = g.smaa = false;
   if (g.smaa) g.fxaa = false;
   return true;
 }
@@ -249,9 +259,12 @@ bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string
       "# gbmp graphics options, written by the F8 menu. --gbmp.nr_* options on the command line win over these.\n"
       "ao = {}\nao_quality = {}\nao_strength = {:.2f}\ncas = {}\ncas_sharpness = {:.2f}\n"
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
-      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nframe_limit = {}\nfps = {}\nping = {}\n",
+      "fsr = {}\nupscaler = \"{}\"\ndlss_preset = \"{}\"\nfsr_sharpness = {:.2f}\n"
+      "sharpness_dlaa_e = {:.2f}\nsharpness_dlaa_k = {:.2f}\nsharpness_fsr3 = {:.2f}\nsharpness_fsr4 = {:.2f}\n"
+      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nfps = {}\nping = {}\n",
       g.ao, g.ao_quality, g.ao_strength, g.cas, g.cas_sharpness, g.fxaa, g.fxaa_quality, g.smaa, g.smaa_quality,
-      g.msaa, g.msaa_samples, g.aspect, g.hud, g.render_scale > 0 ? g.render_scale : 2.0, g.frame_limit, g.fps, g.ping);
+      g.msaa, g.msaa_samples, g.fsr, g.upscaler, g.dlss_preset, g.fsr_sharpness, g.sharpness[0], g.sharpness[1],
+      g.sharpness[2], g.sharpness[3], g.aspect, g.hud, g.render_scale > 0 ? g.render_scale : 2.0, g.fps, g.ping);
   const fs::path file = NativeGraphicsFile(paths);
   const fs::path tmp = file.string() + ".tmp";
   {

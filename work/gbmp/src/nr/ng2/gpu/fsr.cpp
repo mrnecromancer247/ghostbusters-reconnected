@@ -15,6 +15,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <string>
 #include <cmath>
 #include <mutex>
 #include <cstring>
@@ -207,6 +208,38 @@ float Halton(uint32_t index, uint32_t base) {
 
 const char* ProviderName() { return g_providerName; }
 
+bool Fsr4Supported(plume::RenderDevice* device) {
+  if (!Available() || !device) {
+    return false;
+  }
+  auto* vkDevice = static_cast<plume::VulkanDevice*>(device);
+  VkDeviceContext context = {};
+  context.vkDevice = vkDevice->vk;
+  context.vkPhysicalDevice = vkDevice->physicalDevice;
+  context.vkDeviceProcAddr = vkGetDeviceProcAddr;
+  uint64_t count = 8;
+  uint64_t ids[8] = {};
+  const char* names[8] = {};
+  ffxQueryDescGetVersions versions = {};
+  versions.header.type = FFX_API_QUERY_DESC_TYPE_GET_VERSIONS;
+  versions.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
+  versions.device = &context;
+  versions.outputCount = &count;
+  versions.versionIds = ids;
+  versions.versionNames = names;
+  g_ffx.Query(nullptr, &versions.header);
+  bool fsr4 = false;
+  std::string list;
+  for (uint64_t i = 0; i < std::min<uint64_t>(count, 8); i++) {
+    if (!names[i]) continue;
+    fsr4 |= names[i][0] == '4';
+    list += std::string(list.empty() ? "" : ", ") + names[i];
+  }
+  REXLOG_INFO("video: FSR versions this GPU runs: {} (FSR 4 {})", list.empty() ? "none" : list,
+              fsr4 ? "yes" : "no");
+  return fsr4;
+}
+
 bool Available() {
   std::call_once(g_loadOnce, Load);
   return g_loaded && !g_failed;
@@ -231,7 +264,8 @@ bool Dispatch(plume::RenderDevice* device, plume::RenderCommandList* list, const
 
   const uint32_t read = FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ;
   const uint32_t uav = FFX_API_RESOURCE_STATE_UNORDERED_ACCESS;
-  bool reactive = in.opaque && in.reactive && in.reactiveMode > 0 && g_reactiveWanted;
+  const bool charactersReactive = in.characters && in.charactersReactive;
+  bool reactive = in.opaque && in.reactive && in.reactiveMode > 0 && g_reactiveWanted && !charactersReactive;
   if (reactive) {
     ffxDispatchDescUpscaleGenerateReactiveMask mask = {};
     mask.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE_GENERATEREACTIVEMASK;
@@ -258,8 +292,13 @@ bool Dispatch(plume::RenderDevice* device, plume::RenderCommandList* list, const
   d.color = Resource(in.color, read, false);
   d.depth = Resource(in.depth, read, false);
   d.motionVectors = Resource(in.motion, read, false);
-  if (reactive) {
+  if (charactersReactive) {
+    d.reactive = Resource(in.characters, read, false);
+  } else if (reactive) {
     d.reactive = Resource(in.reactive, uav, false);
+  }
+  if (in.characters && !charactersReactive) {
+    d.transparencyAndComposition = Resource(in.characters, read, false);
   }
   d.output = Resource(in.output, uav, true);
   d.jitterOffset = {in.jitterX, in.jitterY};
