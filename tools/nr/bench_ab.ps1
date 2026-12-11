@@ -14,7 +14,16 @@ $a = Get-Content "$dist\user_data\logs\last_launch.txt" | Where-Object { $_ -and
 if ($Gpu) { $a = $a | ForEach-Object { $_ -replace '^--gbmp\.nr_gpu=.*', "--gbmp.nr_gpu=$Gpu" } }
 if ($Scale -gt 0) { $a = $a | ForEach-Object { $_ -replace '^--gbmp\.nr_render_scale=.*', "--gbmp.nr_render_scale=$Scale" } }
 $a += "--log.file_name=$log"
-if ($Extra) { $a += ($Extra -split " " | Where-Object { $_ }) }  # e.g. "--gbmp.native_hz=30"
+# Always for test runs, in place of the launcher's own values (a repeated flag does not override the first):
+# no vibration, no keyboard / mouse capture, no decouple. (gbmp.ghoul_mayor=false here crashed at the match's
+# session start, 2026-12-11: the launcher's value is kept.)
+$fixed = @{ "hid.vibration" = "false"; "gbmp.keyboard" = "false"; "gbmp.decouple" = "false" }
+$a = $a | Where-Object { $n = ($_ -replace '^--([^=]+)=.*', '$1'); -not $fixed.ContainsKey($n) }
+$a += ($fixed.GetEnumerator() | ForEach-Object { "--$($_.Key)=$($_.Value)" })
+if ($Extra) {  # e.g. "--gbmp.native_hz=30"; replaces the launcher's values of the same names
+  $extraNames = @($Extra -split " " | Where-Object { $_ -match '^--[^=]+=' } | ForEach-Object { $_ -replace '^--([^=]+)=.*', '$1' })
+  $a = @($a | Where-Object { $n = ($_ -replace '^--([^=]+)=.*', '$1'); $extraNames -notcontains $n }) + ($Extra -split " " | Where-Object { $_ })
+}
 if ($Gaps) { $env:NG2_PRESENT_GAPS = "1" }  # present gaps each second (video.cpp)
 if ($NoWorker) { $env:NG2_DRAW_WORKER = "0" }  # the draw worker (gbmp.nr_draw_worker, on by default)
 if ($Pgo) {  # the instrumented build (step4_gbmp_pgo.bat gen): its profile, written on dist\gbmp\pgo.dump
