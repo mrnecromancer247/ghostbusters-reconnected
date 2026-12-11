@@ -49,7 +49,8 @@ add_executable(gbmp_launcher WIN32
   src/profile.cpp
   src/shader_cache.cpp
   src/update_check.cpp
-  src/mostwanted.cpp)
+  src/mostwanted.cpp
+  src/nvidia_profile.cpp)
 
 # The installer of the game files (disc image or files + Title Update 2): same window code, GBMP_SETUP.
 add_executable(gbmp_setup WIN32

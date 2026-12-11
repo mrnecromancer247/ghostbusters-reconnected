@@ -72,6 +72,7 @@ bool Load(const Paths& paths, Settings& s, std::string& error) {
   Get(t, "graphics", "vsync", s.vsync);
   Get(t, "graphics", "cas", s.cas);
   Get(t, "graphics", "cas_sharpness", s.cas_sharpness);
+  Get(t, "graphics", "nvidia_max_performance", s.nvidia_max_performance);
 
   Get(t, "display", "fullscreen", s.fullscreen);
   get_int("display", "window_width", s.window_width);
@@ -146,7 +147,8 @@ bool Save(const Paths& paths, const Settings& s, std::string& error) {
                                {"fxaa", s.fxaa},
                                {"vsync", s.vsync},
                                {"cas", s.cas},
-                               {"cas_sharpness", s.cas_sharpness}}},
+                               {"cas_sharpness", s.cas_sharpness},
+                               {"nvidia_max_performance", s.nvidia_max_performance}}},
       {"display", toml::table{{"fullscreen", s.fullscreen},
                               {"window_width", s.window_width},
                               {"window_height", s.window_height},

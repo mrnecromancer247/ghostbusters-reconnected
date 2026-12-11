@@ -8,6 +8,7 @@
 #include "i18n.h"
 #include "achievements_text.h"
 #include "mostwanted.h"
+#include "nvidia_profile.h"
 
 #include <imgui.h>
 #include <shellapi.h>  // ShellExecuteW (the update button)
@@ -937,6 +938,7 @@ void App::TabGraphics() {
   ImGui::Spacing();
   AdapterCombo();
   IntegratedHint();
+  NvidiaPowerRow();
 
   GraphicsNative();  // (the Xbox 360 GPU emulation is no longer offered: everyone plays on the native renderer)
 }
@@ -1066,6 +1068,75 @@ bool RunsFsr4(const GpuAdapter& a) {
   return !a.integrated && a.name.find("AMD") != std::string::npos && a.name.find("RX 9") != std::string::npos;
 }
 }  // namespace
+
+bool App::AnyNvidiaGpu() const {
+  for (const auto& v : vulkan_)
+    if (!v.software && v.name.find("NVIDIA") != std::string::npos) return true;
+  return false;
+}
+
+// "Power management mode = Prefer maximum performance" in the NVIDIA driver for GBReconnected.exe and for this
+// launcher: written at Play (and removed again there when the box is cleared), shown here from the driver's state.
+// Both programs: on an RTX 4060 Laptop the GPU stayed at 780 MHz with only the game in a maximum-performance
+// profile and ran at full clock once the launcher was added too (the driver seems to go by the program that
+// started the game). The launcher's own entry counts from its next start.
+namespace {
+NvidiaPowerResult NvidiaBoth(bool apply, bool enable) {
+  const NvidiaPowerResult game = apply ? ApplyNvidiaPowerMode(gbmp::names::kGameExe, enable)
+                                       : QueryNvidiaPowerMode(gbmp::names::kGameExe);
+  if (!game.nvidia || !game.ok) return game;
+  const NvidiaPowerResult launcher = apply ? ApplyNvidiaPowerMode(gbmp::names::kLauncherExe, enable)
+                                           : QueryNvidiaPowerMode(gbmp::names::kLauncherExe);
+  if (!launcher.ok) return launcher;
+  NvidiaPowerResult r = game;
+  r.set = game.set && launcher.set;
+  r.ours = game.ours || launcher.ours;
+  if (game.set && launcher.set)
+    r.message = "Prefer maximum performance is set in the NVIDIA driver for the game and the launcher.";
+  else if (!game.set && !launcher.set)
+    r.message = "The NVIDIA driver uses its default power management for the game and the launcher.";
+  else
+    r.message = std::format("Prefer maximum performance is set in the NVIDIA driver only for the {}.",
+                            game.set ? "game" : "launcher");
+  return r;
+}
+}  // namespace
+
+void App::NvidiaPowerRow() {
+  if (!AnyNvidiaGpu()) return;
+  if (!nv_queried_) {
+    nv_queried_ = true;
+    const NvidiaPowerResult r = NvidiaBoth(false, false);
+    nv_status_ = r.message;
+    nv_error_ = !r.ok;
+    nv_set_ = r.set;
+    nv_ours_ = r.ours;
+  }
+  ImGui::Checkbox(T("NVIDIA: prefer maximum performance"), &s_.nvidia_max_performance);
+  Help(T("Sets Power management mode = Prefer maximum performance for the game and this launcher in the NVIDIA "
+         "driver (a \"Ghostbusters Reconnected\" program profile, as NVIDIA App does), when you press Play. Some "
+         "laptops otherwise keep the GPU at a low clock in the game and the frame rate halves. The launcher's own "
+         "entry takes effect from its next start. Clearing the box removes the setting again at the next Play (a "
+         "profile you made in NVIDIA App is left alone)."));
+  if (nv_status_.empty()) return;
+  std::string line = nv_status_;
+  if (!nv_error_ && s_.nvidia_max_performance != nv_set_ && (s_.nvidia_max_performance || nv_ours_))
+    line += s_.nvidia_max_performance ? T(" Play sets it.") : T(" Play removes it.");
+  ImGui::TextColored(nv_error_ ? kBad : kDim, "%s", line.c_str());
+}
+
+void App::ApplyNvidiaPower() {
+  if (!AnyNvidiaGpu()) return;
+  const NvidiaPowerResult r = NvidiaBoth(true, s_.nvidia_max_performance);
+  nv_queried_ = true;
+  nv_status_ = r.message;
+  nv_error_ = !r.ok;
+  nv_set_ = r.set;
+  nv_ours_ = r.ours;
+  std::error_code ec;
+  fs::create_directories(paths_.logs, ec);
+  std::ofstream(paths_.logs / "nvidia_profile.txt") << r.message << "\n";
+}
 
 bool App::AnyRtxGpu() const {
   for (const auto& v : vulkan_)
@@ -2408,6 +2479,8 @@ void App::Play() {
   std::string summary;
   std::wstring cmd = CommandLine(summary);
   std::ofstream(paths_.logs / "last_launch.txt") << summary;
+
+  ApplyNvidiaPower();  // before the game starts: the driver reads the profile at process start
 
   SetEnvironmentVariableW(L"GBMP_TRACE", L"0");  // quiet log, as the .bat files do
   STARTUPINFOW si{sizeof(si)};

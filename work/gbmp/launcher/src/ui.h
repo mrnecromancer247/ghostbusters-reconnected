@@ -46,6 +46,10 @@ class App {
   const GpuAdapter* GameGpu() const;
   /** Any NVIDIA RTX GPU in this PC (DLSS: the download offered). */
   bool AnyRtxGpu() const;
+  /** Any NVIDIA GPU in this PC (the driver power mode row). */
+  bool AnyNvidiaGpu() const;
+  void NvidiaPowerRow();
+  void ApplyNvidiaPower();
   void ApplyIntegratedPreset();
   void ShaderCacheStatus();
   void StartShaderBuild(bool play_after);
@@ -131,6 +135,11 @@ class App {
   UpdateInstaller installer_;
   DlssInstaller dlss_;
   std::string dlss_error_;
+  bool nv_queried_ = false;
+  bool nv_error_ = false;
+  bool nv_set_ = false;
+  bool nv_ours_ = false;
+  std::string nv_status_;
   bool confirm_update_ = false;
   std::string update_error_;
   int background_w_ = 0, background_h_ = 0;

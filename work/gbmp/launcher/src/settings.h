@@ -32,6 +32,8 @@ struct Settings {
   bool vsync = true;                // gpu.vsync
   bool cas = true;                  // gpu.xenos.present_cas (AMD FidelityFX CAS, D3D12 only)
   double cas_sharpness = 0.0;       // gpu.xenos.present_cas_sharpness, 0..1
+  bool nvidia_max_performance = true;  // NVIDIA driver profile for the game: Prefer maximum performance
+                                       // (written by the launcher at Play, nvidia_profile.cpp)
 
   // Display
   bool fullscreen = false;          // ui.fullscreen
