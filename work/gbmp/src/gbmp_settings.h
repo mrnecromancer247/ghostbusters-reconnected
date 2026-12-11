@@ -189,6 +189,10 @@ class GbmpSettings : public rex::SettingOwner {
               "Survival, museum Egypt, wave 9 (host): statues no possessor ever entered cannot be destroyed, so the "
               "wave never ended once its possessors were all trapped (a bug of the original); then they are "
               "removed and the wave ends (gbmp_waves.cpp)", rex::kStartupOnly);
+  REX_SETTING(bool, native_memory, true,
+              "Performance: the game's memcpy / memmove / memset run as one host call each instead of the "
+              "recompiled byte / word loops, with the same result (gbmp_memfast.cpp); false = original code",
+              rex::kStartupOnly);
   REX_SETTING(bool, golem_target_fix, true,
               "Golems such as KeyHead (Lost Island Survival): on a client they could not be targeted (no red "
               "reticle, no health ring with the proton stream) because only the host's AI marks them "
