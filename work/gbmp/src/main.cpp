@@ -6,6 +6,9 @@
 #include <windows.h>
 
 #include <filesystem>
+#include <format>
+#include <string>
+#include <string_view>
 
 #include "generated/default/gbmp_init.h"
 #include "gbmp_dlc.h"
@@ -81,6 +84,24 @@ class GbmpApp : public rex::app::TitleApp {
     gbmp::keyboard::Start(GetInput());
     gbmp::dlc::Register(title);
     return TitleApp::OnTitleLaunch(title);
+  }
+
+  // GBReconnected.exe started by hand (double click) has no --game_data_root: the SDK shows its error in the game
+  // window, which never appears, and the process quits after a few seconds with nothing on screen. Players then
+  // clicked it again and again. A plain Windows message box says what happened and what to start instead.
+  void ReportError(std::string_view message) override {
+    if (message.find("game_data_root was not provided") == std::string_view::npos) {
+      return TitleApp::ReportError(message);
+    }
+    rex::app::App::ReportError(message);  // the log line
+    const std::string text = std::format(
+        "{}\n\nError: {}\n\nStart the game with GBReconnected_Launcher.exe (in the same folder), not with "
+        "GBReconnected.exe directly.",
+        gbmp::names::kTitle, message);
+    const int n = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+    std::wstring wide(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), n);
+    MessageBoxW(nullptr, wide.c_str(), gbmp::names::kProductW, MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
   }
 };
 
