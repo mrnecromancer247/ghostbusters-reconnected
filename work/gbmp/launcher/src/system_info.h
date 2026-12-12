@@ -61,8 +61,16 @@ bool AddFirewallRule(const std::filesystem::path& gbmp_exe, int port, int dir_po
 /** Starts an elevated PowerShell Set-NetConnectionProfile ... -NetworkCategory Private (UAC prompt). */
 bool SetNetworkPrivate(uint32_t if_index, std::string& error);
 
-/** Number of running GBReconnected.exe processes. */
-int RunningGameCount();
+struct GameProcess {
+  uint32_t pid = 0;
+  std::filesystem::path path;  // empty when the process could not be opened
+  bool has_window = false;     // owns a visible top-level window
+};
+/** Running GBReconnected.exe processes started from exe_dir (copies in other folders do not share our files and
+ *  are left out; a process whose path cannot be read is counted). */
+std::vector<GameProcess> RunningGames(const std::filesystem::path& exe_dir);
+/** TerminateProcess on pid; false when it could not be opened or ended. */
+bool EndGameProcess(uint32_t pid);
 
 void OpenFolder(const std::filesystem::path& dir);
 

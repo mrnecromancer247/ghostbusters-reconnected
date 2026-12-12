@@ -91,6 +91,8 @@ class App {
   void UpdatePopup();
   void RestartAfterUpdate();
   bool GameRunning() const { return running_count_ > 0; }
+  void PollRunning(uint64_t now);
+  void EndStuckPopup();
 
   Paths paths_;
   SDL_Window* window_;
@@ -156,6 +158,10 @@ class App {
   XexHasher hasher_;
 
   int running_count_ = 0;
+  std::vector<GameProcess> running_;
+  std::map<uint32_t, uint64_t> windowless_since_;  // pid -> first poll it had no window
+  std::vector<uint32_t> stuck_;                    // windowless for 10 s: hung on exit or never started
+  bool confirm_end_stuck_ = false;
   uint64_t last_poll_ms_ = 0;
   HANDLE game_process_ = nullptr;
   bool minimized_for_game_ = false;

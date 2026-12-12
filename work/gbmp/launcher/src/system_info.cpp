@@ -380,15 +380,48 @@ bool SetNetworkPrivate(uint32_t if_index, std::string& error) {
   return RunElevated(L"powershell.exe", args, error);
 }
 
-int RunningGameCount() {
-  int n = 0;
+std::vector<GameProcess> RunningGames(const std::filesystem::path& exe_dir) {
+  std::vector<GameProcess> out;
   HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-  if (snap == INVALID_HANDLE_VALUE) return 0;
+  if (snap == INVALID_HANDLE_VALUE) return out;
   PROCESSENTRY32W e{sizeof(e)};
-  for (BOOL ok = Process32FirstW(snap, &e); ok; ok = Process32NextW(snap, &e))
-    if (_wcsicmp(e.szExeFile, gbmp::names::kGameExe) == 0) ++n;
+  for (BOOL ok = Process32FirstW(snap, &e); ok; ok = Process32NextW(snap, &e)) {
+    if (_wcsicmp(e.szExeFile, gbmp::names::kGameExe) != 0) continue;
+    GameProcess g;
+    g.pid = e.th32ProcessID;
+    if (HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, e.th32ProcessID)) {
+      wchar_t buf[MAX_PATH * 2];
+      DWORD len = static_cast<DWORD>(std::size(buf));
+      if (QueryFullProcessImageNameW(h, 0, buf, &len)) g.path.assign(buf, buf + len);
+      CloseHandle(h);
+    }
+    if (!g.path.empty()) {
+      std::error_code ec;
+      if (!std::filesystem::equivalent(g.path.parent_path(), exe_dir, ec)) continue;
+    }
+    out.push_back(std::move(g));
+  }
   CloseHandle(snap);
-  return n;
+  if (out.empty()) return out;
+  EnumWindows(
+      [](HWND w, LPARAM p) -> BOOL {
+        if (!IsWindowVisible(w) || GetWindow(w, GW_OWNER)) return TRUE;
+        DWORD pid = 0;
+        GetWindowThreadProcessId(w, &pid);
+        for (auto& g : *reinterpret_cast<std::vector<GameProcess>*>(p))
+          if (g.pid == pid) g.has_window = true;
+        return TRUE;
+      },
+      reinterpret_cast<LPARAM>(&out));
+  return out;
+}
+
+bool EndGameProcess(uint32_t pid) {
+  HANDLE h = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
+  if (!h) return false;
+  const bool ok = TerminateProcess(h, 1) && WaitForSingleObject(h, 3000) == WAIT_OBJECT_0;
+  CloseHandle(h);
+  return ok;
 }
 
 void OpenFolder(const std::filesystem::path& dir) {

@@ -543,7 +543,7 @@ App::App(Paths paths, SDL_Window* window, std::string initial_tab, bool play, bo
   RefreshGpus();
   RefreshMonitors();
   RefreshNetwork();
-  running_count_ = RunningGameCount();
+  PollRunning(SDL_GetTicks());
   ReloadProfile();
   game_check_ = CheckGameFolder(Resolve(paths_, s_.game_root));
   if (game_check_.xex) hasher_.Start(Resolve(paths_, s_.game_root) / "default.xex");
@@ -872,6 +872,7 @@ bool App::Frame() {
   UpdatePopup();
   WelcomePopups();
   ShaderBuildPopup();
+  EndStuckPopup();
   ImGui::End();
   if (see_through) ImGui::PopStyleColor(2);
   if (build_at_start_) {
@@ -2357,8 +2358,15 @@ void App::BottomBar() {
   ImGui::SameLine();
   if (ImGui::Button(T("Open logs folder"))) OpenFolder(paths_.logs);
   ImGui::SameLine();
-  if (GameRunning()) ImGui::TextColored(kWarn, "%s (%d)", T("Game running"), running_count_);
-  else if (!can_play) ImGui::TextColored(kBad, "%s", T("Check the Game tab: default.xex not found."));
+  if (GameRunning()) {
+    ImGui::TextColored(kWarn, "%s (%d)", T("Game running"), running_count_);
+    if (!stuck_.empty()) {
+      ImGui::SameLine();
+      if (ImGui::Button(std::format("{} ({})###endstuckbtn", T("End stuck game"), stuck_.size()).c_str()))
+        confirm_end_stuck_ = true;
+      ImGui::SetItemTooltip("%s", T("A game process has had no window for 10 seconds."));
+    }
+  } else if (!can_play) ImGui::TextColored(kBad, "%s", T("Check the Game tab: default.xex not found."));
   else if (s_.renderer == "native" && !cache_.Ready())
     ImGui::TextColored(kWarn, "%s", T("Play builds the shader cache first (several minutes, once)."));
   ImGui::SameLine();
@@ -2521,13 +2529,60 @@ void App::PollGame() {
   if (now - last_poll_ms_ < 1000) return;
   last_poll_ms_ = now;
   const int before = running_count_;
-  running_count_ = RunningGameCount();
+  PollRunning(now);
   if (before && !running_count_) {
     ReloadProfile();
     LoadNativeGraphics(paths_, ng_);  // what the F8 menu changed
     TakeNativeScale();
     ng_saved_ = ng_;
   }
+}
+
+void App::PollRunning(uint64_t now) {
+  running_ = RunningGames(paths_.exe_dir);
+  running_count_ = static_cast<int>(running_.size());
+  std::map<uint32_t, uint64_t> since;
+  stuck_.clear();
+  for (const auto& g : running_) {
+    if (g.has_window) continue;
+    auto it = windowless_since_.find(g.pid);
+    const uint64_t t = it == windowless_since_.end() ? now : it->second;
+    since[g.pid] = t;
+    if (now - t >= 10000) stuck_.push_back(g.pid);
+  }
+  windowless_since_ = std::move(since);
+}
+
+void App::EndStuckPopup() {
+  const char* id = "###endstuck";
+  if (confirm_end_stuck_) {
+    ImGui::OpenPopup(id);
+    confirm_end_stuck_ = false;
+  }
+  const ImVec2 c = ImGui::GetMainViewport()->GetCenter();
+  ImGui::SetNextWindowPos(c, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 30, 0));
+  if (!ImGui::BeginPopupModal((std::string(T("Game without a window")) + id).c_str(), nullptr,
+                              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    return;
+  ImGui::TextWrapped("%s", T("These game processes have no window: they did not finish closing (or never opened). "
+                             "They still hold the game's files, memory and network port. End them?"));
+  for (const auto& g : running_)
+    if (std::find(stuck_.begin(), stuck_.end(), g.pid) != stuck_.end())
+      DimWrapped(std::format("PID {}  {}", g.pid, g.path.empty() ? std::string("?") : PathText(g.path)).c_str());
+  ImGui::Spacing();
+  if (ImGui::Button(T("End them"))) {
+    int failed = 0;
+    for (uint32_t pid : stuck_)
+      if (!EndGameProcess(pid)) ++failed;
+    last_poll_ms_ = 0;
+    if (failed) Status(std::format("{} {}", T("Could not end processes:"), failed), true);
+    else Status(T("Stuck game processes ended."));
+    ImGui::CloseCurrentPopup();
+  }
+  ImGui::SameLine();
+  if (ImGui::Button(T("Cancel"))) ImGui::CloseCurrentPopup();
+  ImGui::EndPopup();
 }
 
 // ---------------------------------------------------------------- shader cache
