@@ -2831,6 +2831,33 @@ uint32_t SpareImages() {
 
 // The most pictures a frame, its own counted: what the swapchain's images
 // leave (after each resize, which may change their count).
+// gbmp: the swapchain's size beside the window's client area, its monitor and DPI, logged when it changes
+// (a 1440p player saw the F8 menu and the FPS counter partly off the screen: which of them was bigger).
+#if defined(_WIN32)
+HWND g_logWindow = nullptr;
+#endif
+void LogSwapChainSize() {
+  if (!g_swapChain) return;
+  static uint32_t loggedW = 0, loggedH = 0;
+  const uint32_t w = g_swapChain->getWidth(), h = g_swapChain->getHeight();
+  if (w == loggedW && h == loggedH) return;
+  loggedW = w;
+  loggedH = h;
+#if defined(_WIN32)
+  RECT client = {};
+  MONITORINFO monitor = {sizeof(MONITORINFO)};
+  if (g_logWindow) GetClientRect(g_logWindow, &client);
+  HMONITOR m = g_logWindow ? MonitorFromWindow(g_logWindow, MONITOR_DEFAULTTONEAREST) : nullptr;
+  if (m) GetMonitorInfoW(m, &monitor);
+  REXLOG_INFO("video: swapchain {}x{}, window client {}x{}, monitor {}x{}, DPI {} (awareness {})", w, h,
+              client.right - client.left, client.bottom - client.top, monitor.rcMonitor.right - monitor.rcMonitor.left,
+              monitor.rcMonitor.bottom - monitor.rcMonitor.top, g_logWindow ? GetDpiForWindow(g_logWindow) : 0,
+              int(GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext())));
+#else
+  REXLOG_INFO("video: swapchain {}x{}", w, h);
+#endif
+}
+
 void SetInterpPictureCap() {
   g_interpPictureCap = std::max(1u, std::min(kInterpMaxPictures, SpareImages()));
 }
@@ -2880,6 +2907,7 @@ RenderCommandList* CommandList() {
       g_swapChainFramebuffers.clear();
       g_swapChainValid = g_swapChain->resize();
       SetInterpPictureCap();
+      LogSwapChainSize();
     }
     WaitForFrame(g_frame);
     ReadGpuTiming(g_frame);
@@ -6424,6 +6452,7 @@ void SwitchInterp() {
   g_swapChainFramebuffers.clear();
   g_swapChainValid = g_swapChain->resize();
   SetInterpPictureCap();
+  LogSwapChainSize();
   REXLOG_INFO("video: frame interpolation {} ({} swapchain images)", wanted ? "on" : "off",
               g_swapChain->getTextureCount());
 }
@@ -10152,7 +10181,7 @@ void WriteMenuValues(const MenuValues& m) {
 struct MenuView {
   MenuValues values;
   int32_t selected = 0;
-  uint32_t scale = 0;
+  float scale = 0;
   int32_t upscalerRan = -1;  // (the neural AA note: drawn again when what runs changes)
   char fsrVersion = 0;
   bool operator==(const MenuView&) const = default;
@@ -10182,8 +10211,9 @@ int32_t MenuButtonStep(const MenuRow& row) { return MenuChoiceCount(row) > 3 ? 7
 int32_t MenuRowY(int32_t row) { return kMenuTop + row * kMenuRowHeight; }
 
 void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
-  const int32_t s = int32_t(view.scale);
-  const int32_t w = kMenuWidth * s, h = kMenuHeight * s;
+  const float s = view.scale;  // (not whole at some heights: the panel is fitted to the screen)
+  auto px = [&](int32_t units) { return int32_t(std::lround(units * s)); };
+  const int32_t w = px(kMenuWidth), h = px(kMenuHeight);
   BITMAPINFO info = {};
   info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
   info.bmiHeader.biWidth = w;
@@ -10200,13 +10230,13 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
   }
   HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
   auto fill = [&](int32_t x, int32_t y, int32_t width, int32_t height, COLORREF color) {
-    RECT r = {x * s, y * s, (x + width) * s, (y + height) * s};
+    RECT r = {px(x), px(y), std::max(px(x + width), px(x) + 1), std::max(px(y + height), px(y) + 1)};
     HBRUSH brush = CreateSolidBrush(color);
     FillRect(dc, &r, brush);
     DeleteObject(brush);
   };
   auto makeFont = [&](int32_t size, int weight) {
-    return CreateFontW(-size * s, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+    return CreateFontW(-px(size), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                        CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
   };
   HFONT titleFont = makeFont(17, FW_SEMIBOLD), normalFont = makeFont(15, FW_NORMAL);
@@ -10216,13 +10246,13 @@ void RenderMenuBitmap(const MenuView& view, AoMenu& menu) {
   auto text = [&](int32_t x, int32_t y, const wchar_t* t, HFONT font, COLORREF color) {
     SelectObject(dc, font);
     SetTextColor(dc, color);
-    TextOutW(dc, x * s, y * s, t, int(wcslen(t)));
+    TextOutW(dc, px(x), px(y), t, int(wcslen(t)));
   };
   auto textWidth = [&](const wchar_t* t, HFONT font) {
     SIZE size = {};
     SelectObject(dc, font);
     GetTextExtentPoint32W(dc, t, int(wcslen(t)), &size);
-    return int32_t(size.cx / s);
+    return int32_t(std::lround(size.cx / s));
   };
   const COLORREF background = RGB(22, 22, 28), rowSelected = RGB(44, 46, 58), accent = RGB(86, 156, 255);
   const COLORREF white = RGB(235, 235, 240), grey = RGB(150, 150, 160), dark = RGB(70, 72, 84);
@@ -10332,7 +10362,7 @@ HWND OwnForegroundWindow() {
 }
 
 // The menu's input (mouse and keys), while it is open.
-void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
+void PollMenu(uint32_t swapWidth, uint32_t swapHeight, float scale) {
   AoMenu& menu = g_aoMenu;
   HWND window = OwnForegroundWindow();
   auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
@@ -10352,7 +10382,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, uint32_t scale) {
   GetClientRect(window, &client);
   float px = float(point.x) * float(swapWidth) / float(std::max<LONG>(client.right, 1));
   float py = float(point.y) * float(swapHeight) / float(std::max<LONG>(client.bottom, 1));
-  float ux = (px - float(menu.x)) / float(scale), uy = (py - float(menu.y)) / float(scale);
+  float ux = (px - float(menu.x)) / scale, uy = (py - float(menu.y)) / scale;
   int32_t hoverRow = ux >= 0 && ux < kMenuWidth && uy >= kMenuTop
                          ? int32_t((uy - float(kMenuTop)) / float(kMenuRowHeight)) : -1;
   if (hoverRow >= kMenuRowCount || (hoverRow >= 0 && kMenuRows[hoverRow].kind == MenuRowKind::kHeader)) hoverRow = -1;
@@ -10453,9 +10483,14 @@ HostTexture* AoMenuTexture(uint32_t swapWidth, uint32_t swapHeight) {
     menu.dragging = -1;
     return nullptr;
   }
-  uint32_t scale = std::max(1u, swapHeight / 720);
-  menu.x = std::max(0, int32_t(swapWidth) - int32_t((kMenuWidth + 16) * scale));
-  menu.y = int32_t((16 + (g_fpsShown.load() ? g_fpsHeightUnits.load() + 8 : 0)) * scale);  // below the FPS counter
+  // Whole steps of 720 lines (1 at 1080p, 2 at 1440p, 3 at 2160p), but never taller than the screen: the
+  // panel (734 units) under the FPS counter and ping rows needs 790-870 units, more than 720, so at 1440p
+  // and 2160p a whole step ran off the bottom; there (and in a 720p window) it is scaled down to fit.
+  const int32_t topUnits = 16 + (g_fpsShown.load() ? g_fpsHeightUnits.load() + 8 : 0);  // below the FPS counter
+  const float fit = float(swapHeight) / float(topUnits + kMenuHeight + 16);
+  const float scale = std::min(float(std::max(1u, swapHeight / 720)), fit);
+  menu.x = std::max(0, int32_t(swapWidth) - int32_t(std::lround((kMenuWidth + 16) * scale)));
+  menu.y = int32_t(std::lround(topUnits * scale));
   PollMenu(swapWidth, swapHeight, scale);
   MenuView view;
   view.values = ReadMenuValues();
@@ -10836,6 +10871,7 @@ void Present(HostTexture* frontBuffer) {
       g_swapChainFramebuffers.clear();
       g_swapChainValid = g_swapChain->resize();
       SetInterpPictureCap();
+      LogSwapChainSize();
       list->begin();
     }
 
@@ -12095,6 +12131,9 @@ bool CreateHostDevice() {
   if (!GetRenderWindow(renderWindow)) {
     return false;
   }
+#if defined(_WIN32)
+  g_logWindow = renderWindow;
+#endif
 
   g_interface = CreateVulkanInterface();
   if (!g_interface) {
@@ -12159,6 +12198,7 @@ bool CreateHostDevice() {
               : g_device->getCapabilities().presentTiming ? (timing ? "not offered by the surface" : "off")
                                                           : "not offered by the device");
   SetInterpPictureCap();
+  LogSwapChainSize();
   g_presentDrainCheck.store(g_swapChain != nullptr);
   // NG2_TEST_DXGI_CLOCK=1 (Windows): the DXGI display clock even with present_wait.
   static const bool forceDxgi = [] {
@@ -12220,6 +12260,7 @@ bool CreateHostDevice() {
   }
   g_swapChain->setVsyncEnabled(true);
   g_swapChainValid = !g_swapChain->needsResize();
+  LogSwapChainSize();
 
   CreatePipelines();
   StartPipelineWorkers();
