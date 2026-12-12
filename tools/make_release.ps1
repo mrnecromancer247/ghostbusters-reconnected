@@ -32,7 +32,10 @@ if (git -C $root tag --list $tag) { throw "tag $tag exists: raise the version in
 & powershell -ExecutionPolicy Bypass -File "$root\tools\make_package.ps1" -Out "$root\dist\GBReconnected"
 $zip = "$root\dist\GBReconnected_$version.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-& $tar -a -cf $zip -C "$root\dist\GBReconnected" .
+# The top-level items by name, not ".": entries named "./GBReconnected.exe" open in 7-Zip and tar but show as
+# an empty folder in Explorer's built-in zip support.
+$items = @(Get-ChildItem -Force "$root\dist\GBReconnected" | ForEach-Object { $_.Name })
+& $tar -a -cf $zip -C "$root\dist\GBReconnected" @items
 if ($LASTEXITCODE -ne 0) { throw "tar failed" }
 # The DLSS plugin, its own release file (MIT, holds NVIDIA's NGX library: not in the GPL zip). The launcher
 # downloads it from the latest release, and nvngx_dlss.dll from github.com/NVIDIA/DLSS.
