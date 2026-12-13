@@ -409,7 +409,27 @@ REX_HOOK_RAW(__imp__NetDll_ioctlsocket) {
   REXLOG_INFO("gbmp-trace: ioctlsocket({:08X}, cmd={:08X}, arg=[{}]) -> {:08X}", s, cmd, v, ctx.r3.u32);
 }
 // sendto(caller, s, buf, len, flags, to*, tolen)
+// A title datagram to a peer (guest XSOCKADDR_IN `to`: family, port, address, big endian), its bytes
+// gathered from `count` WSABUFs at `bufs` (or one buffer): handed to the transport's relay first.
+void RelayDatagram(u8* base, u32 to, const u32* lens, const u32* ptrs, u32 count) {
+  if (!to || !Readable(base, to, 8)) return;
+  const u32 addr = Rd32(base, to + 4);
+  if ((addr & 0xFFFF0000) != 0x0AFF0000) return;  // only to peers (synthetic 10.255.x.x)
+  u8 data[1500];
+  size_t len = 0;
+  for (u32 i = 0; i < count; ++i) {
+    if (len + lens[i] > sizeof(data) || !Readable(base, ptrs[i], lens[i])) return;
+    std::memcpy(data + len, base + ptrs[i], lens[i]);
+    len += lens[i];
+  }
+  gbmp::net::GameDatagramSent(addr, data, len);
+}
+
 REX_HOOK_RAW(__imp__NetDll_sendto) {
+  {  // sendto(caller, s, buf, len, flags, to*, tolen)
+    const u32 b = Arg(ctx, base, 2), len = Arg(ctx, base, 3);
+    RelayDatagram(base, Arg(ctx, base, 5), &len, &b, 1);
+  }
   GBMP_NET_BEGIN(__imp__NetDll_sendto);
   static std::atomic<u32> n{0};
   const u32 s = Arg(ctx, base, 1), b = Arg(ctx, base, 2), len = Arg(ctx, base, 3);
@@ -437,6 +457,17 @@ REX_HOOK_RAW(__imp__NetDll_recvfrom) {
 }
 // WSASendTo(caller, s, WSABUF*, count, sent*, flags, to*, tolen, overlapped, completion)
 REX_HOOK_RAW(__imp__NetDll_WSASendTo) {
+  {  // the datagram is the WSABUFs one after another (VDP: 2-byte length, then the game data)
+    const u32 wsabuf = Arg(ctx, base, 2), cnt = Arg(ctx, base, 3);
+    u32 lens[4], ptrs[4];
+    if (cnt && cnt <= 4 && Readable(base, wsabuf, 8 * cnt)) {
+      for (u32 i = 0; i < cnt; ++i) {
+        lens[i] = Rd32(base, wsabuf + 8 * i);
+        ptrs[i] = Rd32(base, wsabuf + 8 * i + 4);
+      }
+      RelayDatagram(base, Arg(ctx, base, 6), lens, ptrs, cnt);
+    }
+  }
   GBMP_NET_BEGIN(__imp__NetDll_WSASendTo);
   static std::atomic<u32> n{0};
   const u32 s = Arg(ctx, base, 1), wsabuf = Arg(ctx, base, 2), cnt = Arg(ctx, base, 3);

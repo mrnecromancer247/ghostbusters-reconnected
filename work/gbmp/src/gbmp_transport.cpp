@@ -347,6 +347,11 @@ void HookBind(u32 type, u32 protocol, u32& address, u16& port) {
 }
 
 std::atomic<u32> g_send_count{0}, g_recv_count{0};
+std::string e_str(const std::vector<u16>& v) {
+  std::string out;
+  for (u16 x : v) out += (out.empty() ? "" : ",") + std::to_string(x);
+  return out;
+}
 
 // Game traffic per peer (by its synthetic address). The SDK calls the address hook and then the traffic
 // hook for the same datagram on the same thread: the address hook leaves the peer here for the bytes.
@@ -356,10 +361,56 @@ struct PeerTraffic {
   std::int64_t max_in_gap_ms = 0;  // since the last per-second line
   std::int64_t silent_from_ms = 0; // set while it is silent (logged once); 0 when it sends
   u64 out_pkts_at_silence = 0;     // our datagrams to it when its silence was noticed
+  // Relay (see "relay through a third peer" below).
+  std::int64_t last_relayed_in_ms = 0;  // last datagram of it that came through another peer
+  u64 relayed_in_pkts = 0, relayed_out_pkts = 0;
+  std::int64_t relay_until_ms = 0;      // it said it hears nothing from us: our datagrams also go round
 };
+// The last time anything of a peer arrived, direct or relayed.
+std::int64_t LastAnyIn(const PeerTraffic& t) { return std::max(t.last_in_ms, t.last_relayed_in_ms); }
 std::mutex g_peer_traffic_mutex;
 std::map<u32, PeerTraffic> g_peer_traffic;
 thread_local u32 t_traffic_peer = 0;
+thread_local bool t_traffic_relayed = false;  // the datagram came through a relay (see DeliverRelayed)
+// Relayed datagrams are handed to the title's socket from one local socket per sending peer: its port ->
+// that peer's synthetic address (HookReceive shows them as from the peer).
+std::mutex g_relay_mutex;
+std::map<u16, u32> g_relay_ports;
+u32 g_relay_deliver_ip = 0;  // the address they come from (loopback, or gbmp.bind_ip)
+// Test aid: GBMP_NET_BLOCK_PORTS="1010,1020" sends nothing straight to peers whose game port is listed
+// (their datagrams go to a black hole) while the file net_block.on exists in the working folder, as a
+// link between two players that breaks in a match. Not for play.
+const std::vector<u16>& BlockedPortsSetting();
+const std::vector<u16>& BlockedPorts() {
+  static const std::vector<u16> none;
+  const std::vector<u16>& ports = BlockedPortsSetting();
+  if (ports.empty()) return none;
+  static std::atomic<std::int64_t> checked{0};
+  static std::atomic<bool> on{false};
+  const std::int64_t now = NowMs();
+  if (now - checked.load() > 300) {
+    checked = now;
+    const bool was = on.load();
+    on = GetFileAttributesW(L"net_block.on") != INVALID_FILE_ATTRIBUTES;
+    if (on.load() != was) REXLOG_WARN("gbmp-net: TEST: link to ports {} {}", e_str(ports), on.load() ? "cut" : "restored");
+  }
+  return on.load() ? ports : none;
+}
+const std::vector<u16>& BlockedPortsSetting() {
+  static const std::vector<u16> ports = [] {
+    std::vector<u16> v;
+    if (const char* e = std::getenv("GBMP_NET_BLOCK_PORTS"))
+      for (const char* q = e; *q;) {
+        const int n = std::atoi(q);
+        if (n > 0 && n < 65536) v.push_back(static_cast<u16>(n));
+        while (*q && *q != ',') ++q;
+        if (*q) ++q;
+      }
+    if (!v.empty()) REXLOG_WARN("gbmp-net: TEST: game datagrams to ports {} are dropped while net_block.on exists (GBMP_NET_BLOCK_PORTS)", e_str(v));
+    return v;
+  }();
+  return ports;
+}
 
 void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
   t_traffic_peer = 0;
@@ -373,7 +424,9 @@ void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
       if (p.synthetic == address) {
         p.last_game_ms = NowMs();
         t_traffic_peer = address;
-        address = p.real_ip;
+        const std::vector<u16>& blocked = BlockedPorts();
+        const bool block = !blocked.empty() && std::find(blocked.begin(), blocked.end(), p.real_vdp) != blocked.end();
+        address = block ? 0xC0000201 : p.real_ip;  // (192.0.2.1, TEST-NET: nobody)
         port = static_cast<u16>(p.real_vdp + (port - kGuestVdpPort));
         break;
       }
@@ -389,10 +442,22 @@ void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
 
 void HookReceive(u32 type, u32 protocol, u32& address, u16& port) {
   t_traffic_peer = 0;
+  t_traffic_relayed = false;
   if (type != 2) return;
   const Config& c = Cfg();
   const u32 src_addr = address;
   const u16 src_port_in = port;
+  if (g_relay_deliver_ip && address == g_relay_deliver_ip) {  // a peer's datagram that came through a relay
+    std::lock_guard lock(g_relay_mutex);
+    auto it = g_relay_ports.find(port);
+    if (it != g_relay_ports.end()) {
+      address = it->second;
+      port = kGuestVdpPort;
+      t_traffic_peer = address;
+      t_traffic_relayed = true;
+      return;
+    }
+  }
   if (address == c.public_ip && port == c.vdp_port) {
     port = kGuestVdpPort;  // from self
   } else {
@@ -464,6 +529,11 @@ void TrafficHook(u32 type, u32 /*protocol*/, bool outbound, u32 bytes) {
   if (const u32 peer = std::exchange(t_traffic_peer, 0)) {
     std::lock_guard lock(g_peer_traffic_mutex);
     PeerTraffic& t = g_peer_traffic[peer];
+    if (!outbound && std::exchange(t_traffic_relayed, false)) {
+      t.last_relayed_in_ms = NowMs();
+      t.relayed_in_pkts++;
+      return;
+    }
     if (outbound) {
       t.out_pkts++;
       t.out_bytes += bytes;
@@ -524,7 +594,7 @@ void CheckPeerSilence() {
   {
     std::lock_guard lock(g_peer_traffic_mutex);
     for (auto& [peer, t] : g_peer_traffic) {
-      if (!t.last_in_ms || now - t.last_in_ms > kPeerActiveMs + 10000) continue;
+      if (!t.last_in_ms || now - LastAnyIn(t) > kPeerActiveMs + 10000) continue;
       if (!t.silent_from_ms && now - t.last_in_ms >= kPeerSilentMs && now - t.last_in_ms < kPeerActiveMs) {
         t.silent_from_ms = t.last_in_ms;
         t.out_pkts_at_silence = t.out_pkts;
@@ -532,7 +602,7 @@ void CheckPeerSilence() {
       } else if (t.silent_from_ms && t.last_in_ms > t.silent_from_ms) {
         events.push_back({peer, true, t.last_in_ms - t.silent_from_ms, t.out_pkts - t.out_pkts_at_silence});
         t.silent_from_ms = 0;
-      } else if (t.silent_from_ms && now - t.last_in_ms >= kPeerActiveMs) {
+      } else if (t.silent_from_ms && now - LastAnyIn(t) >= kPeerActiveMs) {
         // Gone (dropped, or the session ended): no longer watched, so its next session starts clean.
         events.push_back({peer, false, -(now - t.last_in_ms), t.out_pkts - t.out_pkts_at_silence});
         t.silent_from_ms = 0;
@@ -576,7 +646,7 @@ void MaybeLogTraffic() {
     {
       std::lock_guard lock(g_peer_traffic_mutex);
       for (auto& [peer, t] : g_peer_traffic) {
-        if (!t.last_in_ms || now - t.last_in_ms > kPeerActiveMs) continue;
+        if (!t.last_in_ms || now - LastAnyIn(t) > kPeerActiveMs) continue;
         rows.push_back({peer, t});
         t.max_in_gap_ms = 0;
       }
@@ -590,6 +660,9 @@ void MaybeLogTraffic() {
       per_peer += std::format("; {}: out {:.0f}/{:.1f}K in {:.0f}/{:.1f}K gap {} rtt {}", label,
                               (r.t.out_pkts - b.out_pkts) / secs, (r.t.out_bytes - b.out_bytes) / secs / 1024.0,
                               (r.t.in_pkts - b.in_pkts) / secs, (r.t.in_bytes - b.in_bytes) / secs / 1024.0, gap, rtt);
+      if (r.t.relayed_in_pkts != b.relayed_in_pkts || r.t.relayed_out_pkts != b.relayed_out_pkts)
+        per_peer += std::format(" relayed out {:.0f} in {:.0f}", (r.t.relayed_out_pkts - b.relayed_out_pkts) / secs,
+                                (r.t.relayed_in_pkts - b.relayed_in_pkts) / secs);
       before[r.peer] = r.t;
     }
     REXLOG_INFO("gbmp-net: traffic/s out {:.0f} pkt {:.0f} B, in {:.0f} pkt {:.0f} B, max in-gap {} ms "
@@ -1066,13 +1139,247 @@ void SendStatsToPeers() {
     for (const std::vector<u8>& b : packets) SendTo(e.ip, e.port, b);
 }
 
+// ---------- relay through a third peer ----------
+// Net-Z drops a station it has not heard for ~6 s. When only the link between two players breaks (both
+// still reach the others), that split the session in two (2026-12-13). While a peer is silent (no datagram
+// for kRelayAfterMs) and some other peer is heard, our datagrams to it also go to that other peer, which
+// hands them on; the silent side does the same. The title gets every datagram as from its sender, the
+// copies included (Net-Z drops what it already has), so nothing changes while the direct link works.
+//   to the relay  "GBMF" + sender XNADDR + target XNADDR + kind + datagram
+//   to the target "GBMD" + sender XNADDR + kind + datagram (from the relay, or straight from the sender)
+//   kind 0: a title datagram; 1: "I hear nothing from you" (the target then sends round too, for a while)
+// Older builds ignore both (and relay nothing).
+constexpr char kRelayTo[4] = {'G', 'B', 'M', 'F'};
+constexpr char kRelayed[4] = {'G', 'B', 'M', 'D'};
+// Silence before our datagrams go round as well. Two clients exchange only a few datagrams a second in a
+// match (most go through the host), with gaps up to ~1.2 s; Net-Z drops a station after ~6 s.
+constexpr std::int64_t kRelayAfterMs = 1500;
+// A relay must have been heard this recently, by a game datagram or a pong: two clients may exchange only a
+// few datagrams a second (most go through the host), the pongs come once a second.
+constexpr std::int64_t kRelayHeardMs = 3000;
+constexpr std::int64_t kRelayNoticeMs = 2500;    // how long "I hear nothing from you" makes the peer send round
+constexpr size_t kMaxDatagram = 1500;
+
+bool RelayEnabled() {
+  static const bool on = [] {
+    const char* e = std::getenv("GBMP_NET_RELAY");
+    return !(e && e[0] == '0');
+  }();
+  return on;
+}
+
+struct RelayTarget {
+  u32 relay_ip = 0;
+  u16 relay_dir = 0;
+  XnAddr target{};
+  std::string relay_name;
+};
+
+// The peer to send round through for `peer` (synthetic): heard lately, lowest round trip. Locks both maps.
+bool PickRelay(u32 peer, std::int64_t now, RelayTarget& out) {
+  std::vector<std::pair<u32, std::int64_t>> heard;  // synthetic, last direct datagram
+  {
+    std::lock_guard lock(g_peer_traffic_mutex);
+    for (const auto& [other, t] : g_peer_traffic)
+      if (other != peer && t.last_in_ms && now - LastAnyIn(t) < kPeerActiveMs) heard.push_back({other, t.last_in_ms});
+  }
+  if (heard.empty()) return false;
+  std::lock_guard lock(g_peers_mutex);
+  // (heard: a direct datagram, or a pong, within kRelayHeardMs)
+  std::erase_if(heard, [&](const std::pair<u32, std::int64_t>& h) {
+    if (now - h.second <= kRelayHeardMs) return false;
+    for (const Peer& p : g_peers)
+      if (p.synthetic == h.first) return !(p.rtt_at_ms && now - p.rtt_at_ms <= kRelayHeardMs);
+    return true;
+  });
+  if (heard.empty()) return false;
+  const Peer* target = nullptr;
+  for (const Peer& p : g_peers)
+    if (p.synthetic == peer) target = &p;
+  if (!target || !HasGbmpIdentity(target->xnaddr)) return false;
+  const Peer* best = nullptr;
+  for (const auto& [other, last] : heard)
+    for (const Peer& p : g_peers)
+      if (p.synthetic == other && p.dir_port && HasGbmpIdentity(p.xnaddr) &&
+          (!best || (p.rtt_ms >= 0 && (best->rtt_ms < 0 || p.rtt_ms < best->rtt_ms))))
+        best = &p;
+  if (!best) return false;
+  out.relay_ip = best->real_ip;
+  out.relay_dir = best->dir_port;
+  out.target = target->xnaddr;
+  out.relay_name = best->name.empty() ? IpStr(best->real_ip) : best->name;
+  return true;
+}
+
+std::vector<u8> RelayPacket(const char (&tag)[4], const XnAddr* target, u8 kind, const u8* data, size_t len) {
+  std::vector<u8> b(tag, tag + 4);
+  b.insert(b.end(), OwnXnAddr().begin(), OwnXnAddr().end());
+  if (target) b.insert(b.end(), target->begin(), target->end());
+  b.push_back(kind);
+  if (data && len) b.insert(b.end(), data, data + len);
+  return b;
+}
+
+// A title datagram to `guest_addr` (the guest's destination, host order): sent round as well while needed.
+void RelayIfNeeded(u32 guest_addr, const u8* data, size_t len) {
+  if (!RelayEnabled() || !IsSynthetic(guest_addr) || !len || len > kMaxDatagram || g_dir == INVALID_SOCKET) return;
+  const std::int64_t now = NowMs();
+  bool needed = false;
+  {
+    std::lock_guard lock(g_peer_traffic_mutex);
+    auto it = g_peer_traffic.find(guest_addr);
+    if (it == g_peer_traffic.end() || !it->second.last_in_ms) return;
+    const PeerTraffic& t = it->second;
+    needed = (now - t.last_in_ms >= kRelayAfterMs && now - LastAnyIn(t) < kPeerActiveMs) || now < t.relay_until_ms;
+  }
+  if (!needed) return;
+  RelayTarget r;
+  if (!PickRelay(guest_addr, now, r)) return;
+  SendTo(r.relay_ip, r.relay_dir, RelayPacket(kRelayTo, &r.target, 0, data, len));
+  std::lock_guard lock(g_peer_traffic_mutex);
+  g_peer_traffic[guest_addr].relayed_out_pkts++;
+}
+
+// A relay asked to hand a datagram on: to the target's directory port, as from the sender.
+void ForwardRelay(const u8* p, size_t n, u32 src_ip) {
+  if (n < 2 * kXnAddrSize + 1) return;
+  XnAddr sender{}, target{};
+  std::memcpy(sender.data(), p, kXnAddrSize);
+  std::memcpy(target.data(), p + kXnAddrSize, kXnAddrSize);
+  const u8 kind = p[2 * kXnAddrSize];
+  u32 ip = 0;
+  u16 dir = 0;
+  bool known_sender = false;
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (const Peer& e : g_peers) {
+      if (SameIdentity(e.xnaddr, sender)) known_sender = true;
+      if (SameIdentity(e.xnaddr, target) && e.dir_port) {
+        ip = e.real_ip;
+        dir = e.dir_port;
+      }
+    }
+  }
+  if (!known_sender || !ip || IsOwn(target)) return;  // only between players of our session
+  const u8* data = p + 2 * kXnAddrSize + 1;
+  const size_t len = n - (2 * kXnAddrSize + 1);
+  std::vector<u8> b(kRelayed, kRelayed + 4);
+  b.insert(b.end(), sender.begin(), sender.end());
+  b.push_back(kind);
+  b.insert(b.end(), data, data + len);
+  SendTo(ip, dir, b);
+  static std::atomic<u32> forwarded{0};
+  const u32 c = ++forwarded;
+  if (c == 1 || c % 500 == 0)
+    REXLOG_INFO("gbmp-net: relaying between two peers for {} (to {}): {} datagrams so far", IpStr(src_ip), IpStr(ip), c);
+}
+
+// A datagram of `sender` that came round (or its notice): given to the title's socket from a local
+// socket of that peer, so the title sees it from the peer.
+void TakeRelayed(const u8* p, size_t n) {
+  if (n < kXnAddrSize + 1) return;
+  XnAddr sender{};
+  std::memcpy(sender.data(), p, kXnAddrSize);
+  const u8 kind = p[kXnAddrSize];
+  u32 synthetic = 0;
+  std::string name;
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (const Peer& e : g_peers)
+      if (SameIdentity(e.xnaddr, sender)) {
+        synthetic = e.synthetic;
+        name = e.name.empty() ? IpStr(e.real_ip) : e.name;
+      }
+  }
+  if (!synthetic) return;
+  if (kind == 1) {  // it hears nothing from us: our datagrams to it go round too for a while
+    bool first = false;
+    {
+      std::lock_guard lock(g_peer_traffic_mutex);
+      PeerTraffic& t = g_peer_traffic[synthetic];
+      first = NowMs() >= t.relay_until_ms;
+      t.relay_until_ms = NowMs() + kRelayNoticeMs;
+    }
+    if (first) REXLOG_WARN("gbmp-net: {} hears nothing from us: our datagrams to it go through another peer too", name);
+    return;
+  }
+  if (kind != 0 || !RelayEnabled()) return;
+  const u8* data = p + kXnAddrSize + 1;
+  const size_t len = n - (kXnAddrSize + 1);
+  if (!len || len > kMaxDatagram) return;
+  static std::map<u32, SOCKET> sockets;  // (directory thread only)
+  SOCKET& s = sockets[synthetic];
+  const Config& c = Cfg();
+  if (!s) {
+    s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    const u32 ip = c.bind_ip ? c.bind_ip : INADDR_LOOPBACK;
+    local.sin_addr.s_addr = htonl(ip);
+    if (s == INVALID_SOCKET || bind(s, reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0) {
+      if (s != INVALID_SOCKET) closesocket(s);
+      s = INVALID_SOCKET;
+      REXLOG_WARN("gbmp-net: no local socket for datagrams relayed from {} ({})", name, WSAGetLastError());
+      return;
+    }
+    sockaddr_in bound{};
+    int bl = sizeof(bound);
+    getsockname(s, reinterpret_cast<sockaddr*>(&bound), &bl);
+    std::lock_guard lock(g_relay_mutex);
+    g_relay_deliver_ip = ip;
+    g_relay_ports[ntohs(bound.sin_port)] = synthetic;
+    REXLOG_INFO("gbmp-net: datagrams of {} come through another peer (local port {})", name, ntohs(bound.sin_port));
+  }
+  if (s == INVALID_SOCKET) return;
+  sockaddr_in to{};
+  to.sin_family = AF_INET;
+  to.sin_addr.s_addr = htonl(c.bind_ip ? c.bind_ip : INADDR_LOOPBACK);
+  to.sin_port = htons(c.vdp_port);
+  sendto(s, reinterpret_cast<const char*>(data), static_cast<int>(len), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to));
+}
+
+// Each turn of the directory thread: to every silent peer, "I hear nothing from you", twice a second,
+// straight and round (so that it sends round to us as well, whichever direction broke).
+void SendRelayNotices() {
+  if (!RelayEnabled()) return;
+  const std::int64_t now = NowMs();
+  static std::map<u32, std::int64_t> next;
+  std::vector<u32> silent;
+  {
+    std::lock_guard lock(g_peer_traffic_mutex);
+    for (const auto& [peer, t] : g_peer_traffic)
+      if (t.last_in_ms && now - t.last_in_ms >= kRelayAfterMs && now - LastAnyIn(t) < kPeerActiveMs &&
+          now >= next[peer]) {
+        silent.push_back(peer);
+        next[peer] = now + 500;
+      }
+  }
+  for (u32 peer : silent) {
+    RelayTarget r;
+    if (!PickRelay(peer, now, r)) continue;
+    SendTo(r.relay_ip, r.relay_dir, RelayPacket(kRelayTo, &r.target, 1, nullptr, 0));
+    u32 ip = 0;
+    u16 dir = 0;
+    {
+      std::lock_guard lock(g_peers_mutex);
+      for (const Peer& e : g_peers)
+        if (e.synthetic == peer) {
+          ip = e.real_ip;
+          dir = e.dir_port;
+        }
+    }
+    if (ip && dir) SendTo(ip, dir, RelayPacket(kRelayed, nullptr, 1, nullptr, 0));
+  }
+}
+
 void DirectoryThread() {
-  std::vector<u8> buf(2048);
+  std::vector<u8> buf(4096);
   for (;;) {
     sockaddr_in from{};
     int from_len = sizeof(from);
     MaybeLogTraffic();
     CheckPeerSilence();
+    SendRelayNotices();
     ProbePeers();
     SendPings();
     SendStatsToPeers();
@@ -1137,6 +1444,10 @@ void DirectoryThread() {
       SendTo(src_ip, src_port, PingPacket(kPong, sent));
     } else if (std::memcmp(buf.data(), kPong, 4) == 0) {
       TakePong(buf.data() + 4, n - 4);
+    } else if (std::memcmp(buf.data(), kRelayTo, 4) == 0) {
+      ForwardRelay(buf.data() + 4, n - 4, src_ip);
+    } else if (std::memcmp(buf.data(), kRelayed, 4) == 0) {
+      TakeRelayed(buf.data() + 4, n - 4);
     } else if (std::memcmp(buf.data(), kWhere, 4) == 0) {
       AnswerWhere(buf.data() + 4, n - 4, src_ip, src_port);
     } else if (std::memcmp(buf.data(), kIsAt, 4) == 0) {
@@ -1415,6 +1726,8 @@ std::vector<u8> HostQosData(const XnAddr& host) {
     if (SameIdentity(x, host) || x == host) return data;
   return {};
 }
+
+void GameDatagramSent(u32 guest_addr, const u8* data, size_t len) { RelayIfNeeded(guest_addr, data, len); }
 
 std::vector<PeerPing> PeerPings() {
   std::vector<PeerPing> out;

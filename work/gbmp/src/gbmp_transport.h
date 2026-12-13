@@ -56,6 +56,12 @@ bool CanSearch();  // join | auto: XSessionSearch asks the network for sessions
 /** Starts the transport once (socket hooks, directory). Safe to call from any title hook. */
 void Start();
 
+/**
+ * A title datagram about to be sent to guest address `guest_addr` (host order), all its bytes: while the
+ * peer is silent it is also sent round through another peer (relay). From the title's send hooks.
+ */
+void GameDatagramSent(u32 guest_addr, const u8* data, size_t len);
+
 // ---- identity ----
 const XnAddr& OwnXnAddr();
 u32 PublicIp();     // host byte order
