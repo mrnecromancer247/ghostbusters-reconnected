@@ -236,6 +236,7 @@ struct Peer {
   std::int64_t rtt_at_ms = 0;     // last answer
   double rtt_ms = -1.0;           // smoothed round trip
   std::string name;               // gamertag from its ping / pong
+  std::int64_t next_clock_log_ms = 0;  // its clock offset (from pongs) is logged once a minute
 };
 
 std::int64_t NowMs();
@@ -347,7 +348,21 @@ void HookBind(u32 type, u32 protocol, u32& address, u16& port) {
 
 std::atomic<u32> g_send_count{0}, g_recv_count{0};
 
+// Game traffic per peer (by its synthetic address). The SDK calls the address hook and then the traffic
+// hook for the same datagram on the same thread: the address hook leaves the peer here for the bytes.
+struct PeerTraffic {
+  u64 out_pkts = 0, out_bytes = 0, in_pkts = 0, in_bytes = 0;
+  std::int64_t last_in_ms = 0;   // last datagram from it
+  std::int64_t max_in_gap_ms = 0;  // since the last per-second line
+  std::int64_t silent_from_ms = 0; // set while it is silent (logged once); 0 when it sends
+  u64 out_pkts_at_silence = 0;     // our datagrams to it when its silence was noticed
+};
+std::mutex g_peer_traffic_mutex;
+std::map<u32, PeerTraffic> g_peer_traffic;
+thread_local u32 t_traffic_peer = 0;
+
 void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
+  t_traffic_peer = 0;
   if (type != 2) return;
   const Config& c = Cfg();
   const u32 g_addr = address;
@@ -357,6 +372,7 @@ void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
     for (Peer& p : g_peers) {
       if (p.synthetic == address) {
         p.last_game_ms = NowMs();
+        t_traffic_peer = address;
         address = p.real_ip;
         port = static_cast<u16>(p.real_vdp + (port - kGuestVdpPort));
         break;
@@ -372,6 +388,7 @@ void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
 }
 
 void HookReceive(u32 type, u32 protocol, u32& address, u16& port) {
+  t_traffic_peer = 0;
   if (type != 2) return;
   const Config& c = Cfg();
   const u32 src_addr = address;
@@ -419,6 +436,7 @@ void HookReceive(u32 type, u32 protocol, u32& address, u16& port) {
       found->last_game_ms = NowMs();
       port = static_cast<u16>(kGuestVdpPort + (port - found->real_vdp));
       address = found->synthetic;
+      t_traffic_peer = address;
     }
   }
   const u32 n = ++g_recv_count;
@@ -443,6 +461,20 @@ std::int64_t NowMs() {
 
 void TrafficHook(u32 type, u32 /*protocol*/, bool outbound, u32 bytes) {
   if (type != 2) return;
+  if (const u32 peer = std::exchange(t_traffic_peer, 0)) {
+    std::lock_guard lock(g_peer_traffic_mutex);
+    PeerTraffic& t = g_peer_traffic[peer];
+    if (outbound) {
+      t.out_pkts++;
+      t.out_bytes += bytes;
+    } else {
+      const std::int64_t now = NowMs();
+      if (t.last_in_ms) t.max_in_gap_ms = std::max(t.max_in_gap_ms, now - t.last_in_ms);
+      t.last_in_ms = now;
+      t.in_pkts++;
+      t.in_bytes += bytes;
+    }
+  }
   if (outbound) {
     g_out_pkts.fetch_add(1, std::memory_order_relaxed);
     g_out_bytes.fetch_add(bytes, std::memory_order_relaxed);
@@ -460,6 +492,70 @@ void TrafficHook(u32 type, u32 /*protocol*/, bool outbound, u32 bytes) {
   }
 }
 
+// A peer's gamertag (else its address) and smoothed round trip, by its synthetic address.
+std::string PeerLabel(u32 synthetic, int* rtt_ms = nullptr) {
+  std::lock_guard lock(g_peers_mutex);
+  for (const Peer& p : g_peers) {
+    if (p.synthetic != synthetic) continue;
+    if (rtt_ms) *rtt_ms = p.rtt_ms >= 0 ? static_cast<int>(p.rtt_ms + 0.5) : -1;
+    return p.name.empty() ? IpStr(p.real_ip) : std::format("{} ({})", p.name, IpStr(p.real_ip));
+  }
+  if (rtt_ms) *rtt_ms = -1;
+  return IpStr(synthetic);
+}
+
+constexpr std::int64_t kPeerSilentMs = 1000;    // no datagram from a peer this long: logged
+constexpr std::int64_t kPeerActiveMs = 15000;   // peers that sent this recently are watched
+
+// Each turn of the directory thread (4 times a second or more): a peer that sent game datagrams and
+// then nothing for a second is logged at once, with what we sent it meanwhile and when the others last
+// sent, and again when it sends again (Net-Z drops a station silent for about 6 s: 2026-12-13, one
+// pair of a 4-player match went silent and dropped each other while both still heard the others).
+void CheckPeerSilence() {
+  const std::int64_t now = NowMs();
+  struct Event {
+    u32 peer;
+    bool resumed;
+    std::int64_t ms;
+    u64 sent;
+  };
+  std::vector<Event> events;
+  std::string others;
+  {
+    std::lock_guard lock(g_peer_traffic_mutex);
+    for (auto& [peer, t] : g_peer_traffic) {
+      if (!t.last_in_ms || now - t.last_in_ms > kPeerActiveMs + 10000) continue;
+      if (!t.silent_from_ms && now - t.last_in_ms >= kPeerSilentMs && now - t.last_in_ms < kPeerActiveMs) {
+        t.silent_from_ms = t.last_in_ms;
+        t.out_pkts_at_silence = t.out_pkts;
+        events.push_back({peer, false, now - t.last_in_ms, 0});
+      } else if (t.silent_from_ms && t.last_in_ms > t.silent_from_ms) {
+        events.push_back({peer, true, t.last_in_ms - t.silent_from_ms, t.out_pkts - t.out_pkts_at_silence});
+        t.silent_from_ms = 0;
+      } else if (t.silent_from_ms && now - t.last_in_ms >= kPeerActiveMs) {
+        // Gone (dropped, or the session ended): no longer watched, so its next session starts clean.
+        events.push_back({peer, false, -(now - t.last_in_ms), t.out_pkts - t.out_pkts_at_silence});
+        t.silent_from_ms = 0;
+      }
+    }
+    if (events.empty()) return;
+    for (const auto& [peer, t] : g_peer_traffic)
+      if (t.last_in_ms && now - t.last_in_ms < kPeerActiveMs)
+        others += std::format(" {}={}ms", IpStr(peer), now - t.last_in_ms);
+  }
+  for (const Event& e : events) {
+    if (e.resumed)
+      REXLOG_WARN("gbmp-net: {} sends again after {} ms of silence (we sent it {} datagrams meanwhile)",
+                  PeerLabel(e.peer), e.ms, e.sent);
+    else if (e.ms < 0)
+      REXLOG_WARN("gbmp-net: nothing from {} for {} s: no longer watched (we sent it {} datagrams meanwhile)",
+                  PeerLabel(e.peer), -e.ms / 1000, e.sent);
+    else
+      REXLOG_WARN("gbmp-net: nothing from {} for {} ms (last datagram from each peer:{})", PeerLabel(e.peer), e.ms,
+                  others);
+  }
+}
+
 // Called from the directory thread about twice a second; logs once per second while traffic flows.
 void MaybeLogTraffic() {
   static std::int64_t last_log = NowMs();
@@ -470,10 +566,36 @@ void MaybeLogTraffic() {
   const u64 o = g_out_pkts.load(), ob = g_out_bytes.load(), i = g_in_pkts.load(), ib = g_in_bytes.load();
   const double secs = (now - last_log) / 1000.0;
   if (o != po || i != pi) {
+    // Per peer: datagrams and bytes each way in this second, the longest gap between its datagrams, round trip.
+    struct Row {
+      u32 peer;
+      PeerTraffic t;
+    };
+    static std::map<u32, PeerTraffic> before;
+    std::vector<Row> rows;
+    {
+      std::lock_guard lock(g_peer_traffic_mutex);
+      for (auto& [peer, t] : g_peer_traffic) {
+        if (!t.last_in_ms || now - t.last_in_ms > kPeerActiveMs) continue;
+        rows.push_back({peer, t});
+        t.max_in_gap_ms = 0;
+      }
+    }
+    std::string per_peer;
+    for (const Row& r : rows) {
+      const PeerTraffic& b = before[r.peer];
+      int rtt = -1;
+      const std::string label = PeerLabel(r.peer, &rtt);
+      const std::int64_t gap = std::max(r.t.max_in_gap_ms, now - r.t.last_in_ms);
+      per_peer += std::format("; {}: out {:.0f}/{:.1f}K in {:.0f}/{:.1f}K gap {} rtt {}", label,
+                              (r.t.out_pkts - b.out_pkts) / secs, (r.t.out_bytes - b.out_bytes) / secs / 1024.0,
+                              (r.t.in_pkts - b.in_pkts) / secs, (r.t.in_bytes - b.in_bytes) / secs / 1024.0, gap, rtt);
+      before[r.peer] = r.t;
+    }
     REXLOG_INFO("gbmp-net: traffic/s out {:.0f} pkt {:.0f} B, in {:.0f} pkt {:.0f} B, max in-gap {} ms "
-                "(totals out {} pkt {} B, in {} pkt {} B)",
+                "(totals out {} pkt {} B, in {} pkt {} B){}",
                 (o - po) / secs, (ob - bo) / secs, (i - pi) / secs, (ib - bi) / secs, g_max_in_gap_ms.exchange(0),
-                o, ob, i, ib);
+                o, ob, i, ib, per_peer);
     flowing = true;
   } else if (flowing) {
     REXLOG_INFO("gbmp-net: traffic stopped (totals out {} pkt {} B, in {} pkt {} B)", o, ob, i, ib);
@@ -756,6 +878,14 @@ std::int64_t NowUs() {
   return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now().time_since_epoch()).count();
 }
 
+// The wall clock (microseconds since 1970), as the log's timestamps: put in pongs so that the logs of
+// two machines can be laid on one time line (their offset is logged).
+std::int64_t WallUs() {
+  return std::chrono::duration_cast<std::chrono::microseconds>(
+             std::chrono::system_clock::now().time_since_epoch())
+      .count();
+}
+
 std::vector<u8> PingPacket(const char (&tag)[4], u64 time_us) {
   std::vector<u8> b(tag, tag + 4);
   b.insert(b.end(), OwnXnAddr().begin(), OwnXnAddr().end());
@@ -765,6 +895,10 @@ std::vector<u8> PingPacket(const char (&tag)[4], u64 time_us) {
   if (name.size() > 31) name.resize(31);
   b.push_back(static_cast<u8>(name.size()));
   b.insert(b.end(), name.begin(), name.end());
+  if (std::memcmp(tag, kPong, 4) == 0) {  // + the answering machine's wall clock (after the name: older builds stop at it)
+    b.resize(b.size() + 8);
+    Put64(&b[b.size() - 8], static_cast<u64>(WallUs()));
+  }
   return b;
 }
 
@@ -793,14 +927,30 @@ void TakePong(const u8* p, size_t n) {
   if (!ReadPing(p, n, x, sent, name)) return;
   const double sample = (NowUs() - static_cast<std::int64_t>(sent)) / 1000.0;
   if (sample < 0 || sample > 10000) return;
-  std::lock_guard lock(g_peers_mutex);
-  for (Peer& e : g_peers) {
-    if (!SameIdentity(e.xnaddr, x)) continue;
-    e.rtt_ms = e.rtt_ms < 0 ? sample : e.rtt_ms * 0.75 + sample * 0.25;
-    e.rtt_at_ms = NowMs();
-    if (!name.empty()) e.name = name;
-    break;
+  // The peer's wall clock when it answered, if it sends one: its offset from ours, taking the answer as
+  // made half a round trip ago. Logged the first time and then once a minute.
+  const size_t wall_at = kXnAddrSize + 9 + p[kXnAddrSize + 8];
+  const bool has_wall = n >= wall_at + 8;
+  const double offset_s =
+      has_wall ? (static_cast<double>(static_cast<std::int64_t>(Get64(p + wall_at))) - (WallUs() - sample * 500.0)) / 1e6
+               : 0.0;
+  std::string log_name;
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (Peer& e : g_peers) {
+      if (!SameIdentity(e.xnaddr, x)) continue;
+      e.rtt_ms = e.rtt_ms < 0 ? sample : e.rtt_ms * 0.75 + sample * 0.25;
+      e.rtt_at_ms = NowMs();
+      if (!name.empty()) e.name = name;
+      if (has_wall && NowMs() >= e.next_clock_log_ms) {
+        e.next_clock_log_ms = NowMs() + 60000;
+        log_name = std::format("{} ({})", e.name.empty() ? std::string("?") : e.name, IpStr(e.real_ip));
+      }
+      break;
+    }
   }
+  if (!log_name.empty())
+    REXLOG_INFO("gbmp-net: clock of {} = ours {:+.3f} s (round trip {:.0f} ms)", log_name, offset_s, sample);
 }
 
 // Once a second to every peer with game traffic: the round trip of the directory socket, the same
@@ -922,6 +1072,7 @@ void DirectoryThread() {
     sockaddr_in from{};
     int from_len = sizeof(from);
     MaybeLogTraffic();
+    CheckPeerSilence();
     ProbePeers();
     SendPings();
     SendStatsToPeers();
