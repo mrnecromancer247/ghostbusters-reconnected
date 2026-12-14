@@ -11,11 +11,7 @@
 // During the migration the title opens MP_XB2PKGART ~96 times (0x1234 bytes each), the table fills with
 // dead records, the live MP_COMMON record goes, and the read that rebuilds it returns text from another
 // place of the archive. Fix: before each add, drop the dead records under the table's writer lock.
-//
-// Second part: on the reload of the same map sub_823B5ED0 sees the same name in the loader ([loader+4]),
-// skips the unload and keeps the old level's state. If that load fails anyway, the freed texture assert
-// follows. The name is cleared, so the reload is a full unload + load (the path of any other map); a
-// failed load then ends in the menu instead of a black screen.
+
 #include "generated/default/gbmp_funcs.h"
 
 #include <cstring>
@@ -81,14 +77,4 @@ REX_HOOK_RAW(sub_829B1500) {
   ctx.r4.u32 = id;
   ctx.r5.u32 = header;
   __imp__sub_829B1500(ctx, base);
-}
-
-// Level load sub_823B5ED0(loader r3, ...).
-REX_HOOK_RAW(sub_823B5ED0) {
-  const u32 loader = ctx.r3.u32;
-  if (Ptr(loader) && base[loader + 4] != 0) {
-    REXLOG_INFO("gbmp-load: reload of the loaded level: full unload first");
-    base[loader + 4] = 0;
-  }
-  __imp__sub_823B5ED0(ctx, base);
 }
