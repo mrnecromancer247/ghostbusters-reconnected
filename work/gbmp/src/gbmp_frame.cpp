@@ -624,6 +624,47 @@ bool VblankLock(int native_hz) {
   return gbmp::nr::PresentTwice(on) && on;
 }
 
+// Test aid GBMP_PACE_TEST="<Hz>:<seconds>,...": in a match the engine's frame wait uses these rates in turn (a
+// single one: always), to bring about, on a display at exactly 60 Hz, the drift a 59.97 or 60.03 Hz display has
+// against the wait (reports/match_2026-12-20.md). The physics rate stays 2 x native_hz. 0 = the usual rate.
+float PaceTestHz() {
+  struct Step {
+    float hz;
+    double seconds;
+  };
+  static const std::vector<Step> steps = [] {
+    std::vector<Step> out;
+    const char* v = std::getenv("GBMP_PACE_TEST");
+    while (v && *v) {
+      char* end = nullptr;
+      Step step{std::strtof(v, &end), 100.0};
+      if (end == v) break;
+      if (*end == ':') step.seconds = std::strtod(end + 1, &end);
+      if (step.hz >= 50.0f && step.hz <= 70.0f && step.seconds >= 1.0) out.push_back(step);
+      v = *end == ',' ? end + 1 : "";
+    }
+    return out;
+  }();
+  if (steps.empty()) return 0.0f;
+  static size_t at = 0;
+  static double left = steps[0].seconds, last = 0;
+  static bool logged = false;
+  const double now = Now();
+  if (last > 0 && now - last < 1.0) left -= now - last;  // (time in the match loop only)
+  last = now;
+  if (left <= 0) {
+    at = (at + 1) % steps.size();
+    left = steps[at].seconds;
+    logged = logged && steps.size() == 1;
+  }
+  if (!logged) {
+    logged = true;
+    REXLOG_INFO("gbmp-pace: step {} of {}: frame wait {:.3f} Hz for {:.0f} s", at + 1, steps.size(), steps[at].hz,
+                steps[at].seconds);
+  }
+  return steps[at].hz;
+}
+
 REX_HOOK_RAW(sub_823A10D8) {
   if (static_cast<u32>(ctx.lr) == kLoopComputeTimeReturn) Measure(base);
   const int native_hz = gbmp::Settings().native_hz.Get();
@@ -640,7 +681,8 @@ REX_HOOK_RAW(sub_823A10D8) {
     }
     const float hz = static_cast<float>(native_hz);
     // (presented twice: the engine waits a little less, the presents decide)
-    const float wait_hz = VblankLock(native_hz) ? hz * 1.25f : hz;
+    const float test_hz = PaceTestHz();
+    const float wait_hz = VblankLock(native_hz) ? hz * 1.25f : test_hz > 0 ? test_hz : hz;
     u32 bits;
     std::memcpy(&bits, &wait_hz, 4);
     Wr32(base, game + kGameHzOffset, bits);

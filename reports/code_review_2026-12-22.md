@@ -36,3 +36,38 @@ time another copy of the game was still running).
 - `XSessionDelete` unpublishing the session after a host migration: the logged migrations create no new session,
   so nothing newer is unpublished.
 - None of the findings explains aleoo's fps dips (`match_2026-12-20.md`).
+
+# Second pass, same day: renderer, remaining hooks, launcher
+
+Read: the draw worker, frame end / present, periodic work and timing logs of `nr/ng2/gpu/video.cpp` (not the whole
+file), `nr_window.cpp`, the small hooks, the launcher's updater, installer, profile and settings. Not read: the rest
+of `video.cpp`, `interp.cpp`, `fsr.cpp`, `dlss.cpp`, `toast_bitmap.cpp`, `gbmp_effects.cpp`, `gbmp_camera.cpp`, the
+trace files, the launcher's `ui.cpp`, `shader_cache.cpp`, `system_info.cpp`, `nvidia_profile.cpp`.
+
+## 4. A folder name outside the Windows code page stops the launcher and the game
+
+`std::filesystem::path::string()` throws when the path has a letter the system's code page lacks (checked with a
+small program, code page 1251: Latin and Cyrillic folders pass, Japanese and "José" throw). Nothing catches it. The
+executables have no `activeCodePage` UTF-8 manifest. Places that run on every start or save: `main.cpp`
+`ApplyTitleDefaults` (`root.string()`), `nr_window.cpp` `Ready()` (`cache.string()`), the launcher's
+`settings.cpp` `Save` / `SaveNativeGraphics`, `install.cpp` `Run` (`out.string() + ".part"`), `profile.cpp`
+`WriteStats`. From the code: neither the launcher nor the game has been run from such a folder.
+
+- Idea: append to the path itself (`tmp += ".tmp"`), pass UTF-8 text (`u8string`) to settings and logs; or a
+  manifest with `activeCodePage` UTF-8 for the three executables. Test from a folder with such a name.
+
+## 5. Small
+
+- Launcher `WriteStats`, `Save`, `SaveNativeGraphics`: the write's result is not checked before the rename, so a
+  full disk can replace a good file with a cut one (the statistics too, on a Most Wanted or money reset).
+- Updater, comparing files: a directory read error ends the loop and the update goes on with the files found so far.
+- `shader_cache_file.cpp`: sizes from the file's header are used unchecked; a damaged file can throw.
+- `gbmp_menu_exit.cpp`: the text "Are you sure want to quit?" lacks "you".
+
+## aleoo's dips
+
+- Not a frame counter: median period 1965 / 1948 frames on 12-13, 1729 / 1747 on 12-20 (34 s and 30-31 s).
+- Input Latency is Standard in her log, so the renderer's 5 s pauses do not run. No fault found in the draw worker.
+- No test build is needed for the next step: `tools/diag/GBReconnected_diag.bat` (with `gpu_3d_log.ps1`) works with
+  the released exe and logs GPU ms a frame, CPU by thread, long frames, GPU clocks and the clock limit reasons. It
+  does not log CPU clocks. Its thread scan makes a short hitch every 5 s.
