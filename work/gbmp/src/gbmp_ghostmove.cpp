@@ -200,6 +200,10 @@ void SmoothTarget(u8* base, u32 object, u32 property, double now, double tau) {
 
 using namespace gbmp::ghostmove;
 
+namespace gbmp::shotaim {
+void SeeGhost(const rex::u8* base, rex::u32 actor);
+}
+
 namespace gbmp::ghostmove {
 void TrackRecv(const rex::u8* base, rex::u32 object, rex::u32 property, double now);
 void TrackApply(const rex::u8* base, rex::u32 object, const float* before);
@@ -220,6 +224,7 @@ REX_HOOK_RAW(sub_821F83F0) {
     if (seen[vtable]++ == 0) REXLOG_INFO("gbmp-ghostmove: remote class vtable {:08X} (object {:08X})", vtable, object);
   }
   const bool remote = any_remote && vtable != 0x820444E0;
+  if (remote) gbmp::shotaim::SeeGhost(base, object);
   const double now = Now();
   const double smooth_ms = gbmp::Settings().ghost_smooth_ms.Get();
   if (remote && smooth_ms > 0) {
@@ -399,6 +404,7 @@ REX_HOOK_RAW(sub_821EDC80) {
   const u32 actor = ctx.r3.u32;
   const u32 timer = actor + (10012 + ctx.r6.u32) * 4;
   const bool ghost_master = Master(base, actor) && Rd32(base, actor) != 0x820444E0;
+  if (ghost_master) gbmp::shotaim::SeeGhost(base, actor);
   const float before = ghost_master ? RdF(base, timer) : 0.0f;
   __imp__sub_821EDC80(ctx, base);
   if (ghost_master && !(ctx.r3.u32 & 0xFF)) {

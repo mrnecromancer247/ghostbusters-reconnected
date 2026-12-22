@@ -206,6 +206,14 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, ghost_send_log, false,
               "Diagnostics (host): every 5 s log how the ghosts' network movement value is captured, judged by "
               "its dead-reckoning send policy and packed, per ghost (gbmp-ghostsend lines)", rex::kStartupOnly);
+  REX_SETTING(bool, shot_compensation, true,
+              "A client's shotgun / railgun / slow ball shots: the client tells the host which ghost a shot was fired at and "
+              "how exactly, and the host fires it at its own ghost the same way, so that what hits on the "
+              "client's screen does damage in spite of the ping (host and client both need it; "
+              "gbmp_shotaim.cpp); false = the original", rex::kStartupOnly);
+  REX_SETTING(bool, hit_log, false,
+              "Diagnostics (host and client): log the hunters' shotgun / railgun shots, their hits on ghosts and "
+              "every change of the slime tethers (gbmp-hit lines, gbmp_hitlog.cpp)", rex::kStartupOnly);
   REX_SETTING(bool, net_update_log, false,
               "Diagnostics: every 5 s log how often Net-Z sends and receives UPDATE messages per duplicated "
               "object and dataset (gbmp-netupd lines)", rex::kStartupOnly);

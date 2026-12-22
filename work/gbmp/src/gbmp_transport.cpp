@@ -11,17 +11,23 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
+#include <timeapi.h>
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
+#include <deque>
 #include <format>
 #include <map>
 #include <mutex>
 #include <random>
 #include <thread>
+
+namespace gbmp::shotaim {
+void TakeShotAim(const rex::u8* p, size_t n);
+}
 
 namespace gbmp::net {
 
@@ -412,6 +418,20 @@ const std::vector<u16>& BlockedPortsSetting() {
   return ports;
 }
 
+// Test aid: GBMP_NET_LAG_MS=60 delays every game datagram to the other players by that many ms (one way; set
+// it for both copies). They are sent later as relayed ones (GBMD, see below) and the direct ones go to a
+// black hole. Not for play.
+int LagMs() {
+  static const int ms = [] {
+    const char* e = std::getenv("GBMP_NET_LAG_MS");
+    const int v = e ? std::clamp(std::atoi(e), 0, 2000) : 0;
+    if (v) REXLOG_WARN("gbmp-net: TEST: game datagrams are sent {} ms late (GBMP_NET_LAG_MS)", v);
+    return v;
+  }();
+  return ms;
+}
+bool LagApplies(const Peer& p) { return LagMs() > 0 && p.dir_port && HasGbmpIdentity(p.xnaddr); }
+
 void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
   t_traffic_peer = 0;
   if (type != 2) return;
@@ -425,7 +445,8 @@ void HookSend(u32 type, u32 protocol, u32& address, u16& port) {
         p.last_game_ms = NowMs();
         t_traffic_peer = address;
         const std::vector<u16>& blocked = BlockedPorts();
-        const bool block = !blocked.empty() && std::find(blocked.begin(), blocked.end(), p.real_vdp) != blocked.end();
+        const bool blocked_port = !blocked.empty() && std::find(blocked.begin(), blocked.end(), p.real_vdp) != blocked.end();
+        const bool block = blocked_port || LagApplies(p);
         address = block ? 0xC0000201 : p.real_ip;  // (192.0.2.1, TEST-NET: nobody)
         port = static_cast<u16>(p.real_vdp + (port - kGuestVdpPort));
         break;
@@ -1372,6 +1393,62 @@ void SendRelayNotices() {
   }
 }
 
+// GBMP_NET_LAG_MS: the datagram waits in a queue (constant delay, so the order stays) and goes to the
+// peer's directory port as relayed.
+struct Lagged {
+  std::chrono::steady_clock::time_point due;
+  u32 ip;
+  u16 dir;
+  std::vector<u8> packet;
+};
+void SendLater(Lagged l) {
+  static std::mutex& mutex = *new std::mutex;  // (never destroyed: the thread outlives main)
+  static std::condition_variable& wake = *new std::condition_variable;
+  static std::deque<Lagged>& queue = *new std::deque<Lagged>;
+  static std::once_flag once;
+  std::call_once(once, [] {
+    std::thread([] {
+      timeBeginPeriod(1);
+      std::unique_lock lock(mutex);
+      for (;;) {
+        wake.wait(lock, [] { return !queue.empty(); });
+        const auto due = queue.front().due;
+        if (std::chrono::steady_clock::now() < due) {
+          lock.unlock();
+          std::this_thread::sleep_until(due);
+          lock.lock();
+        }
+        const Lagged next = std::move(queue.front());
+        queue.pop_front();
+        lock.unlock();
+        SendTo(next.ip, next.dir, next.packet);
+        lock.lock();
+      }
+    }).detach();
+  });
+  {
+    std::lock_guard lock(mutex);
+    queue.push_back(std::move(l));
+  }
+  wake.notify_one();
+}
+
+void LagDatagram(u32 guest_addr, const u8* data, size_t len) {
+  if (!LagMs() || !len || len > kMaxDatagram || g_dir == INVALID_SOCKET) return;
+  Lagged l{std::chrono::steady_clock::now() + std::chrono::milliseconds(LagMs()), 0, 0, {}};
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (const Peer& p : g_peers)
+      if (p.synthetic == guest_addr && LagApplies(p)) l.ip = p.real_ip, l.dir = p.dir_port;
+  }
+  if (!l.ip) return;
+  l.packet = RelayPacket(kRelayed, nullptr, 0, data, len);
+  SendLater(std::move(l));
+}
+
+// "GBMT" + data (gbmp_shotaim.cpp): where a shot of the sender was aimed. Older builds ignore it.
+constexpr char kShotAim[4] = {'G', 'B', 'M', 'T'};
+
 void DirectoryThread() {
   std::vector<u8> buf(4096);
   for (;;) {
@@ -1435,6 +1512,8 @@ void DirectoryThread() {
       SendOwnStats(src_ip, src_port);
     } else if (std::memcmp(buf.data(), kStats, 4) == 0) {
       TakeStats(buf.data() + 4, n - 4);
+    } else if (std::memcmp(buf.data(), kShotAim, 4) == 0) {
+      gbmp::shotaim::TakeShotAim(buf.data() + 4, n - 4);
     } else if (std::memcmp(buf.data(), kPing, 4) == 0) {
       XnAddr x{};
       u64 sent = 0;
@@ -1727,7 +1806,30 @@ std::vector<u8> HostQosData(const XnAddr& host) {
   return {};
 }
 
-void GameDatagramSent(u32 guest_addr, const u8* data, size_t len) { RelayIfNeeded(guest_addr, data, len); }
+void GameDatagramSent(u32 guest_addr, const u8* data, size_t len) {
+  RelayIfNeeded(guest_addr, data, len);
+  LagDatagram(guest_addr, data, len);
+}
+void SendShotAim(const std::vector<u8>& data) {
+  if (g_dir == INVALID_SOCKET) return;
+  std::vector<u8> b(kShotAim, kShotAim + 4);
+  b.insert(b.end(), data.begin(), data.end());
+  std::vector<Endpoint> to;
+  const std::int64_t now = NowMs();
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (const Peer& p : g_peers)
+      if (p.dir_port && HasGbmpIdentity(p.xnaddr) && p.last_game_ms && now - p.last_game_ms <= kGameActiveMs)
+        to.push_back(Endpoint{p.real_ip, p.dir_port});
+  }
+  for (int copy = 0; copy < 2; ++copy)
+    for (const Endpoint& e : to) {
+      if (LagMs())
+        SendLater(Lagged{std::chrono::steady_clock::now() + std::chrono::milliseconds(LagMs()), e.ip, e.port, b});
+      else
+        SendTo(e.ip, e.port, b);
+    }
+}
 
 std::vector<PeerPing> PeerPings() {
   std::vector<PeerPing> out;

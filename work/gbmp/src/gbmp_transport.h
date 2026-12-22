@@ -62,6 +62,9 @@ void Start();
  */
 void GameDatagramSent(u32 guest_addr, const u8* data, size_t len);
 
+/** gbmp_shotaim.cpp: a "GBMT" message to every player of the match, sent twice. */
+void SendShotAim(const std::vector<u8>& data);
+
 // ---- identity ----
 const XnAddr& OwnXnAddr();
 u32 PublicIp();     // host byte order
