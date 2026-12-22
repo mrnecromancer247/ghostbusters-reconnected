@@ -5,7 +5,7 @@
 // again from its own copy of the hunter (sub_82429D08 / sub_82427128: r3 beam, r4 direction; beam +0x94
 // hunter, +0x9C mode, +0xD0 muzzle; f1 = -1 when refused). Ghost health is the host's. Logged: origin,
 // direction and how far from the ray the nearest ghosts are; then every hit of such a shot (getHurt, damage
-// info +0x0C: 8 = shotgun, 0x10 = railgun, 0x11 = the slow ball of createBFG; +0x10 strength, +0x28 attacker).
+// info +0x0C: 8 = shotgun, 0x10 = railgun, 0x11 = the slow ball of createBFG, 0x18 = Boson Dart; +0x10 strength, +0x28 attacker).
 //
 // Tethers: sub_824462D0 (r3 tether) every frame. State +0x1A518 (1 = being laid, 3 = contracting), ends at
 // +0x1A540 + 0x8C * i (actor or 0, then a world position), "still flying" bytes +0x1A690 + 0x3F8 * i, gadget
@@ -199,8 +199,8 @@ void Hurt(PPCContext& ctx, const u8* base) {
   auto& total = g_hurts[{weapon, Rd32(base, info + 4), Obj(attacker) ? (Rd32(base, attacker + 4) ? "copy" : "own") : "-"}];
   ++total.first;
   total.second += RdF(base, info + 0x10);
-  if (weapon != 8 && weapon != 0x10 && weapon != 0x11) return;
-  REXLOG_INFO("gbmp-hit: HIT {} {} strength {:.1f} by {}", weapon == 8 ? "shotgun" : weapon == 0x10 ? "railgun" : "ball", Name(base, actor),
+  if (weapon != 8 && weapon != 0x10 && weapon != 0x11 && weapon != 0x18) return;
+  REXLOG_INFO("gbmp-hit: HIT {} {} strength {:.1f} by {}", weapon == 8 ? "shotgun" : weapon == 0x10 ? "railgun" : weapon == 0x11 ? "ball" : "dart", Name(base, actor),
               RdF(base, info + 0x10), Name(base, Rd32(base, info + 0x28)));
 }
 

@@ -419,6 +419,17 @@ The fix:
 All three settings set to the original values (`ghost_send_hz=0`, `ghost_snap_distance=5`,
 `ghost_smooth_ms=0`) give back the original behaviour.
 
+### Client shots that did no damage
+
+The host decides the damage. A client's shot reached it as a direction only and was fired again at the host's
+ghosts, which are already elsewhere when there is ping, so shots that hit on the client's screen could miss on the
+host. With `gbmp.shot_compensation` (default on) the client also tells the host which ghost the shot went at and
+how exactly, and the host fires it at its own ghost the same way. It covers the Dark Matter Blast, both triggers
+of the Composite Particle System and the Boson Dart (which often did not go off on the host at all). Continuous
+streams and the slime tether are unchanged. The host and the client both need this version (1.1.9 or later);
+`shot_compensation=false` gives back the original behaviour. Tested with two copies on one PC at an artificial
+120 ms ping. Code and measurements: `gbmp_shotaim.cpp`.
+
 ## Repository layout
 
 - `work/gbmp/` — the ReXGlue project: `gbmp_manifest.toml` (analysis fixes: jump table, setjmp/longjmp), `CMakeLists.txt`, `src/`:
