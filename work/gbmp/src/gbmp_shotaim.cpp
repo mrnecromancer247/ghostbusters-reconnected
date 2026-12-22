@@ -55,7 +55,10 @@ using rex::u8;
 constexpr float kNear = 2.5f;       // the first ghost the line passes this close is what the shot goes at
 constexpr float kFar = 8.0f;        // else the one at the smallest angle from the line, up to this (the blast
                                     // spreads, large ghosts are hit far from their origin)
-constexpr float kMaxSlope = 0.6f;   // ... and up to this angle (tangent): not a small ghost beside the muzzle
+constexpr float kMaxSlope = 0.6f;   // (tangent) kNear counts only within this angle: not a small ghost beside the muzzle
+constexpr float kBehind = 3.0f;     // the muzzle can be inside a ghost at point-blank range: origin this far behind it
+constexpr float kAnchor = 5.0f;     // the point of the line that is sent is at least this far from the muzzle: a
+                                    // nearer one would turn the shot wildly for a small step of the hunter
 constexpr float kFarBall = 20.0f;   // the same for the slow ball: it is fired well ahead of a moving ghost
 constexpr float kRange = 200.0f;
 constexpr float kMaxTurnCos = 0.9063f;  // 25 degrees
@@ -154,21 +157,21 @@ void SendAim(PPCContext& ctx, u8* base, const char* kind, float far_limit) {
   if (!(len > 0.5f && len < 2.0f)) return;  // (a fake shot has no direction)
   for (float& v : dir) v /= len;
   u32 best = 0;
-  float best_miss = 0, best_along = kRange, best_slope = kMaxSlope;
+  float best_miss = 0, best_along = kRange, best_slope = 1e9f;
   bool best_near = false;
   for (u32 g : Ghosts()) {
     if (Rd32(base, g + 4) == 0) continue;  // our own ghost: this machine decides the hit itself
     float to[3], off[3];
     for (u32 c = 0; c < 3; ++c) to[c] = RdF(base, g + 120 + 4 * c) - from[c];
     const float along = Dot(to, dir);
-    if (!(along > 0 && along < kRange)) continue;
+    if (!(along > -kBehind && along < kRange)) continue;
     for (u32 c = 0; c < 3; ++c) off[c] = dir[c] * along - to[c];  // ghost -> nearest point of the line
     const float miss = std::sqrt(Dot(off, off));
-    const float slope = miss / along;
+    const float slope = miss / std::max(along, 0.5f);
     const bool close = miss < kNear && slope < kMaxSlope;
     if (best_near ? !(close && along < best_along) : !(close || (miss < far_limit && slope < best_slope))) continue;
     best = g, best_miss = miss, best_along = along, best_slope = slope, best_near = close;
-    std::memcpy(aim.offset, off, sizeof(off));
+    for (u32 c = 0; c < 3; ++c) aim.offset[c] = off[c] + dir[c] * std::max(0.0f, kAnchor - along);
   }
   if (!best) return;
   Handle(ctx, base, best, aim.handle, aim.handle_flag);
