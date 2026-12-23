@@ -110,6 +110,7 @@ struct NativeGraphics {
   std::string hud = "edges";   // at 21:9 the HUD at the screen's edges, or "16:9": in the 16:9 area
   double render_scale = 0;     // 1, 1.5, 2, 3 (the F8 menu's Resolution; 0: not in the file); kept equal to
                                // Settings::native_scale, which the launcher passes as gbmp.nr_render_scale
+  std::string vsync = "on";    // off | on | mailbox | adaptive (the F8 menu's V-Sync; only kept here)
   bool fps = true;             // FPS counter
   bool ping = true;            // other players' round trips under the counter (F8 menu)
 

@@ -1531,19 +1531,22 @@ bool TestNoBorder() {
   return on;
 }
 
-// Even presents (#36, #46; on by default since 0.5.58, NG2_TEST_EVEN_PRESENT=0
-// turns them off): a present that would follow the last by less than 90% of a
+// Even presents (#36, #46). gbmp: off, NG2_TEST_EVEN_PRESENT=1 turns them on:
+// they are for Ninja Gaiden 2's frames in pairs (below), which this game, with
+// its own 60 Hz lock, does not make (2026-12-23: without them no gap under 7 ms
+// in 232 s, under 10 ms in 3 of them). A present that would follow the last by less than 90% of a
 // refresh waits until then. With a frame's work near a
 // refresh the game hands frames over in pairs (3 then 33 ms apart); this
 // spreads them out so the display's queue doesn't run dry between them, at up
 // to a frame of latency while it happens. The last part of the wait spins
 // (Windows' sleeps are whole milliseconds).
 void EvenOutPresent() {
-  static const bool on = !TestSwitch("NG2_TEST_EVEN_PRESENT", "0");
-  // (with V-Sync on: FIFO, Mailbox or Adaptive; off, the game runs uncapped
-  // and this would cap it near the refresh rate)
+  static const bool on = TestSwitch("NG2_TEST_EVEN_PRESENT", "1");
+  // (with V-Sync on: FIFO or Mailbox; off, the game runs uncapped and this
+  // would cap it near the refresh rate. gbmp: not in Adaptive, which is there
+  // to show a late frame at once)
   int32_t mode = REXCVAR_GET(present_mode);
-  if (!on || !REXCVAR_GET(vsync) || (mode != 1 && mode != 2 && mode != 3)) {
+  if (!on || !REXCVAR_GET(vsync) || (mode != 1 && mode != 2)) {
     return;
   }
   static int64_t last = 0;
@@ -5454,9 +5457,9 @@ static_assert(offsetof(SharedConstants, debugColor) == 1744);
 // BD775EBC8243F5FC, slot 0 = the mesh's cut-out texture at its TEXCOORD0), then the gold overlay
 // (853945FF2B351630), then its colour. The latest blended pass before the overlay of the same mesh (its
 // vertex data, fetch constant 95) with a TEXCOORD0 element and a 2D texture in slot 0 gives the overlay
-// that texture and element as slot 31 and element 15. (Kept for the last 64 blended draws: the passes are
-// a few draws apart. Not by frame number, which the game's thread moves on while the draw worker may
-// still be in the frame before.) GBMP_GHOST_GOLD=0: off (the overlay as the game draws it, gold sheets).
+// that texture and element as slot 31 and element 15. Kept by mesh for 100 ms: some meshes have only a pass after
+// the overlay (the frame before's is taken), and with several ghosts and effects on screen a list of the last 64
+// blended draws lost passes (Valkyries' skirts flashed as whole orange sheets, 2026-12-23). GBMP_GHOST_GOLD=0: off (the overlay as the game draws it, gold sheets).
 bool GhostGoldMaskOn() {
   static const bool on = [] {
     const char* v = std::getenv("GBMP_GHOST_GOLD");
@@ -5465,32 +5468,142 @@ bool GhostGoldMaskOn() {
   return on;
 }
 
+// gbmp: GBMP_POSTFX_LOG=1, a test aid: the game's bloom chain constants, logged when they change (at most ten
+// times a second): the bright pass (contrast, exposure, threshold), the blur (its two centre weights: 0.399 and
+// 0.242 x the bloom multiplier; each direction) and the composite (bloom intensity, contrast, exposure). Also the ghosts' gold overlay: its glow scale
+// (cSelfIllumScale: above 1 its colour goes over 1, into the bloom), its colour and whether GhostGoldMask masked it.
+void LogPostFx(uint64_t pixelShader, const uint8_t* constants, bool goldMasked) {
+  static const bool on = [] {
+    const char* v = std::getenv("GBMP_POSTFX_LOG");
+    return v && *v == '1';
+  }();
+  if (!on) {
+    return;
+  }
+  constexpr uint64_t kBright = 0x8CFCD59BA63C856Bull, kBlur = 0x315A5B381D5C6944ull, kComposite = 0x2F82069F5DBC7C5Cull;
+  if (pixelShader == 0x853945FF2B351630ull) {
+    std::array<float, 6> gold;
+    std::memcpy(gold.data(), constants + 54 * 16, 4);
+    std::memcpy(gold.data() + 1, constants + 2 * 16, 16);
+    gold[5] = goldMasked;
+    static uint32_t goldCount[2] = {};
+    static std::chrono::steady_clock::time_point goldSecond;
+    goldCount[goldMasked]++;
+    if (const auto t = std::chrono::steady_clock::now(); t - goldSecond >= std::chrono::seconds(1)) {
+      REXLOG_INFO("gbmp-postfx: ghost gold draws: {} masked, {} not", goldCount[1], goldCount[0]);
+      goldSecond = t;
+      goldCount[0] = goldCount[1] = 0;
+    }
+    static std::array<float, 6> goldLogged[2] = {};
+    static std::chrono::steady_clock::time_point goldLast[2];
+    const auto goldTime = std::chrono::steady_clock::now();
+    if (gold != goldLogged[goldMasked] && goldTime - goldLast[goldMasked] >= std::chrono::milliseconds(100)) {
+      goldLogged[goldMasked] = gold;
+      goldLast[goldMasked] = goldTime;
+      REXLOG_INFO("gbmp-postfx: ghost gold scale {:g} colour {:g} {:g} {:g} {:g} {}", gold[0], gold[1], gold[2], gold[3],
+                  gold[4], goldMasked ? "masked" : "NOT masked");
+    }
+    return;
+  }
+  if (pixelShader != kBright && pixelShader != kBlur && pixelShader != kComposite) {
+    return;
+  }
+  auto read = [&](uint32_t reg, uint32_t c) {
+    float f;
+    std::memcpy(&f, constants + reg * 16 + c * 4, 4);
+    return f;
+  };
+  static std::array<float, 12> now = {}, logged = {};  // (the draw worker's thread only)
+  if (pixelShader == kBright) {
+    now[0] = read(5, 0), now[1] = read(5, 1), now[2] = read(5, 2), now[3] = read(6, 0);
+    return;
+  }
+  if (pixelShader == kBlur) {
+    const bool vertical = read(6, 0) == 0.0f;
+    now[vertical ? 6 : 4] = read(22, 0), now[vertical ? 7 : 5] = read(23, 0);
+    return;
+  }
+  now[8] = read(4, 0), now[9] = read(5, 0), now[10] = read(5, 1), now[11] = read(6, 0);
+  static std::chrono::steady_clock::time_point last;
+  const auto time = std::chrono::steady_clock::now();
+  if (now == logged || time - last < std::chrono::milliseconds(100)) {
+    return;
+  }
+  last = time;
+  logged = now;
+  REXLOG_INFO("gbmp-postfx: bright pass contrast {:g} exposure {:g} brightness {:g} threshold {:g}; blur h {:g} {:g}, "
+              "v {:g} {:g}; composite bloom {:g} contrast {:g} exposure {:g} threshold {:g}",
+              now[0], now[1], now[2], now[3], now[4], now[5], now[6], now[7], now[8], now[9], now[10], now[11]);
+}
+
+// The slot of a ghost pass's cut-out texture (the one its alpha comes from), by pixel shader: 0 in most. -1: none
+// (0620D148F54E02A7's alpha is 1 - the texture's: used as it is, it would gild the holes and leave the rest).
+int32_t GhostCutoutSlot(uint64_t pixelShader) {
+  switch (pixelShader) {
+    case 0x7D49D7DDD6F32F90ull: return 3;
+    case 0xE69D135502FE9446ull: return 2;
+    case 0x3234D737F155F675ull: return 4;
+    case 0x0620D148F54E02A7ull: return -1;
+    default: return 0;
+  }
+}
+
+// The passes whose alpha is 0.4 x the cut-out texture's: their alpha test does the cutting, and the texture's holes may
+// be nearly opaque (the Valkyries' skirt: 240 of 255), so the overlay needs that test too, not only the product.
+bool GhostCutoutByTest(uint64_t pixelShader) {
+  return pixelShader == 0xBD775EBC8243F5FCull || pixelShader == 0x4FADE44437CBF89Bull ||
+         pixelShader == 0xB789F390A94CB8F0ull || pixelShader == 0xAC39E74A4C4E5616ull;
+}
+
+// The texture alpha the current gold draw's mesh is cut at (0: none), for GhostGoldThreshold.
+float g_ghostGoldCut = 0.0f;
+
+// The overlay's alpha is 0.7 x cConstantColor.w (c2) x the texture's: tested at the same texture alpha as the pass.
+void GhostGoldThreshold(SharedConstants& shared, const uint8_t* psConstants) {
+  if (g_ghostGoldCut <= 0.0f) {
+    return;
+  }
+  float alpha;
+  std::memcpy(&alpha, psConstants + 2 * 16 + 12, sizeof(alpha));
+  shared.alphaThreshold = std::max(shared.alphaThreshold, 0.7f * alpha * g_ghostGoldCut);
+}
+
 template <typename Shader>
 void GhostGoldMask(const Shader* vs, const Shader* ps, SharedConstants& shared, uint32_t blendControl) {
   constexpr uint64_t kGold = 0x853945FF2B351630ull;
+  g_ghostGoldCut = 0.0f;
   if (!ps || !GhostGoldMaskOn()) {
     return;
   }
   struct Pass {
-    uint32_t vertexData = 0;
+    std::chrono::steady_clock::time_point at;
     uint64_t pixelShader = 0;
     uint32_t texture = 0, sampler = 0;
+    float cut = 0.0f;  // the texture alpha its alpha test cuts at (0: unknown or none)
     uint32_t element[4] = {};
   };
-  static Pass passes[64];  // (the draw worker's thread only)
-  static uint32_t next = 0;
+  static std::unordered_map<uint32_t, Pass> passes;  // by vertex data (the draw worker's thread only)
   uint32_t vertexData = shared.vertexFetch[95][0];
   if (ps->entry->hash != kGold) {
-    if (blendControl == 0x00010001 || !(ps->entry->textureSlotMask & 1)) {
-      return;  // (opaque, or no texture in slot 0)
+    if (blendControl == 0x00010001) {
+      return;  // (opaque)
+    }
+    const int32_t cutout = GhostCutoutSlot(ps->entry->hash);
+    if (cutout < 0 || !(ps->entry->textureSlotMask >> cutout & 1) ||
+        shared.textureIndices[0][cutout] == DESCRIPTOR_NULL_2D) {
+      return;  // (no 2D texture there)
     }
     for (size_t slot = 0; slot < vs->elements.size() && slot < 16; slot++) {
       if (vs->elements[slot] == std::pair<uint8_t, uint8_t>(5, 0) && shared.vertexElements[slot][2]) {
-        Pass& pass = passes[next++ % 64];
-        pass.vertexData = vertexData;
+        if (passes.size() > 4096) passes.clear();
+        Pass& pass = passes[vertexData];
+        pass.at = std::chrono::steady_clock::now();
         pass.pixelShader = ps->entry->hash;
-        pass.texture = shared.textureIndices[0][0];
-        pass.sampler = shared.samplerIndices[0];
+        pass.texture = shared.textureIndices[0][cutout];
+        pass.sampler = shared.samplerIndices[cutout];
+        const float cut = shared.alphaThreshold / 0.4f;
+        pass.cut = GhostCutoutByTest(pass.pixelShader) && (shared.alphaFunc == 4 || shared.alphaFunc == 6) &&
+                           cut > 0.0f && cut < 1.0f ? cut : 0.0f;
         std::memcpy(pass.element, shared.vertexElements[slot], sizeof(pass.element));
         return;
       }
@@ -5505,15 +5618,17 @@ void GhostGoldMask(const Shader* vs, const Shader* ps, SharedConstants& shared, 
     }
     return;
   }
-  for (uint32_t i = 0; i < 64; i++) {
-    const Pass& pass = passes[(next - 1 - i) % 64];
-    if (pass.vertexData == vertexData && pass.element[2]) {
+  if (auto it = passes.find(vertexData); it != passes.end()) {
+    const Pass& pass = it->second;
+    if (std::chrono::steady_clock::now() - pass.at < std::chrono::milliseconds(100)) {
       shared.textureIndices[0][31] = pass.texture;
       shared.samplerIndices[31] = pass.sampler;
       std::memcpy(shared.vertexElements[15], pass.element, sizeof(pass.element));
+      g_ghostGoldCut = pass.cut;
       static std::unordered_set<uint64_t> logged;
-      if (logged.insert(pass.pixelShader).second) {
-        REXLOG_INFO("video: ghost gold overlay masked by the pass of pixel shader {:016X}", pass.pixelShader);
+      if (logged.insert(pass.pixelShader ^ uint64_t(pass.cut * 1000.0f)).second) {
+        REXLOG_INFO("video: ghost gold overlay masked by the pass of pixel shader {:016X}, cut at alpha {:.4f}",
+                    pass.pixelShader, pass.cut);
         // (GBMP_GHOST_GOLD_TRACE=1, a test aid: a trace, as F7, the first time each other pass masks it)
         static const bool trace = [] {
           const char* v = std::getenv("GBMP_GHOST_GOLD_TRACE");
@@ -8668,6 +8783,8 @@ void Draw(uint32_t device, uint32_t primitive, uint32_t startVertex, uint32_t co
     copyConstants(psConstants.data, psSource, allConstants ? kAll : ps->entry->floatConstantMask, 224);
   }
   ApplyInlineConstants(device, vsConstants.data, ps ? psConstants.data : nullptr);  // gbmp
+  if (ps) GhostGoldThreshold(shared, psConstants.data);  // gbmp: the ghosts' gold overlay
+  if (ps) LogPostFx(ps->entry->hash, psConstants.data, shared.vertexElements[15][2] != 0);  // gbmp: GBMP_POSTFX_LOG
   if (target && (AoActive() || FsrActive())) {  // gbmp: the scene's projection, for AO and FSR
     CaptureAoProjection(device, depth, vs->entry->floatConstantMask, vsSource);
   }
@@ -9770,6 +9887,16 @@ std::atomic<int32_t> g_frameLimit{60};
 std::function<void(int32_t)> g_frameLimitHandler;
 
 constexpr const char* kAspectNames[] = {"16:9", "21:9", "32:9", "window"};
+// gbmp: V-Sync (the present_mode cvar: gbmp.nr_present_mode, the F8 menu): Vulkan's Immediate, FIFO, Mailbox and
+// FIFO relaxed. The game's speed does not depend on it (the engine's own 60 Hz lock).
+constexpr const char* kPresentModeNames[] = {"off", "on", "mailbox", "adaptive"};
+// The modes the display's surface offers (bits; set once the swapchain is there). FIFO always is.
+std::atomic<uint32_t> g_presentModesOffered{0xF};
+// The mode in use: the chosen one, or FIFO where it isn't offered.
+int32_t EffectivePresentMode() {
+  const int32_t mode = std::clamp(REXCVAR_GET(present_mode), 0, 3);
+  return g_presentModesOffered.load(std::memory_order_relaxed) >> mode & 1 ? mode : 1;
+}
 
 void SaveGraphicsFile() {
   if (g_graphicsFile.empty()) {
@@ -9781,7 +9908,7 @@ void SaveGraphicsFile() {
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
       "fsr = {}\nupscaler = \"{}\"\ndlss_preset = \"{}\"\nfsr_sharpness = {:.2f}\n"
       "sharpness_dlaa_e = {:.2f}\nsharpness_dlaa_k = {:.2f}\nsharpness_fsr3 = {:.2f}\nsharpness_fsr4 = {:.2f}\n"
-      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nfps = {}\nping = {}\n",
+      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nvsync = \"{}\"\nfps = {}\nping = {}\n",
       g_aoOn.load(), std::clamp(g_aoQuality.load(), 1, 3), g_aoStrength.load(), g_casOn.load(),
       g_casSharpness.load(), g_fxaaOn.load(), std::clamp(g_fxaaQuality.load(), 1, 3), g_smaaOn.load(),
       std::clamp(g_smaaQuality.load(), 1, 3),
@@ -9791,7 +9918,7 @@ void SaveGraphicsFile() {
       g_typeSharpness[3].load(),
       kAspectNames[gbmp::aspect::Mode()],
       g_hudEdges.load() ? "edges" : "16:9", ScaleOf(RenderScaleHalves()),
-      g_fpsShown.load(), g_pingShown.load());
+      kPresentModeNames[EffectivePresentMode()], g_fpsShown.load(), g_pingShown.load());
   std::filesystem::path temp = g_graphicsFile;
   temp += ".tmp";
   FILE* file = std::fopen(temp.string().c_str(), "wb");
@@ -9905,6 +10032,11 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
   if (!(keep & kKeepScale) && values.count("render_scale")) {
     REXCVAR_SET(render_scale, std::clamp(number("render_scale", 1.0), 1.0, 8.0));
   }
+  if (!(keep & kKeepPresentMode) && values.count("vsync")) {
+    for (int32_t mode = 0; mode < 4; mode++) {
+      if (values["vsync"] == kPresentModeNames[mode]) REXCVAR_SET(present_mode, mode);
+    }
+  }
   REXLOG_INFO("video: graphics options from {}: AO {} q{} {:.2f}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {}, "
               "FPS {}",
               path.string(), g_aoOn.load(), g_aoQuality.load(), g_aoStrength.load(), g_casOn.load(),
@@ -9956,7 +10088,8 @@ struct MenuRow {
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
 // 9 quality, 10 MSAA, 11 samples, 12 neural AA (at native resolution), 13 its type (DLAA E / DLAA K /
 // FSR 3.1.6 / FSR 4), 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider aspect: edges / 16:9 area),
-// 17 resolution (render scale), 18 FPS counter, 19 ping (under the counter). (No frame limit row: always 60.)
+// 17 resolution (render scale), 18 V-Sync (present_mode: 0 off, 1 on = FIFO, 2 Mailbox, 3 Adaptive), 19 FPS
+// counter, 20 ping (under the counter). (No frame limit row: always 60.)
 constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10, kRowFsr = 12;
 constexpr MenuRow kMenuRows[] = {
     {L"Ambient occlusion", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
@@ -9981,10 +10114,11 @@ constexpr MenuRow kMenuRows[] = {
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
     {L"HUD", MenuRowKind::kChoice, 15, {L"Edges", L"16:9"}, 0, nullptr, 0},
     {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
+    {L"V-Sync", MenuRowKind::kChoice, -1, {L"Off", L"On", L"Mailbox", L"Adaptive"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Ping", MenuRowKind::kCheck, 18, {}, 0, L"other players", 0},
+    {L"Ping", MenuRowKind::kCheck, 19, {}, 0, L"other players", 0},
 };
-constexpr int32_t kRowAspect = 15, kRowHud = 16, kRowScale = 17, kRowFps = 18, kRowPing = 19;
+constexpr int32_t kRowAspect = 15, kRowHud = 16, kRowScale = 17, kRowPresent = 18, kRowFps = 19, kRowPing = 20;
 constexpr int32_t kMenuRowCount = int32_t(std::size(kMenuRows));
 // The Type row's value: 0 DLAA E, 1 DLAA K (DLSS's CNN and transformer models), 2 FSR 3.1.6, 3 FSR 4.
 int32_t MenuTypeOf(int32_t value) { return std::max(value - 1, 0); }  // -> g_upscaler
@@ -10060,6 +10194,7 @@ bool NeuralAaUnavailable() {
   return support >= 0 && (support & 5) == 0;
 }
 bool MenuChoiceEnabled(int32_t row, int32_t i) {
+  if (row == kRowPresent) return (g_presentModesOffered.load(std::memory_order_relaxed) >> i & 1) != 0;
   const int32_t support = g_neuralSupport.load();
   if (row != kRowFsr + 1 || support < 0) return true;
   return i <= 1 ? (support & 1) != 0 : i == 3 ? (support & 2) != 0 : (support & 4) != 0;
@@ -10135,6 +10270,7 @@ MenuValues ReadMenuValues() {
   m.v[kRowAspect] = gbmp::aspect::Mode() == 1;
   m.v[kRowHud] = !g_hudEdges.load();
   m.v[kRowScale] = MenuScaleIndex();
+  m.v[kRowPresent] = EffectivePresentMode();
   m.v[kRowFps] = g_fpsShown.load();
   m.v[kRowPing] = g_pingShown.load();
   return m;
@@ -10169,6 +10305,9 @@ void WriteMenuValues(const MenuValues& m) {
   }
   if (m.v[kRowScale] != MenuScaleIndex()) {
     SetRenderScale(kMenuScales[std::clamp(m.v[kRowScale], 0, 3)]);  // (RunSwap: ApplyRenderScale)
+  }
+  if (m.v[kRowPresent] != EffectivePresentMode()) {
+    REXCVAR_SET(present_mode, std::clamp(m.v[kRowPresent], 0, 3));  // (RunSwap: the swapchain made again)
   }
   int32_t samples = m.v[11] == 1 ? 4 : 2;
   g_msaaSamples = samples;
@@ -10464,12 +10603,12 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, float scale) {
     if (menu.dragging < 0) {
       SaveGraphicsFile();
       REXLOG_INFO("video: menu: AO {} {:.2f} q{}, CAS {} {:.2f}, FXAA {} q{}, SMAA {} q{}, MSAA {} {}x, neural AA {} {} "
-                  "{:.2f}, aspect {}, scale {}, FPS {}",
+                  "{:.2f}, aspect {}, scale {}, V-Sync {}, FPS {}",
                   values.v[0], values.v[1] / 100.0, values.v[2] + 1, values.v[3], values.v[4] / 100.0,
                   values.v[6], values.v[7] + 1, values.v[8], values.v[9] + 1, values.v[10], 2 << values.v[11],
                   values.v[kRowFsr], kNeuralTypeNames[std::clamp(values.v[kRowFsr + 1], 0, 3)], g_fsrSharpness.load(),  // (the type's own: the slider shows it next frame)
                   values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)],
-                  values.v[kRowFps]);
+                  kPresentModeNames[std::clamp(values.v[kRowPresent], 0, 3)], values.v[kRowFps]);
     }
   }
 }
@@ -10714,6 +10853,10 @@ void Present(HostTexture* frontBuffer) {
   if (rex::cvar::GetFlagSource("present_mode") == rex::cvar::Source::kDefault &&
       !REXCVAR_GET(vsync)) {
     mode = 0;
+  }
+  // gbmp: the frame limit 30 shows each picture twice, held to the monitor's pace by FIFO's wait: always FIFO.
+  if (g_presentTwice.load(std::memory_order_relaxed)) {
+    mode = 1;
   }
 
   // On the game thread: what reads its memory or the textures' layouts.
@@ -12259,6 +12402,16 @@ bool CreateHostDevice() {
     return false;
   }
   g_swapChain->setVsyncEnabled(true);
+  {  // gbmp: the V-Sync modes the surface offers (the F8 menu's others are grey)
+    const auto& offered = static_cast<plume::VulkanSwapChain*>(g_swapChain.get())->supportedPresentModes;
+    auto has = [&](VkPresentModeKHR m) { return std::find(offered.begin(), offered.end(), m) != offered.end(); };
+    g_presentModesOffered = (has(VK_PRESENT_MODE_IMMEDIATE_KHR) ? 1u : 0u) | 2u |
+                            (has(VK_PRESENT_MODE_MAILBOX_KHR) ? 4u : 0u) |
+                            (has(VK_PRESENT_MODE_FIFO_RELAXED_KHR) ? 8u : 0u);
+    REXLOG_INFO("video: V-Sync {} (offered: on{}{}{})", kPresentModeNames[EffectivePresentMode()],
+                has(VK_PRESENT_MODE_IMMEDIATE_KHR) ? ", off" : "", has(VK_PRESENT_MODE_MAILBOX_KHR) ? ", mailbox" : "",
+                has(VK_PRESENT_MODE_FIFO_RELAXED_KHR) ? ", adaptive" : "");
+  }
   g_swapChainValid = !g_swapChain->needsResize();
   LogSwapChainSize();
 
@@ -12347,6 +12500,10 @@ void UseGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
 void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply) {
   g_frameLimit = fps <= 30 ? 30 : 60;
   g_frameLimitHandler = std::move(apply);
+}
+
+void SetPresentMode(int32_t mode) {
+  REXCVAR_SET(present_mode, std::clamp(mode, 0, 3));
 }
 
 void SetPresentTwice(bool on) {

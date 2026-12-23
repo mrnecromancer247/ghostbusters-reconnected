@@ -239,6 +239,8 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   if (auto v = t["aspect"].value<std::string>()) g.aspect = *v;
   if (auto v = t["hud"].value<std::string>()) g.hud = *v == "16:9" ? "16:9" : "edges";
   number("render_scale", g.render_scale);
+  if (auto v = t["vsync"].value<std::string>())
+    g.vsync = *v == "off" || *v == "mailbox" || *v == "adaptive" ? *v : "on";
   flag("fps", g.fps);
   flag("ping", g.ping);
   // The game's own limits (video.cpp LoadGraphicsFile).
@@ -263,10 +265,10 @@ bool SaveNativeGraphics(const Paths& paths, const NativeGraphics& g, std::string
       "fxaa = {}\nfxaa_quality = {}\nsmaa = {}\nsmaa_quality = {}\nmsaa = {}\nmsaa_samples = {}\n"
       "fsr = {}\nupscaler = \"{}\"\ndlss_preset = \"{}\"\nfsr_sharpness = {:.2f}\n"
       "sharpness_dlaa_e = {:.2f}\nsharpness_dlaa_k = {:.2f}\nsharpness_fsr3 = {:.2f}\nsharpness_fsr4 = {:.2f}\n"
-      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nfps = {}\nping = {}\n",
+      "aspect = \"{}\"\nhud = \"{}\"\nrender_scale = {:g}\nvsync = \"{}\"\nfps = {}\nping = {}\n",
       g.ao, g.ao_quality, g.ao_strength, g.cas, g.cas_sharpness, g.fxaa, g.fxaa_quality, g.smaa, g.smaa_quality,
       g.msaa, g.msaa_samples, g.fsr, g.upscaler, g.dlss_preset, g.fsr_sharpness, g.sharpness[0], g.sharpness[1],
-      g.sharpness[2], g.sharpness[3], g.aspect, g.hud, g.render_scale > 0 ? g.render_scale : 2.0, g.fps, g.ping);
+      g.sharpness[2], g.sharpness[3], g.aspect, g.hud, g.render_scale > 0 ? g.render_scale : 2.0, g.vsync, g.fps, g.ping);
   const fs::path file = NativeGraphicsFile(paths);
   const fs::path tmp = file.string() + ".tmp";
   {

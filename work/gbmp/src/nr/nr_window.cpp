@@ -128,6 +128,7 @@ bool Ready() {
                          ? gbmp::Settings().nr_fsr_sharpness.Get()
                          : -1.0);
   ng2::video::SetFpsCounter(gbmp::Settings().nr_fps.Get());
+  ng2::video::SetPresentMode(gbmp::Settings().nr_present_mode.Get());
   {
     // The frame limit: the engine's own lock (gbmp.native_hz, read each frame) without decouple, the
     // render rate (gbmp.render_fps) with it.
@@ -151,6 +152,7 @@ bool Ready() {
     if (given(s.nr_smaa)) keep |= ng2::video::kKeepSmaa;
     if (given(s.nr_fsr) || given(s.nr_fsr_mode) || given(s.nr_fsr_sharpness)) keep |= ng2::video::kKeepFsr;
     if (given(s.nr_fps)) keep |= ng2::video::kKeepFps;
+    if (given(s.nr_present_mode)) keep |= ng2::video::kKeepPresentMode;
     if (given(s.nr_render_scale)) keep |= ng2::video::kKeepScale;
     if (given(s.aspect)) keep |= ng2::video::kKeepAspect;
     if (given(s.native_hz) || given(s.render_fps)) keep |= ng2::video::kKeepFrameLimit;

@@ -251,6 +251,15 @@ neural anti-aliasing's sharpness (each type its own), the aspect ratio (a window
 next start (also shown in the launcher). Lowering the resolution there shows at once whether a slow scene is
 limited by the video card. The frame rate is always 60 FPS (there is no frame limit option any more).
 
+**V-Sync** (F8 menu; a mode the display or driver does not offer is grey). The game's speed is the same in all of them:
+
+| V-Sync | What it does |
+|---|---|
+| Off | Lowest delay, the picture may tear |
+| On (default) | No tearing; a frame that is late waits for the next refresh |
+| Mailbox | No tearing, always the newest frame; at 60 Hz a frame may be skipped or repeated now and then, better at 120 Hz and more |
+| Adaptive | As On, but a late frame is shown at once and may tear: try it if the fps drops for a moment now and then |
+
 #### Neural anti-aliasing (Neural AA)
 
 Temporal anti-aliasing by a neural network or AMD's upscaler at full resolution: the cleanest edges and the
