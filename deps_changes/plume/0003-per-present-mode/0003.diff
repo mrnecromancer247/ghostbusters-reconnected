@@ -1,5 +1,5 @@
 diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
-index 2bd338c..02da14a 100644
+index 2bd338c..43b9c22 100644
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
 @@ -64,6 +64,8 @@ namespace plume {
@@ -80,7 +80,17 @@ index 2bd338c..02da14a 100644
          
  #   if defined(_WIN64)
          if (g_fullScreenExclusive && (exclusiveMode.load() == 1) && !exclusiveHeld && (++exclusiveRetry % 180 == 0)) {
-@@ -2843,6 +2886,18 @@ namespace plume {
+@@ -2840,9 +2883,28 @@ namespace plume {
+             exclusiveInfo.fullScreenExclusive = exclusive == 1 ? VK_FULL_SCREEN_EXCLUSIVE_APPLICATION_CONTROLLED_EXT
+                                                                : VK_FULL_SCREEN_EXCLUSIVE_ALLOWED_EXT;
+             createInfo.pNext = &exclusiveInfo;
++        } else if (g_fullScreenExclusive && (modeSwitchWanted || (requiredPresentMode == VK_PRESENT_MODE_IMMEDIATE_KHR))) {
++            // With Immediate among its modes, the NVIDIA driver takes the display from the compositor for a
++            // window that covers it, and after a switch to another window the picture could stay on an old
++            // frame: not allowed to.
++            exclusiveInfo.sType = VK_STRUCTURE_TYPE_SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT;
++            exclusiveInfo.fullScreenExclusive = VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT;
++            createInfo.pNext = &exclusiveInfo;
          }
  #   endif
  
@@ -99,7 +109,7 @@ index 2bd338c..02da14a 100644
          VkResult res = vkCreateSwapchainKHR(commandQueue->device->vk, &createInfo, nullptr, &vk);
          if ((res != VK_SUCCESS) && (timingStage != 0)) {
              // (a driver that offers present timing and then refuses it: without)
-@@ -2856,8 +2911,8 @@ namespace plume {
+@@ -2856,8 +2918,8 @@ namespace plume {
              res = vkCreateSwapchainKHR(commandQueue->device->vk, &createInfo, nullptr, &vk);
              createInfo.oldSwapchain = retired;
          }
@@ -109,7 +119,7 @@ index 2bd338c..02da14a 100644
          exclusiveHeld = false;
          exclusiveRetry = 0;
          if ((exclusive == 1) && (res == VK_SUCCESS)) {
-@@ -2978,7 +3033,8 @@ namespace plume {
+@@ -2978,7 +3040,8 @@ namespace plume {
      bool VulkanSwapChain::needsResize() const {
          uint32_t windowWidth, windowHeight;
          getWindowSize(windowWidth, windowHeight);
@@ -119,7 +129,7 @@ index 2bd338c..02da14a 100644
      }
  
      void VulkanSwapChain::setVsyncEnabled(bool vsyncEnabled) {
-@@ -2989,6 +3045,11 @@ namespace plume {
+@@ -2989,6 +3052,11 @@ namespace plume {
          }
      }
  
@@ -131,7 +141,7 @@ index 2bd338c..02da14a 100644
      bool VulkanSwapChain::setPresentMode(RenderPresentMode mode) {
          VkPresentModeKHR wanted = VK_PRESENT_MODE_FIFO_KHR;
          switch (mode) {
-@@ -4546,6 +4607,22 @@ namespace plume {
+@@ -4546,6 +4614,22 @@ namespace plume {
              featuresChain = &presentWaitFeatures;
          }
  
@@ -154,7 +164,7 @@ index 2bd338c..02da14a 100644
          VkPhysicalDeviceRobustness2FeaturesEXT robustnessFeatures = {};
          robustnessFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT;
          robustnessFeatures.pNext = featuresChain;
-@@ -4699,6 +4776,15 @@ namespace plume {
+@@ -4699,6 +4783,15 @@ namespace plume {
              createDeviceChain = &presentWaitFeatures;
          }
  
@@ -170,7 +180,7 @@ index 2bd338c..02da14a 100644
          const bool presentTiming = presentWait && presentTimingSupported && presentId2Features.presentId2 &&
              presentTimingFeatures.presentTiming;
          if (presentTiming) {
-@@ -5380,6 +5466,12 @@ namespace plume {
+@@ -5380,6 +5473,12 @@ namespace plume {
          }
  
          g_surfaceCapabilities2 = supportedOptionalExtensions.count(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) != 0;
