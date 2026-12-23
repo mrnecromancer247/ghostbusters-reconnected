@@ -491,6 +491,7 @@ Windows, Visual Studio 2026 (18) with Clang (tested clang 22.1.3), CMake ≥ 3.2
    git -C deps\plume submodule update --init --depth 1
    git -C deps\plume apply ..\..\deps_changes\plume\0001-ffx-device-features\0001.diff
    git -C deps\plume apply ..\..\deps_changes\plume\0002-fsr4-device-features\0002.diff
+   git -C deps\plume apply ..\..\deps_changes\plume\0003-per-present-mode\0003.diff
    git clone --branch ng2 https://github.com/gamboozino/XenosRecomp.git deps\XenosRecomp
    git -C deps\XenosRecomp checkout a940b38
    git -C deps\XenosRecomp submodule update --init --depth 1
