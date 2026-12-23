@@ -571,6 +571,8 @@ float RdF32(const u8* base, u32 a) {
   std::memcpy(&f, &v, 4);
   return f;
 }
+std::atomic<double> g_physics_time{0.0};
+std::atomic<u32> g_physics_steps{0};
 void Measure(const u8* base) {
   if (!gbmp::Settings().measure.Get()) return;
   static double t0 = 0, dist = 0, peak = 0;
@@ -603,8 +605,9 @@ void Measure(const u8* base) {
   }
   if (now - t0 >= 1.0) {
     REXLOG_INFO("gbmp-measure: {:.3f} s: game clock +{:.3f} s ({:.4f} x real), {} frames, camera moved {:.2f} "
-                "units ({:.2f} units/s, peak {:.2f})",
-                now - t0, g - g0, (g - g0) / (now - t0), frames, dist, dist / (now - t0), peak);
+                "units ({:.2f} units/s, peak {:.2f}), physics {:.3f} x real, {} steps",
+                now - t0, g - g0, (g - g0) / (now - t0), frames, dist, dist / (now - t0), peak,
+                g_physics_time.exchange(0.0) / (now - t0), g_physics_steps.exchange(0));
     t0 = now;
     g0 = g;
     dist = peak = 0;
@@ -640,7 +643,7 @@ float PaceTestHz() {
       Step step{std::strtof(v, &end), 100.0};
       if (end == v) break;
       if (*end == ':') step.seconds = std::strtod(end + 1, &end);
-      if (step.hz >= 50.0f && step.hz <= 70.0f && step.seconds >= 1.0) out.push_back(step);
+      if (step.hz >= 35.0f && step.hz <= 70.0f && step.seconds >= 1.0) out.push_back(step);
       v = *end == ',' ? end + 1 : "";
     }
     return out;
@@ -663,6 +666,37 @@ float PaceTestHz() {
                 steps[at].seconds);
   }
   return steps[at].hz;
+}
+
+// gbmp.physics_real_time: the two physics steps of a frame (1 / rate each) were always 1 / native_hz together,
+// so at 45 fps physics ran at 75% of real time (the console did the same below 30 fps). With it the rate is
+// 2 / dt, no lower than the console's 60 (30 fps). The code that turns a movement into a velocity reads the
+// same field (sub_8269D770, sub_8269D778). Test aid GBMP_PHYS_AB=<seconds>: on and off in turn.
+bool PhysicsRealTime(int native_hz) {
+  static const double ab = [] {
+    const char* v = std::getenv("GBMP_PHYS_AB");
+    return v ? std::strtod(v, nullptr) : 0.0;
+  }();
+  bool on = native_hz > 30 && gbmp::Settings().physics_real_time.Get();
+  if (on && ab >= 1.0) on = static_cast<u64>(Now() / ab) % 2 == 0;
+  static int logged = -1;
+  if (logged != on) {
+    logged = on;
+    REXLOG_INFO("gbmp-frame: physics steps {}", on ? "by the frame's real time" : "fixed");
+  }
+  return on;
+}
+
+// gbmp.measure: the physics clock: 1 / rate of every step job (sub_8269FD78(physics, job)), on a worker.
+REX_HOOK_RAW(sub_8269FD78) {
+  if (gbmp::Settings().measure.Get()) {
+    const float rate = RdF32(base, ctx.r3.u32 + kPhysicsHzOffset);
+    if (rate > 0.0f) {
+      g_physics_time.fetch_add(1.0 / rate);
+      g_physics_steps.fetch_add(1);
+    }
+  }
+  __imp__sub_8269FD78(ctx, base);
 }
 
 REX_HOOK_RAW(sub_823A10D8) {
@@ -688,7 +722,8 @@ REX_HOOK_RAW(sub_823A10D8) {
     Wr32(base, game + kGameHzOffset, bits);
     const float phys_hz = 2.0f * hz;
     std::memcpy(&bits, &phys_hz, 4);
-    if (const u32 phys = Rd32(base, kPhysicsPtr)) {
+    // (gbmp.physics_real_time sets it after the call, from the frame's dt)
+    if (const u32 phys = PhysicsRealTime(native_hz) ? 0 : Rd32(base, kPhysicsPtr)) {
       const u32 old = Rd32(base, phys + kPhysicsHzOffset);
       if (old != bits) {
         float f;
@@ -706,6 +741,14 @@ REX_HOOK_RAW(sub_823A10D8) {
       const u32 dbits = Rd32(base, game + 416);
       float dt;
       std::memcpy(&dt, &dbits, 4);
+      if (PhysicsRealTime(native_hz) && dt > 0.0f) {
+        if (const u32 phys = Rd32(base, kPhysicsPtr)) {
+          const float rate = std::clamp(2.0f / dt, 60.0f, std::max(60.0f, 2.0f * native_hz));
+          u32 rate_bits;
+          std::memcpy(&rate_bits, &rate, 4);
+          Wr32(base, phys + kPhysicsHzOffset, rate_bits);
+        }
+      }
       sum += dt;
       mx = std::max(mx, static_cast<double>(dt));
       n++;

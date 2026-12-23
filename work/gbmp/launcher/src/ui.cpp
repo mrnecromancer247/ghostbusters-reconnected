@@ -1333,6 +1333,16 @@ void App::GraphicsNative() {
   }
   DlssSection();
 
+  // (the F8 menu's V-Sync row; a mode the display does not offer: the game uses On)
+  ImGui::TextUnformatted("V-Sync");
+  for (const auto& [mode, label] : {std::pair{"on", T("On##vsync")}, {"adaptive", T("Adaptive##vsync")},
+                                    {"off", T("Off##vsync")}}) {
+    ImGui::SameLine();
+    if (ImGui::RadioButton(label, ng_.vsync == mode)) ng_.vsync = mode;
+  }
+  Help(T("On: no tearing, a late frame waits for the next refresh. Adaptive: as On at a steady 60 FPS; when the FPS "
+         "drops, frames are shown at once: shorter hitches, some tearing. Off: the lowest delay, the picture may tear."));
+
   ImGui::Checkbox(T("FPS counter"), &ng_.fps);
   ImGui::EndDisabled();
   ImGui::TextColored(kDim, "%s", running ? T("The game is running: change these in its F8 menu.")

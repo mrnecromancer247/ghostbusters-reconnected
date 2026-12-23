@@ -240,7 +240,7 @@ bool LoadNativeGraphics(const Paths& paths, NativeGraphics& g) {
   if (auto v = t["hud"].value<std::string>()) g.hud = *v == "16:9" ? "16:9" : "edges";
   number("render_scale", g.render_scale);
   if (auto v = t["vsync"].value<std::string>())
-    g.vsync = *v == "off" || *v == "mailbox" || *v == "adaptive" ? *v : "on";
+    g.vsync = *v == "off" || *v == "adaptive" ? *v : "on";  // ("mailbox" of 1.2.0: On, as the game)
   flag("fps", g.fps);
   flag("ping", g.ping);
   // The game's own limits (video.cpp LoadGraphicsFile).

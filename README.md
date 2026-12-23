@@ -251,7 +251,7 @@ neural anti-aliasing's sharpness (each type its own), the aspect ratio (a window
 next start (also shown in the launcher). Lowering the resolution there shows at once whether a slow scene is
 limited by the video card. The frame rate is always 60 FPS (there is no frame limit option any more).
 
-**V-Sync** (F8 menu; a mode the display or driver does not offer is grey). The game's speed is the same in all of them:
+**V-Sync** (F8 menu, where a mode the display or driver does not offer is grey, and the launcher's Graphics tab). The game's speed is the same in all of them:
 
 | V-Sync | What it does |
 |---|---|

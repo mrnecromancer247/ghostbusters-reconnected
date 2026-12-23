@@ -122,6 +122,9 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, swap_at_once, true,
               "In a match with native_hz over 30 and V-Sync Off, Adaptive or Mailbox: a frame that missed the "
               "console's vertical blank is swapped at once instead of at the next one (33 ms instead of 18)");
+  REX_SETTING(bool, physics_real_time, true,
+              "With native_hz over 30: the physics' two steps a frame cover the frame's real time (down to 30 "
+              "fps, the console's step) instead of 1 / native_hz, so physics keeps its speed when the fps drops");
   REX_SETTING(bool, frame_wait_sleep, true,
               "The engine's frame rate wait sleeps on a high-resolution timer instead of polling the clock "
               "the whole time (less CPU load and heat; the last 0.8 ms is still the engine's own wait)");
