@@ -255,9 +255,9 @@ limited by the video card. The frame rate is always 60 FPS (there is no frame li
 
 | V-Sync | What it does |
 |---|---|
+| On | No tearing; a frame that is late waits for the next refresh |
+| Adaptive (default) | As On while the game keeps 60 FPS; when the FPS drops, frames are shown at once: shorter hitches, with some tearing at those moments |
 | Off | Lowest delay, the picture may tear |
-| On (default) | No tearing; a frame that is late waits for the next refresh |
-| Adaptive | As On while the game keeps 60 FPS; when the FPS drops, frames are shown at once: shorter hitches, with some tearing at those moments |
 
 #### Neural anti-aliasing (Neural AA)
 

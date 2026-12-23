@@ -92,7 +92,7 @@ struct NativeGraphics {
   int ao_quality = 2;          // 1 low, 2 medium, 3 high
   double ao_strength = 0.3;    // 0..1
   bool cas = true;
-  double cas_sharpness = 0.5;  // 0..1
+  double cas_sharpness = 0.2;  // 0..1
   bool fxaa = false;           // FXAA, SMAA and MSAA: one at a time
   int fxaa_quality = 2;        // 1..3
   bool smaa = false;
@@ -110,7 +110,7 @@ struct NativeGraphics {
   std::string hud = "edges";   // at 21:9 the HUD at the screen's edges, or "16:9": in the 16:9 area
   double render_scale = 0;     // 1, 1.5, 2, 3 (the F8 menu's Resolution; 0: not in the file); kept equal to
                                // Settings::native_scale, which the launcher passes as gbmp.nr_render_scale
-  std::string vsync = "on";    // off | on | adaptive (the F8 menu's V-Sync)
+  std::string vsync = "adaptive";    // off | on | adaptive (the F8 menu's V-Sync)
   bool fps = true;             // FPS counter
   bool ping = true;            // other players' round trips under the counter (F8 menu)
 

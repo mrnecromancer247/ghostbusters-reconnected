@@ -308,7 +308,7 @@ class GbmpSettings : public rex::SettingOwner {
   REX_SETTING(bool, nr_cas, true,
               "Native renderer: contrast adaptive sharpening (CAS) of the picture, before the HUD, at the start",
               rex::kStartupOnly);
-  REX_SETTING(double, nr_cas_sharpness, 0.5, "Native renderer: CAS sharpness at the start, 0-1",
+  REX_SETTING(double, nr_cas_sharpness, 0.2, "Native renderer: CAS sharpness at the start, 0-1",
               rex::Range{0.0, 1.0}, rex::kStartupOnly);
   REX_SETTING(rex::i32, nr_fxaa, 0,
               "Native renderer: FXAA on the picture, before the HUD, at the start (for old / integrated GPUs, "
@@ -335,7 +335,7 @@ class GbmpSettings : public rex::SettingOwner {
               "Native renderer: MSAA samples for the game's multisampled targets at the start. 0 off (the F8 "
               "menu then offers 4x), 2 (the game's own), 4, 8 (8 only here: the F8 menu and the launcher offer 2x and 4x)",
               rex::Range{0, 8}, rex::kStartupOnly);
-  REX_SETTING(rex::i32, nr_present_mode, 1,
+  REX_SETTING(rex::i32, nr_present_mode, 3,
               "Native renderer: V-Sync at the start. 0 off (Immediate: may tear), 1 on (FIFO), 2 Mailbox (the "
               "newest frame, no tearing), 3 Adaptive (FIFO, but a late frame is shown at once and may tear). A mode "
               "the display does not offer: 1. The game's speed does not change. The frame limit 30 always uses 1",

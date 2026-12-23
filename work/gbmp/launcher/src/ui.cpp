@@ -1194,10 +1194,18 @@ bool ValueCombo(const char* id, int& value, std::initializer_list<std::pair<int,
   return changed;
 }
 
-bool Slider01(const char* label, double& value, float width) {
+// mark: a notch at the default value, as in the F8 menu.
+bool Slider01(const char* label, double& value, float width, float mark) {
   float f = static_cast<float>(value);
   ImGui::SetNextItemWidth(width);
-  if (!ImGui::SliderFloat(label, &f, 0.0f, 1.0f, "%.2f")) return false;
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const bool changed = ImGui::SliderFloat(label, &f, 0.0f, 1.0f, "%.2f");
+  // (where the grab's centre is at that value: ImGui's 2 px padding and grab size)
+  const float grab = ImGui::GetStyle().GrabMinSize, h = ImGui::GetFrameHeight();
+  const float x = std::round(at.x + 2 + grab / 2 + (width - 4 - grab) * mark);
+  ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x - 1, at.y + h * 0.72f), ImVec2(x + 1, at.y + h),
+                                            ImGui::GetColorU32(ImGuiCol_Text, 0.8f));
+  if (!changed) return false;
   value = std::clamp(static_cast<double>(f), 0.0, 1.0);
   return true;
 }
@@ -1250,7 +1258,7 @@ void App::GraphicsNative() {
   ImGui::BeginDisabled(!ng_.ao);
   ValueCombo("##aoq", ng_.ao_quality, {{1, T("Low")}, {2, T("Medium")}, {3, T("High")}}, em * 7);
   ImGui::SameLine();
-  Slider01(T("strength##ao"), ng_.ao_strength, em * 10);
+  Slider01(T("strength##ao"), ng_.ao_strength, em * 10, 0.3f);
   ImGui::EndDisabled();
   Help(T("GTAO: soft contact shadows in corners and under objects. Medium is computed at half resolution; high "
          "costs about four times as much."));
@@ -1258,7 +1266,7 @@ void App::GraphicsNative() {
   ImGui::Checkbox(T("Sharpening (AMD FidelityFX CAS)"), &ng_.cas);
   ImGui::SameLine();
   ImGui::BeginDisabled(!ng_.cas);
-  Slider01(T("sharpness##cas"), ng_.cas_sharpness, em * 10);
+  Slider01(T("sharpness##cas"), ng_.cas_sharpness, em * 10, 0.2f);
   ImGui::EndDisabled();
   Help(T("Contrast adaptive sharpening of the picture, before the HUD is drawn."));
 

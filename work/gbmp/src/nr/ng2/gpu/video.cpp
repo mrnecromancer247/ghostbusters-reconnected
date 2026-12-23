@@ -7320,7 +7320,7 @@ void RunAmbientOcclusion(uint32_t device, HostTexture& depthTarget, HostTexture&
 // temp, or the target alone) and CAS (-> target). FXAA, SMAA and MSAA are one at a time. The picture there is HDR (R16G16B16A16_FLOAT, 7e3): nothing may clamp it to 1.
 constexpr uint64_t kFinalCompositePixelShader = 0x2F82069F5DBC7C5C;
 std::atomic<bool> g_casOn{true};
-std::atomic<float> g_casSharpness{0.5f};  // 0-1
+std::atomic<float> g_casSharpness{0.2f};  // 0-1
 std::atomic<bool> g_fxaaOn{false};
 std::atomic<int32_t> g_fxaaQuality{2};  // 1 low, 2 medium, 3 high
 std::atomic<bool> g_smaaOn{false};
@@ -10127,7 +10127,7 @@ struct MenuRow {
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
 // 9 quality, 10 MSAA, 11 samples, 12 neural AA (at native resolution), 13 its type (DLAA E / DLAA K /
 // FSR 3.1.6 / FSR 4), 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider aspect: edges / 16:9 area),
-// 17 resolution (render scale), 18 V-Sync (present_mode: 0 off, 1 on = FIFO, 3 Adaptive;
+// 17 resolution (render scale), 18 V-Sync (On, Adaptive, Off: kMenuPresentModes;
 // Mailbox is not in the menu: at 60 fps it does nothing On does not), 19 FPS
 // counter, 20 ping (under the counter). (No frame limit row: always 60.)
 constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10, kRowFsr = 12;
@@ -10136,7 +10136,7 @@ constexpr MenuRow kMenuRows[] = {
     {L"Strength", MenuRowKind::kSlider, 0, {}, 30, nullptr, 0},
     {L"Quality", MenuRowKind::kChoice, 0, {L"Low", L"Medium", L"High"}, 0, nullptr, 0},
     {L"Sharpening (CAS)", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
-    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 50, nullptr, 0},
+    {L"Sharpness", MenuRowKind::kSlider, 3, {}, 20, nullptr, 0},
     // FXAA, SMAA, MSAA and FSR: one at a time (the one on turns the others off and locks them)
     {L"Anti-aliasing", MenuRowKind::kHeader, -1, {}, 0, L"one type at a time", 0},
     {L"FXAA", MenuRowKind::kCheck, kRowAa, {}, 0, L"for old / integrated GPUs",
@@ -10154,7 +10154,7 @@ constexpr MenuRow kMenuRows[] = {
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
     {L"HUD", MenuRowKind::kChoice, 15, {L"Edges", L"16:9"}, 0, nullptr, 0},
     {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
-    {L"V-Sync", MenuRowKind::kChoice, -1, {L"Off", L"On", L"Adaptive"}, 0, nullptr, 0},
+    {L"V-Sync", MenuRowKind::kChoice, -1, {L"On", L"Adaptive", L"Off"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Ping", MenuRowKind::kCheck, 19, {}, 0, L"other players", 0},
 };
@@ -10234,10 +10234,10 @@ bool NeuralAaUnavailable() {
   return support >= 0 && (support & 5) == 0;
 }
 // The V-Sync row's choices as present_mode values, and the row's place of the mode in use (Mailbox: On).
-constexpr int32_t kMenuPresentModes[] = {0, 1, 3};
+constexpr int32_t kMenuPresentModes[] = {1, 3, 0};
 int32_t MenuPresentIndex() {
   const int32_t mode = EffectivePresentMode();
-  return mode == 3 ? 2 : mode == 0 ? 0 : 1;
+  return mode == 3 ? 1 : mode == 0 ? 2 : 0;
 }
 bool MenuChoiceEnabled(int32_t row, int32_t i) {
   if (row == kRowPresent) {
