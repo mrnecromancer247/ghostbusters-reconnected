@@ -119,6 +119,9 @@ class GbmpSettings : public rex::SettingOwner {
               "With native_hz 30 or less (the F8 menu's frame limit 30) and the native renderer: each frame's "
               "picture is presented twice, so V-Sync shows it exactly two refreshes and 30 fps moves evenly. "
               "The simulation's dt stays the real time");
+  REX_SETTING(bool, swap_at_once, true,
+              "In a match with native_hz over 30 and V-Sync Off, Adaptive or Mailbox: a frame that missed the "
+              "console's vertical blank is swapped at once instead of at the next one (33 ms instead of 18)");
   REX_SETTING(bool, frame_wait_sleep, true,
               "The engine's frame rate wait sleeps on a high-resolution timer instead of polling the clock "
               "the whole time (less CPU load and heat; the last 0.8 ms is still the engine's own wait)");

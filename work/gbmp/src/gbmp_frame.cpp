@@ -777,6 +777,30 @@ REX_HOOK_RAW(sub_826F17E0) {
 }
 
 
+// gbmp.swap_at_once: D3D's swap interrupt callback (sub_829015C8(r3 = front buffer | interval in bits 8-11 |
+// immediate threshold in bits 0-7)). The console's D3D queues the swap for the vertical blank `interval` after
+// the last swap's (device +16556 / +16548; sub_829014B0 releases it), and the engine's next Flip waits for that
+// frame's fence. The guest's blanks are 60 Hz whatever the V-Sync of the F8 menu, so a frame a little late
+// always took 33 ms, with V-Sync Off too (the engine's dt only 16.7, 33 or 50 ms, 2026-12-23). Interval 0 is
+// the console's own "present immediately". The engine's 60 Hz lock (computeFrameTime) still holds the rate;
+// menus and loading keep their two blanks. Runs on the interrupt's thread.
+// Test aid GBMP_SWAP_AB=<seconds>: on and off in turn.
+REX_HOOK_RAW(sub_829015C8) {
+  static const double ab = [] {
+    const char* v = std::getenv("GBMP_SWAP_AB");
+    return v ? std::strtod(v, nullptr) : 0.0;
+  }();
+  bool on = g_native_hz_loop && gbmp::Settings().native_hz.Get() > 30 && gbmp::Settings().swap_at_once.Get() &&
+            gbmp::nr::LateFramesAtOnce();
+  if (on && ab >= 1.0) on = static_cast<u64>(Now() / ab) % 2 == 0;
+  static std::atomic<int> logged{-1};
+  if (logged.exchange(on) != static_cast<int>(on)) {
+    REXLOG_INFO("gbmp-frame: late frames {}", on ? "swapped at once" : "wait for the console's vertical blank");
+  }
+  if (on) ctx.r3.u64 = ctx.r3.u32 & ~0xF00u;
+  __imp__sub_829015C8(ctx, base);
+}
+
 // gbmp.frame_wait_sleep: CGameBase::computeFrameTime (sub_826343E8(r3 game, f1 Hz)) holds the frame rate
 // by polling xb2int_getTime (sub_82757DA8, QPC in 1/1179648 s ticks) in a busy loop until
 // 1179648 / Hz ticks (float [0x820D5E54] / Hz, truncated) have passed since the last frame ([r3+412]).

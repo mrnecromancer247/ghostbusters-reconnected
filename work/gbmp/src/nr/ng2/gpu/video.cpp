@@ -1574,6 +1574,44 @@ void EvenOutPresent() {
   last = SteadyNs();
 }
 
+// gbmp: V-Sync Adaptive where the driver lets each present choose its mode (plume setPresentModeSwitch; NVIDIA).
+// Vulkan's own (FIFO relaxed) still held late frames to the next refresh on Windows (33 ms frames, 2026-12-23). A
+// FIFO swapchain; a present is Immediate when its frame is late (over 21 ms after the last) or the game runs below
+// 60 (the last eight frames over 17.5 ms apart on average), until it is back at 60 for half a second. Not at the 30
+// fps of menus and films (over 28 ms on average), which FIFO shows evenly.
+std::atomic<bool> g_adaptiveSwitch{false};
+bool AdaptiveShowsAtOnce() {
+  static int64_t last = 0, logAt = 0;
+  static double gaps[8] = {};
+  static uint32_t next = 0, onTime = 0, shown = 0, frames = 0;
+  static bool below = false;
+  const int64_t now = SteadyNs();
+  const double gap = last ? std::min(double(now - last) / 1e6, 100.0) : 16.7;
+  last = now;
+  double before = 0;
+  for (double g : gaps) before += g / 8;
+  gaps[next++ % 8] = gap;
+  double average = 0;
+  for (double g : gaps) average += g / 8;
+  if (average > 17.5 && average < 28.0) {
+    below = true;
+    onTime = 0;
+  } else if (average >= 28.0 || ++onTime >= 30) {
+    below = false;
+  }
+  const bool atOnce = below || (gap > 21.0 && before < 28.0);
+  frames++;
+  shown += atOnce;
+  if (now - logAt >= 1'000'000'000) {
+    if (shown) {
+      REXLOG_INFO("video: V-Sync adaptive: {} of {} frames shown at once", shown, frames);
+    }
+    logAt = now;
+    shown = frames = 0;
+  }
+  return atOnce;
+}
+
 // Host format for a resolve destination (a guest texture written by the GPU).
 RenderFormat ResolveTextureFormat(xenos::TextureFormat format) {
   switch (format) {
@@ -2323,6 +2361,7 @@ bool ResolveReadbacksQueued(uint32_t frame);
 // its own (its fence waited for before the slot's next use), so FIFO shows every frame exactly two refreshes
 // and holds the game to the monitor's pace (a "swap interval" of 2).
 std::atomic<bool> g_presentTwice{false};
+std::atomic<bool> g_lateFramesAtOnce{false};  // gbmp: LateFramesAtOnce (the mode of the last present)
 std::unique_ptr<RenderCommandList> g_repeatLists[NUM_FRAMES];
 std::unique_ptr<RenderCommandFence> g_repeatFences[NUM_FRAMES];
 std::unique_ptr<RenderCommandSemaphore> g_repeatAcquire[NUM_FRAMES];
@@ -10033,7 +10072,7 @@ void LoadGraphicsFile(const std::filesystem::path& path, uint32_t keep) {
     REXCVAR_SET(render_scale, std::clamp(number("render_scale", 1.0), 1.0, 8.0));
   }
   if (!(keep & kKeepPresentMode) && values.count("vsync")) {
-    for (int32_t mode = 0; mode < 4; mode++) {
+    for (int32_t mode : {0, 1, 3}) {  // ("mailbox", saved by 1.2.0's menu: On)
       if (values["vsync"] == kPresentModeNames[mode]) REXCVAR_SET(present_mode, mode);
     }
   }
@@ -10088,7 +10127,8 @@ struct MenuRow {
 // Rows: 0 AO, 1 strength, 2 quality, 3 CAS, 4 sharpness, 5 anti-aliasing (a header), 6 FXAA, 7 quality, 8 SMAA,
 // 9 quality, 10 MSAA, 11 samples, 12 neural AA (at native resolution), 13 its type (DLAA E / DLAA K /
 // FSR 3.1.6 / FSR 4), 14 its sharpness, 15 aspect ratio, 16 HUD (at a wider aspect: edges / 16:9 area),
-// 17 resolution (render scale), 18 V-Sync (present_mode: 0 off, 1 on = FIFO, 2 Mailbox, 3 Adaptive), 19 FPS
+// 17 resolution (render scale), 18 V-Sync (present_mode: 0 off, 1 on = FIFO, 3 Adaptive;
+// Mailbox is not in the menu: at 60 fps it does nothing On does not), 19 FPS
 // counter, 20 ping (under the counter). (No frame limit row: always 60.)
 constexpr uint32_t kRowAa = 5, kRowFxaa = 6, kRowSmaa = 8, kRowMsaa = 10, kRowFsr = 12;
 constexpr MenuRow kMenuRows[] = {
@@ -10114,7 +10154,7 @@ constexpr MenuRow kMenuRows[] = {
     {L"Aspect ratio", MenuRowKind::kChoice, -1, {L"16:9", L"21:9"}, 0, nullptr, 0},
     {L"HUD", MenuRowKind::kChoice, 15, {L"Edges", L"16:9"}, 0, nullptr, 0},
     {L"Resolution", MenuRowKind::kChoice, -1, {L"720p", L"1080p", L"1440p", L"2160p"}, 0, nullptr, 0},
-    {L"V-Sync", MenuRowKind::kChoice, -1, {L"Off", L"On", L"Mailbox", L"Adaptive"}, 0, nullptr, 0},
+    {L"V-Sync", MenuRowKind::kChoice, -1, {L"Off", L"On", L"Adaptive"}, 0, nullptr, 0},
     {L"FPS counter", MenuRowKind::kCheck, -1, {}, 0, nullptr, 0},
     {L"Ping", MenuRowKind::kCheck, 19, {}, 0, L"other players", 0},
 };
@@ -10193,8 +10233,16 @@ bool NeuralAaUnavailable() {
   const int32_t support = g_neuralSupport.load();
   return support >= 0 && (support & 5) == 0;
 }
+// The V-Sync row's choices as present_mode values, and the row's place of the mode in use (Mailbox: On).
+constexpr int32_t kMenuPresentModes[] = {0, 1, 3};
+int32_t MenuPresentIndex() {
+  const int32_t mode = EffectivePresentMode();
+  return mode == 3 ? 2 : mode == 0 ? 0 : 1;
+}
 bool MenuChoiceEnabled(int32_t row, int32_t i) {
-  if (row == kRowPresent) return (g_presentModesOffered.load(std::memory_order_relaxed) >> i & 1) != 0;
+  if (row == kRowPresent) {
+    return (g_presentModesOffered.load(std::memory_order_relaxed) >> kMenuPresentModes[std::clamp(i, 0, 2)] & 1) != 0;
+  }
   const int32_t support = g_neuralSupport.load();
   if (row != kRowFsr + 1 || support < 0) return true;
   return i <= 1 ? (support & 1) != 0 : i == 3 ? (support & 2) != 0 : (support & 4) != 0;
@@ -10270,7 +10318,7 @@ MenuValues ReadMenuValues() {
   m.v[kRowAspect] = gbmp::aspect::Mode() == 1;
   m.v[kRowHud] = !g_hudEdges.load();
   m.v[kRowScale] = MenuScaleIndex();
-  m.v[kRowPresent] = EffectivePresentMode();
+  m.v[kRowPresent] = MenuPresentIndex();
   m.v[kRowFps] = g_fpsShown.load();
   m.v[kRowPing] = g_pingShown.load();
   return m;
@@ -10306,8 +10354,8 @@ void WriteMenuValues(const MenuValues& m) {
   if (m.v[kRowScale] != MenuScaleIndex()) {
     SetRenderScale(kMenuScales[std::clamp(m.v[kRowScale], 0, 3)]);  // (RunSwap: ApplyRenderScale)
   }
-  if (m.v[kRowPresent] != EffectivePresentMode()) {
-    REXCVAR_SET(present_mode, std::clamp(m.v[kRowPresent], 0, 3));  // (RunSwap: the swapchain made again)
+  if (m.v[kRowPresent] != MenuPresentIndex()) {
+    REXCVAR_SET(present_mode, kMenuPresentModes[std::clamp(m.v[kRowPresent], 0, 2)]);  // (RunSwap: the swapchain made again)
   }
   int32_t samples = m.v[11] == 1 ? 4 : 2;
   g_msaaSamples = samples;
@@ -10608,7 +10656,7 @@ void PollMenu(uint32_t swapWidth, uint32_t swapHeight, float scale) {
                   values.v[6], values.v[7] + 1, values.v[8], values.v[9] + 1, values.v[10], 2 << values.v[11],
                   values.v[kRowFsr], kNeuralTypeNames[std::clamp(values.v[kRowFsr + 1], 0, 3)], g_fsrSharpness.load(),  // (the type's own: the slider shows it next frame)
                   values.v[kRowAspect] ? "21:9" : "16:9", kMenuScales[std::clamp(values.v[kRowScale], 0, 3)],
-                  kPresentModeNames[std::clamp(values.v[kRowPresent], 0, 3)], values.v[kRowFps]);
+                  kPresentModeNames[kMenuPresentModes[std::clamp(values.v[kRowPresent], 0, 2)]], values.v[kRowFps]);
     }
   }
 }
@@ -10858,6 +10906,7 @@ void Present(HostTexture* frontBuffer) {
   if (g_presentTwice.load(std::memory_order_relaxed)) {
     mode = 1;
   }
+  g_lateFramesAtOnce.store(mode != 1 && EffectivePresentMode() != 1, std::memory_order_relaxed);
 
   // On the game thread: what reads its memory or the textures' layouts.
   HostTexture* movie = MovieTexture();
@@ -10990,10 +11039,17 @@ void Present(HostTexture* frontBuffer) {
     if (InterpEnabled() && mode != 0) {
       mode = 2;
     }
-    bool supported = g_swapChain->setPresentMode(RenderPresentMode(std::clamp(mode, 0, 3)));
+    // gbmp: Adaptive by presents that choose their mode, where the driver has them (AdaptiveShowsAtOnce).
+    // NG2_ADAPTIVE_SWITCH=0: Vulkan's own, to compare.
+    static const bool switchAllowed = !TestSwitch("NG2_ADAPTIVE_SWITCH", "0");
+    const bool adaptiveSwitch =
+        static_cast<plume::VulkanSwapChain*>(g_swapChain.get())->setPresentModeSwitch(mode == 3 && switchAllowed);
+    g_adaptiveSwitch.store(adaptiveSwitch, std::memory_order_relaxed);
+    bool supported = g_swapChain->setPresentMode(RenderPresentMode(adaptiveSwitch ? 1 : std::clamp(mode, 0, 3)));
     if (mode != loggedMode) {
       loggedMode = mode;
-      REXLOG_INFO("video: present mode {}{}", mode, supported ? "" : " not supported, FIFO instead");
+      REXLOG_INFO("video: present mode {}{}{}", mode, supported ? "" : " not supported, FIFO instead",
+                  adaptiveSwitch ? " (FIFO, late frames Immediate)" : mode == 3 ? " (the driver has no choice of mode per frame)" : "");
     }
     g_swapChainValid &= !g_swapChain->needsResize();
     if (!g_swapChainValid) {
@@ -11468,6 +11524,8 @@ void Present(HostTexture* frontBuffer) {
         }
         EvenOutPresent();
         int64_t presentStart = SteadyNs();
+        static_cast<plume::VulkanSwapChain*>(g_swapChain.get())
+            ->setPresentImmediate(g_adaptiveSwitch.load(std::memory_order_relaxed) && AdaptiveShowsAtOnce());
         g_swapChainValid = g_swapChain->present(indices[0], &signalSemaphores[0], 1);
         if (g_swapChainValid) {
           g_picturesPresented.fetch_add(1, std::memory_order_relaxed);
@@ -12403,14 +12461,15 @@ bool CreateHostDevice() {
   }
   g_swapChain->setVsyncEnabled(true);
   {  // gbmp: the V-Sync modes the surface offers (the F8 menu's others are grey)
-    const auto& offered = static_cast<plume::VulkanSwapChain*>(g_swapChain.get())->supportedPresentModes;
+    const auto* swapChain = static_cast<plume::VulkanSwapChain*>(g_swapChain.get());
+    const auto& offered = swapChain->supportedPresentModes;
     auto has = [&](VkPresentModeKHR m) { return std::find(offered.begin(), offered.end(), m) != offered.end(); };
     g_presentModesOffered = (has(VK_PRESENT_MODE_IMMEDIATE_KHR) ? 1u : 0u) | 2u |
                             (has(VK_PRESENT_MODE_MAILBOX_KHR) ? 4u : 0u) |
-                            (has(VK_PRESENT_MODE_FIFO_RELAXED_KHR) ? 8u : 0u);
+                            (has(VK_PRESENT_MODE_FIFO_RELAXED_KHR) || swapChain->hasPresentModeSwitch() ? 8u : 0u);
     REXLOG_INFO("video: V-Sync {} (offered: on{}{}{})", kPresentModeNames[EffectivePresentMode()],
                 has(VK_PRESENT_MODE_IMMEDIATE_KHR) ? ", off" : "", has(VK_PRESENT_MODE_MAILBOX_KHR) ? ", mailbox" : "",
-                has(VK_PRESENT_MODE_FIFO_RELAXED_KHR) ? ", adaptive" : "");
+                swapChain->hasPresentModeSwitch() ? ", adaptive" : has(VK_PRESENT_MODE_FIFO_RELAXED_KHR) ? ", adaptive (FIFO relaxed)" : "");
   }
   g_swapChainValid = !g_swapChain->needsResize();
   LogSwapChainSize();
@@ -12505,6 +12564,8 @@ void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply) {
 void SetPresentMode(int32_t mode) {
   REXCVAR_SET(present_mode, std::clamp(mode, 0, 3));
 }
+
+bool LateFramesAtOnce() { return g_lateFramesAtOnce.load(std::memory_order_relaxed); }
 
 void SetPresentTwice(bool on) {
   g_presentTwice.store(on, std::memory_order_relaxed);

@@ -58,6 +58,7 @@ void SetPresentMode(int32_t mode);
 // gbmp: each frame's picture presented twice (FIFO: every frame two refreshes, the game held to the
 // monitor's pace): the frame limit 30.
 void SetPresentTwice(bool on);
+bool LateFramesAtOnce();  // gbmp: presenting, and not with V-Sync On
 // gbmp: the frame limit at the start (30 or 60) and what applies a new one (the F8 menu, the saved file).
 void SetFrameLimit(int32_t fps, std::function<void(int32_t)> apply);
 // gbmp: F8, the graphics menu (AO, CAS, FXAA, MSAA, frame limit, FPS counter) open / closed.

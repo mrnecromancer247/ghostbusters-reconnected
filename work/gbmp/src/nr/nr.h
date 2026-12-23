@@ -74,6 +74,9 @@ void OnShader(uint32_t object, uint32_t container, bool pixel, uint64_t hash);
 // Each frame's picture presented twice (the frame limit 30, gbmp_frame.cpp); false when the native
 // renderer isn't drawing.
 bool PresentTwice(bool on);
+// V-Sync Off, Adaptive or Mailbox: a late frame isn't to wait for a refresh (gbmp_frame.cpp's swap hook). False
+// with V-Sync On or when the native renderer isn't drawing.
+bool LateFramesAtOnce();
 // F8 (gbmp_hotkeys): the native renderer's ambient occlusion menu open / closed.
 void ToggleAoMenu();
 // The F8 menu is open (it takes the arrows, Enter, Space and the mouse; gbmp_keyboard leaves them).

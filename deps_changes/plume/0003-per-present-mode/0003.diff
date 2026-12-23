@@ -1,0 +1,212 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index 2bd338c..02da14a 100644
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -64,6 +64,8 @@ namespace plume {
+     static const std::unordered_set<std::string> OptionalInstanceExtensions = {
+ #   if defined(_WIN64)
+         VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME,  // (VK_EXT_full_screen_exclusive's)
++        VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME,  // (VK_EXT_swapchain_maintenance1's)
++        VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME,  // (VK_KHR_swapchain_maintenance1's, the same under its later name)
+ #   endif
+ #   if defined(__linux__) && !defined(__ANDROID__)
+         VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME,
+@@ -92,6 +94,8 @@ namespace plume {
+         VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME,
+         VK_KHR_PRESENT_ID_EXTENSION_NAME,
+         VK_KHR_PRESENT_WAIT_EXTENSION_NAME,
++        VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME,
++        VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME,
+         VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME,
+         VK_KHR_PRESENT_ID_2_EXTENSION_NAME,
+         VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME,
+@@ -128,6 +132,12 @@ namespace plume {
+     // VK_KHR_get_surface_capabilities2 on the instance (VK_EXT_present_timing needs it).
+     static bool g_surfaceCapabilities2 = false;
+ 
++    // VK_EXT_surface_maintenance1 on the instance, and VK_EXT_swapchain_maintenance1 on the device: a
++    // present may choose its mode (setPresentModeSwitch).
++    static bool g_surfaceMaintenance1 = false;
++    static bool g_surfaceMaintenance1Khr = false;
++    static bool g_swapchainMaintenance1 = false;
++
+     static uint32_t roundUp(uint32_t value, uint32_t powerOf2Alignment) {
+         return (value + powerOf2Alignment - 1) & ~(powerOf2Alignment - 1);
+     }
+@@ -2367,6 +2377,29 @@ namespace plume {
+         immediatePresentModeSupported = std::find(presentModes.begin(), presentModes.end(), VK_PRESENT_MODE_IMMEDIATE_KHR) != presentModes.end();
+         supportedPresentModes = presentModes;
+ 
++        // Whether a FIFO swapchain's presents may be Immediate (setPresentModeSwitch).
++        if (g_swapchainMaintenance1 && immediatePresentModeSupported) {
++            VkSurfacePresentModeEXT fifo = {};
++            fifo.sType = VK_STRUCTURE_TYPE_SURFACE_PRESENT_MODE_EXT;
++            fifo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
++            VkPhysicalDeviceSurfaceInfo2KHR surfaceInfo = {};
++            surfaceInfo.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SURFACE_INFO_2_KHR;
++            surfaceInfo.pNext = &fifo;
++            surfaceInfo.surface = surface;
++            VkPresentModeKHR compatible[16] = {};
++            VkSurfacePresentModeCompatibilityEXT compatibility = {};
++            compatibility.sType = VK_STRUCTURE_TYPE_SURFACE_PRESENT_MODE_COMPATIBILITY_EXT;
++            compatibility.presentModeCount = 16;
++            compatibility.pPresentModes = compatible;
++            VkSurfaceCapabilities2KHR capabilities2 = {};
++            capabilities2.sType = VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_KHR;
++            capabilities2.pNext = &compatibility;
++            if (vkGetPhysicalDeviceSurfaceCapabilities2KHR(physicalDevice, &surfaceInfo, &capabilities2) == VK_SUCCESS) {
++                const uint32_t count = std::min(compatibility.presentModeCount, 16u);
++                modeSwitchSupported = std::find(compatible, compatible + count, VK_PRESENT_MODE_IMMEDIATE_KHR) != compatible + count;
++            }
++        }
++
+         // Check if the format we requested is part of the supported surface formats.
+         std::vector<VkSurfaceFormatKHR> compatibleSurfaceFormats;
+         VkFormat requestedFormat = toVk(format);
+@@ -2483,6 +2516,16 @@ namespace plume {
+             presentId.swapchainCount = 1;
+             presentInfo.pNext = &presentId;
+         }
++
++        VkSwapchainPresentModeInfoEXT modeInfo = {};
++        const VkPresentModeKHR presentMode = presentImmediate.load() ? VK_PRESENT_MODE_IMMEDIATE_KHR : VK_PRESENT_MODE_FIFO_KHR;
++        if (modeSwitchCreated && (createdPresentMode == VK_PRESENT_MODE_FIFO_KHR)) {
++            modeInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_MODE_INFO_EXT;
++            modeInfo.pNext = presentInfo.pNext;
++            modeInfo.swapchainCount = 1;
++            modeInfo.pPresentModes = &presentMode;
++            presentInfo.pNext = &modeInfo;
++        }
+         
+ #   if defined(_WIN64)
+         if (g_fullScreenExclusive && (exclusiveMode.load() == 1) && !exclusiveHeld && (++exclusiveRetry % 180 == 0)) {
+@@ -2843,6 +2886,18 @@ namespace plume {
+         }
+ #   endif
+ 
++        // Both modes, for presents that choose (setPresentModeSwitch).
++        const VkPresentModeKHR switchModes[] = {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR};
++        VkSwapchainPresentModesCreateInfoEXT modesInfo = {};
++        modeSwitchCreated = modeSwitchWanted;
++        if (modeSwitchWanted && (requiredPresentMode == VK_PRESENT_MODE_FIFO_KHR)) {
++            modesInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_MODES_CREATE_INFO_EXT;
++            modesInfo.pNext = createInfo.pNext;
++            modesInfo.presentModeCount = 2;
++            modesInfo.pPresentModes = switchModes;
++            createInfo.pNext = &modesInfo;
++        }
++
+         VkResult res = vkCreateSwapchainKHR(commandQueue->device->vk, &createInfo, nullptr, &vk);
+         if ((res != VK_SUCCESS) && (timingStage != 0)) {
+             // (a driver that offers present timing and then refuses it: without)
+@@ -2856,8 +2911,8 @@ namespace plume {
+             res = vkCreateSwapchainKHR(commandQueue->device->vk, &createInfo, nullptr, &vk);
+             createInfo.oldSwapchain = retired;
+         }
++        createInfo.pNext = nullptr;  // (exclusiveInfo and modesInfo are gone after this call)
+ #   if defined(_WIN64)
+-        createInfo.pNext = nullptr;  // (exclusiveInfo is gone after this call)
+         exclusiveHeld = false;
+         exclusiveRetry = 0;
+         if ((exclusive == 1) && (res == VK_SUCCESS)) {
+@@ -2978,7 +3033,8 @@ namespace plume {
+     bool VulkanSwapChain::needsResize() const {
+         uint32_t windowWidth, windowHeight;
+         getWindowSize(windowWidth, windowHeight);
+-        return (vk == VK_NULL_HANDLE) || (windowWidth != width) || (windowHeight != height) || (requiredPresentMode != createdPresentMode);
++        return (vk == VK_NULL_HANDLE) || (windowWidth != width) || (windowHeight != height) || (requiredPresentMode != createdPresentMode) ||
++            (modeSwitchWanted != modeSwitchCreated);
+     }
+ 
+     void VulkanSwapChain::setVsyncEnabled(bool vsyncEnabled) {
+@@ -2989,6 +3045,11 @@ namespace plume {
+         }
+     }
+ 
++    bool VulkanSwapChain::setPresentModeSwitch(bool on) {
++        modeSwitchWanted = on && modeSwitchSupported;
++        return modeSwitchWanted;
++    }
++
+     bool VulkanSwapChain::setPresentMode(RenderPresentMode mode) {
+         VkPresentModeKHR wanted = VK_PRESENT_MODE_FIFO_KHR;
+         switch (mode) {
+@@ -4546,6 +4607,22 @@ namespace plume {
+             featuresChain = &presentWaitFeatures;
+         }
+ 
++        VkPhysicalDeviceSwapchainMaintenance1FeaturesEXT maintenanceFeatures = {};
++        // (each needs its own surface extension)
++        if (!g_surfaceMaintenance1) {
++            supportedOptionalExtensions.erase(VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
++        }
++        if (!g_surfaceMaintenance1Khr) {
++            supportedOptionalExtensions.erase(VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
++        }
++        const bool maintenanceOffered = supportedOptionalExtensions.count(VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME) ||
++            supportedOptionalExtensions.count(VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
++        if (maintenanceOffered) {
++            maintenanceFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT;
++            maintenanceFeatures.pNext = featuresChain;
++            featuresChain = &maintenanceFeatures;
++        }
++
+         VkPhysicalDeviceRobustness2FeaturesEXT robustnessFeatures = {};
+         robustnessFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT;
+         robustnessFeatures.pNext = featuresChain;
+@@ -4699,6 +4776,15 @@ namespace plume {
+             createDeviceChain = &presentWaitFeatures;
+         }
+ 
++        g_swapchainMaintenance1 = maintenanceOffered && maintenanceFeatures.swapchainMaintenance1;
++        if (g_swapchainMaintenance1) {
++            maintenanceFeatures.pNext = createDeviceChain;
++            createDeviceChain = &maintenanceFeatures;
++        } else {
++            supportedOptionalExtensions.erase(VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
++            supportedOptionalExtensions.erase(VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
++        }
++
+         const bool presentTiming = presentWait && presentTimingSupported && presentId2Features.presentId2 &&
+             presentTimingFeatures.presentTiming;
+         if (presentTiming) {
+@@ -5380,6 +5466,12 @@ namespace plume {
+         }
+ 
+         g_surfaceCapabilities2 = supportedOptionalExtensions.count(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) != 0;
++        if (!g_surfaceCapabilities2) {
++            supportedOptionalExtensions.erase(VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME);  // (they need it)
++            supportedOptionalExtensions.erase(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME);
++        }
++        g_surfaceMaintenance1 = supportedOptionalExtensions.count(VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME) != 0;
++        g_surfaceMaintenance1Khr = supportedOptionalExtensions.count(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME) != 0;
+         if (!missingRequiredExtensions.empty()) {
+             for (const std::string &extension : missingRequiredExtensions) {
+                 fprintf(stderr, "Missing required extension: %s.\n", extension.c_str());
+diff --git a/plume_vulkan.h b/plume_vulkan.h
+index a971147..100f58d 100644
+--- a/plume_vulkan.h
++++ b/plume_vulkan.h
+@@ -253,6 +253,10 @@ namespace plume {
+         std::recursive_mutex vkMutex;  // the VkSwapchainKHR's calls, from any thread
+         bool immediatePresentModeSupported = false;
+         std::vector<VkPresentModeKHR> supportedPresentModes;
++        bool modeSwitchSupported = false;  // Immediate compatible with FIFO on this surface
++        bool modeSwitchWanted = false;
++        bool modeSwitchCreated = false;  // this VkSwapchainKHR has both modes
++        std::atomic<bool> presentImmediate{false};
+         uint32_t maxFrameLatency = 0;
+         // VK_EXT_present_timing (setPresentTiming): asked for; in use on this
+         // VkSwapchainKHR, its time domain and the stage asked about; the last
+@@ -295,6 +299,11 @@ namespace plume {
+         void setFullScreenExclusive(int mode) override;
+         bool isFullScreenExclusive() const override;
+         bool setPresentMode(RenderPresentMode mode) override;
++        // VK_EXT_swapchain_maintenance1: a FIFO swapchain whose presents may each be Immediate instead
++        // (setPresentImmediate, for the presents after it), without making it again. False: not offered here.
++        bool setPresentModeSwitch(bool on);
++        bool hasPresentModeSwitch() const { return modeSwitchSupported; }
++        void setPresentImmediate(bool immediate) { presentImmediate = immediate; }
+         uint32_t getWidth() const override;
+         uint32_t getHeight() const override;
+         RenderTexture *getTexture(uint32_t textureIndex) override;

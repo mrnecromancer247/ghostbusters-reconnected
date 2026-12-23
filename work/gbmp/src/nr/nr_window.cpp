@@ -175,6 +175,10 @@ bool Enabled() {
   return on;
 }
 
+bool LateFramesAtOnce() {
+  return ng2::video::LateFramesAtOnce();
+}
+
 bool PresentTwice(bool on) {
   if (g_state.load() != 2) {
     return false;
