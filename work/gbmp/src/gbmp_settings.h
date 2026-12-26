@@ -217,6 +217,13 @@ class GbmpSettings : public rex::SettingOwner {
               "how exactly, and the host fires it at its own ghost the same way, so that what hits on the "
               "client's screen does damage in spite of the ping (host and client both need it; "
               "gbmp_shotaim.cpp); false = the original", rex::kStartupOnly);
+  REX_SETTING(bool, beam_compensation, true,
+              "A client's proton beam: the client tells the host how much its beam hurt each enemy, and the host adds "
+              "what its own copy of the beam missed (all but three bosses; host and client both need it; gbmp_shotaim.cpp); false = the original", rex::kStartupOnly);
+  REX_SETTING(bool, tether_wait, true,
+              "A client's slime tether with one end laid waits up to 2 s on the host for the message that names the "
+              "ghost its second end is on, in place of being dropped when the client's thrower is put away (host; "
+              "gbmp_shotaim.cpp); false = the original", rex::kStartupOnly);
   REX_SETTING(bool, hit_log, false,
               "Diagnostics (host and client): log the hunters' shotgun / railgun shots, their hits on ghosts and "
               "every change of the slime tethers (gbmp-hit lines, gbmp_hitlog.cpp)", rex::kStartupOnly);

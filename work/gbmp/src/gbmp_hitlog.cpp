@@ -11,6 +11,11 @@
 // +0x1A540 + 0x8C * i (actor or 0, then a world position), "still flying" bytes +0x1A690 + 0x3F8 * i, gadget
 // +0x1A538 (hunter at +0x428). Only the machine that owns the ghost (the host) pulls it. Every change is
 // logged, and while contracting the ghost's position twice a second.
+//
+// Thief relics (CStealableObject; Twisted Stacks Thief, 2026-12-26: "the candelabras do not drop the relic"): state
+// +0x5CC (1 safe, 2 dropped, 3 held, 4 stolen for good), holder +0x560; sub_82310F38 = its step, on every machine.
+// Logged on every change and, while held, 4 times a second with the holder's hit points (+0x90E4) and place and how
+// many beam hits of whose hunter this machine counted on it. A crawler (CScuttler) dies only where it is owned.
 // A hunter or ghost with +4 == 0 is owned by this machine ("own"), otherwise it is a copy.
 
 #include "generated/default/gbmp_funcs.h"
@@ -204,6 +209,64 @@ void Hurt(PPCContext& ctx, const u8* base) {
               RdF(base, info + 0x10), Name(base, Rd32(base, info + 0x28)));
 }
 
+// Hits on crawlers since the last line about them, by whose hunter: [0] own, [1] copy (count, strength).
+struct CrawlerHits {
+  u32 n[2]{};
+  double strength[2]{};
+  double next = 0;
+};
+std::unordered_map<u32, CrawlerHits> g_crawlers;
+
+std::string TakeHits(u32 actor) {
+  CrawlerHits& h = g_crawlers[actor];
+  std::string s = std::format("hits by own {} ({:.1f}) by copy {} ({:.1f})", h.n[0], h.strength[0], h.n[1], h.strength[1]);
+  for (u32 i = 0; i < 2; ++i) h.n[i] = 0, h.strength[i] = 0;
+  return s;
+}
+std::string Holder(const u8* base, u32 a) {
+  if (!Obj(a)) return "nobody";
+  return std::format("{} hp {:.1f}/{:.0f} at {} relic {:08X}", Name(base, a), RdF(base, a + 0x90E4),
+                     RdF(base, a + 0x90E8), Pos(base, a + 120), Rd32(base, a + 0x9CCC));
+}
+
+void CrawlerHurt(PPCContext& ctx, u8* base) {
+  const u32 actor = ctx.r3.u32, info = ctx.r4.u32;
+  if (!On() || !Obj(actor) || info < 0x10000) return __imp__sub_822F1440(ctx, base);
+  Hurt(ctx, base);
+  const u32 attacker = Rd32(base, info + 0x28), kind = Rd32(base, info + 4), type = Rd32(base, info + 0x0C);
+  const float before = RdF(base, actor + 0x90E4);
+  __imp__sub_822F1440(ctx, base);
+  const float after = RdF(base, actor + 0x90E4), strength = RdF(base, info + 0x10) + RdF(base, info + 0x14);
+  const u32 side = Obj(attacker) && Rd32(base, attacker + 4) ? 1 : 0;
+  CrawlerHits& h = g_crawlers[actor];
+  ++h.n[side], h.strength[side] += strength;
+  const double now = Now();
+  if (now >= h.next || (before > 0 && after <= 0)) {
+    h.next = now + 0.25;
+    REXLOG_INFO("gbmp-relic: crawler {} hurt {:.1f} -> {:.1f} type {:X} kind {:X} by {} returned {} | {}",
+                Holder(base, actor), before, after, type, kind, Name(base, attacker), ctx.r3.u32 & 0xFF, TakeHits(actor));
+  }
+}
+
+struct RelicSeen {
+  u32 state = ~0u, holder = 0;
+  double next = 0;
+};
+void CheckRelic(const u8* base, u32 r, const char* why) {
+  static std::unordered_map<u32, RelicSeen> relics;
+  if (!On() || !Obj(r)) return;
+  RelicSeen& o = relics[r];
+  const u32 state = Rd32(base, r + 0x5CC), holder = Rd32(base, r + 0x560);
+  const double now = Now();
+  const bool changed = state != o.state || holder != o.holder;
+  if (!changed && !(Obj(holder) && now >= o.next)) return;
+  REXLOG_INFO("gbmp-relic: relic {} {} state {} at {} held by {}{}{}", Name(base, r), changed ? why : "still", state,
+              Pos(base, r + 120), Holder(base, holder), Obj(holder) ? " | " : "", Obj(holder) ? TakeHits(holder) : "");
+  if (changed && Obj(o.holder) && o.holder != holder)
+    REXLOG_INFO("gbmp-relic: relic {:08X} was held by {}", r, Holder(base, o.holder));
+  o = {state, holder, now + 0.25};
+}
+
 }  // namespace
 
 }  // namespace gbmp::hitlog
@@ -216,6 +279,7 @@ REX_HOOK_RAW(sub_82427568) { Shot("ball", ctx, base, __imp__sub_82427568); }
 
 REX_HOOK_RAW(sub_824462D0) {
   const u32 tether = ctx.r3.u32;
+  gbmp::shotaim::TickTether(ctx, base, tether);
   if (On()) ++g_runs[0], Alive(), CheckTether(base, tether);  // what the messages of this frame changed
   __imp__sub_824462D0(ctx, base);
   if (On()) CheckTether(base, tether);  // what the tether's own step changed
@@ -243,6 +307,7 @@ REX_HOOK_RAW(sub_82442878) {
     LogTether(base, tether, "PULL ENDS");
     REXLOG_INFO("gbmp-hit: tether {:08X} ended by {}", tether, chain);
   }
+  gbmp::shotaim::ForgetTether(tether);
   __imp__sub_82442878(ctx, base);
 }
 
@@ -251,7 +316,27 @@ REX_HOOK_RAW(sub_8221E208) { Hurt(ctx, base); __imp__sub_8221E208(ctx, base); }
 REX_HOOK_RAW(sub_821B0E00) { Hurt(ctx, base); __imp__sub_821B0E00(ctx, base); }
 REX_HOOK_RAW(sub_821B7EA0) { Hurt(ctx, base); __imp__sub_821B7EA0(ctx, base); }
 REX_HOOK_RAW(sub_8222B1B0) { Hurt(ctx, base); __imp__sub_8222B1B0(ctx, base); }
-REX_HOOK_RAW(sub_822F1440) { Hurt(ctx, base); __imp__sub_822F1440(ctx, base); }
+REX_HOOK_RAW(sub_822F1440) { CrawlerHurt(ctx, base); }
 REX_HOOK_RAW(sub_822F6DC8) { Hurt(ctx, base); __imp__sub_822F6DC8(ctx, base); }  // Slimer
 REX_HOOK_RAW(sub_822C4050) { Hurt(ctx, base); __imp__sub_822C4050(ctx, base); }
 REX_HOOK_RAW(sub_822ADFB8) { Hurt(ctx, base); __imp__sub_822ADFB8(ctx, base); }
+
+// Thief relics: the step (r3 relic), taking (r3 relic, r4 thief), letting go (r3 relic, r4 = stolen for good).
+REX_HOOK_RAW(sub_82310F38) {
+  const u32 relic = ctx.r3.u32;
+  __imp__sub_82310F38(ctx, base);
+  CheckRelic(base, relic, "change");
+}
+REX_HOOK_RAW(sub_82310E60) {
+  const u32 relic = ctx.r3.u32, stolen = ctx.r4.u32 & 0xFF, lr = static_cast<u32>(ctx.lr);
+  if (On())
+    REXLOG_INFO("gbmp-relic: relic {} let go, stolen {} (from {:08X}), was held by {}", Name(base, relic), stolen, lr,
+                Obj(relic) ? Holder(base, Rd32(base, relic + 0x560)) : "?");
+  __imp__sub_82310E60(ctx, base);
+  CheckRelic(base, relic, "let go");
+}
+// A crawler falls to pieces (r3).
+REX_HOOK_RAW(sub_822F0A50) {
+  if (On()) REXLOG_INFO("gbmp-relic: crawler {} SHATTERS", Holder(base, ctx.r3.u32));
+  __imp__sub_822F0A50(ctx, base);
+}

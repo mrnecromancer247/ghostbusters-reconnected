@@ -22,6 +22,13 @@
 // not go off on the host at all (9 of 29 at 120 ms, 2026-12-22) is set off by the message. The beam itself
 // is not touched. Key: kDart, the hunter's handle, a counter.
 //
+// The proton beam (gbmp.beam_compensation, 2026-12-26): every machine simulates every beam, only the host's hits
+// count, and its copy of a client's beam misses small running targets: at 90 ms the host counted 90 of the 920
+// hits a client saw on crawlers carrying a relic, so they got away with it. The client sends (message "GBMT" of 7
+// words, kBeam) how much its beam has hurt each target so far; the host subtracts what it counted itself and
+// deals the rest with the game's own getHurt. Every enemy but three bosses (kPartHurt); only damage, the capture
+// stream itself is not touched.
+//
 // sub_8226A3D0 / sub_8226A460 (r3 hunter, r4 direction) = the shot's message, called on the shooter to send
 // and on the others when it arrives; they then call sub_82429D08 / sub_82427128 (hooked in gbmp_hitlog.cpp,
 // which calls ReAim). The direction arrives bit for bit, so it is the key that joins the two messages.
@@ -38,10 +45,13 @@
 #include <array>
 #include <bit>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <format>
+#include <map>
 #include <mutex>
+#include <tuple>
 #include <unordered_map>
 
 #include <rex/logging/log_category.h>
@@ -348,7 +358,242 @@ void TickDart(PPCContext& ctx, u8* base, u32 beam) {
   __imp__sub_8239C6F0(c, base);
 }
 
+// ---- the beam ----
+constexpr u32 kBeam = 0x4245414D;       // "BEAM", first word of its message (7 words: older builds want 8 and ignore it)
+// getHurt (vtable +0xB0) of the bosses whose damage depends on the part that was hit (damage +0x58), which the
+// message does not carry: CArchitect, COrreryBoss, 8206B9B0.
+constexpr u32 kPartHurt[] = {0x8219E890, 0x822C9668, 0x8230BE28};
+constexpr u32 kNoPlace = 0x838E3BC0;    // the position of a tether end that is not laid
+constexpr double kTetherWait = 2.0;     // the second end's flight at its slowest: 200 units at 125 a second, and some
+constexpr double kBeamSend = 0.05;      // seconds between two messages about a target
+constexpr double kBeamPause = 1.0;      // a pause this long starts a new count
+constexpr double kBeamWait = 0.1;       // the host's own hits get this long to come before the rest is added
+constexpr double kBeamRecent = 0.3;     // host hits this shortly before a new count belong to it
+constexpr float kBeamMax = 60.0f;       // most that is added at once (the beam does about 42 a second)
+
+struct BeamSent {  // client, per target
+  u32 burst = 0, type = 0, hunter = 0;
+  float sum = 0, sent = 0;
+  double last = -10, next = 0;
+};
+struct BeamTold {  // host, per hunter and target
+  u32 burst = 0, type = 0;
+  float mine = 0, forgiven = 0, added = 0, told = 0;
+  std::deque<std::pair<double, float>> theirs;  // when it came, the client's count
+  std::deque<std::pair<double, float>> recent;  // the host's own hits
+  double last = 0, next_log = 0;
+};
+struct BeamNews {
+  u32 hunter, ghost, flag, burst, type;
+  float sum;
+  double at;
+};
+std::unordered_map<u32, BeamSent> g_beam_sent;                    // game thread
+std::map<std::tuple<u32, u32, u32>, BeamTold> g_beam_told;        // game thread
+std::deque<BeamNews> g_beam_news;                                 // g_mutex
+bool g_beam_adding = false;
+
+bool BeamOn() {
+  static const bool on = gbmp::Settings().beam_compensation.Get();
+  return on;
+}
+
+bool BeamTarget(const u8* base, u32 victim) {
+  const u32 hurt = Rd32(base, Rd32(base, victim) + 0xB0);
+  return std::find(std::begin(kPartHurt), std::end(kPartHurt), hurt) == std::end(kPartHurt);
+}
+
+// Every hit on a character that the game took (strength as the weapon gave it).
+void BeamHit(PPCContext& ctx, u8* base, u32 victim, u32 hunter, u32 type, float strength) {
+  const double now = Now();
+  const bool own_hunter = Rd32(base, hunter + 4) == 0, own_victim = Rd32(base, victim + 4) == 0;
+  if (own_hunter == own_victim) return;
+  if (own_hunter) {
+    static u32 bursts = GetTickCount();
+    BeamSent& s = g_beam_sent[victim];
+    if (now - s.last > kBeamPause || s.hunter != hunter) s = {++bursts, type, hunter};
+    s.sum += strength;
+    s.type = type;
+    s.last = now;
+  } else {
+    u32 hid = 0, hflag = 0, id = 0, flag = 0;
+    Handle(ctx, base, hunter, hid, hflag);
+    Handle(ctx, base, victim, id, flag);
+    BeamTold& t = g_beam_told[{hid, id, flag}];
+    t.mine += strength;
+    t.last = now;
+    t.recent.push_back({now, strength});
+    while (now - t.recent.front().first > kBeamRecent) t.recent.pop_front();
+  }
+}
+
+void SendBeam(PPCContext& ctx, u8* base, u32 hunter) {
+  const double now = Now();
+  for (auto it = g_beam_sent.begin(); it != g_beam_sent.end();) {
+    BeamSent& s = it->second;
+    if (s.sum > s.sent && now >= s.next && s.hunter == hunter) {
+      u32 w[7] = {kBeam};
+      u32 flag = 0;
+      Handle(ctx, base, hunter, w[1], flag);
+      Handle(ctx, base, it->first, w[2], w[3]);
+      w[4] = s.burst;
+      w[5] = std::bit_cast<u32>(s.sum);
+      w[6] = s.type;
+      std::vector<u8> data(sizeof(w));
+      for (u32 i = 0; i < 7; ++i) {
+        const u32 v = _byteswap_ulong(w[i]);
+        std::memcpy(data.data() + 4 * i, &v, 4);
+      }
+      if (w[1] && w[2]) gbmp::net::SendShotAim(data);
+      s.sent = s.sum;
+      s.next = now + kBeamSend;
+    }
+    it = now - s.last > 5.0 ? g_beam_sent.erase(it) : std::next(it);
+  }
+}
+
+// The damage as sub_8242B510 makes it.
+void DealBeam(PPCContext& ctx, u8* base, u32 beam, u32 hunter, u32 victim, u32 type, float strength) {
+  PPCContext c = ctx;
+  const u32 info = (ctx.r1.u32 - 0x400) & ~0xFu;
+  c.r1.u64 = info - 0x100;
+  std::memset(base + info, 0, 0x140);
+  c.r3.u64 = info;
+  sub_823CB5D0(c, base);
+  Wr32(base, info, Rd32(base, beam + 0x25A8C));
+  Wr32(base, info + 4, 0x70);
+  Wr32(base, info + 8, 2);
+  Wr32(base, info + 0x0C, type);
+  Wr32(base, info + 0x14, std::bit_cast<u32>(strength));
+  Wr32(base, info + 0x24, hunter);
+  Wr32(base, info + 0x28, hunter);
+  Wr32(base, info + 0x30, victim);
+  float d[3];
+  for (u32 i = 0; i < 3; ++i) {
+    const float from = RdF(base, beam + 0xD0 + 4 * i), at = RdF(base, victim + 120 + 4 * i);
+    d[i] = at - from;
+    Wr32(base, info + 0x18 + 4 * i, std::bit_cast<u32>(from));
+    Wr32(base, info + 0x74 + 4 * i, std::bit_cast<u32>(at));
+  }
+  const float len = std::max(0.01f, std::sqrt(Dot(d, d)));
+  for (u32 i = 0; i < 3; ++i) Wr32(base, info + 0x114 + 4 * i, std::bit_cast<u32>(d[i] / len));
+  Wr32(base, info + 0x120, std::bit_cast<u32>(1.0f));
+  base[info + 0x12D] = base[info + 0x12E] = base[info + 0x130] = 1;
+  c = ctx;
+  c.r1.u64 = info - 0x100;
+  c.r3.u64 = victim;
+  c.r4.u64 = info;
+  g_beam_adding = true;
+  rex::ppc::ResolveFunction(Rd32(base, Rd32(base, victim) + 0xB0))(c, base);
+  g_beam_adding = false;
+}
+
+// gbmp.hit_log: every weapon's hits on characters this machine does not own both sides of, or owns ("own" /
+// "copy" = whose hunter), as the game's getHurt took or refused them. Every 10 s.
+void TallyHit(const u8* base, u32 hunter, u32 type, u32 kind, float a, float b, bool taken) {
+  struct Tally {
+    u32 taken = 0, refused = 0;
+    double a = 0, b = 0;
+  };
+  static std::map<std::tuple<u32, u32, bool>, Tally> all;
+  static double next = Now() + 10;
+  Tally& t = all[{type, kind, Rd32(base, hunter + 4) != 0}];
+  ++(taken ? t.taken : t.refused);
+  if (taken) t.a += a, t.b += b;
+  if (Now() < next) return;
+  next = Now() + 10;
+  for (const auto& [k, v] : all)
+    REXLOG_INFO("gbmp-shot: weapon type {:X} kind {:X} by {}: taken {} refused {} strength {:.1f} + {:.1f}",
+                std::get<0>(k), std::get<1>(k), std::get<2>(k) ? "copy" : "own", v.taken, v.refused, v.a, v.b);
+}
+
+// The host, every frame for a client's beam.
+void AddBeam(PPCContext& ctx, u8* base, u32 beam, u32 hunter) {
+  u32 hid = 0, hflag = 0;
+  Handle(ctx, base, hunter, hid, hflag);
+  const double now = Now();
+  {
+    std::lock_guard lock(g_mutex);
+    for (auto it = g_beam_news.begin(); it != g_beam_news.end();) {
+      if (it->hunter != hid) {
+        it = now - it->at > 2.0 ? g_beam_news.erase(it) : std::next(it);
+        continue;
+      }
+      BeamTold& t = g_beam_told[{hid, it->ghost, it->flag}];
+      if (static_cast<rex::i32>(it->burst - t.burst) > 0 || t.burst == 0) {  // a new count
+        float recent = 0;
+        for (const auto& [at, strength] : t.recent)
+          if (now - at <= kBeamRecent) recent += strength;
+        t = {.burst = it->burst, .mine = recent, .recent = t.recent};
+      }
+      if (it->burst == t.burst && it->sum > t.told) {
+        t.told = it->sum;
+        t.type = it->type;
+        t.last = now;
+        t.theirs.push_back({it->at, it->sum});
+      }
+      it = g_beam_news.erase(it);
+    }
+  }
+  for (auto it = g_beam_told.begin(); it != g_beam_told.end();) {
+    const auto& [h, id, flag] = it->first;
+    BeamTold& t = it->second;
+    if (h != hid) {
+      ++it;
+      continue;
+    }
+    float theirs = -1;
+    while (!t.theirs.empty() && now - t.theirs.front().first >= kBeamWait) {
+      theirs = t.theirs.front().second;
+      t.theirs.pop_front();
+    }
+    const float missed = theirs - t.mine - t.added - t.forgiven;
+    if (theirs > 0 && missed > 0.01f) {
+      Aim who;
+      who.handle = id, who.handle_flag = flag;
+      const u32 victim = OwnGhost(ctx, base, who);
+      if (victim && BeamTarget(base, victim) && RdF(base, victim + 0x90E4) > 0) {
+        const float now_added = std::min(missed, kBeamMax);
+        t.added += now_added;
+        t.forgiven += missed - now_added;
+        DealBeam(ctx, base, beam, hunter, victim, t.type, now_added);
+        if (gbmp::Settings().hit_log.Get() && now >= t.next_log) {
+          t.next_log = now + 0.5;
+          REXLOG_INFO("gbmp-shot: beam of {:08X} on {:08X}: the client counts {:.1f}, here {:.1f}, added {:.1f} so "
+                      "far; hit points left {:.1f}", h, victim, theirs, t.mine, t.added, RdF(base, victim + 0x90E4));
+        }
+      } else {
+        t.forgiven += missed;
+      }
+    }
+    it = now - t.last > 5.0 ? g_beam_told.erase(it) : std::next(it);
+  }
+}
+
+void TickBeam(PPCContext& ctx, u8* base, u32 beam) {
+  if (!BeamOn() || !Obj(beam)) return;
+  const u32 hunter = Rd32(base, beam + 0x94);
+  if (!Obj(hunter)) return;
+  if (Rd32(base, hunter + 4) == 0)
+    SendBeam(ctx, base, hunter);
+  else
+    AddBeam(ctx, base, beam, hunter);
+}
+
 // Which ghosts an explosion (one of the game's 10 slots) has hit so far.
+struct TetherWait {
+  double since = 0, until = 0;
+};
+std::unordered_map<u32, TetherWait> g_tether_wait;  // game thread
+
+bool TetherEnd(const u8* base, u32 tether, u32 end) {
+  const u32 e = tether + 0x1A540 + 0x8C * end;
+  if (Rd32(base, e)) return true;
+  for (u32 c = 0; c < 3; ++c)
+    if (RdF(base, e + 4 + 4 * c) != RdF(base, kNoPlace + 4 * c)) return true;
+  return false;
+}
+
 struct Blast {
   float elapsed = 0;
   std::vector<u32> hit, refused;
@@ -378,6 +623,16 @@ void SeeGhost(const u8* base, u32 actor) {
 
 // A "GBMT" message (directory thread).
 void TakeShotAim(const u8* p, size_t n) {
+  if (n == 28) {
+    u32 b[7];
+    std::memcpy(b, p, sizeof(b));
+    for (u32& v : b) v = _byteswap_ulong(v);
+    const float sum = std::bit_cast<float>(b[5]);
+    if (!BeamOn() || b[0] != kBeam || !(sum > 0 && sum < 1e5f) || (b[6] != 0 && b[6] != 0x0D)) return;
+    std::lock_guard lock(g_mutex);
+    if (g_beam_news.size() < 1024) g_beam_news.push_back({b[1], b[2], b[3], b[4], b[6], sum, Now()});
+    return;
+  }
   if (!On() || n < 32) return;
   u32 w[8];
   std::memcpy(w, p, sizeof(w));
@@ -465,7 +720,76 @@ bool ReAim(PPCContext& ctx, u8* base, const char* kind) {
   return true;
 }
 
+// A client's tether whose second end is on a ghost. The client says "fired", "put the thrower away" and, when the end
+// has landed, "it is on this ghost". The copy of the shot here sees only the world; with nothing behind the ghost it
+// finds no second end, and the original drops the tether at "put away", before the last message. So a tether with
+// one end laid waits for it; its own step then makes it pull. A tether the client really dropped goes after the wait.
+void KeepTether(u8* base, u32 gadget) {
+  static const bool on = gbmp::Settings().tether_wait.Get();
+  const u32 tether = Rd32(base, gadget + 0x4D0), hunter = Rd32(base, gadget + 0x428);
+  if (!on || Rd32(base, gadget + 0x430) != 2 || !Obj(tether) || !Obj(hunter) || Rd32(base, hunter + 4) == 0) return;
+  if (Rd32(base, tether + 0x1A518) != 1 || !TetherEnd(base, tether, 0) || TetherEnd(base, tether, 1)) return;
+  const double now = Now();
+  g_tether_wait[tether] = {now, now + kTetherWait};
+  Wr32(base, gadget + 0x4D0, 0);  // no longer in the thrower, as after a second end that was laid
+}
+
+void TickTether(PPCContext& ctx, u8* base, u32 tether) {
+  const auto it = g_tether_wait.find(tether);
+  if (it == g_tether_wait.end()) return;
+  const double waited = Now() - it->second.since;
+  const bool laid = TetherEnd(base, tether, 1);
+  if (!laid && Now() < it->second.until) return;
+  g_tether_wait.erase(it);
+  if (gbmp::Settings().hit_log.Get())
+    REXLOG_INFO("gbmp-shot: tether {:08X} waited {:.2f} s for its second end: {}", tether, waited,
+                laid ? "it came" : "it did not come, dropped");
+  if (laid) return;
+  PPCContext c = ctx;
+  c.r3.u64 = tether;
+  sub_82442D10(c, base);
+}
+
+void ForgetTether(u32 tether) { g_tether_wait.erase(tether); }
+
 }  // namespace gbmp::shotaim
+
+// Test aid: GBMP_TEST_TETHER_SKY=1 on the host makes a client's second tether end find nothing here, as with open sky
+// behind the ghost (r3 thrower: +0x438 = what the ray hit, an actor or 0, then the place).
+REX_HOOK_RAW(sub_8222DFB0) {
+  using namespace gbmp::shotaim;
+  static const bool sky = std::getenv("GBMP_TEST_TETHER_SKY") != nullptr;
+  const rex::u32 gadget = ctx.r3.u32, tether = sky ? Rd32(base, gadget + 0x4D0) : 0;
+  const rex::u32 hunter = sky ? Rd32(base, gadget + 0x428) : 0;
+  if (Obj(tether) && Obj(hunter) && Rd32(base, hunter + 4) != 0 && TetherEnd(base, tether, 0)) {
+    REXLOG_WARN("gbmp-shot: TEST: tether {:08X}, second end sent into the sky (GBMP_TEST_TETHER_SKY)", tether);
+    Wr32(base, gadget + 0x438, 0);
+    for (rex::u32 c = 0; c < 3; ++c) Wr32(base, gadget + 0x43C + 4 * c, Rd32(base, kNoPlace + 4 * c));
+  }
+  __imp__sub_8222DFB0(ctx, base);
+}
+// The thrower's state (r3 thrower, r4 new state; 2 = laying a tether).
+REX_HOOK_RAW(sub_82230DD0) {
+  gbmp::shotaim::KeepTether(base, ctx.r3.u32);
+  __imp__sub_82230DD0(ctx, base);
+}
+// getHurt that most ghost classes call first; it refuses a copy's hits before the common one below sees them.
+REX_HOOK_RAW(sub_82246388) {
+  using namespace gbmp::shotaim;
+  const rex::u32 victim = ctx.r3.u32, info = ctx.r4.u32;
+  if (Rd32(base, victim + 4) == 1) {
+    const rex::u32 type = Rd32(base, info + 0x0C), hunter = Rd32(base, info + 0x28), kind = Rd32(base, info + 4);
+    const float a = RdF(base, info + 0x10), b = RdF(base, info + 0x14);
+    if (Obj(hunter) && (Rd32(base, hunter) == kHunterVt[0] || Rd32(base, hunter) == kHunterVt[1])) {
+      if (gbmp::Settings().hit_log.Get()) TallyHit(base, hunter, type, kind, a, b, true);
+      if (BeamOn() && kind == 0x70 && (type == 0 || type == 0x0D) && a + b > 0) {
+        PPCContext c = ctx;
+        BeamHit(c, base, victim, hunter, type, a + b);
+      }
+    }
+  }
+  __imp__sub_82246388(ctx, base);
+}
 
 REX_HOOK_RAW(sub_8226A3D0) {
   gbmp::shotaim::SendAim(ctx, base, "shotgun", gbmp::shotaim::kFar);
@@ -498,6 +822,23 @@ REX_HOOK_RAW(sub_8242C438) {
   const rex::u32 beam = ctx.r3.u32;
   __imp__sub_8242C438(ctx, base);
   if (gbmp::shotaim::On()) gbmp::shotaim::TickDart(ctx, base, beam);
+  gbmp::shotaim::TickBeam(ctx, base, beam);
+}
+// CCharacter's getHurt, called first by every class's own (r3 victim, r4 damage: +4 kind, +0x0C type, +0x10 / +0x14
+// strength, +0x28 attacker). The beam: kind 0x70, type 0 (0x0D upgraded).
+REX_HOOK_RAW(sub_82205770) {
+  using namespace gbmp::shotaim;
+  const rex::u32 victim = ctx.r3.u32, info = ctx.r4.u32;
+  const rex::u32 type = Rd32(base, info + 0x0C), hunter = Rd32(base, info + 0x28), kind = Rd32(base, info + 4);
+  const float a = RdF(base, info + 0x10), b = RdF(base, info + 0x14);
+  const bool by_hunter = Obj(hunter) && (Rd32(base, hunter) == kHunterVt[0] || Rd32(base, hunter) == kHunterVt[1]);
+  const bool beam = BeamOn() && !g_beam_adding && kind == 0x70 && (type == 0 || type == 0x0D) && by_hunter;
+  const float strength = beam ? a + b : 0.0f;
+  PPCContext before = ctx;
+  __imp__sub_82205770(ctx, base);
+  if (by_hunter && !g_beam_adding && gbmp::Settings().hit_log.Get())
+    TallyHit(base, hunter, type, kind, a, b, ctx.r3.u8 != 0);
+  if (beam && strength > 0 && ctx.r3.u8 != 0) BeamHit(before, base, victim, hunter, type, strength);
 }
 // The dart starts: on the host, why its copy does not.
 REX_HOOK_RAW(sub_82426500) {

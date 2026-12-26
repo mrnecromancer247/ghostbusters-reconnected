@@ -17,4 +17,9 @@ std::vector<rex::u32> Ghosts();
  */
 bool ReAim(PPCContext& ctx, rex::u8* base, const char* kind);
 
+/** Before a tether's step (r3 tether): one that waits for its second end is dropped when that never comes. */
+void TickTether(PPCContext& ctx, rex::u8* base, rex::u32 tether);
+/** The tether is reset. */
+void ForgetTether(rex::u32 tether);
+
 }  // namespace gbmp::shotaim
